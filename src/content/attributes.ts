@@ -26,7 +26,7 @@ export const attributes: DemoAttribute[] = [
       {
         stepNumber: 4,
         narrative:
-          'The transformation logic aggregates turnover, balance sheet total and headcount across every entity the Group Structure Registry links to a given counterparty, then compares the aggregate to the thresholds to produce a single group-level flag. The semantic bridge agent documents this aggregation step in plain language, tied back to the enterprise size indicator term.',
+          'The transformation logic aggregates turnover, balance sheet total and headcount across every entity the Group Structure Registry links to a given counterparty, then compares the aggregate to the thresholds to produce a single group-level flag. The first delivery from the Financial Statements Register lands balance sheet totals for four of the six entities, leaving two genuinely outstanding. The semantic bridge agent documents this aggregation step in plain language, tied back to the enterprise size indicator term.',
       },
       {
         stepNumber: 5,
@@ -41,7 +41,7 @@ export const attributes: DemoAttribute[] = [
       {
         stepNumber: 7,
         narrative:
-          'The regulatory lineage agent links the group-level size thresholds, through the new FRIM term and the Financial Statements and Group Structure Registries, to the reported capital treatment figure. Provenance records that the balance sheet totals for the two incomplete entities were a human judgement call — accepted with a note — rather than an agent output, so the gap stays visible rather than silently smoothed over.',
+          'The regulatory lineage agent links the group-level size thresholds, through the new FRIM term and the Financial Statements and Group Structure Registries, to the reported capital treatment figure. Provenance records that carrying those two entities forward without a balance sheet total was a human judgement call — accepted with a note — rather than an agent output, so the gap stays visible rather than silently smoothed over.',
       },
     ],
   },
