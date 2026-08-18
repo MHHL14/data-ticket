@@ -1,4 +1,4 @@
-import type { TimeSplit } from '../content/types'
+import type { InitiativeId, TimeSplit } from '../content/types'
 
 /** Reduction percentages the owner sets during the session. Waiting time is not reducible. */
 export interface Reductions {
@@ -34,7 +34,7 @@ export interface OpportunityResponse {
 
 export interface OwnAddition {
   id: string
-  initiativeId: string
+  initiativeId: InitiativeId
   stepNumber: number
   title: string
   note: string

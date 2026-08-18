@@ -1,11 +1,19 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { App } from './App'
+import { content } from './content'
 
-test('opens on the start screen with five entry points', () => {
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\&]/g, '\\$&')
+}
+
+test('opens on the start screen with an entry point per initiative plus the overview', () => {
   render(<App />)
   expect(screen.getByRole('heading', { name: /change process/i })).toBeInTheDocument()
-  expect(screen.getAllByRole('button')).toHaveLength(5)
+  for (const initiative of content.initiatives) {
+    expect(screen.getByRole('button', { name: new RegExp(escapeRegExp(initiative.title), 'i') })).toBeInTheDocument()
+  }
+  expect(screen.getByRole('button', { name: /overview/i })).toBeInTheDocument()
 })
 
 test('selecting an entry point shows a placeholder with a way back', async () => {

@@ -1,27 +1,11 @@
 import { content } from '../content'
-import type { Owner } from '../content'
+import type { InitiativeId, Owner } from '../content'
 
-export type Selection = string | 'overview'
+export type Selection = InitiativeId | 'overview'
 
 interface Props {
   onSelect: (selection: Selection) => void
   showFullNames: boolean
-}
-
-/**
- * Lane colour per initiative — four lanes chosen for maximum visual separation.
- * lane-data and lane-credit-risk are both teals and read as near-identical side
- * by side, so this set instead spans teal / maroon / rust / purple:
- *   translation -> lane-data (teal)
- *   sourcing    -> lane-reg-risk (rust)
- *   control     -> lane-nfr (maroon)
- *   lineage     -> lane-strategy (purple)
- */
-const laneColorByInitiative: Record<string, string> = {
-  translation: 'var(--lane-data)',
-  sourcing: 'var(--lane-reg-risk)',
-  control: 'var(--lane-nfr)',
-  lineage: 'var(--lane-strategy)',
 }
 
 function ownerLabel(owners: Owner[], showFullNames: boolean): string {
@@ -62,7 +46,7 @@ export function StartView({ onSelect, showFullNames }: Props) {
             className="abn-card abn-card--accent"
             style={
               {
-                '--card-accent-color': laneColorByInitiative[initiative.id],
+                '--card-accent-color': initiative.laneColor,
                 textAlign: 'left',
                 cursor: 'pointer',
                 font: 'inherit',

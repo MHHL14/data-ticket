@@ -34,4 +34,12 @@ describe('initiatives', () => {
       }
     }
   })
+
+  test('every initiative has a lane colour, and all four are distinct', () => {
+    for (const initiative of initiatives) {
+      expect(initiative.laneColor).toBeTruthy()
+    }
+    const colors = initiatives.map((i) => i.laneColor)
+    expect(new Set(colors).size).toBe(colors.length)
+  })
 })

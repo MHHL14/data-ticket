@@ -46,8 +46,10 @@ export interface Owner {
   initials: string
 }
 
+export type InitiativeId = 'translation' | 'sourcing' | 'control' | 'lineage'
+
 export interface Initiative {
-  id: string
+  id: InitiativeId
   number: number
   title: string
   objective: string
@@ -55,6 +57,8 @@ export interface Initiative {
   stepNumbers: number[]
   /** Known FTE baseline, or null when deliberately left empty (spec §4.3). */
   fteBaseline: number | null
+  /** Lane colour token (e.g. 'var(--lane-data)') used as this initiative's card accent. */
+  laneColor: string
 }
 
 export interface Agent {
@@ -74,7 +78,7 @@ export interface Agent {
 
 export interface Opportunity {
   id: string
-  initiativeId: string
+  initiativeId: InitiativeId
   stepNumber: number
   title: string
   /** What the agent takes over. */
