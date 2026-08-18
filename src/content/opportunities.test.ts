@@ -127,4 +127,20 @@ describe('opportunities', () => {
     expect(merged.initiativeId).toBe('translation')
     expect(merged.branch).toBe('always')
   })
+
+  test('initiative 2 has exactly four opportunities, with sequences 1 to 4', () => {
+    // Revised 18 Aug 2026, same pattern as initiative 1: two pairs turned out to be one
+    // capability each, so six became four. See spec §5, "Initiatief 2 — vier use cases
+    // in volgorde".
+    const initiative2 = opportunities.filter((o) => o.initiativeId === 'sourcing')
+    expect(initiative2.length).toBe(4)
+    const sequences = initiative2.map((o) => o.sequence).sort((a, b) => a - b)
+    expect(sequences).toEqual([1, 2, 3, 4])
+  })
+
+  test('sourcing-agreement-agent pulls both levers: writing is automation, spotting divergence is not', () => {
+    const merged = opportunities.find((o) => o.id === 'sourcing-agreement-agent')!
+    expect(merged.lever).toBe('both')
+    expect(merged.initiativeId).toBe('sourcing')
+  })
 })

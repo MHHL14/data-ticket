@@ -107,73 +107,62 @@ export const opportunities: Opportunity[] = [
     materialitySize: 'L',
   },
 
-  // Initiative 2 — data availability & sourcing (step 3 only)
+  // Initiative 2 — data availability & sourcing (step 3 only). Revised 18 Aug 2026, the
+  // same pattern as initiative 1: six became four, because two pairs turned out to be one
+  // capability each. The whole initiative only runs when the Availability & Readiness
+  // agent from initiative 1 comes back with "not available". See spec §5, "Initiatief 2 —
+  // vier use cases in volgorde".
   {
-    id: 'golden-source-assignment',
+    id: 'machine-readable-sourcing-agreements',
     initiativeId: 'sourcing',
     stepNumber: 3,
     sequence: 1,
     branch: 'always',
-    title: 'Assign the golden source when there is a gap',
+    title: 'Machine-readable sourcing agreements',
     takesOver:
-      'Recommends the authoritative source for a data gap, with its reasoning attached, and explicitly flags when candidate sources contradict each other.',
+      'The data sharing agreement, the authorised source list and the standard feed definition together describe one model, but are maintained by hand in separate documents by different people, so they drift apart. Structuring them turns everything below this into applying a change instead of editing text, and it is the precondition for entry 3.',
     staysWithYou:
-      'FRDD designates the authoritative source and agrees scope and timing with the supplier — that conversation stays human work.',
+      'FRDD still negotiates and agrees the terms with the provider; the agent only makes the resulting agreement machine-readable and monitorable.',
     precondition:
-      'Needs source registrations and the catalogue to be reliable enough that candidate sources can actually be compared.',
+      'Requires the Data Sharing Agreement template itself to be redesigned into structured fields — a decision that sits above this initiative.',
     agentIds: ['sourcing'],
     lever: 'ai',
-    buildSize: 'M',
+    buildSize: 'L',
     materialitySize: 'L',
   },
   {
-    id: 'origin-determination',
+    id: 'golden-source-agent',
     initiativeId: 'sourcing',
     stepNumber: 3,
     sequence: 2,
     branch: 'always',
-    title: 'Establish where the data actually originates',
+    title: 'Golden source agent',
     takesOver:
-      'Traces a data element back to where it originates, not merely to where it also happens to appear, so the golden source is the true origin rather than a downstream copy.',
-    staysWithYou: 'FRDD confirms the originating source before it is recorded as the golden source.',
+      'One question, asked once: where does this come from? Proposes the authoritative source with its reasoning attached, establishes where the data actually originates rather than where it also happens to sit, and explicitly flags when two candidates contradict each other. It does not resolve the conflict — it puts it on the table in a minute instead of after three rounds of mail.',
+    staysWithYou:
+      'FRDD designates the authoritative source and agrees scope and timing with the supplier — that conversation stays human work.',
     precondition:
-      'Needs lineage that reaches far enough back to tell an origin apart from a copy — a dependency on the lineage work under initiative 4.',
+      'Needs source registrations and the catalogue to be reliable enough that candidate sources can actually be compared, plus lineage that reaches far enough back to tell an origin apart from a copy.',
     agentIds: ['sourcing', 'lineage-qa'],
     lever: 'ai',
     buildSize: 'M',
     materialitySize: 'L',
   },
   {
-    id: 'sourcing-artefacts-update',
+    id: 'sourcing-agreement-agent',
     initiativeId: 'sourcing',
     stepNumber: 3,
     sequence: 3,
     branch: 'always',
-    title: 'Update the sourcing artefacts in one pass',
+    title: 'Sourcing agreement agent',
     takesOver:
-      'Produces a single proposed change and applies it consistently across every affected artefact — the data sharing agreement, the authorised source list, the standard feed definition — instead of updating each one by hand.',
+      'Keeps the agreements right in both directions: writes a single proposed change and applies it consistently across all three artefacts, and reports where they already contradict each other today. The writing is automation; the spotting of divergence is not — that is the honest split behind this one capability.',
     staysWithYou:
-      'FRDD reviews the proposed change before it is applied, since it touches contractual artefacts.',
-    precondition: 'The artefacts need to be structured enough that a single change can propagate across all of them.',
+      'FRDD reviews the proposed change before it is applied, since it touches contractual artefacts, and decides which divergence gets corrected versus which reflects a deliberate, undocumented exception.',
+    precondition:
+      'The artefacts need to be structured and machine-readable enough that a single change can propagate across all of them and that divergence is comparable rather than free text scattered across documents — depends on entry 1.',
     agentIds: ['sourcing'],
-    lever: 'automation',
-    buildSize: 'M',
-    materialitySize: 'L',
-  },
-  {
-    id: 'sourcing-consistency-monitoring',
-    initiativeId: 'sourcing',
-    stepNumber: 3,
-    sequence: 4,
-    branch: 'always',
-    title: 'Watch where the sourcing artefacts already diverge',
-    takesOver:
-      'Continuously compares the sourcing artefacts against each other and surfaces where they have already drifted apart.',
-    staysWithYou:
-      'FRDD decides which divergence gets corrected and which reflects a deliberate, undocumented exception.',
-    precondition: 'The artefacts have to be readable by the agent in a comparable form, not free text scattered across documents.',
-    agentIds: ['sourcing'],
-    lever: 'ai',
+    lever: 'both',
     buildSize: 'M',
     materialitySize: 'L',
   },
@@ -181,37 +170,16 @@ export const opportunities: Opportunity[] = [
     id: 'sourcing-change-impact',
     initiativeId: 'sourcing',
     stepNumber: 3,
-    sequence: 5,
+    sequence: 4,
     branch: 'always',
-    title: 'Show the impact of a sourcing change before it goes ahead',
+    title: 'Impact of a sourcing change',
     takesOver:
-      'Lists which data products, datasets and reports still lean on a source, drawing on the lineage graph that initiative 4 maintains, before the sourcing change is made rather than after.',
+      'Before a provider is asked anything: lists which data products, datasets and reports still lean on a source, drawing on the lineage graph that initiative 4 maintains, before the sourcing change is made rather than after.',
     staysWithYou: 'The change owner decides whether to proceed, given what would be affected.',
     precondition:
       "Depends on initiative 4's lineage graph being complete enough to trust — this opportunity cannot stand on its own.",
     agentIds: ['impact-analysis'],
     lever: 'ai',
-    buildSize: 'L',
-    materialitySize: 'L',
-  },
-  {
-    id: 'machine-readable-data-sharing-agreement',
-    initiativeId: 'sourcing',
-    stepNumber: 3,
-    sequence: 6,
-    branch: 'always',
-    title: 'Make the Data Sharing Agreement machine-readable',
-    takesOver:
-      'Turns schema, freshness, quality requirements and availability into structured fields instead of prose, with monitoring as the enforcement layer. This changes the opportunity from "update documents faster" to "the contract becomes executable."',
-    staysWithYou:
-      'FRDD still negotiates and agrees the terms with the provider; the agent only makes the resulting agreement machine-readable and monitorable.',
-    precondition:
-      'Requires the Data Sharing Agreement template itself to be redesigned into structured fields — a decision that sits above this initiative.',
-    agentIds: ['sourcing'],
-    lever: 'both',
-    // Build overridden up from the sourcing agent's own M: redesigning the DSA template
-    // into structured fields plus a monitoring/enforcement layer is more than ordinary
-    // sourcing-agent work — it makes the contract itself executable.
     buildSize: 'L',
     materialitySize: 'L',
   },
