@@ -1485,3 +1485,316 @@ h4 {
   border: var(--border-accent) solid var(--status-red);
   color: var(--status-red);
 }
+
+/* ============================================================ LANDSCAPE GRID
+   Steps down the rows, landscape bands across the columns — the screen the
+   facilitator, not an owner, looks at. A cell only fills where the step
+   actually touches that band. Produces gets the teal "this is where it is
+   made" tint the rest of the system uses for a proposal; consults stays
+   the same neutral pill used everywhere else for a plain fact, so the one
+   relation that means "this band's data starts here" is the only one that
+   reads as more than routine.
+   ============================================================================ */
+.abn-landscape-grid {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface-white);
+  border: var(--border-default) solid var(--surface-border);
+}
+
+.abn-landscape-grid th,
+.abn-landscape-grid td {
+  border: var(--border-default) solid var(--surface-border-light);
+  padding: var(--space-xs) var(--space-sm);
+  text-align: left;
+  vertical-align: top;
+}
+
+.abn-landscape-grid thead th {
+  background: var(--teal-dark);
+  color: var(--surface-white);
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-normal);
+  text-transform: uppercase;
+}
+
+.abn-landscape-grid__corner {
+  background: var(--teal-dark);
+}
+
+.abn-landscape-grid__step-header {
+  display: table-cell;
+  background: var(--surface-card);
+  min-width: 200px;
+}
+
+.abn-landscape-grid__step-title {
+  display: block;
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-primary);
+  margin-top: var(--space-2xs);
+}
+
+.abn-landscape-grid__cell {
+  min-width: 130px;
+}
+
+.abn-landscape-grid__pill {
+  background: var(--surface-card);
+  color: var(--text-body);
+  border: var(--border-default) solid var(--surface-border);
+}
+
+.abn-landscape-grid__pill[data-relation='produces'] {
+  background: var(--teal-lighter);
+  color: var(--teal-dark);
+  border-color: var(--teal);
+}
+
+/* =================================================================== OVERVIEW
+   The one screen not built for an owner — for the facilitator, the data
+   architect and the sponsor. Three parts, always in this order: the
+   landscape grid with its derivation caveat, what the four sessions
+   produced (or the plain statement that none has, yet), and the derived
+   component table the facilitator takes to the architect. The ABN lockup
+   appears once, in the header, the same treatment OwnerView gives it.
+   ============================================================================ */
+.abn-overview {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--space-xl) var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xl);
+}
+
+.abn-overview__header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-md);
+}
+
+.abn-overview__logo {
+  height: 40px;
+  width: auto;
+  flex-shrink: 0;
+}
+
+.abn-overview__title {
+  font-size: var(--fs-page-title);
+  margin-top: var(--space-2xs);
+}
+
+.abn-overview__subtitle {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin-top: var(--space-2xs);
+}
+
+.abn-overview__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.abn-overview__heading {
+  font-size: var(--fs-section);
+}
+
+/* The derivation caveat and the components-table intro — amber, the same
+   "honesty about a limit" treatment the rest of the system reserves for a
+   missing baseline or an agent's open question. A derived figure shown
+   without this note is exactly the failure this project avoids. */
+.abn-overview__note {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--status-amber);
+  background: var(--status-amber-bg);
+  border: var(--border-default) solid var(--status-amber);
+  padding: var(--space-xs) var(--space-sm);
+  margin: 0;
+}
+
+.abn-overview__initiative-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.abn-overview__initiative-step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+}
+
+.abn-overview__initiative-badges {
+  display: flex;
+  gap: var(--space-xs);
+  flex-wrap: wrap;
+}
+
+.abn-overview__initiative-badge {
+  background: var(--surface-white);
+  color: var(--text-primary);
+  border: var(--border-default) solid var(--surface-border);
+  border-left: var(--accent-bar-w) solid var(--card-accent-color, var(--teal));
+}
+
+.abn-overview__overlap-badge {
+  background: var(--gold-vlight);
+  color: var(--gold-dark);
+  border: var(--border-default) solid var(--gold-dark);
+}
+
+.abn-overview__empty {
+  font-size: var(--fs-body);
+  font-style: italic;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.abn-overview__sessions-summary {
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.abn-overview__verdict-counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-sm);
+  margin: 0;
+}
+
+.abn-overview__verdict-count {
+  background: var(--surface-card);
+  border: var(--border-default) solid var(--surface-border);
+  padding: var(--space-sm);
+}
+
+.abn-overview__verdict-value {
+  font-size: var(--fs-section);
+  font-weight: var(--fw-bold);
+  color: var(--text-primary);
+  margin: var(--space-2xs) 0 0;
+}
+
+/* Conditional responses — the most valuable output of the exercise, per
+   spec: a condition is a requirement in disguise. Amber, full border, left
+   accent bar, the same weight the system gives an open question. */
+.abn-overview__conditionals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.abn-overview__conditional-list,
+.abn-overview__addition-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.abn-overview__conditional-item {
+  background: var(--status-amber-bg);
+  border: var(--border-strong) solid var(--status-amber);
+  border-left: var(--accent-bar-w) solid var(--status-amber);
+  padding: var(--space-sm);
+}
+
+.abn-overview__conditional-title {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.abn-overview__conditional-note {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin: var(--space-2xs) 0 0;
+}
+
+.abn-overview__additions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.abn-overview__addition-item {
+  background: var(--teal-vlight);
+  border: var(--border-default) solid var(--teal-light);
+  border-left: var(--accent-bar-w) solid var(--teal);
+  padding: var(--space-sm);
+}
+
+.abn-overview__addition-title {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.abn-overview__addition-credit {
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-normal);
+  text-transform: uppercase;
+  color: var(--teal-dark);
+  margin: var(--space-2xs) 0 0;
+}
+
+/* The derived component table — the reason this screen exists. Sorted by
+   how many opportunities wait on a component, which the table never
+   restates as a claim: the count is the argument. Status is left visibly
+   empty, for the architect, never guessed at here. */
+.abn-overview__components {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface-white);
+  border: var(--border-default) solid var(--surface-border);
+}
+
+.abn-overview__components th,
+.abn-overview__components td {
+  border: var(--border-default) solid var(--surface-border-light);
+  padding: var(--space-xs) var(--space-sm);
+  text-align: left;
+  vertical-align: top;
+  font-size: var(--fs-body-sm);
+}
+
+.abn-overview__components thead th {
+  background: var(--teal-dark);
+  color: var(--surface-white);
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-normal);
+  text-transform: uppercase;
+}
+
+.abn-overview__component-label {
+  font-weight: var(--fw-bold);
+  color: var(--text-primary);
+  background: var(--surface-card);
+}
+
+.abn-overview__component-agents {
+  color: var(--text-body);
+}
+
+.abn-overview__component-count {
+  font-weight: var(--fw-bold);
+  color: var(--teal-dark);
+}
+
+.abn-overview__component-status {
+  min-width: 120px;
+}
