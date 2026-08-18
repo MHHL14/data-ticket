@@ -334,3 +334,177 @@ h4 {
 .abn-process-bar__marker {
   color: var(--gold);
 }
+
+/* =========================================================== OPPORTUNITY CARD
+   The card an owner reacts to. "What stays with you" has to read as a claim, not
+   small print — it gets its own tinted, bordered block, not just a paragraph
+   under a kicker. The three verdict buttons must read as three genuine options:
+   none is styled as the default action, and each carries its own colour once
+   chosen, borrowing the RAG semantics (green/amber/red) rather than inventing a
+   fourth palette.
+   ============================================================================ */
+.abn-opp-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  background: var(--surface-white);
+  border: var(--border-default) solid var(--surface-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-md);
+}
+
+.abn-opp-card__lever-pill {
+  background: var(--teal-lighter);
+  color: var(--teal-dark);
+  margin-left: var(--space-2xs);
+  vertical-align: middle;
+}
+
+.abn-opp-card__title {
+  font-size: var(--fs-heading);
+  margin: 0;
+}
+
+.abn-opp-card__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+.abn-opp-card__text {
+  font-size: var(--fs-body-sm);
+  margin: 0;
+}
+
+/* "What stays with you" — always present, never skimmable. Teal-tinted block
+   with a full border, not merely a kicker over a paragraph, so it cannot be
+   mistaken for one more fact among several. */
+.abn-opp-card__stays {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  background: var(--teal-vlight);
+  border: var(--border-strong) solid var(--teal-light);
+  border-left: var(--accent-bar-w) solid var(--teal);
+  padding: var(--space-sm);
+}
+
+.abn-opp-card__stays-kicker {
+  color: var(--teal-dark);
+}
+
+.abn-opp-card__stays-text {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.abn-opp-card__estimates {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  flex-wrap: wrap;
+}
+
+.abn-opp-card__estimate-pill {
+  background: var(--surface-card);
+  color: var(--text-body);
+  border: var(--border-default) solid var(--surface-border);
+  cursor: default;
+}
+
+.abn-opp-card__estimate-note {
+  font-size: var(--fs-label-sm);
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.abn-opp-card__verdicts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-xs);
+}
+
+.abn-opp-card__verdict-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2xs);
+  padding: var(--space-xs) var(--space-sm);
+  background: var(--surface-white);
+  border: var(--border-default) solid var(--surface-border);
+  border-radius: var(--radius-card);
+  font: inherit;
+  text-align: left;
+  color: var(--text-body);
+  cursor: pointer;
+}
+
+.abn-opp-card__verdict-btn:hover {
+  border-color: var(--text-muted);
+}
+
+.abn-opp-card__verdict-btn:focus-visible {
+  outline: 2px solid var(--teal-dark);
+  outline-offset: 2px;
+}
+
+.abn-opp-card__verdict-kicker {
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-widest);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.abn-opp-card__verdict-label {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+}
+
+/* Selected state per verdict — colour only lands once chosen, so an unselected
+   button never looks like a smaller version of an active one. */
+.abn-opp-card__verdict-btn[data-verdict='believe'][aria-pressed='true'] {
+  background: var(--status-green-bg);
+  border: var(--border-accent) solid var(--status-green);
+}
+.abn-opp-card__verdict-btn[data-verdict='believe'][aria-pressed='true'] .abn-opp-card__verdict-kicker,
+.abn-opp-card__verdict-btn[data-verdict='believe'][aria-pressed='true'] .abn-opp-card__verdict-label {
+  color: var(--status-green);
+}
+
+.abn-opp-card__verdict-btn[data-verdict='blocked'][aria-pressed='true'] {
+  background: var(--status-red-bg);
+  border: var(--border-accent) solid var(--status-red);
+}
+.abn-opp-card__verdict-btn[data-verdict='blocked'][aria-pressed='true'] .abn-opp-card__verdict-kicker,
+.abn-opp-card__verdict-btn[data-verdict='blocked'][aria-pressed='true'] .abn-opp-card__verdict-label {
+  color: var(--status-red);
+}
+
+.abn-opp-card__verdict-btn[data-verdict='conditional'][aria-pressed='true'] {
+  background: var(--status-amber-bg);
+  border: var(--border-accent) solid var(--status-amber);
+}
+.abn-opp-card__verdict-btn[data-verdict='conditional'][aria-pressed='true'] .abn-opp-card__verdict-kicker,
+.abn-opp-card__verdict-btn[data-verdict='conditional'][aria-pressed='true'] .abn-opp-card__verdict-label {
+  color: var(--status-amber);
+}
+
+.abn-opp-card__note {
+  width: 100%;
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  color: var(--text-primary);
+  background: var(--surface-card);
+  border: var(--border-default) solid var(--surface-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-xs);
+  resize: vertical;
+}
+
+.abn-opp-card__note:focus-visible {
+  outline: 2px solid var(--teal-dark);
+  outline-offset: 2px;
+}

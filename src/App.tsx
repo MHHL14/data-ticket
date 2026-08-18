@@ -1,11 +1,16 @@
 import { useState } from 'react'
 import { StartView, type Selection } from './views/StartView'
 import { ProcessBar } from './components/ProcessBar'
+import { OpportunityCard } from './components/OpportunityCard'
 import { content } from './content'
+import type { OpportunityResponse } from './session/types'
 
 export function App() {
   const [selection, setSelection] = useState<Selection | null>(null)
   const [activeStep, setActiveStep] = useState(1)
+  // TEMPORARY — task 15 puts OpportunityCard in the real step panel. Local state here
+  // only so the card can be seen and clicked through in the browser.
+  const [responses, setResponses] = useState<Record<string, OpportunityResponse>>({})
 
   if (selection === null) {
     return <StartView onSelect={setSelection} showFullNames />
@@ -43,6 +48,21 @@ export function App() {
         </span>
         <h1 style={{ fontSize: 'var(--fs-page-title)', marginTop: 'var(--space-xs)' }}>Selected: {selection}</h1>
         <hr className="abn-gold-line" />
+
+        {/* TEMPORARY — task 15 wires OpportunityCard into the real step panel. */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)', marginTop: 'var(--space-lg)' }}>
+          {content.opportunities
+            .filter((o) => o.initiativeId === selection)
+            .slice(0, 2)
+            .map((opportunity) => (
+              <OpportunityCard
+                key={opportunity.id}
+                opportunity={opportunity}
+                response={responses[opportunity.id] ?? null}
+                onRespond={(r) => setResponses((prev) => ({ ...prev, [opportunity.id]: r }))}
+              />
+            ))}
+        </div>
       </div>
     </div>
   )
