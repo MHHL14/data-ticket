@@ -98,6 +98,14 @@ export interface Opportunity {
   agentIds: string[]
   /** Which lever this opportunity pulls. Not everything that saves effort is AI. */
   lever: Lever
+  /**
+   * Stated, not derived. An opportunity that needs several agents working together
+   * is not sized by picking one of them — it is at least as big as the largest,
+   * often bigger once the coordination between them is counted too.
+   */
+  buildSize: TshirtSize
+  /** Stated, not derived. My estimate of the value if this opportunity works. */
+  materialitySize: TshirtSize
 }
 
 export interface FlowNode {

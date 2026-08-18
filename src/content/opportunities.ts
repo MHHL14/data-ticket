@@ -14,6 +14,10 @@ export const opportunities: Opportunity[] = [
     precondition: 'RegAI has to be wired into the same workflow as the rest of the intake, not left as a separate application.',
     agentIds: ['definition-policy'],
     lever: 'automation',
+    // RegAI already exists; this is integration effort only, not building the
+    // definition & policy capability from scratch — lighter than definition-policy's own size.
+    buildSize: 'S',
+    materialitySize: 'L',
   },
   {
     id: 'intake-scan',
@@ -28,6 +32,10 @@ export const opportunities: Opportunity[] = [
       'The two halves of the intake — the GRID side and the FRDD side — must be allowed to run in parallel rather than in sequence.',
     agentIds: ['request-interpreter', 'definition-policy', 'model', 'availability', 'control-quality'],
     lever: 'both',
+    // Five agents working in concert, and the opportunity that moves the two halves of
+    // the intake from sequential to parallel — the flagship of this initiative.
+    buildSize: 'L',
+    materialitySize: 'XL',
   },
   {
     id: 'regnexus',
@@ -41,6 +49,10 @@ export const opportunities: Opportunity[] = [
       'Requires the decision to build RegNexus in-house, rather than continue buying this capability, to be made explicit rather than assumed.',
     agentIds: ['definition-policy'],
     lever: 'ai',
+    // Building a new in-house capability from scratch, not wiring an existing one —
+    // bigger than regai-out-of-its-silo, which reuses RegAI as-is.
+    buildSize: 'L',
+    materialitySize: 'L',
   },
   {
     id: 'integrated-workspace',
@@ -55,6 +67,11 @@ export const opportunities: Opportunity[] = [
       'Requires RegAI (or RegNexus) and the DUR template to be rebuilt as one workflow, rather than separate tools stitched together afterwards.',
     agentIds: ['orchestrator'],
     lever: 'automation',
+    // Orchestrator's own build size, but materiality overridden up from the agent's M:
+    // replacing separate interfaces and standalone templates is substantial payoff, not
+    // merely the coordination gain the orchestrator agent is sized for on its own.
+    buildSize: 'L',
+    materialitySize: 'L',
   },
   {
     id: 'cross-domain-mapping',
@@ -69,6 +86,8 @@ export const opportunities: Opportunity[] = [
       'Access to models owned by other domains, and an agreed place for the mapping layer to live.',
     agentIds: ['model'],
     lever: 'ai',
+    buildSize: 'L',
+    materialitySize: 'XL',
   },
   {
     id: 'duplicate-and-conflict-detection',
@@ -83,6 +102,10 @@ export const opportunities: Opportunity[] = [
       'Depends on the mapping already reaching across the FRIM Lexicon and BLDM — and ideally the domain models — so there is something to compare a new term against.',
     agentIds: ['model', 'definition-policy'],
     lever: 'ai',
+    // Materiality overridden down from the model agent's own XL: a useful flag riding on
+    // top of the mapping, not the top-tier value of the mapping capability itself.
+    buildSize: 'L',
+    materialitySize: 'L',
   },
   {
     id: 'approval-dossier-new-terms',
@@ -95,6 +118,8 @@ export const opportunities: Opportunity[] = [
     precondition: 'Needs a record of earlier comparable decisions to draw precedents from.',
     agentIds: ['modelling'],
     lever: 'ai',
+    buildSize: 'L',
+    materialitySize: 'L',
   },
   {
     id: 'pdm-mapping',
@@ -107,6 +132,8 @@ export const opportunities: Opportunity[] = [
     precondition: 'Needs the physical data model to be accessible and current enough to map against.',
     agentIds: ['pdm-mapping'],
     lever: 'ai',
+    buildSize: 'L',
+    materialitySize: 'L',
   },
   {
     id: 'fit-mapping',
@@ -120,6 +147,8 @@ export const opportunities: Opportunity[] = [
       'Depends on the PDM mapping already existing as a comparison point, or the requirement carrying enough detail to map from directly.',
     agentIds: ['fit-mapping'],
     lever: 'ai',
+    buildSize: 'L',
+    materialitySize: 'M',
   },
 
   // Initiative 2 — data availability & sourcing (step 3 only)
@@ -136,6 +165,8 @@ export const opportunities: Opportunity[] = [
       'Needs source registrations and the catalogue to be reliable enough that candidate sources can actually be compared.',
     agentIds: ['sourcing'],
     lever: 'ai',
+    buildSize: 'M',
+    materialitySize: 'L',
   },
   {
     id: 'origin-determination',
@@ -149,6 +180,8 @@ export const opportunities: Opportunity[] = [
       'Needs lineage that reaches far enough back to tell an origin apart from a copy — a dependency on the lineage work under initiative 4.',
     agentIds: ['sourcing', 'lineage-qa'],
     lever: 'ai',
+    buildSize: 'M',
+    materialitySize: 'L',
   },
   {
     id: 'sourcing-artefacts-update',
@@ -162,6 +195,8 @@ export const opportunities: Opportunity[] = [
     precondition: 'The artefacts need to be structured enough that a single change can propagate across all of them.',
     agentIds: ['sourcing'],
     lever: 'automation',
+    buildSize: 'M',
+    materialitySize: 'L',
   },
   {
     id: 'sourcing-consistency-monitoring',
@@ -175,6 +210,8 @@ export const opportunities: Opportunity[] = [
     precondition: 'The artefacts have to be readable by the agent in a comparable form, not free text scattered across documents.',
     agentIds: ['sourcing'],
     lever: 'ai',
+    buildSize: 'M',
+    materialitySize: 'L',
   },
   {
     id: 'sourcing-change-impact',
@@ -188,6 +225,8 @@ export const opportunities: Opportunity[] = [
       "Depends on initiative 4's lineage graph being complete enough to trust — this opportunity cannot stand on its own.",
     agentIds: ['impact-analysis'],
     lever: 'ai',
+    buildSize: 'L',
+    materialitySize: 'L',
   },
   {
     id: 'machine-readable-data-sharing-agreement',
@@ -202,6 +241,11 @@ export const opportunities: Opportunity[] = [
       'Requires the Data Sharing Agreement template itself to be redesigned into structured fields — a decision that sits above this initiative.',
     agentIds: ['sourcing'],
     lever: 'both',
+    // Build overridden up from the sourcing agent's own M: redesigning the DSA template
+    // into structured fields plus a monitoring/enforcement layer is more than ordinary
+    // sourcing-agent work — it makes the contract itself executable.
+    buildSize: 'L',
+    materialitySize: 'L',
   },
 
   // Initiative 3 — control framework & data quality monitoring (steps 4-6)
@@ -216,6 +260,8 @@ export const opportunities: Opportunity[] = [
     precondition: "Depends on initiative 1's intake scan having produced the draft checks in the first place.",
     agentIds: ['control-quality'],
     lever: 'ai',
+    buildSize: 'M',
+    materialitySize: 'M',
   },
   {
     id: 'coverage-analysis',
@@ -228,6 +274,8 @@ export const opportunities: Opportunity[] = [
     precondition: 'Needs the CDE registration and the control framework to be complete enough to compare against.',
     agentIds: ['coverage-analysis'],
     lever: 'ai',
+    buildSize: 'S',
+    materialitySize: 'M',
   },
   {
     id: 'dq-check-execution',
@@ -241,6 +289,8 @@ export const opportunities: Opportunity[] = [
     precondition: 'Requires the DQ requirements to already be validated; it cannot run against a draft.',
     agentIds: ['dq-execution'],
     lever: 'automation',
+    buildSize: 'M',
+    materialitySize: 'M',
   },
   {
     id: 'ml-anomaly-detection',
@@ -253,6 +303,8 @@ export const opportunities: Opportunity[] = [
     precondition: 'Needs enough history to establish what "normal" looks like, and active attention to false positives or the signal gets ignored.',
     agentIds: ['anomaly-detection'],
     lever: 'ai',
+    buildSize: 'L',
+    materialitySize: 'M',
   },
   {
     id: 'control-evidence-assembly',
@@ -265,6 +317,8 @@ export const opportunities: Opportunity[] = [
     precondition: 'Depends on the outcomes of controls and checks already being captured somewhere the agent can read.',
     agentIds: ['control-evidence'],
     lever: 'ai',
+    buildSize: 'M',
+    materialitySize: 'L',
   },
 
   // Initiative 4 — data lineage & impact analysis (steps 3-7)
@@ -279,6 +333,8 @@ export const opportunities: Opportunity[] = [
     precondition: 'The lineage graph and catalogue need to be queryable together, not held in separate systems.',
     agentIds: ['lineage-qa'],
     lever: 'ai',
+    buildSize: 'M',
+    materialitySize: 'M',
   },
   {
     id: 'semantic-bridge-code-to-meaning',
@@ -291,6 +347,8 @@ export const opportunities: Opportunity[] = [
     precondition: 'Needs the transformation logic itself to be accessible to the agent, not locked inside a black-box job.',
     agentIds: ['semantic-bridge'],
     lever: 'ai',
+    buildSize: 'L',
+    materialitySize: 'L',
   },
   {
     id: 'chain-gap-detection',
@@ -303,6 +361,8 @@ export const opportunities: Opportunity[] = [
     precondition: 'The pipeline definitions need to be inspectable by the agent, including the parts that currently run outside the platform.',
     agentIds: ['chain-gap'],
     lever: 'ai',
+    buildSize: 'M',
+    materialitySize: 'M',
   },
   {
     id: 'impact-analysis-before-change',
@@ -315,6 +375,8 @@ export const opportunities: Opportunity[] = [
     precondition: 'Requires the lineage graph to be complete enough to trust; today it is not.',
     agentIds: ['impact-analysis'],
     lever: 'ai',
+    buildSize: 'L',
+    materialitySize: 'L',
   },
   {
     id: 'reconciliation-explanation',
@@ -327,6 +389,8 @@ export const opportunities: Opportunity[] = [
     precondition: 'Needs both sides of the discrepancy, and the definitions behind them, to be reachable from the lineage graph.',
     agentIds: ['reconciliation'],
     lever: 'ai',
+    buildSize: 'L',
+    materialitySize: 'M',
   },
   {
     id: 'regulatory-lineage-axis',
@@ -340,5 +404,7 @@ export const opportunities: Opportunity[] = [
       'Can only exist once the other links in this initiative already exist — not the one to build first, but the one to hold as the north star.',
     agentIds: ['regulatory-lineage'],
     lever: 'ai',
+    buildSize: 'XL',
+    materialitySize: 'XL',
   },
 ]

@@ -1,4 +1,3 @@
-import { content } from '../content'
 import type { Opportunity, Lever } from '../content'
 import type { OpportunityResponse, Verdict } from '../session/types'
 
@@ -33,7 +32,6 @@ const NOTE_PLACEHOLDER: Partial<Record<Verdict, string>> = {
  * its own, every change goes out through onRespond and comes back as a new response.
  */
 export function OpportunityCard({ opportunity, response, onRespond }: Props) {
-  const agent = content.agents.find((a) => a.id === opportunity.agentIds[0])
   const verdict = response?.verdict ?? null
   const showNote = verdict === 'blocked' || verdict === 'conditional'
 
@@ -79,25 +77,15 @@ export function OpportunityCard({ opportunity, response, onRespond }: Props) {
         <p className="abn-opp-card__text">{opportunity.precondition}</p>
       </div>
 
-      {agent && (
-        <div className="abn-opp-card__estimates">
-          <span
-            className="abn-pill abn-opp-card__estimate-pill"
-            aria-label={`Build effort: ${agent.buildSize}`}
-            title={agent.sizeRationale}
-          >
-            Build {agent.buildSize}
-          </span>
-          <span
-            className="abn-pill abn-opp-card__estimate-pill"
-            aria-label={`Value: ${agent.materialitySize}`}
-            title={agent.sizeRationale}
-          >
-            Value {agent.materialitySize}
-          </span>
-          <span className="abn-opp-card__estimate-note">My estimates — arguable.</span>
-        </div>
-      )}
+      <div className="abn-opp-card__estimates">
+        <span className="abn-pill abn-opp-card__estimate-pill" aria-label={`Build effort: ${opportunity.buildSize}`}>
+          Build {opportunity.buildSize}
+        </span>
+        <span className="abn-pill abn-opp-card__estimate-pill" aria-label={`Value: ${opportunity.materialitySize}`}>
+          Value {opportunity.materialitySize}
+        </span>
+        <span className="abn-opp-card__estimate-note">My estimates — arguable.</span>
+      </div>
 
       <div className="abn-opp-card__verdicts" role="group" aria-label="Your response">
         {VERDICTS.map(({ verdict: v, kicker, label }) => (

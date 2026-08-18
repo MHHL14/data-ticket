@@ -3,7 +3,7 @@ import { opportunities } from './opportunities'
 import { agents } from './agents'
 import { initiatives } from './initiatives'
 import { steps } from './process'
-import { isLever, LEVERS } from './types'
+import { isLever, isTshirtSize, LEVERS } from './types'
 
 describe('opportunities', () => {
   test('every initiative has at least three opportunities', () => {
@@ -66,5 +66,20 @@ describe('opportunities', () => {
     for (const lever of LEVERS) {
       expect(used.has(lever)).toBe(true)
     }
+  })
+
+  test('every opportunity carries its own stated build and value size', () => {
+    for (const opportunity of opportunities) {
+      expect(isTshirtSize(opportunity.buildSize)).toBe(true)
+      expect(isTshirtSize(opportunity.materialitySize)).toBe(true)
+    }
+  })
+
+  test('the intake scan is not undersized by borrowing its smallest agent', () => {
+    // Regression: the card used to read agentIds[0] (request-interpreter, S/S) for its
+    // estimate. Five agents work in concert here — it must not read S on either axis.
+    const intakeScan = opportunities.find((o) => o.id === 'intake-scan')!
+    expect(intakeScan.buildSize).not.toBe('S')
+    expect(intakeScan.materialitySize).not.toBe('S')
   })
 })
