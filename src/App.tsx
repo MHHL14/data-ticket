@@ -19,11 +19,14 @@ export function App() {
           </span>
           <p style={{ fontSize: 'var(--fs-body-sm)', marginTop: 'var(--space-2xs)' }}>IRB redevelopment on plan.</p>
         </div>
-        <div className="abn-card abn-card--highlight" style={{ flex: 1 }}>
+        <div
+          className="abn-card abn-card--highlight"
+          style={{ flex: 1, '--card-highlight-color': 'var(--lane-nfr)' } as React.CSSProperties}
+        >
           <span style={{ fontSize: 'var(--fs-heading)', fontWeight: 'var(--fw-bold)', color: 'var(--text-primary)' }}>
-            Data
+            NFR Control
           </span>
-          <p style={{ fontSize: 'var(--fs-body-sm)', marginTop: 'var(--space-2xs)' }}>Selected for this session.</p>
+          <p style={{ fontSize: 'var(--fs-body-sm)', marginTop: 'var(--space-2xs)' }}>Escalated this session.</p>
         </div>
       </div>
 
