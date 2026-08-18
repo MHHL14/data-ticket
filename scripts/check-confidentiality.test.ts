@@ -5,7 +5,7 @@ import { findViolations } from './check-confidentiality'
 
 describe('findViolations — system identifiers', () => {
   test('flags a system identifier', () => {
-    const found = findViolations('a.ts', 'const system = "AAB.SYS.026275"') // confidentiality-check:allow-example
+    const found = findViolations('a.ts', 'const system = "AAB.SYS.000000"') // confidentiality-check:allow-example
     expect(found).toHaveLength(1)
     expect(found[0]!.pattern).toBe('system identifier')
   })
