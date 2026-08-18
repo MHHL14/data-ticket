@@ -77,15 +77,17 @@ export function StepPanel({ step, initiativeId, session, onSession }: Props) {
         </h2>
         <hr className="abn-gold-line" />
 
-        {/* The narrative names who does the work as its own grammatical subject
-            ("GRID translates it…", "FRDD maps the requirement…") — that already
-            answers "who is responsible" in the owner's own language, so it is
-            not repeated as a separate label here. Accountable and reviewer are
-            role titles that do not appear in the prose, so those get explicit
-            fields below. */}
         <p className="abn-step-panel__current-work">{step.currentWork}</p>
 
+        {/* All four RACI roles as explicit, labelled fields. Who is responsible
+            is the first thing an owner checks when he opens layer one — relying
+            on the narrative to name the actor is fragile, since steps 3 and 7
+            do not open by naming anyone. */}
         <div className="abn-step-panel__raci">
+          <div className="abn-step-panel__raci-item">
+            <span className="abn-kicker">Responsible</span>
+            <span className="abn-step-panel__raci-value">{step.responsible}</span>
+          </div>
           <div className="abn-step-panel__raci-item">
             <span className="abn-kicker">Accountable</span>
             <span className="abn-step-panel__raci-value">{step.accountable}</span>

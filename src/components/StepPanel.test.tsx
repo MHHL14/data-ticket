@@ -14,7 +14,11 @@ test('renders the three layers in order', () => {
 test('names who is responsible, accountable and who reviews', () => {
   render(<StepPanel step={step} initiativeId="translation" session={emptySession()} onSession={() => {}} />)
   const today = screen.getByRole('region', { name: /how this works today/i })
-  expect(within(today).getByText(/GRID/)).toBeInTheDocument()
+  // Scoped to the RACI field itself, not the narrative — steps 3 and 7 do not
+  // name anyone in their opening sentence, so the field must carry this on its own.
+  const responsibleItem = within(today).getByText('Responsible').closest('.abn-step-panel__raci-item')
+  expect(responsibleItem).not.toBeNull()
+  expect(responsibleItem).toHaveTextContent(/responsible[^]*GRID/i)
   expect(within(today).getByText(new RegExp(step.accountable, 'i'))).toBeInTheDocument()
   expect(within(today).getByText(new RegExp(step.reviewer, 'i'))).toBeInTheDocument()
 })
