@@ -1,0 +1,185 @@
+/* ============================================================================
+   ABN DECK DESIGN SYSTEM — colors_and_type.css
+   Foundational + semantic CSS variables for the ABN strategy-deck template.
+
+   FONT NOTE: The source system specifies Calibri (Microsoft, not web-licensable).
+   We substitute CARLITO — a metric-compatible open clone (same advance widths,
+   x-height and cap height) so layouts reflow identically. Swap back to real
+   Calibri when exporting to PowerPoint. See README "Font substitution".
+
+   Units: the source deck is authored in PowerPoint points (pt). Slides render at
+   1280×720 px (13.33in × 7.5in @ 96dpi). 1pt = 1.3333px. The --fs-* variables
+   below are the pixel equivalents used by the HTML specimens & slides.
+   ============================================================================ */
+
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/carlito@5.0.16/index.min.css');
+
+:root {
+  /* ---------------------------------------------------------------- COLORS */
+  /* Teal — primary brand ramp */
+  --teal:          #009488;  /* Primary teal                                  */
+  --teal-dark:     #00665D;  /* Headers, strong accents, status/closing strip */
+  --teal-mid:      #1A8E83;  /* Secondary elements                            */
+  --teal-light:    #B3DCD8;  /* Borders, dividers                             */
+  --teal-lighter:  #E5F2F0;  /* Light teal background                         */
+  --teal-vlight:   #F0F7F6;  /* Very light teal background                    */
+
+  /* Gold — single accent */
+  --gold:          #F9BD20;  /* Gold accent (lines, kicker highlights)        */
+  --gold-dark:     #C5901C;  /* Text on gold bg, borders, RAG amber           */
+  --gold-light:    #FEF4D6;  /* Light gold background                         */
+  --gold-vlight:   #FFFAEC;  /* Very light gold background                    */
+
+  /* Text */
+  --text-primary:  #1E2A2E;  /* Primary text / headlines                      */
+  --text-body:     #4A5759;  /* Body text                                     */
+  --text-muted:    #8B9591;  /* Muted / secondary / kickers                   */
+
+  /* Surface */
+  --surface-white:        #FFFFFF;
+  --surface-card:         #F8FAFA;  /* Card background                        */
+  --surface-border:       #D8DDDD;  /* Default border                        */
+  --surface-border-light: #EBEFEE;  /* Light border / divider                */
+
+  /* Status — RAG */
+  --status-green:    #2E7D5B;  --status-green-bg: #E3F0EA;
+  --status-amber:    #C5901C;  --status-amber-bg: #FEF4D6;
+  --status-red:      #A33A3A;  --status-red-bg:   #F5E4E4;
+
+  /* Phase ramp — Phase 1 → 5 (cool → warm) */
+  --phase-vision:        #1F4E5C;  /* 1 · Vision & Framing                   */
+  --phase-blueprint:     #00665D;  /* 2 · Process & Solution Blueprint       */
+  --phase-uc-definition: #1A8E83;  /* 3 · UC Definition                      */
+  --phase-build:         #C5901C;  /* 4 · Build & Validate                   */
+  --phase-scale:         #F9BD20;  /* 5 · Scale & Embed                      */
+
+  /* Lane / big-ticket workstream colors */
+  --lane-credit-risk: #00665D;  /* Credit Risk           */
+  --lane-data:        #009488;  /* Data                  */
+  --lane-nfr:         #8B3A4A;  /* NFR Control Framework  */
+  --lane-model-dev:   #4D7C5E;  /* Model Dev & Validation */
+  --lane-reg-risk:    #B05E2D;  /* Regulatory Risk        */
+  --lane-finance:     #4A6378;  /* Finance Reporting      */
+  --lane-strategy:    #5A4894;  /* AI F&R Strategy / buy  */
+
+  /* ----------------------------------------------------------- TYPOGRAPHY */
+  --font-base: 'Carlito', Calibri, 'Segoe UI', system-ui, sans-serif;
+
+  /* Type scale — px equivalents of the source pt sizes (pt × 1.3333) */
+  --fs-hero:         56px; /* 42pt — hero / title slide main title           */
+  --fs-slide-title:  29px; /* 22pt — standard slide title                    */
+  --fs-section:      27px; /* 20pt — section heading                         */
+  --fs-heading:      21px; /* 16pt — component heading                       */
+  --fs-subheading:   19px; /* 14pt — sub-heading                             */
+  --fs-body:         16px; /* 12pt — body text                              */
+  --fs-body-sm:      13px; /* 10pt — small body / status text               */
+  --fs-label:        12px; /*  9pt — labels, kickers                        */
+  --fs-label-sm:     11px; /*  8pt — small labels, chart text               */
+  --fs-micro:         9px; /*  7pt — micro labels, month names              */
+
+  --fw-regular: 400;
+  --fw-bold:    700;
+
+  --lh-tight:   1.0;
+  --lh-default: 1.1;
+  --lh-relaxed: 1.15;
+  --lh-loose:   1.2;
+
+  --ls-tight:  0;
+  --ls-normal: 0.8px;
+  --ls-wide:   1.2px;
+  --ls-widest: 1.5px;  /* kickers / section labels */
+
+  /* -------------------------------------------------------------- SPACING */
+  /* Slide canvas */
+  --slide-w: 1280px;     /* 13.33in @ 96dpi (source authored at 1333 "centi-in") */
+  --slide-h: 720px;      /* 7.5in @ 96dpi                                        */
+  --pad-h: 48px;         /* default horizontal padding (50pt)                    */
+  --gutter-left: 158px;  /* left lane-label gutter (165pt)                       */
+  --gutter-right: 144px; /* right RAG/status gutter (150pt)                      */
+  --accent-bar-w: 10px;  /* colored left accent bar on cards                     */
+  --accent-line-h: 4px;  /* gold accent line under titles                        */
+  --accent-line-w: 50px; /* gold accent line width                               */
+  --card-gap: 8px;
+  --card-pad: 14px;      /* inner padding of cards                               */
+
+  /* --------------------------------------------------------------- RADII */
+  --radius-pill: 12px;   /* RAG pills, tags          */
+  --radius-card: 0px;    /* cards — square corners    */
+
+  /* ----------------------------------------------------------- BORDERS */
+  --border-default: 1px;
+  --border-strong:  1.5px;
+  --border-accent:  2.5px;  /* highlighted cards */
+}
+
+/* ============================================================ SEMANTIC */
+/* Base element defaults so raw HTML inherits the system. */
+.abn, body.abn {
+  font-family: var(--font-base);
+  color: var(--text-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-relaxed);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Kicker — section label above a title. ALWAYS uppercase. */
+.abn-kicker {
+  font-size: var(--fs-label);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-widest);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* Slide title + the short gold accent line beneath it */
+.abn-title {
+  font-size: var(--fs-slide-title);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-default);
+  color: var(--text-primary);
+  margin: 0;
+}
+.abn-gold-line {
+  width: var(--accent-line-w);
+  height: var(--accent-line-h);
+  background: var(--gold);
+  border: 0;
+  margin: 8px 0 0;
+}
+
+/* Subtitle — italic, sentence case */
+.abn-subtitle {
+  font-size: var(--fs-subheading);
+  font-style: italic;
+  color: var(--text-body);
+  line-height: var(--lh-relaxed);
+}
+
+.abn-section { font-size: var(--fs-section); font-weight: var(--fw-bold); color: var(--text-primary); }
+.abn-heading { font-size: var(--fs-heading); font-weight: var(--fw-bold); color: var(--text-primary); }
+.abn-body    { font-size: var(--fs-body);    color: var(--text-body); }
+.abn-body-sm { font-size: var(--fs-body-sm); color: var(--text-body); }
+
+/* Card */
+.abn-card {
+  background: var(--surface-card);
+  border: var(--border-default) solid var(--surface-border);
+  border-radius: var(--radius-card);
+  padding: var(--card-pad);
+  position: relative;
+}
+.abn-card--accent { border-left: var(--accent-bar-w) solid var(--teal); }
+.abn-card--highlight { border: var(--border-accent) solid var(--teal); }
+
+/* RAG pill */
+.abn-pill {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 22px; min-width: 70px; padding: 0 10px;
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-label-sm); font-weight: var(--fw-bold);
+  text-transform: uppercase; letter-spacing: var(--ls-normal);
+}
+.abn-pill--green { background: var(--status-green-bg); color: var(--status-green); }
+.abn-pill--amber { background: var(--status-amber-bg); color: var(--status-amber); }
+.abn-pill--red   { background: var(--status-red-bg);   color: var(--status-red); }
