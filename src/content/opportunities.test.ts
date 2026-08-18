@@ -3,6 +3,7 @@ import { opportunities } from './opportunities'
 import { agents } from './agents'
 import { initiatives } from './initiatives'
 import { steps } from './process'
+import { isLever, LEVERS } from './types'
 
 describe('opportunities', () => {
   test('every initiative has at least three opportunities', () => {
@@ -52,5 +53,18 @@ describe('opportunities', () => {
   test('every opportunity id is unique', () => {
     const ids = opportunities.map((o) => o.id)
     expect(new Set(ids).size).toBe(ids.length)
+  })
+
+  test('every opportunity carries a valid lever', () => {
+    for (const opportunity of opportunities) {
+      expect(isLever(opportunity.lever)).toBe(true)
+    }
+  })
+
+  test('all three levers are actually used, not just one', () => {
+    const used = new Set(opportunities.map((o) => o.lever))
+    for (const lever of LEVERS) {
+      expect(used.has(lever)).toBe(true)
+    }
   })
 })

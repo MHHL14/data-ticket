@@ -5,6 +5,14 @@ export function isTshirtSize(value: string): value is TshirtSize {
   return (TSHIRT_SIZES as readonly string[]).includes(value)
 }
 
+export const LEVERS = ['ai', 'automation', 'both'] as const
+/** Which lever this opportunity pulls. Not everything that saves effort is AI. */
+export type Lever = (typeof LEVERS)[number]
+
+export function isLever(value: string): value is Lever {
+  return (LEVERS as readonly string[]).includes(value)
+}
+
 export type LandscapeBandId = 'sources' | 'domains' | 'platform' | 'delivery'
 export type BandRelation = 'produces' | 'consults'
 export type Party = 'GRID' | 'FRDD' | 'DPO' | 'other'
@@ -88,6 +96,8 @@ export interface Opportunity {
   /** What must be true for this opportunity to be viable at all. */
   precondition: string
   agentIds: string[]
+  /** Which lever this opportunity pulls. Not everything that saves effort is AI. */
+  lever: Lever
 }
 
 export interface FlowNode {

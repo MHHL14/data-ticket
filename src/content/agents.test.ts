@@ -3,8 +3,8 @@ import { agents } from './agents'
 import { isTshirtSize } from './types'
 
 describe('agent catalogue', () => {
-  test('contains twenty agents', () => {
-    expect(agents).toHaveLength(20)
+  test('contains twenty-two agents', () => {
+    expect(agents).toHaveLength(22)
   })
 
   test('every agent id is unique', () => {

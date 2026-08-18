@@ -6,7 +6,7 @@ describe('assembled content', () => {
     expect(content.bands.length).toBe(4)
     expect(content.steps.length).toBe(7)
     expect(content.initiatives.length).toBe(4)
-    expect(content.agents.length).toBe(20)
+    expect(content.agents.length).toBe(22)
     expect(content.opportunities.length).toBeGreaterThan(0)
   })
 

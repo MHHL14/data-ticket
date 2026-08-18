@@ -13,6 +13,7 @@ export const opportunities: Opportunity[] = [
       'GRID and FRDD still jointly confirm which definition applies — RegAI removes the retyping, not the judgement.',
     precondition: 'RegAI has to be wired into the same workflow as the rest of the intake, not left as a separate application.',
     agentIds: ['definition-policy'],
+    lever: 'automation',
   },
   {
     id: 'intake-scan',
@@ -26,6 +27,34 @@ export const opportunities: Opportunity[] = [
     precondition:
       'The two halves of the intake — the GRID side and the FRDD side — must be allowed to run in parallel rather than in sequence.',
     agentIds: ['request-interpreter', 'definition-policy', 'model', 'availability', 'control-quality'],
+    lever: 'both',
+  },
+  {
+    id: 'regnexus',
+    initiativeId: 'translation',
+    stepNumber: 1,
+    title: 'Generate requirement definitions with RegNexus',
+    takesOver:
+      'RegNexus, the internally built successor to RegAI, generates requirement definitions straight from policy and regulation. Willem naming it settles the build-versus-buy question that has been open until now — in favour of building.',
+    staysWithYou: 'GRID and FRDD still jointly confirm which definition applies before it is used anywhere downstream.',
+    precondition:
+      'Requires the decision to build RegNexus in-house, rather than continue buying this capability, to be made explicit rather than assumed.',
+    agentIds: ['definition-policy'],
+    lever: 'ai',
+  },
+  {
+    id: 'integrated-workspace',
+    initiativeId: 'translation',
+    stepNumber: 1,
+    title: 'One integrated workspace for business users and policy owners',
+    takesOver:
+      'Replaces the separate SaaS interfaces and standalone DUR templates with a single place where business users and policy owners work on the same intake together. Bigger than integrating RegAI alone. No model gets smarter here — the saving is purely the retyping and handovers that disappear when there is one workspace instead of several.',
+    staysWithYou:
+      'Business users and policy owners still agree the requirement is complete before it moves on — the workspace removes the copying between tools, not that agreement.',
+    precondition:
+      'Requires RegAI (or RegNexus) and the DUR template to be rebuilt as one workflow, rather than separate tools stitched together afterwards.',
+    agentIds: ['orchestrator'],
+    lever: 'automation',
   },
   {
     id: 'cross-domain-mapping',
@@ -39,6 +68,7 @@ export const opportunities: Opportunity[] = [
     precondition:
       'Access to models owned by other domains, and an agreed place for the mapping layer to live.',
     agentIds: ['model'],
+    lever: 'ai',
   },
   {
     id: 'duplicate-and-conflict-detection',
@@ -52,6 +82,7 @@ export const opportunities: Opportunity[] = [
     precondition:
       'Depends on the mapping already reaching across the FRIM Lexicon and BLDM — and ideally the domain models — so there is something to compare a new term against.',
     agentIds: ['model', 'definition-policy'],
+    lever: 'ai',
   },
   {
     id: 'approval-dossier-new-terms',
@@ -63,6 +94,32 @@ export const opportunities: Opportunity[] = [
     staysWithYou: 'The user groups approve the new term; the FRIM team accords the formula behind it.',
     precondition: 'Needs a record of earlier comparable decisions to draw precedents from.',
     agentIds: ['modelling'],
+    lever: 'ai',
+  },
+  {
+    id: 'pdm-mapping',
+    initiativeId: 'translation',
+    stepNumber: 2,
+    title: 'Map the BLDM to the physical data model',
+    takesOver:
+      'Maps the BLDM to the physical data model — semantic to physical. The mapping work today stops once an attribute has a home in the BLDM; this closes the gap between knowing which attribute you need and knowing where it physically lives.',
+    staysWithYou: 'The FRIM team confirms a proposed mapping before anything downstream relies on it.',
+    precondition: 'Needs the physical data model to be accessible and current enough to map against.',
+    agentIds: ['pdm-mapping'],
+    lever: 'ai',
+  },
+  {
+    id: 'fit-mapping',
+    initiativeId: 'translation',
+    stepNumber: 2,
+    title: 'Suggest a functional mapping straight from requirement to physical model',
+    takesOver:
+      'Suggests a functional mapping directly from a requirement to the physical data model. Related to the PDM mapping above, but runs the other way: it starts from the demand rather than from the model.',
+    staysWithYou: 'FRDD confirms the suggested mapping actually matches the requirement before it is used to source or build against.',
+    precondition:
+      'Depends on the PDM mapping already existing as a comparison point, or the requirement carrying enough detail to map from directly.',
+    agentIds: ['fit-mapping'],
+    lever: 'ai',
   },
 
   // Initiative 2 — data availability & sourcing (step 3 only)
@@ -78,6 +135,7 @@ export const opportunities: Opportunity[] = [
     precondition:
       'Needs source registrations and the catalogue to be reliable enough that candidate sources can actually be compared.',
     agentIds: ['sourcing'],
+    lever: 'ai',
   },
   {
     id: 'origin-determination',
@@ -90,6 +148,7 @@ export const opportunities: Opportunity[] = [
     precondition:
       'Needs lineage that reaches far enough back to tell an origin apart from a copy — a dependency on the lineage work under initiative 4.',
     agentIds: ['sourcing', 'lineage-qa'],
+    lever: 'ai',
   },
   {
     id: 'sourcing-artefacts-update',
@@ -102,6 +161,7 @@ export const opportunities: Opportunity[] = [
       'FRDD reviews the proposed change before it is applied, since it touches contractual artefacts.',
     precondition: 'The artefacts need to be structured enough that a single change can propagate across all of them.',
     agentIds: ['sourcing'],
+    lever: 'automation',
   },
   {
     id: 'sourcing-consistency-monitoring',
@@ -114,6 +174,7 @@ export const opportunities: Opportunity[] = [
       'FRDD decides which divergence gets corrected and which reflects a deliberate, undocumented exception.',
     precondition: 'The artefacts have to be readable by the agent in a comparable form, not free text scattered across documents.',
     agentIds: ['sourcing'],
+    lever: 'ai',
   },
   {
     id: 'sourcing-change-impact',
@@ -126,6 +187,7 @@ export const opportunities: Opportunity[] = [
     precondition:
       "Depends on initiative 4's lineage graph being complete enough to trust — this opportunity cannot stand on its own.",
     agentIds: ['impact-analysis'],
+    lever: 'ai',
   },
   {
     id: 'machine-readable-data-sharing-agreement',
@@ -139,6 +201,7 @@ export const opportunities: Opportunity[] = [
     precondition:
       'Requires the Data Sharing Agreement template itself to be redesigned into structured fields — a decision that sits above this initiative.',
     agentIds: ['sourcing'],
+    lever: 'both',
   },
 
   // Initiative 3 — control framework & data quality monitoring (steps 4-6)
@@ -152,6 +215,7 @@ export const opportunities: Opportunity[] = [
     staysWithYou: 'FRDD decides when a draft check is mature enough to become an enforced requirement.',
     precondition: "Depends on initiative 1's intake scan having produced the draft checks in the first place.",
     agentIds: ['control-quality'],
+    lever: 'ai',
   },
   {
     id: 'coverage-analysis',
@@ -163,6 +227,7 @@ export const opportunities: Opportunity[] = [
     staysWithYou: 'The owner decides what gets tackled first.',
     precondition: 'Needs the CDE registration and the control framework to be complete enough to compare against.',
     agentIds: ['coverage-analysis'],
+    lever: 'ai',
   },
   {
     id: 'dq-check-execution',
@@ -175,6 +240,7 @@ export const opportunities: Opportunity[] = [
       'FRDD decides what happens with a deviation — correct it, request redelivery, or accept it with an explanation.',
     precondition: 'Requires the DQ requirements to already be validated; it cannot run against a draft.',
     agentIds: ['dq-execution'],
+    lever: 'automation',
   },
   {
     id: 'ml-anomaly-detection',
@@ -186,6 +252,7 @@ export const opportunities: Opportunity[] = [
     staysWithYou: 'An analyst assesses every signal; nothing is blocked automatically.',
     precondition: 'Needs enough history to establish what "normal" looks like, and active attention to false positives or the signal gets ignored.',
     agentIds: ['anomaly-detection'],
+    lever: 'ai',
   },
   {
     id: 'control-evidence-assembly',
@@ -197,6 +264,7 @@ export const opportunities: Opportunity[] = [
     staysWithYou: 'The owner signs off on the package before it goes external.',
     precondition: 'Depends on the outcomes of controls and checks already being captured somewhere the agent can read.',
     agentIds: ['control-evidence'],
+    lever: 'ai',
   },
 
   // Initiative 4 — data lineage & impact analysis (steps 3-7)
@@ -210,6 +278,7 @@ export const opportunities: Opportunity[] = [
     staysWithYou: 'The user interprets the answer; the agent establishes nothing on its own.',
     precondition: 'The lineage graph and catalogue need to be queryable together, not held in separate systems.',
     agentIds: ['lineage-qa'],
+    lever: 'ai',
   },
   {
     id: 'semantic-bridge-code-to-meaning',
@@ -221,6 +290,7 @@ export const opportunities: Opportunity[] = [
     staysWithYou: 'A specialist confirms the explanation before it counts as established meaning.',
     precondition: 'Needs the transformation logic itself to be accessible to the agent, not locked inside a black-box job.',
     agentIds: ['semantic-bridge'],
+    lever: 'ai',
   },
   {
     id: 'chain-gap-detection',
@@ -232,6 +302,7 @@ export const opportunities: Opportunity[] = [
     staysWithYou: 'The owner decides which gap gets closed and which is acceptable.',
     precondition: 'The pipeline definitions need to be inspectable by the agent, including the parts that currently run outside the platform.',
     agentIds: ['chain-gap'],
+    lever: 'ai',
   },
   {
     id: 'impact-analysis-before-change',
@@ -243,6 +314,7 @@ export const opportunities: Opportunity[] = [
     staysWithYou: 'The change owner decides whether to proceed.',
     precondition: 'Requires the lineage graph to be complete enough to trust; today it is not.',
     agentIds: ['impact-analysis'],
+    lever: 'ai',
   },
   {
     id: 'reconciliation-explanation',
@@ -254,6 +326,7 @@ export const opportunities: Opportunity[] = [
     staysWithYou: 'The report owner decides which figure is correct and what gets corrected.',
     precondition: 'Needs both sides of the discrepancy, and the definitions behind them, to be reachable from the lineage graph.',
     agentIds: ['reconciliation'],
+    lever: 'ai',
   },
   {
     id: 'regulatory-lineage-axis',
@@ -266,5 +339,6 @@ export const opportunities: Opportunity[] = [
     precondition:
       'Can only exist once the other links in this initiative already exist — not the one to build first, but the one to hold as the north star.',
     agentIds: ['regulatory-lineage'],
+    lever: 'ai',
   },
 ]

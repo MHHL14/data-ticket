@@ -227,6 +227,30 @@ export const agents: Agent[] = [
       'The highest value and the longest road, because it can only exist once the other links exist. Not the one to build first, but the one to hold as the north star.',
   },
   {
+    id: 'pdm-mapping',
+    name: 'PDM Mapping Agent',
+    description:
+      'Maps the BLDM to the physical data model — semantic to physical. The mapping work today stops once an attribute has a home in the BLDM; this agent closes the remaining gap between knowing which attribute you need and knowing where it physically lives.',
+    reads: ['BLDM', 'the physical data model', 'the lakehouse catalogue'],
+    humanDecision: 'The FRIM team confirms a proposed mapping before anything downstream relies on it.',
+    buildSize: 'L',
+    materialitySize: 'L',
+    sizeRationale:
+      'A new capability against a model that changes over time, so it needs real integration work to build. But it closes a gap every downstream step otherwise trips over, so the payoff runs across more than one step.',
+  },
+  {
+    id: 'fit-mapping',
+    name: 'FIT Mapping Agent',
+    description:
+      'Suggests a functional mapping straight from a requirement to the physical data model. Related to the PDM Mapping Agent, but runs the other way: it starts from the demand rather than from the model, so it fits a requirement to where the data would need to come from.',
+    reads: ['the requirement', 'BLDM', 'the physical data model'],
+    humanDecision: 'FRDD confirms the suggested mapping matches the requirement before it is used to source or build against.',
+    buildSize: 'L',
+    materialitySize: 'M',
+    sizeRationale:
+      'Runs the same kind of matching as the PDM Mapping Agent but from the requirement side, which is a less structured starting point, so it is no cheaper to build. The saving lands within this one step rather than carrying across several.',
+  },
+  {
     id: 'provenance',
     name: 'Provenance Agent',
     description:
