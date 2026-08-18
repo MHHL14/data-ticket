@@ -2029,3 +2029,484 @@ h4 {
   padding: var(--space-xs) var(--space-sm);
   margin: 0;
 }
+
+/* ================================================================ WORKFLOW
+   The product as it would run inside the bank — ten steps, walked forwards
+   and back, built to public/mockup-demo.html. Reuses several abn-agent-
+   screen__* classes as-is for the row body (proposal, reasoning, open
+   question, checks, contradiction, delivery-agreement-change, three
+   actions) since those were never scoped to one of the four programme
+   screens in CSS, only in the component that renders them — only what is
+   genuinely new to this screen (the rail, the crew, the run button, the
+   per-row byline, the adjust field, the sign-off gate) gets its own class
+   here.
+   ============================================================================ */
+.abn-workflow {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--space-xl) var(--space-lg) var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.abn-workflow__title {
+  font-size: var(--fs-page-title);
+  margin-top: var(--space-2xs);
+}
+
+.abn-workflow__context {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-lg);
+  align-items: baseline;
+  background: var(--surface-card);
+  border: var(--border-default) solid var(--surface-border);
+  padding: var(--space-sm) var(--space-md);
+}
+
+.abn-workflow__context-value {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+  display: block;
+}
+
+.abn-workflow__context-value--muted {
+  font-weight: var(--fw-regular);
+  color: var(--text-body);
+}
+
+/* The rail — all ten steps, always. Passed = fresh green, current =
+   green, ahead = grey. The robot mark next to a step's number is the one
+   visual signal for "an agent works here" that has to read from across a
+   room, so it always sits beside the number, never buried in the title. */
+.abn-workflow__rail {
+  overflow-x: auto;
+  padding-bottom: var(--space-2xs);
+}
+
+.abn-workflow__rail-list {
+  display: flex;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  gap: 2px;
+}
+
+.abn-workflow__rail-item {
+  flex: 1 1 0;
+  min-width: 104px;
+}
+
+.abn-workflow__rail-step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  width: 100%;
+  padding: var(--space-xs);
+  background: var(--surface-white);
+  border: var(--border-default) solid var(--surface-border-light);
+  border-top: 4px solid var(--light-grey);
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+
+.abn-workflow__rail-step:hover {
+  border-color: var(--green);
+}
+
+.abn-workflow__rail-step:focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: 2px;
+}
+
+.abn-workflow__rail-number {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-normal);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.abn-workflow__rail-title {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-body);
+  line-height: var(--lh-relaxed);
+}
+
+/* Passed — Fresh green, the one place in this system that colour is used. */
+.abn-workflow__rail-step[data-status='passed'] {
+  background: var(--green-vlight);
+  border-top-color: var(--fresh-green);
+}
+
+.abn-workflow__rail-step[data-status='passed'] .abn-workflow__rail-number {
+  color: var(--fresh-green);
+}
+
+/* Current — the strongest treatment, must read from across a table. */
+.abn-workflow__rail-step[data-status='current'] {
+  background: var(--green);
+  border-top-color: var(--yellow);
+}
+
+.abn-workflow__rail-step[data-status='current'] .abn-workflow__rail-number,
+.abn-workflow__rail-step[data-status='current'] .abn-workflow__rail-title {
+  color: var(--surface-white);
+}
+
+/* Ahead — grey, present but plainly not reached yet. */
+.abn-workflow__rail-step[data-status='ahead'] .abn-workflow__rail-number,
+.abn-workflow__rail-step[data-status='ahead'] .abn-workflow__rail-title {
+  color: var(--text-muted);
+}
+
+.abn-workflow__bot {
+  flex-shrink: 0;
+}
+
+.abn-workflow__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  background: var(--surface-white);
+  border: var(--border-default) solid var(--surface-border);
+  padding: var(--space-lg);
+}
+
+.abn-workflow__step-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+.abn-workflow__step-title {
+  font-size: var(--fs-section);
+}
+
+.abn-workflow__step-owned {
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.abn-workflow__step-owned b {
+  color: var(--petrol);
+}
+
+.abn-workflow__arrives {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  background: var(--surface-card);
+  border-left: var(--accent-bar-w) solid var(--light-grey);
+  padding: var(--space-sm) var(--space-md);
+}
+
+.abn-workflow__arrives p {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin: 0;
+}
+
+/* The crew — every agent this step has, named, with a build status. Never
+   silently omitted: a step with agents always shows this block before its
+   Run button. */
+.abn-workflow__crew {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  align-items: center;
+}
+
+.abn-workflow__agent-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  border: var(--border-default) solid var(--surface-border);
+  padding: var(--space-2xs) var(--space-sm) var(--space-2xs) var(--space-xs);
+  background: var(--surface-white);
+  color: var(--green);
+}
+
+.abn-workflow__agent-chip-name {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+}
+
+.abn-workflow__agent-chip-status[data-status='to-build'] {
+  background: var(--yellow-vlight);
+  color: var(--text-body);
+}
+
+.abn-workflow__agent-chip-status[data-status='live'] {
+  background: var(--green-vlight);
+  color: var(--green-dark);
+}
+
+.abn-workflow__run-wrap {
+  padding: var(--space-lg) 0;
+  text-align: center;
+  border: 1px dashed var(--light-grey);
+  background: var(--green-vlight);
+}
+
+.abn-workflow__run-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  background: var(--green);
+  color: var(--surface-white);
+  border: 0;
+  border-radius: var(--radius-card);
+  padding: var(--space-sm) var(--space-lg);
+  font: inherit;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+}
+
+.abn-workflow__run-btn:hover {
+  background: var(--green-dark);
+}
+
+.abn-workflow__run-btn:focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: 2px;
+}
+
+.abn-workflow__run-hint {
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  margin: var(--space-sm) 0 0;
+}
+
+.abn-workflow__working {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-lg);
+  background: var(--green-vlight);
+  border: 1px dashed var(--green-light);
+  color: var(--green-dark);
+}
+
+.abn-workflow__working p {
+  margin: 0;
+  font-weight: var(--fw-bold);
+}
+
+/* No agent works here — a decision, not an omission. Plain, no tint, no
+   dashed "waiting" border: this is not a step in progress, it is the
+   permanent shape of this step. */
+.abn-workflow__no-agent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  border: var(--border-strong) solid var(--surface-border);
+  border-left: var(--accent-bar-w) solid var(--text-muted);
+  padding: var(--space-md);
+}
+
+.abn-workflow__no-agent-text {
+  font-size: var(--fs-body);
+  color: var(--text-body);
+  margin: 0;
+}
+
+.abn-workflow__row-byline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  font-size: var(--fs-label-sm);
+  color: var(--text-muted);
+  margin: 0;
+}
+
+/* The adjust field — opens the actual proposal for overwriting, not a
+   comment box next to it. Green border matches the rest of the system's
+   "you are editing a proposal" language (the business-case FTE input, the
+   owner's own-opportunity form). */
+.abn-workflow__edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  background: var(--green-vlight);
+  border: var(--border-default) solid var(--green-light);
+  padding: var(--space-sm);
+}
+
+.abn-workflow__edit-label {
+  color: var(--green-dark);
+}
+
+.abn-workflow__edit-field {
+  width: 100%;
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  color: var(--green-dark);
+  background: var(--surface-white);
+  border: var(--border-strong) solid var(--green);
+  padding: var(--space-xs) var(--space-sm);
+  resize: vertical;
+}
+
+.abn-workflow__edit-field:focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: 2px;
+}
+
+.abn-workflow__edit-actions {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+.abn-workflow__edit-save,
+.abn-workflow__edit-cancel {
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  padding: var(--space-2xs) var(--space-md);
+  border-radius: var(--radius-card);
+  cursor: pointer;
+}
+
+.abn-workflow__edit-save {
+  background: var(--green);
+  border: var(--border-default) solid var(--green);
+  color: var(--surface-white);
+}
+
+.abn-workflow__edit-cancel {
+  background: var(--surface-white);
+  border: var(--border-default) solid var(--surface-border);
+  color: var(--text-body);
+}
+
+.abn-workflow__answer-label {
+  color: var(--text-body);
+  margin-top: var(--space-xs);
+}
+
+.abn-workflow__answer-field {
+  width: 100%;
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  background: var(--surface-white);
+  border: var(--border-default) solid var(--surface-border);
+  padding: var(--space-xs) var(--space-sm);
+}
+
+.abn-workflow__answer-field:focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: 2px;
+}
+
+/* The gate — review for the first nine steps, sign-off for the tenth. Same
+   amber "stop and look" treatment the rest of the system reserves for a
+   human decision point. */
+.abn-workflow__gate {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  background: var(--yellow-vlight);
+  border-left: var(--accent-bar-w) solid var(--yellow);
+  padding: var(--space-md);
+}
+
+.abn-workflow__gate-kicker {
+  color: var(--text-body);
+}
+
+.abn-workflow__gate-text {
+  font-size: var(--fs-heading);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+  margin: 0;
+}
+
+.abn-workflow__gate-actions {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.abn-workflow__gate-approve {
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  background: var(--surface-white);
+  border: var(--border-strong) solid var(--light-grey);
+  border-radius: var(--radius-card);
+  padding: var(--space-xs) var(--space-md);
+  color: var(--text-body);
+  cursor: pointer;
+}
+
+.abn-workflow__gate-approve[aria-pressed='true'] {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--surface-white);
+}
+
+.abn-workflow__gate-note {
+  flex: 1;
+  min-width: 200px;
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  border: var(--border-default) solid var(--surface-border);
+  padding: var(--space-xs) var(--space-sm);
+}
+
+.abn-workflow__nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: var(--space-sm);
+  border-top: var(--border-default) solid var(--surface-border);
+}
+
+.abn-workflow__nav-back,
+.abn-workflow__nav-next {
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  border-radius: var(--radius-card);
+  padding: var(--space-xs) var(--space-lg);
+  cursor: pointer;
+}
+
+.abn-workflow__nav-back {
+  background: var(--surface-white);
+  border: var(--border-default) solid var(--surface-border);
+  color: var(--text-body);
+}
+
+.abn-workflow__nav-next {
+  background: var(--petrol);
+  border: var(--border-default) solid var(--petrol);
+  color: var(--surface-white);
+}
+
+.abn-workflow__nav-back:disabled,
+.abn-workflow__nav-next:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.abn-workflow__sim-note {
+  font-size: var(--fs-label-sm);
+  color: var(--text-muted);
+  text-align: center;
+  margin: 0;
+}

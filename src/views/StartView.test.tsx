@@ -40,3 +40,12 @@ test('reports the overview selection', async () => {
   await userEvent.click(screen.getByRole('button', { name: /overview/i }))
   expect(onSelect).toHaveBeenCalledWith('overview')
 })
+
+test('shows a workflow entrance and reports its selection', async () => {
+  const onSelect = vi.fn()
+  render(<StartView onSelect={onSelect} showFullNames />)
+  const button = screen.getByRole('button', { name: /data requirements workflow/i })
+  expect(button).toBeInTheDocument()
+  await userEvent.click(button)
+  expect(onSelect).toHaveBeenCalledWith('workflow')
+})

@@ -1,7 +1,7 @@
 import { content } from '../content'
 import type { InitiativeId, Owner } from '../content'
 
-export type Selection = InitiativeId | 'overview'
+export type Selection = InitiativeId | 'overview' | 'workflow'
 
 interface Props {
   onSelect: (selection: Selection) => void
@@ -94,6 +94,35 @@ export function StartView({ onSelect, showFullNames }: Props) {
         </span>
         <p style={{ fontSize: 'var(--fs-body-sm)', margin: 0 }}>
           See all four initiatives side by side across the seven-step process.
+        </p>
+      </button>
+
+      <button
+        type="button"
+        onClick={() => onSelect('workflow')}
+        className="abn-card abn-card--accent"
+        style={
+          {
+            '--card-accent-color': 'var(--cyan-blue)',
+            textAlign: 'left',
+            cursor: 'pointer',
+            font: 'inherit',
+            color: 'inherit',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 'var(--space-xs)',
+            width: '100%',
+            marginTop: 'var(--space-sm)',
+          } as React.CSSProperties
+        }
+      >
+        <span className="abn-kicker">Ten-step walkthrough</span>
+        <span style={{ fontSize: 'var(--fs-heading)', fontWeight: 'var(--fw-bold)', color: 'var(--text-body)' }}>
+          Data requirements workflow
+        </span>
+        <p style={{ fontSize: 'var(--fs-body-sm)', margin: 0 }}>
+          Walk one request through the process as it would actually run — from an informal ask to a signed-off
+          submission — with the agents that could take on each step.
         </p>
       </button>
     </div>

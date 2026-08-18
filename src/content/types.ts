@@ -322,6 +322,102 @@ export interface QualityScreen extends AgentScreenCommon {
 
 export type AgentScreen = IntakeScreen | MappingScreen | SourceScreen | QualityScreen
 
+/* ============================================================================
+   THE WORKFLOW — the product as it would run inside the bank, walked end to
+   end in ten steps. Distinct from ProcessStep/AgentScreen above: those carry
+   the programme's own seven-step view of the change process, aimed at an
+   initiative owner. This is the facilitator's own ten-step intake process,
+   aimed at a management team, and it must never let the programme show
+   through — no initiative numbers, no owner names, no lever, no build size,
+   no business case. What it keeps is the honest state of every agent named
+   in it: every one of them carries the same build status, because none of
+   them exists today.
+   ============================================================================ */
+
+/** All ten workflow agents carry this today. 'live' is left in only so the type does not silently stop being true once one ships. */
+export type WorkflowAgentStatus = 'to-build' | 'live'
+
+export interface WorkflowAgent {
+  id: string
+  /** Short, functional, product-style name — e.g. "Lexicon Matcher". */
+  name: string
+  status: WorkflowAgentStatus
+}
+
+/**
+ * One scripted output row on a workflow step. Deliberately a single flat
+ * shape rather than a per-step discriminated union like AgentScreenRow：the
+ * ten steps borrow content from several of the four agentScreens.ts shapes
+ * (an intake answer, a mapping, a sourcing proposal, a quality check) and a
+ * single row renderer that shows whichever optional fields are present is
+ * simpler than ten bespoke row components.
+ */
+export interface WorkflowRow {
+  id: string
+  /** Which of this step's agents produced this row — shown as a byline. */
+  agentId: string
+  label: string
+  proposal: string
+  reasoning: string
+  /** The open question, present only where the agent is not confident. */
+  uncertainty?: string
+  /** Present on a row about one delivering entity. */
+  entity?: DeliveringEntity
+  /** Present on the DQ assessment step's rows. */
+  checks?: QualityCheckResult[]
+  /** Present on a sourcing row — the draft edit to the delivery agreement. */
+  deliveryAgreementChange?: string
+  /** Present on a sourcing row where a source disagrees with the proposal. */
+  contradictingCandidate?: string
+}
+
+/** A portfolio-style figure shown on a step, always sourced from useCases.ts rather than typed in by hand. */
+export interface WorkflowStat {
+  label: string
+  value: number
+}
+
+export interface WorkflowStep {
+  /** 1..10, in walkthrough order. */
+  number: number
+  id: string
+  title: string
+  responsible: string
+  accountable: string
+  reviewer: string
+  /** What arrives at this step — the dossier handed on from the step before, or the informal ask at step 1. */
+  arrives: string
+  /** Empty only for the one step with no agent (step 10). */
+  agents: WorkflowAgent[]
+  /** Present only when `agents` is empty — the plain statement of why no agent works here. */
+  noAgentReason?: string
+  /** Shown briefly while Run is "working", naming what the agents are doing. Present only when `agents` is non-empty. */
+  runningLabel?: string
+  /** The scripted output, revealed once Run has been pressed. Empty for the no-agent step. */
+  rows: WorkflowRow[]
+  /** Portfolio-style figures for this step, when it has any worth showing. */
+  stats?: WorkflowStat[]
+  /** The human decision that ends this step — a review and approval for the first nine, sign-off and submission for the tenth. */
+  humanDecision: string
+}
+
+export interface WorkflowContext {
+  productName: string
+  /** e.g. "Financial Risk Grid" — the team, not a named individual. */
+  contextLabel: string
+  /** e.g. "Report AnaCredit". */
+  request: string
+  /** e.g. "88 data requirements · 10 datasets · 8 entities". */
+  scope: string
+  raisedBy: string
+  deadline: string
+}
+
+export interface Workflow {
+  context: WorkflowContext
+  steps: WorkflowStep[]
+}
+
 export interface Content {
   bands: LandscapeBand[]
   steps: ProcessStep[]
@@ -333,4 +429,5 @@ export interface Content {
   useCases: UseCase[]
   grids: Grid[]
   agentScreens: AgentScreen[]
+  workflow: Workflow
 }

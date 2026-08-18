@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { StartView, type Selection } from './views/StartView'
 import { OwnerView } from './views/OwnerView'
 import { OverviewView } from './views/OverviewView'
+import { WorkflowView } from './views/WorkflowView'
 import { loadSession, saveSession } from './session/store'
 import type { SessionState } from './session/types'
 
@@ -52,6 +53,8 @@ export function App() {
 
       {selection === 'overview' ? (
         <OverviewView session={session} showFullNames={SHOW_FULL_NAMES} />
+      ) : selection === 'workflow' ? (
+        <WorkflowView />
       ) : (
         <OwnerView
           initiativeId={selection}
