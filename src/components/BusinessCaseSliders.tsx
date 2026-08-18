@@ -8,6 +8,10 @@ interface Props {
 
 const SENSITIVITY_DROP = 10
 
+/** Above any real step's headcount — a ceiling that catches a fat-fingered exponent
+ * (e.g. "3e5") without ever being mistaken for a plausible value. */
+const FTE_CEILING = 1000
+
 function formatFte(value: number): string {
   return `${value.toFixed(1)} FTE`
 }
@@ -35,7 +39,11 @@ export function BusinessCaseSliders({ input, onChange }: Props) {
       return
     }
     const parsed = Number(raw)
-    if (Number.isNaN(parsed)) return
+    // Reject rather than clamp: a clamped value would show the owner a number they
+    // did not type, and this component's whole purpose is that its figures are
+    // trustworthy. Leave the current value unchanged, exactly as for a non-numeric
+    // string.
+    if (Number.isNaN(parsed) || parsed < 0 || parsed > FTE_CEILING) return
     onChange({ ...input, fte: parsed })
   }
 
@@ -89,6 +97,7 @@ export function BusinessCaseSliders({ input, onChange }: Props) {
           min={0}
           max={MAX_REDUCTION}
           value={input.reductions.reexplaining}
+          aria-valuetext={`reduced by ${input.reductions.reexplaining} percent`}
           onChange={(e) => changeReduction('reexplaining', e.target.value)}
           className="abn-bcs__slider-input"
         />
@@ -105,6 +114,7 @@ export function BusinessCaseSliders({ input, onChange }: Props) {
           min={0}
           max={MAX_REDUCTION}
           value={input.reductions.checking}
+          aria-valuetext={`reduced by ${input.reductions.checking} percent`}
           onChange={(e) => changeReduction('checking', e.target.value)}
           className="abn-bcs__slider-input"
         />
