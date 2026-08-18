@@ -1,24 +1,18 @@
 import { useState } from 'react'
 import { StartView, type Selection } from './views/StartView'
 import { ProcessBar } from './components/ProcessBar'
-import { OpportunityCard } from './components/OpportunityCard'
-import { BusinessCaseSliders } from './components/BusinessCaseSliders'
+import { StepPanel } from './components/StepPanel'
 import { content } from './content'
-import type { OpportunityResponse, StepInput } from './session/types'
+import { emptySession } from './session/store'
+import type { SessionState } from './session/types'
 
 export function App() {
   const [selection, setSelection] = useState<Selection | null>(null)
   const [activeStep, setActiveStep] = useState(1)
-  // TEMPORARY — task 15 puts OpportunityCard in the real step panel. Local state here
-  // only so the card can be seen and clicked through in the browser.
-  const [responses, setResponses] = useState<Record<string, OpportunityResponse>>({})
-  // TEMPORARY — task 15 puts BusinessCaseSliders in the real step panel. Local state
-  // here only so the sliders can be seen and dragged in the browser.
-  const [stepInput, setStepInput] = useState<StepInput>({
-    fte: 22,
-    timeSplit: { waiting: 40, reexplaining: 30, checking: 30 },
-    reductions: { reexplaining: 40, checking: 40 },
-  })
+  // TEMPORARY — task 16 wires session state through the real owner view (load/save,
+  // export/import). Local state here only so StepPanel can be seen and clicked
+  // through in the browser ahead of that.
+  const [session, setSession] = useState<SessionState>(emptySession())
 
   if (selection === null) {
     return <StartView onSelect={setSelection} showFullNames />
@@ -57,24 +51,21 @@ export function App() {
         <h1 style={{ fontSize: 'var(--fs-page-title)', marginTop: 'var(--space-xs)' }}>Selected: {selection}</h1>
         <hr className="abn-gold-line" />
 
-        {/* TEMPORARY — task 15 wires BusinessCaseSliders into the real step panel. */}
+        {/* TEMPORARY — task 16 wires StepPanel into the real owner view (with real
+            session load/save). Here only so it can be seen and clicked through in
+            the browser ahead of that; the overview entry point has no single step,
+            so it falls back to a plain note. */}
         <div style={{ marginTop: 'var(--space-lg)' }}>
-          <BusinessCaseSliders input={stepInput} onChange={setStepInput} />
-        </div>
-
-        {/* TEMPORARY — task 15 wires OpportunityCard into the real step panel. */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)', marginTop: 'var(--space-lg)' }}>
-          {content.opportunities
-            .filter((o) => o.initiativeId === selection)
-            .slice(0, 2)
-            .map((opportunity) => (
-              <OpportunityCard
-                key={opportunity.id}
-                opportunity={opportunity}
-                response={responses[opportunity.id] ?? null}
-                onRespond={(r) => setResponses((prev) => ({ ...prev, [opportunity.id]: r }))}
-              />
-            ))}
+          {selection === 'overview' ? (
+            <p>This cross-initiative entry point has no single step to show — task 18 builds its own view.</p>
+          ) : (
+            <StepPanel
+              step={content.steps.find((s) => s.number === activeStep)!}
+              initiativeId={selection}
+              session={session}
+              onSession={setSession}
+            />
+          )}
         </div>
       </div>
     </div>

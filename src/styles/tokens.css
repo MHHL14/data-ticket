@@ -676,3 +676,159 @@ h4 {
   font-style: italic;
   margin: 0;
 }
+
+/* ================================================================ STEP PANEL
+   Three layers, always in this order: how it works today, what it costs, what
+   could change. Each layer is its own bordered, tinted block — not a shared
+   card with three headings inside it — so an owner can never be unsure which
+   layer he is looking at. Colour intensifies layer by layer: layer 1 is plain
+   white (it is meant to be dull), layer 2 carries a gold tint (the cost, the
+   one colour this system reserves for a single accent), layer 3 carries the
+   teal tint the rest of the app uses for "this is the proposal". Nothing here
+   competes with the gold accent line under each heading.
+   ============================================================================ */
+.abn-step-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.abn-step-panel__layer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  background: var(--surface-white);
+  border: var(--border-default) solid var(--surface-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-lg);
+}
+
+.abn-step-panel__layer-kicker {
+  color: var(--text-muted);
+}
+
+.abn-step-panel__heading {
+  font-size: var(--fs-section);
+}
+
+/* Layer 2 — cost. Gold is the single accent in this system, reserved here for
+   the layer that puts a number on the table. */
+.abn-step-panel__layer[data-layer='cost'] {
+  background: var(--gold-vlight);
+  border-color: var(--gold-light);
+}
+
+.abn-step-panel__layer[data-layer='cost'] .abn-step-panel__layer-kicker {
+  color: var(--gold-dark);
+}
+
+/* Layer 3 — what could change. Teal tint, matching the rest of the app's
+   "this is the proposal" colour. */
+.abn-step-panel__layer[data-layer='change'] {
+  background: var(--teal-vlight);
+  border-color: var(--teal-light);
+}
+
+.abn-step-panel__layer[data-layer='change'] .abn-step-panel__layer-kicker {
+  color: var(--teal-dark);
+}
+
+.abn-step-panel__current-work {
+  font-size: var(--fs-body);
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.abn-step-panel__raci {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-sm);
+}
+
+.abn-step-panel__raci-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+.abn-step-panel__raci-value {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-primary);
+}
+
+.abn-step-panel__bands {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.abn-step-panel__band {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+}
+
+.abn-step-panel__band-pill {
+  background: var(--surface-card);
+  color: var(--text-body);
+  border: var(--border-default) solid var(--surface-border);
+}
+
+.abn-step-panel__attributes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+/* Each demo attribute's journey through this step — teal accent bar matches
+   the "produces/consults" language used for landscape bands, without
+   competing with layer 3's teal tint below it on the page. */
+.abn-step-panel__attribute {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  border-left: var(--accent-bar-w) solid var(--teal-light);
+  padding-left: var(--space-sm);
+}
+
+.abn-step-panel__attribute-name {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--teal-dark);
+}
+
+.abn-step-panel__attribute-text {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin: 0;
+}
+
+.abn-step-panel__empty {
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  font-style: italic;
+  margin: 0;
+}
+
+.abn-step-panel__opportunities {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.abn-step-panel__opportunity {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.abn-step-panel__branch-note {
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-normal);
+  text-transform: uppercase;
+  color: var(--gold-dark);
+}
