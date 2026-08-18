@@ -222,3 +222,115 @@ h4 {
   background: var(--status-red-bg);
   color: var(--status-red);
 }
+
+/* ============================================================= PROCESS BAR
+   Renders all seven process steps, always. Highlighted = this owner's steps;
+   dimmed = the rest of the chain, still legible, still clickable. The active
+   step gets the strongest treatment so it reads at a glance from across a
+   table.
+
+   Narrow viewport: the row does not wrap into a grid — wrapping breaks the
+   left-to-right reading order that makes this a "chain". Instead each step
+   holds a minimum width and the row scrolls horizontally once it can no
+   longer fit; order is preserved, nothing is hidden.
+   ============================================================================ */
+.abn-process-bar {
+  overflow-x: auto;
+  padding-bottom: var(--space-2xs);
+}
+
+.abn-process-bar__list {
+  display: flex;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  gap: 2px;
+}
+
+.abn-process-bar__item {
+  flex: 1 1 0;
+  min-width: 128px;
+}
+
+.abn-process-bar__step {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2xs);
+  width: 100%;
+  height: 100%;
+  padding: var(--space-xs) var(--space-xs) var(--space-sm);
+  background: var(--surface-white);
+  border: var(--border-default) solid var(--surface-border-light);
+  border-top: 4px solid var(--surface-border);
+  border-radius: var(--radius-card);
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+
+.abn-process-bar__step:hover {
+  border-color: var(--teal);
+}
+
+.abn-process-bar__step:focus-visible {
+  outline: 2px solid var(--teal-dark);
+  outline-offset: 2px;
+}
+
+.abn-process-bar__kicker {
+  display: flex;
+  align-items: center;
+}
+
+.abn-process-bar__title {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-primary);
+  line-height: var(--lh-relaxed);
+}
+
+.abn-process-bar__responsible {
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-normal);
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-top: auto;
+}
+
+/* Highlighted — belongs to the initiative on screen. */
+.abn-process-bar__step[data-dimmed='false'] {
+  background: var(--teal-vlight);
+  border-color: var(--teal-light);
+  border-top-color: var(--teal);
+}
+
+.abn-process-bar__step[data-dimmed='false'] .abn-process-bar__responsible {
+  color: var(--teal-dark);
+}
+
+/* Dimmed — the rest of the chain. Muted, but never hidden. */
+.abn-process-bar__step[data-dimmed='true'] .abn-process-bar__kicker,
+.abn-process-bar__step[data-dimmed='true'] .abn-process-bar__title,
+.abn-process-bar__step[data-dimmed='true'] .abn-process-bar__responsible {
+  color: var(--text-muted);
+}
+
+/* Active — strongest treatment, must read from across a table. */
+.abn-process-bar__step[aria-current='step'] {
+  background: var(--teal-dark);
+  border-color: var(--teal-dark);
+  border-top-color: var(--gold);
+}
+
+.abn-process-bar__step[aria-current='step'] .abn-process-bar__kicker,
+.abn-process-bar__step[aria-current='step'] .abn-process-bar__title,
+.abn-process-bar__step[aria-current='step'] .abn-process-bar__responsible {
+  color: var(--surface-white);
+}
+
+.abn-process-bar__marker {
+  color: var(--gold);
+}
