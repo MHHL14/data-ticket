@@ -1,0 +1,5 @@
+{
+  "buildCommand": "npm run check:confidentiality && npm run build",
+  "outputDirectory": "dist",
+  "framework": "vite"
+}
