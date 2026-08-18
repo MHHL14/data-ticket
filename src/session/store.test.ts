@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from 'vitest'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { STORAGE_KEY, emptySession, loadSession, saveSession, serialiseSession, parseSession } from './store'
 
 beforeEach(() => {
@@ -61,5 +61,24 @@ describe('session store', () => {
       JSON.stringify({ version: 1, stepInputs: {}, responses: 'not an array', additions: [], commitments: {} }),
     )
     expect(loadSession()).toEqual(emptySession())
+  })
+
+  test('reports success when storage accepts the write', () => {
+    expect(saveSession(emptySession())).toBe(true)
+  })
+
+  test('reports failure when storage rejects the write', () => {
+    // jsdom's Storage uses named-property-setter semantics, so a plain
+    // `localStorage.setItem = fn` assignment is treated as storing a value
+    // under the key "setItem" rather than overriding the method - it does
+    // not actually intercept calls. Spying on the prototype method does.
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('storage full')
+    })
+    try {
+      expect(saveSession(emptySession())).toBe(false)
+    } finally {
+      spy.mockRestore()
+    }
   })
 })

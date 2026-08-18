@@ -55,16 +55,17 @@ export function loadSession(): SessionState {
  * `localStorage.setItem` can throw - storage full, or blocked entirely in
  * private/incognito modes in some browsers. This runs mid-session, often
  * from a React event handler or effect while an initiative owner is
- * present; an uncaught exception there is worse than a silently-dropped
- * save, so we swallow it. There is currently no UI to surface a "save
- * failed" warning; if that gap matters, it should be handled by the
- * caller, not by throwing here.
+ * present, so we never let the exception propagate: crashing the UI is
+ * worse than a failed save. Instead we report success as a boolean -
+ * `true` once the write has actually landed in storage, `false` when it
+ * did not - so the caller can decide what to do about a failed save
+ * (warn, retry, whatever), without this module dictating that policy.
  */
-export function saveSession(session: SessionState): void {
+export function saveSession(session: SessionState): boolean {
   try {
     localStorage.setItem(STORAGE_KEY, serialiseSession(session))
+    return true
   } catch {
-    // Swallow: see doc comment above. Losing a save is preferable to
-    // crashing an in-progress session with an initiative owner.
+    return false
   }
 }
