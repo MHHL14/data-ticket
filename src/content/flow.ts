@@ -3,13 +3,15 @@ import type { FlowNode } from './types'
 export const flow: FlowNode[] = [
   {
     stepNumber: 1,
-    input: 'A request for data arrives — a mail, a reference to a regulation, a note from a meeting.',
+    input:
+      'A request arrives — not "we want the enterprise size indicator" but "we are going to report AnaCredit" — as a mail, a reference to the regulation, or a note from a meeting.',
     agentOutput:
-      'A structured intake dossier: the business requirement with its definition and source, the data requirements that follow from it, the criticality assessment, draft quality checks, whether the term and attribute already exist, and what is already available — for which entities and with how much history. Uncertainties are marked, not hidden.',
+      'The portfolio picture first: 88 data requirements across ten datasets, of which 44 map onto FRIM terms that already exist, 26 need an element expression and 18 are new terms needing approval; 21 are critical data elements, and 57 already have a quality rule in place. Availability differs sharply by entity — strong for Mainbank, ICS, Neuflize and New10, much thinner for AAHG and Clearing. Only then does the dossier open per requirement — the enterprise size indicator as the worked example — with its definition and source, its criticality, draft quality checks, and what is already available for it, entity by entity. Uncertainties are marked, not hidden.',
     agentIds: ['request-interpreter', 'definition-policy', 'model', 'availability', 'control-quality'],
     humanGate:
       'GRID confirms the requirement with the requester; FRDD confirms the criticality assessment. The dossier does not move on until both have signed off.',
-    output: 'An accepted intake dossier, with the open questions named.',
+    output:
+      'An accepted intake dossier at use-case level — AnaCredit as a whole, with the enterprise size indicator opened as the worked example — and the open questions named.',
   },
   {
     stepNumber: 2,
