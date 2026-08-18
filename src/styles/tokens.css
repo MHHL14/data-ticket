@@ -1,0 +1,224 @@
+/* ============================================================================
+   ABN AMRO DESIGN TOKENS — src/styles/tokens.css
+
+   Translated from docs/brand/ABN_Design_Guidelines.md and
+   docs/brand/colors_and_type.css (a slide-deck system) into tokens and a small
+   set of reusable utility classes for an app UI. Every screen in this
+   prototype builds on these — see the section comments below for where each
+   rule comes from.
+
+   Font note: Calibri is not web-licensable. Carlito is a metric-compatible
+   open substitute (same advance widths / x-height / cap height), loaded from
+   a CDN with Calibri listed first so a machine that already has Calibri
+   installed uses it untouched.
+   ============================================================================ */
+
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/carlito@5.0.16/index.min.css');
+
+:root {
+  /* ---------------------------------------------------------------- COLORS */
+  /* Teal ramp — primary brand colour */
+  --teal: #009488;
+  --teal-dark: #00665d; /* headers, status strips, dark surfaces */
+  --teal-mid: #1a8e83;
+  --teal-light: #b3dcd8;
+  --teal-lighter: #e5f2f0;
+  --teal-vlight: #f0f7f6;
+
+  /* Gold — the single accent. Never a second accent colour. */
+  --gold: #f9bd20;
+  --gold-dark: #c5901c;
+  --gold-light: #fef4d6;
+  --gold-vlight: #fffaec;
+
+  /* Text */
+  --text-primary: #1e2a2e;
+  --text-body: #4a5759;
+  --text-muted: #8b9591;
+
+  /* Surfaces & borders */
+  --surface-white: #ffffff;
+  --surface-card: #f8fafa;
+  --surface-border: #d8dddd;
+  --surface-border-light: #ebefee;
+
+  /* RAG status — tinted background + darker text */
+  --status-green: #2e7d5b;
+  --status-green-bg: #e3f0ea;
+  --status-amber: #c5901c;
+  --status-amber-bg: #fef4d6;
+  --status-red: #a33a3a;
+  --status-red-bg: #f5e4e4;
+
+  /* Phase ramp — process step 1 to 5, cool to warm */
+  --phase-vision: #1f4e5c; /* 1 · Vision & Framing */
+  --phase-blueprint: #00665d; /* 2 · Process & Solution Blueprint */
+  --phase-uc-definition: #1a8e83; /* 3 · UC Definition */
+  --phase-build: #c5901c; /* 4 · Build & Validate */
+  --phase-scale: #f9bd20; /* 5 · Scale & Embed */
+
+  /* Lane / big-ticket workstream colours */
+  --lane-credit-risk: #00665d;
+  --lane-data: #009488;
+  --lane-nfr: #8b3a4a;
+  --lane-model-dev: #4d7c5e;
+  --lane-reg-risk: #b05e2d;
+  --lane-finance: #4a6378;
+  --lane-strategy: #5a4894;
+
+  /* ----------------------------------------------------------- TYPOGRAPHY */
+  --font-base: 'Calibri', 'Carlito', 'Segoe UI', system-ui, sans-serif;
+
+  --fs-hero: 40px; /* app-scale hero, e.g. start-screen title */
+  --fs-page-title: 28px; /* standard screen title */
+  --fs-section: 22px; /* section heading */
+  --fs-heading: 18px; /* component heading */
+  --fs-subheading: 16px; /* sub-heading */
+  --fs-body: 15px; /* body text */
+  --fs-body-sm: 13px; /* small body / status text */
+  --fs-label: 12px; /* labels, kickers */
+  --fs-label-sm: 11px; /* small labels */
+
+  --fw-regular: 400;
+  --fw-bold: 700;
+
+  --lh-tight: 1;
+  --lh-default: 1.1;
+  --lh-relaxed: 1.2;
+
+  --ls-tight: 0;
+  --ls-normal: 0.8px;
+  --ls-wide: 1.2px;
+  --ls-widest: 1.5px; /* kickers / section labels only */
+
+  /* -------------------------------------------------------------- SPACING */
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 14px; /* card inner padding */
+  --space-md: 24px;
+  --space-lg: 48px; /* default horizontal page padding */
+  --space-xl: 64px;
+
+  --accent-bar-w: 10px; /* coloured left accent bar on cards */
+  --accent-line-w: 50px; /* gold accent line under a title */
+  --accent-line-h: 4px;
+  --card-gap: 8px;
+  --card-pad: 14px;
+
+  /* --------------------------------------------------------------- RADII */
+  --radius-pill: 12px; /* RAG pills — the one rounded element */
+  --radius-card: 0px; /* cards — square corners, no exceptions */
+
+  /* ----------------------------------------------------------- BORDERS */
+  --border-default: 1px;
+  --border-strong: 1.5px;
+  --border-accent: 2.5px; /* highlighted / selected cards */
+}
+
+/* ============================================================ RESET & BASE */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--surface-white);
+  font-family: var(--font-base);
+  font-weight: var(--fw-regular);
+  font-size: var(--fs-body);
+  line-height: var(--lh-relaxed);
+  color: var(--text-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+figure {
+  margin: 0;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-default);
+  color: var(--text-primary);
+}
+
+/* ============================================================= UTILITIES */
+/* Kicker — uppercase, tracked section label above a title. */
+.abn-kicker {
+  display: block;
+  font-size: var(--fs-label);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-widest);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* Gold accent line — sits directly under a title, gold is the only accent. */
+.abn-gold-line {
+  width: var(--accent-line-w);
+  height: var(--accent-line-h);
+  background: var(--gold);
+  border: 0;
+  margin: var(--space-xs) 0 0;
+}
+
+/* Card — square corners, pale fill, 1px border, no shadow. */
+.abn-card {
+  background: var(--surface-card);
+  border: var(--border-default) solid var(--surface-border);
+  border-radius: var(--radius-card);
+  padding: var(--card-pad);
+}
+.abn-card--accent {
+  border-left: var(--accent-bar-w) solid var(--teal);
+}
+.abn-card--highlight {
+  border: var(--border-accent) solid var(--teal);
+}
+
+/* RAG pill — the one rounded element in the system. */
+.abn-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  min-width: 70px;
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  text-transform: uppercase;
+  letter-spacing: var(--ls-normal);
+}
+.abn-pill--green {
+  background: var(--status-green-bg);
+  color: var(--status-green);
+}
+.abn-pill--amber {
+  background: var(--status-amber-bg);
+  color: var(--status-amber);
+}
+.abn-pill--red {
+  background: var(--status-red-bg);
+  color: var(--status-red);
+}
