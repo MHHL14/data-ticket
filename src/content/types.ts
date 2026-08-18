@@ -114,6 +114,29 @@ export interface DemoAttribute {
   journey: AttributeJourney[]
 }
 
+export interface UseCase {
+  id: string
+  name: string
+  /** One sentence on what this use case reports and to whom. */
+  description: string
+  requirementCount: number
+  frimExists: number
+  elementExpressionNeeded: number
+  newTerm: number
+  criticalDataElements: number
+  dqRuleInPlace: number
+  /** How many of the requirements are available per delivering entity. */
+  entityCoverage: { entity: string; covered: number }[]
+  /** Where the counts come from. Shown in the UI so an assumption never passes for a fact. */
+  countsFrom: 'measured' | 'derived' | 'assumption'
+  /** The datasets or column blocks this use case breaks down into. Empty when not applicable. */
+  datasets: string[]
+  /** Ids from content.attributes that also feed this use case. */
+  sharedAttributeIds: string[]
+  /** True for the one use case the end-to-end flow walks through. */
+  isWalkthrough: boolean
+}
+
 export interface Content {
   bands: LandscapeBand[]
   steps: ProcessStep[]
@@ -122,4 +145,5 @@ export interface Content {
   opportunities: Opportunity[]
   flow: FlowNode[]
   attributes: DemoAttribute[]
+  useCases: UseCase[]
 }

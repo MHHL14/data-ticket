@@ -4,8 +4,18 @@ import { agents } from './agents'
 import { opportunities } from './opportunities'
 import { flow } from './flow'
 import { attributes } from './attributes'
+import { useCases } from './useCases'
 import type { Content } from './types'
 
-export const content: Content = { bands, steps, initiatives, agents, opportunities, flow, attributes }
+export const content: Content = {
+  bands,
+  steps,
+  initiatives,
+  agents,
+  opportunities,
+  flow,
+  attributes,
+  useCases,
+}
 
 export * from './types'
