@@ -1798,3 +1798,205 @@ h4 {
 .abn-overview__component-status {
   min-width: 120px;
 }
+
+/* ================================================================= CLOSING
+   The last thing an owner sees: not a summary written afterwards, but the
+   four things they said, gathered from the session and shown back verbatim.
+   Deliberately plain-white, like layer 1 of the step panel — this is a
+   record, not a proposal, so it earns none of the tints this system reserves
+   for "this is what I put on the table". Each verdict group reuses the exact
+   RAG colour the matching verdict button already carries on the opportunity
+   card, so an owner who has been clicking green/red/amber buttons all
+   session recognises the same three colours here without a legend. An own
+   addition gets the teal "this is a proposal" tint instead — the one place
+   in this block where teal appears, because it is the owner's proposal, not
+   mine.
+   ============================================================================ */
+.abn-closing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  background: var(--surface-white);
+  border: var(--border-default) solid var(--surface-border);
+  padding: var(--space-lg);
+}
+
+.abn-closing__heading {
+  font-size: var(--fs-section);
+}
+
+.abn-closing__intro {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin: 0;
+}
+
+.abn-closing__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.abn-closing__group-heading {
+  font-size: var(--fs-heading);
+}
+
+.abn-closing__empty {
+  font-size: var(--fs-body-sm);
+  font-style: italic;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.abn-closing__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.abn-closing__item {
+  background: var(--surface-card);
+  border: var(--border-default) solid var(--surface-border);
+  border-left: var(--accent-bar-w) solid var(--text-muted);
+  padding: var(--space-sm);
+}
+
+/* Believe / ruled out / conditional — the same three RAG colours the
+   opportunity card's verdict buttons already used, so nothing new has to be
+   learned at the end of the session. */
+.abn-closing__item[data-verdict='believe'] {
+  background: var(--status-green-bg);
+  border-left-color: var(--status-green);
+}
+
+.abn-closing__item[data-verdict='blocked'] {
+  background: var(--status-red-bg);
+  border-left-color: var(--status-red);
+}
+
+.abn-closing__item[data-verdict='conditional'] {
+  background: var(--status-amber-bg);
+  border-left-color: var(--status-amber);
+}
+
+/* An owner's own addition — teal, matching OwnerView's "add an opportunity
+   of your own" block, so it reads as the owner's proposal rather than a
+   verdict on one of mine. */
+.abn-closing__item--own {
+  background: var(--teal-vlight);
+  border-left-color: var(--teal);
+}
+
+.abn-closing__item-title {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.abn-closing__item-note {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin: var(--space-2xs) 0 0;
+}
+
+.abn-closing__item-credit {
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-normal);
+  text-transform: uppercase;
+  color: var(--teal-dark);
+  margin: var(--space-2xs) 0 0;
+}
+
+.abn-closing__commitment {
+  width: 100%;
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  color: var(--text-primary);
+  background: var(--surface-card);
+  border: var(--border-default) solid var(--surface-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-xs);
+  resize: vertical;
+}
+
+.abn-closing__commitment:focus-visible {
+  outline: 2px solid var(--teal-dark);
+  outline-offset: 2px;
+}
+
+/* Export / import — set apart on a neutral card of its own, since carrying
+   the session between meetings is a distinct concern from what the session
+   contains. */
+.abn-closing__transfer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  background: var(--surface-card);
+  border: var(--border-default) solid var(--surface-border);
+  padding: var(--space-lg);
+}
+
+.abn-closing__transfer-note {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin: 0;
+}
+
+.abn-closing__transfer-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+}
+
+.abn-closing__export-btn {
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  background: var(--teal);
+  border: var(--border-default) solid var(--teal);
+  border-radius: var(--radius-card);
+  color: var(--surface-white);
+  padding: var(--space-xs) var(--space-md);
+  cursor: pointer;
+}
+
+.abn-closing__export-btn:hover {
+  background: var(--teal-dark);
+  border-color: var(--teal-dark);
+}
+
+.abn-closing__export-btn:focus-visible {
+  outline: 2px solid var(--teal-dark);
+  outline-offset: 2px;
+}
+
+.abn-closing__import-label {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.abn-closing__import-input {
+  font-size: var(--fs-body-sm);
+  font-family: inherit;
+}
+
+/* Failed import — red, full border, the strongest warning treatment in this
+   system, because a facilitator who believes a load worked when it did not
+   is worse off than one who knows it failed. */
+.abn-closing__import-error {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--status-red);
+  background: var(--status-red-bg);
+  border: var(--border-default) solid var(--status-red);
+  padding: var(--space-xs) var(--space-sm);
+  margin: 0;
+}

@@ -53,5 +53,17 @@ test('shows the additions the owner has already made', async () => {
   let session = emptySession()
   session.additions.push({ id: 'own-1', initiativeId: 'sourcing', stepNumber: 3, title: 'Reuse the previous agreement', note: '' })
   render(<OwnerView initiativeId="sourcing" session={session} onSession={() => {}} showFullNames />)
-  expect(screen.getByText(/Reuse the previous agreement/)).toBeInTheDocument()
+  // Scoped to the "own ideas" section — the closing view at the end of the
+  // page credits the same addition again, so an unscoped query would match twice.
+  const ownSection = screen.getByRole('region', { name: /add an opportunity of your own/i })
+  expect(within(ownSection).getByText(/Reuse the previous agreement/)).toBeInTheDocument()
+})
+
+test('also credits the addition to the owner in the closing view at the end', async () => {
+  let session = emptySession()
+  session.additions.push({ id: 'own-1', initiativeId: 'sourcing', stepNumber: 3, title: 'Reuse the previous agreement', note: '' })
+  render(<OwnerView initiativeId="sourcing" session={session} onSession={() => {}} showFullNames />)
+  const closingSection = screen.getByRole('region', { name: /what you believe in/i })
+  expect(within(closingSection).getByText(/Reuse the previous agreement/)).toBeInTheDocument()
+  expect(within(closingSection).getByText(/your own idea/i)).toBeInTheDocument()
 })

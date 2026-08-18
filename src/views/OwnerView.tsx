@@ -3,6 +3,7 @@ import { content } from '../content'
 import type { InitiativeId, Owner } from '../content'
 import { ProcessBar } from '../components/ProcessBar'
 import { StepPanel } from '../components/StepPanel'
+import { ClosingView } from './ClosingView'
 import type { SessionState } from '../session/types'
 
 interface Props {
@@ -28,6 +29,11 @@ function ownerLabel(owners: Owner[], showFullNames: boolean): string {
  * the end, because the best outcome of this session is an idea the owner
  * thought of himself. It is attached to whichever step is on screen when he
  * opens it, and to this initiative — and it refuses to save nothing.
+ *
+ * The closing view sits at the end of the page, always rendered rather than
+ * gated behind reaching a particular step — this is one continuous
+ * conversation, not a wizard with a final screen, and the facilitator scrolls
+ * to it whenever the conversation actually closes.
  */
 export function OwnerView({ initiativeId, session, onSession, showFullNames }: Props) {
   const initiative = content.initiatives.find((i) => i.id === initiativeId)!
@@ -132,6 +138,8 @@ export function OwnerView({ initiativeId, session, onSession, showFullNames }: P
             </button>
           )}
         </section>
+
+        <ClosingView initiativeId={initiativeId} session={session} onSession={onSession} />
       </div>
     </div>
   )
