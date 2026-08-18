@@ -6,12 +6,12 @@ export const opportunities: Opportunity[] = [
     id: 'regai-out-of-its-silo',
     initiativeId: 'translation',
     stepNumber: 1,
-    title: 'Bring the regulation-reading tool out of its silo',
+    title: 'Bring RegAI out of its silo',
     takesOver:
-      'Today the tool that turns regulation into a definition is a standalone tool: its output has to be retyped into the intake by hand. Folding it into the same workflow means that output lands directly in the intake instead of being copied across.',
+      'RegAI runs today as a standalone tool, so its output has to be retyped into the intake by hand. Folding RegAI into the same workflow means its output lands directly in the intake instead of being copied across.',
     staysWithYou:
-      'GRID and FRDD still jointly confirm which definition applies — the tool removes the retyping, not the judgement.',
-    precondition: 'The tool has to be wired into the same workflow as the rest of the intake, not left as a separate application.',
+      'GRID and FRDD still jointly confirm which definition applies — RegAI removes the retyping, not the judgement.',
+    precondition: 'RegAI has to be wired into the same workflow as the rest of the intake, not left as a separate application.',
     agentIds: ['definition-policy'],
   },
   {

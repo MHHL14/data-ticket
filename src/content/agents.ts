@@ -47,7 +47,7 @@ export const agents: Agent[] = [
     buildSize: 'L',
     materialitySize: 'XL',
     sizeRationale:
-      'Within F&R the gain is already proven. Extending into the domain models also removes the search from step 3. The most sensitive of all: a wrong mapping is worse than no mapping, because it is invisible.',
+      'Within F&R the gain is already proven by RegAI. Extending into the domain models also removes the search from step 3. The most sensitive of all: a wrong mapping is worse than no mapping, because it is invisible.',
   },
   {
     id: 'availability',
