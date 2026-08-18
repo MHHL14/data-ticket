@@ -1,12 +1,8 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
 import { content } from '../content'
 import { StartView } from './StartView'
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\&]/g, '\\$&')
-}
 
 test('shows the three section headings', () => {
   render(<StartView onSelect={() => {}} showFullNames />)
@@ -15,76 +11,44 @@ test('shows the three section headings', () => {
   expect(screen.getByRole('heading', { name: /^demo$/i })).toBeInTheDocument()
 })
 
-test('shows one card per initiative plus the overview', () => {
+/* The point of the front page: one choice out of three. Anything that adds a
+   fourth way out of this screen has turned it back into a menu. */
+test('offers exactly two ways in — the third is not built yet', () => {
+  render(<StartView onSelect={() => {}} showFullNames />)
+  expect(screen.getAllByRole('button')).toHaveLength(2)
+})
+
+test('does not list the individual sessions — those live one click in', () => {
   render(<StartView onSelect={() => {}} showFullNames />)
   for (const initiative of content.initiatives) {
-    expect(screen.getByRole('button', { name: new RegExp(escapeRegExp(initiative.title), 'i') })).toBeInTheDocument()
+    expect(screen.queryByText(initiative.title)).not.toBeInTheDocument()
   }
-  expect(screen.getByRole('button', { name: /overview/i })).toBeInTheDocument()
-})
-
-test('shows full names when allowed', () => {
-  render(<StartView onSelect={() => {}} showFullNames />)
-  expect(screen.getByText(/Willem Klomp/)).toBeInTheDocument()
-})
-
-test('shows initials when full names are withheld', () => {
-  render(<StartView onSelect={() => {}} showFullNames={false} />)
   expect(screen.queryByText(/Willem Klomp/)).not.toBeInTheDocument()
-  expect(screen.getByText(/\bWK\b/)).toBeInTheDocument()
 })
 
-test('reports the selected initiative', async () => {
+test('the brainstorming tile opens the sessions, and says how many there are', async () => {
   const onSelect = vi.fn()
   render(<StartView onSelect={onSelect} showFullNames />)
-  await userEvent.click(screen.getByRole('button', { name: /translation/i }))
-  expect(onSelect).toHaveBeenCalledWith('translation')
+  const tile = screen.getByRole('button', { name: /brainstorming/i })
+  expect(tile).toHaveTextContent(new RegExp(`${content.initiatives.length} sessions`))
+  await userEvent.click(tile)
+  expect(onSelect).toHaveBeenCalledWith('brainstorming')
 })
 
-test('reports the overview selection', async () => {
+test('the demo tile opens the workflow', async () => {
   const onSelect = vi.fn()
   render(<StartView onSelect={onSelect} showFullNames />)
-  await userEvent.click(screen.getByRole('button', { name: /overview/i }))
-  expect(onSelect).toHaveBeenCalledWith('overview')
-})
-
-test('shows a workflow entrance and reports its selection', async () => {
-  const onSelect = vi.fn()
-  render(<StartView onSelect={onSelect} showFullNames />)
-  const button = screen.getByRole('button', { name: /data requirements workflow/i })
-  expect(button).toBeInTheDocument()
-  await userEvent.click(button)
+  await userEvent.click(screen.getByRole('button', { name: /demo/i }))
   expect(onSelect).toHaveBeenCalledWith('workflow')
 })
 
-test('the four owner sessions and the overview sit under the brainstorming heading', () => {
+test('the MT storyline tile is marked not yet built, and is not clickable', () => {
   render(<StartView onSelect={() => {}} showFullNames />)
-  const heading = screen.getByRole('heading', { name: /^brainstorming$/i })
-  const section = heading.closest('section')
-  expect(section).not.toBeNull()
-  const scoped = within(section as HTMLElement)
-  for (const initiative of content.initiatives) {
-    expect(scoped.getByRole('button', { name: new RegExp(escapeRegExp(initiative.title), 'i') })).toBeInTheDocument()
-  }
-  expect(scoped.getByRole('button', { name: /overview/i })).toBeInTheDocument()
+  expect(screen.getByText(/not built yet/i)).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /mt storyline/i })).not.toBeInTheDocument()
 })
 
-test('the workflow entrance sits under the demo heading', () => {
+test('the demo tile counts the steps of the real process, not a hard-coded number', () => {
   render(<StartView onSelect={() => {}} showFullNames />)
-  const heading = screen.getByRole('heading', { name: /^demo$/i })
-  const section = heading.closest('section')
-  expect(section).not.toBeNull()
-  expect(
-    within(section as HTMLElement).getByRole('button', { name: /data requirements workflow/i }),
-  ).toBeInTheDocument()
-})
-
-test('the MT storyline card is present, marked as not yet built, and is not a button', () => {
-  render(<StartView onSelect={() => {}} showFullNames />)
-  const heading = screen.getByRole('heading', { name: /^mt storyline$/i })
-  const section = heading.closest('section')
-  expect(section).not.toBeNull()
-  const scoped = within(section as HTMLElement)
-  expect(scoped.getByText(/not built yet/i)).toBeInTheDocument()
-  expect(scoped.queryByRole('button')).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /demo/i })).toHaveTextContent(/6 steps/)
 })

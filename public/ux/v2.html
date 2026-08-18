@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UX v2 — F&R Data Requirements</title>
+<link href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+--green:#009286;--med:#005E4D;--dark:#004C4C;--petrol:#00646C;
+--fresh:#94C23C;--yellow:#F3C000;--blue:#0067B2;--olive:#B9B30F;
+--dg:#54646C;--mg:#79838C;--lg:#BBBEC3;
+--tg:#F2FAF9;--ty:#FEFBF0;--tf:#F4F9EA;--card:#F7F7F8;--line:#E4E7E8;
+--canvas:#E9ECED;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Calibri,Carlito,system-ui,sans-serif;color:var(--dg);background:var(--canvas);font-size:14px;line-height:1.4;-webkit-font-smoothing:antialiased}
+.page{width:1340px;margin:0 auto;padding:26px 0 70px}
+.cap{font-size:10.5px;text-transform:uppercase;letter-spacing:2px;color:var(--mg);font-weight:700;margin:40px 0 10px}
+.cap:first-child{margin-top:0}
+.app{background:#fff;border:1px solid var(--lg)}
+
+/* ================= START ================= */
+.hero{background:var(--dark);padding:46px 52px 40px;position:relative;overflow:hidden}
+.hero svg.bg{position:absolute;right:-40px;top:-60px;opacity:.16}
+.hero .wm{font-size:19px;font-weight:700;color:#fff;letter-spacing:3.4px;display:block;margin-bottom:34px;position:relative}
+.hero .k{font-size:11px;letter-spacing:2.4px;text-transform:uppercase;color:var(--yellow);font-weight:700;position:relative}
+.hero h1{font-size:46px;line-height:1.06;color:#fff;margin:12px 0 14px;font-weight:700;letter-spacing:-.8px;max-width:760px;position:relative}
+.hero p{margin:0;max-width:560px;color:#a9cbc7;font-size:15.5px;position:relative}
+
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line)}
+.tile{background:#fff;display:flex;flex-direction:column}
+.art{height:132px;position:relative;overflow:hidden}
+.tile .in{padding:22px 24px 26px;display:flex;flex-direction:column;flex:1}
+.tile .k{font-size:10px;letter-spacing:1.8px;text-transform:uppercase;font-weight:700;color:var(--mg)}
+.tile h2{font-size:25px;color:var(--dark);margin:7px 0 9px;font-weight:700;letter-spacing:-.3px}
+.tile p{margin:0 0 18px;font-size:13.5px;color:var(--dg);flex:1}
+.who{display:flex;margin-bottom:16px}
+.who svg{margin-right:-9px;border:2.5px solid #fff;border-radius:50%}
+.cta{font-size:13.5px;font-weight:700;color:var(--petrol);display:inline-flex;align-items:center;gap:7px}
+.cta.off{color:var(--lg)}
+.badge{display:inline-block;font-size:9.5px;letter-spacing:1.1px;text-transform:uppercase;font-weight:700;background:var(--ty);color:#9c7a00;padding:2px 8px;border-radius:10px;margin-bottom:9px}
+
+/* ================= APP CHROME ================= */
+.bar{background:var(--dark);height:54px;display:flex;align-items:center;padding:0 20px;gap:15px}
+.bar .wm{font-size:14px;font-weight:700;color:#fff;letter-spacing:2.2px}
+.bar .prod{color:#fff;font-size:14.5px;font-weight:700}
+.bar .env{font-size:9.5px;letter-spacing:1.4px;text-transform:uppercase;color:var(--yellow);font-weight:700;border:1px solid rgba(243,192,0,.45);padding:2px 8px}
+.bar .sp{margin-left:auto}
+.usr{display:flex;align-items:center;gap:10px}
+.usr .n{color:#fff;font-size:13px;font-weight:700;line-height:1.15;text-align:right}
+.usr .r{color:#9fc7c1;font-size:11px;line-height:1.15;text-align:right}
+
+.shell{display:grid;grid-template-columns:206px 1fr;background:var(--canvas)}
+.nav{background:#F3F5F5;border-right:1px solid var(--line);padding:16px 0}
+.nav .g{font-size:9.5px;letter-spacing:1.4px;text-transform:uppercase;color:var(--mg);font-weight:700;padding:0 18px;margin:16px 0 6px}
+.nav .g:first-child{margin-top:0}
+.nv{display:flex;align-items:center;gap:9px;padding:8px 18px;font-size:13.5px;color:var(--dg)}
+.nv .c{margin-left:auto;font-size:11px;background:var(--lg);color:#fff;border-radius:10px;padding:0 7px;font-weight:700}
+.nv.on{background:#fff;color:var(--dark);font-weight:700;box-shadow:inset 3px 0 0 var(--green)}
+.nv.on .c{background:var(--green)}
+.nv.dim{color:var(--lg)}
+.main{padding:24px 26px 30px}
+
+/* ---- stat band: the type scale fix ---- */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-bottom:22px}
+.stat{background:#fff;padding:16px 18px 18px}
+.stat .l{font-size:9.5px;letter-spacing:1.4px;text-transform:uppercase;color:var(--mg);font-weight:700}
+.stat .v{font-size:40px;line-height:1;color:var(--dark);font-weight:700;letter-spacing:-1.2px;margin-top:7px}
+.stat .s{font-size:12px;color:var(--mg);margin-top:5px}
+.stat.hot{background:var(--ty)}
+.stat.hot .v{color:#9c7a00}
+.stat.good .v{color:#5d7d22}
+
+.h1{font-size:26px;color:var(--dark);font-weight:700;margin:0 0 3px;letter-spacing:-.4px}
+.h1s{margin:0 0 20px;color:var(--mg);font-size:13.5px}
+
+/* ---- rail ---- */
+.rail{display:grid;grid-template-columns:repeat(10,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-bottom:22px}
+.rs{background:#fff;padding:9px 10px 11px;position:relative}
+.rs .n{font-size:10px;color:var(--lg);font-weight:700;letter-spacing:1px}
+.rs .t{font-size:11.5px;color:var(--mg);margin-top:3px;line-height:1.15}
+.rs .sp{position:absolute;top:8px;right:8px;color:var(--green);opacity:.55}
+.rs.done{background:var(--tf)}
+.rs.done .n{color:#88a95c}.rs.done .t{color:#4d6b1c}
+.rs.on{background:var(--green)}
+.rs.on .n{color:rgba(255,255,255,.7)}.rs.on .t{color:#fff;font-weight:700}.rs.on .sp{color:var(--yellow);opacity:1}
+
+/* ---- agent chips, new mark ---- */
+.crew{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+.crew .l{font-size:9.5px;letter-spacing:1.4px;text-transform:uppercase;color:var(--mg);font-weight:700;margin-right:3px}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);padding:6px 12px 6px 10px;background:#fff}
+.chip .sp{color:var(--green)}
+.chip .n{font-size:13px;color:var(--dark);font-weight:700}
+.chip .tb{font-size:9px;letter-spacing:.7px;text-transform:uppercase;font-weight:700;padding:2px 7px;border-radius:10px;background:var(--ty);color:#9c7a00}
+
+/* ---- piles ---- */
+.piles{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-bottom:2px}
+.pile{background:#fff;padding:14px 16px 16px;border-top:3px solid var(--lg)}
+.pile.a{border-top-color:var(--fresh)}
+.pile.b{border-top-color:var(--green)}
+.pile.c{border-top-color:var(--petrol)}
+.pile.d{border-top-color:var(--yellow);background:var(--ty)}
+.pile .v{font-size:32px;line-height:1;color:var(--dark);font-weight:700;letter-spacing:-1px}
+.pile.d .v{color:#9c7a00}
+.pile .l{font-size:12.5px;color:var(--dg);margin-top:6px;font-weight:700}
+.pile .s{font-size:11.5px;color:var(--mg);margin-top:3px}
+
+.panel{border:1px solid var(--line);background:#fff}
+.ph{background:var(--card);border-bottom:1px solid var(--line);padding:11px 15px;display:flex;align-items:center;gap:13px}
+.ph .t{font-size:15px;color:var(--dark);font-weight:700}
+.ph .r{margin-left:auto;display:flex;gap:6px}
+.btn{border:1px solid var(--lg);background:#fff;font-size:12.5px;padding:6px 13px;color:var(--dg);font-family:inherit}
+.btn.pri{background:var(--green);border-color:var(--green);color:#fff;font-weight:700}
+.btn.sm{font-size:11.5px;padding:4px 10px}
+.row{display:grid;grid-template-columns:196px 1fr 132px;gap:14px;padding:13px 15px;border-bottom:1px solid var(--line);align-items:start}
+.row:last-child{border-bottom:0}
+.row.warn{background:var(--ty)}
+.row .k{font-size:13px;color:var(--dark);font-weight:700}
+.row .v{font-size:13px}
+.row .w{font-size:11.5px;color:var(--mg);margin-top:3px}
+.by{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--mg);margin-top:5px}
+.acts{display:flex;gap:5px;justify-content:flex-end}
+.also{margin-top:7px;font-size:11.5px;color:var(--petrol);background:var(--tg);border-left:3px solid var(--green);padding:5px 9px}
+.also b{color:var(--dark)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="spark" viewBox="0 0 24 24"><path d="M12 2.6c.9 5.3 3.5 7.9 8.8 8.8-5.3.9-7.9 3.5-8.8 8.8-.9-5.3-3.5-7.9-8.8-8.8 5.3-.9 7.9-3.5 8.8-8.8z" fill="currentColor"/><path d="M19.2 2.4c.36 2.1 1.4 3.14 3.5 3.5-2.1.36-3.14 1.4-3.5 3.5-.36-2.1-1.4-3.14-3.5-3.5 2.1-.36 3.14-1.4 3.5-3.5z" fill="currentColor" opacity=".55"/></symbol>
+  <symbol id="a1" viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#B7D9D4"/><circle cx="20" cy="15.5" r="7" fill="#00646C"/><path d="M5.6 34.5C7.9 28.6 13.4 26 20 26s12.1 2.6 14.4 8.5A20 20 0 0 1 20 40a20 20 0 0 1-14.4-5.5z" fill="#00646C"/></symbol>
+  <symbol id="a2" viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#CFE3B7"/><circle cx="20" cy="15.5" r="7" fill="#4d6b1c"/><path d="M5.6 34.5C7.9 28.6 13.4 26 20 26s12.1 2.6 14.4 8.5A20 20 0 0 1 20 40a20 20 0 0 1-14.4-5.5z" fill="#4d6b1c"/></symbol>
+  <symbol id="a3" viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#F5DFA8"/><circle cx="20" cy="15.5" r="7" fill="#8a6a00"/><path d="M5.6 34.5C7.9 28.6 13.4 26 20 26s12.1 2.6 14.4 8.5A20 20 0 0 1 20 40a20 20 0 0 1-14.4-5.5z" fill="#8a6a00"/></symbol>
+  <symbol id="a4" viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#BBD3EA"/><circle cx="20" cy="15.5" r="7" fill="#0067B2"/><path d="M5.6 34.5C7.9 28.6 13.4 26 20 26s12.1 2.6 14.4 8.5A20 20 0 0 1 20 40a20 20 0 0 1-14.4-5.5z" fill="#0067B2"/></symbol>
+</svg>
+
+<div class="page">
+
+<p class="cap">1 · Start</p>
+<div class="app">
+  <div class="hero">
+    <svg class="bg" width="520" height="380" viewBox="0 0 520 380" fill="none">
+      <path d="M40 300 L160 300 L160 200 L280 200 L280 120 L400 120 L400 40 L520 40" stroke="#94C23C" stroke-width="2"/>
+      <path d="M0 340 L120 340 L120 260 L240 260 L240 180 L360 180 L360 100 L480 100" stroke="#009286" stroke-width="2"/>
+      <circle cx="160" cy="300" r="6" fill="#F3C000"/><circle cx="280" cy="200" r="6" fill="#F3C000"/>
+      <circle cx="400" cy="120" r="6" fill="#F3C000"/><circle cx="240" cy="260" r="6" fill="#94C23C"/>
+      <circle cx="360" cy="180" r="6" fill="#94C23C"/>
+    </svg>
+    <span class="wm">ABN AMRO</span>
+    <div class="k">Finance &amp; Risk · Data</div>
+    <h1>Big ticket Data — the AI opportunities</h1>
+    <p>Three ways to look at the same process, depending on who is in the room.</p>
+  </div>
+
+  <div class="tiles">
+    <div class="tile">
+      <div class="art" style="background:linear-gradient(160deg,#0067B2 0%,#004C4C 100%)">
+        <svg width="100%" height="132" viewBox="0 0 400 132" preserveAspectRatio="none" style="opacity:.28">
+          <circle cx="70" cy="40" r="26" fill="#fff"/><circle cx="150" cy="88" r="26" fill="#fff"/>
+          <circle cx="240" cy="34" r="26" fill="#fff"/><circle cx="320" cy="92" r="26" fill="#fff"/>
+          <path d="M70 40 L150 88 L240 34 L320 92" stroke="#fff" stroke-width="2.5" fill="none"/>
+        </svg>
+      </div>
+      <div class="in">
+        <div class="k">For the four initiative owners</div>
+        <h2>Brainstorming</h2>
+        <p>Walk an owner through their part of the chain. Capture what they believe in, what they rule out, and what they take on.</p>
+        <div class="who">
+          <svg width="32" height="32"><use href="#a1"/></svg><svg width="32" height="32"><use href="#a2"/></svg>
+          <svg width="32" height="32"><use href="#a3"/></svg><svg width="32" height="32"><use href="#a4"/></svg>
+        </div>
+        <span class="cta">Open the four sessions →</span>
+      </div>
+    </div>
+
+    <div class="tile">
+      <div class="art" style="background:linear-gradient(160deg,#F3C000 0%,#B9B30F 100%)">
+        <svg width="100%" height="132" viewBox="0 0 400 132" preserveAspectRatio="none" style="opacity:.3">
+          <rect x="40" y="70" width="42" height="62" fill="#fff"/><rect x="102" y="46" width="42" height="86" fill="#fff"/>
+          <rect x="164" y="86" width="42" height="46" fill="#fff"/><rect x="226" y="26" width="42" height="106" fill="#fff"/>
+          <rect x="288" y="58" width="42" height="74" fill="#fff"/>
+        </svg>
+      </div>
+      <div class="in">
+        <div class="k">For the management team</div>
+        <h2>MT storyline</h2>
+        <p>What the work costs today, what the agents take on, what has to be built underneath, and in what order.</p>
+        <span class="badge">Not built yet</span>
+        <span class="cta off">Coming next</span>
+      </div>
+    </div>
+
+    <div class="tile">
+      <div class="art" style="background:linear-gradient(160deg,#009286 0%,#005E4D 100%)">
+        <svg width="100%" height="132" viewBox="0 0 400 132" preserveAspectRatio="none" style="opacity:.32">
+          <path d="M0 100 L60 100 L60 74 L120 74 L120 100 L180 100 L180 48 L240 48 L240 84 L300 84 L300 30 L400 30" stroke="#fff" stroke-width="3" fill="none"/>
+          <g fill="#fff"><circle cx="120" cy="74" r="7"/><circle cx="240" cy="48" r="7"/><circle cx="300" cy="30" r="7"/></g>
+        </svg>
+      </div>
+      <div class="in">
+        <div class="k">For anyone who needs to see it work</div>
+        <h2>Demo</h2>
+        <p>Follow a real request through all ten steps of the intake — with agents doing the work and a person deciding at every gate.</p>
+        <div class="who" style="height:32px"></div>
+        <span class="cta">Open the workflow →</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<p class="cap">2 · Inside a request — scale, and the pile that needs you</p>
+<div class="app">
+  <div class="bar">
+    <span class="wm">ABN AMRO</span>
+    <span class="prod">F&amp;R Data Requirements</span>
+    <span class="env">Prototype</span>
+    <span class="sp"></span>
+    <div class="usr"><div><div class="n">Joost Bakker</div><div class="r">Requirements &amp; Modelling Team</div></div><svg width="34" height="34"><use href="#a2"/></svg></div>
+  </div>
+  <div class="shell">
+    <div class="nav">
+      <div class="g">Work</div>
+      <div class="nv">My queue <span class="c">4</span></div>
+      <div class="nv on">Report AnaCredit</div>
+      <div class="nv">All requests <span class="c">27</span></div>
+      <div class="g">Reference</div>
+      <div class="nv dim">FRIM Lexicon</div>
+      <div class="nv dim">BLDM</div>
+      <div class="g">Agents</div>
+      <div class="nv dim">Agent activity</div>
+    </div>
+    <div class="main">
+      <h2 class="h1">Report AnaCredit</h2>
+      <p class="h1s">Change to an existing report · Financial Risk Grid · raised 14 August by Sanne de Vries · deadline Q1 2027</p>
+
+      <div class="stats">
+        <div class="stat"><div class="l">Data requirements</div><div class="v">88</div><div class="s">across 10 datasets</div></div>
+        <div class="stat"><div class="l">Delivering entities</div><div class="v">8</div><div class="s">coverage differs per entity</div></div>
+        <div class="stat good"><div class="l">Lead time today</div><div class="v">6<span style="font-size:19px;letter-spacing:0"> wks</span></div><div class="s">before the first real conversation</div></div>
+        <div class="stat hot"><div class="l">Needs a person</div><div class="v">11</div><div class="s">conflicts and judgement calls</div></div>
+      </div>
+
+      <div class="rail">
+        <div class="rs done"><div class="n">01</div><div class="t">Business needs</div><svg class="sp" width="12" height="12"><use href="#spark"/></svg></div>
+        <div class="rs done"><div class="n">02</div><div class="t">Business req.</div><svg class="sp" width="12" height="12"><use href="#spark"/></svg></div>
+        <div class="rs done"><div class="n">03</div><div class="t">DQ req.</div><svg class="sp" width="12" height="12"><use href="#spark"/></svg></div>
+        <div class="rs on"><div class="n">04</div><div class="t">FRIM mapping</div><svg class="sp" width="12" height="12"><use href="#spark"/></svg></div>
+        <div class="rs"><div class="n">05</div><div class="t">BLDM mapping</div><svg class="sp" width="12" height="12"><use href="#spark"/></svg></div>
+        <div class="rs"><div class="n">06</div><div class="t">DDS availability</div><svg class="sp" width="12" height="12"><use href="#spark"/></svg></div>
+        <div class="rs"><div class="n">07</div><div class="t">DQ assessment</div><svg class="sp" width="12" height="12"><use href="#spark"/></svg></div>
+        <div class="rs"><div class="n">08</div><div class="t">DDS gaps</div><svg class="sp" width="12" height="12"><use href="#spark"/></svg></div>
+        <div class="rs"><div class="n">09</div><div class="t">Data sourcing</div><svg class="sp" width="12" height="12"><use href="#spark"/></svg></div>
+        <div class="rs"><div class="n">10</div><div class="t">Closing</div></div>
+      </div>
+
+      <div class="crew">
+        <span class="l">Agents on this step</span>
+        <span class="chip"><svg class="sp" width="15" height="15"><use href="#spark"/></svg><span class="n">Lexicon Matcher</span><span class="tb">to build</span></span>
+        <span class="chip"><svg class="sp" width="15" height="15"><use href="#spark"/></svg><span class="n">Expression Builder</span><span class="tb">to build</span></span>
+        <span class="chip"><svg class="sp" width="15" height="15"><use href="#spark"/></svg><span class="n">New Term Drafter</span><span class="tb">to build</span></span>
+      </div>
+
+      <div class="piles">
+        <div class="pile a"><div class="v">44</div><div class="l">Settled</div><div class="s">matched to an existing term</div></div>
+        <div class="pile b"><div class="v">26</div><div class="l">Formula proposed</div><div class="s">derived — review the expression</div></div>
+        <div class="pile c"><div class="v">18</div><div class="l">New terms</div><div class="s">drafted, awaiting governance</div></div>
+        <div class="pile d"><div class="v">11</div><div class="l">Something clashes</div><div class="s">your judgement is needed</div></div>
+      </div>
+
+      <div class="panel">
+        <div class="ph">
+          <span class="t">Something clashes — 11</span>
+          <span class="r"><button class="btn sm">Sources disagree · 4</button><button class="btn sm">Policy vs regulation · 3</button><button class="btn sm">Granularity · 2</button><button class="btn sm">Defined differently elsewhere · 2</button></span>
+        </div>
+        <div class="row warn">
+          <div class="k">Default status of the instrument</div>
+          <div class="v"><b>Policy and regulation disagree.</b> The cure period is three months in the Impairment &amp; Provisioning Policy and twelve in the regulation for this exposure class.
+            <div class="w">Both sources are authoritative for their own purpose. The agent will not choose between them.</div>
+            <div class="also">Also consumed by <b>FINREP F 18.00</b> under a different time window — a change here moves that figure too.</div>
+            <div class="by"><svg class="sp" width="12" height="12" style="color:var(--green)"><use href="#spark"/></svg> Lexicon Matcher</div>
+          </div>
+          <div class="acts"><button class="btn sm pri">Decide</button><button class="btn sm">Defer</button></div>
+        </div>
+        <div class="row warn">
+          <div class="k">Turnover</div>
+          <div class="v"><b>Two sources claim it.</b> The Financial Statements Register and Clearing's own internal estimate both hold a turnover figure, and they differ for three entities.
+            <div class="w">Neither is marked authoritative in the source registrations.</div>
+            <div class="by"><svg class="sp" width="12" height="12" style="color:var(--green)"><use href="#spark"/></svg> Lexicon Matcher</div>
+          </div>
+          <div class="acts"><button class="btn sm pri">Decide</button><button class="btn sm">Defer</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div>
+</body>
+</html>

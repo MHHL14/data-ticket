@@ -67,6 +67,17 @@
   --text-body: var(--dark-grey);
   --text-muted: var(--medium-grey);
 
+  /* Dark surfaces — the hero and the application bar. Body text on dark
+     green needs a tint that is legible without being white: this one is
+     --green-light desaturated towards the surface it sits on, and it clears
+     4.5:1 against --green-dark. The two rules below are the only borders
+     allowed on a dark surface; anything heavier reads as a second panel. */
+  --surface-dark: var(--green-dark);
+  --text-on-dark: var(--white);
+  --text-on-dark-muted: #a9cbc7;
+  --border-on-dark: rgba(255, 255, 255, 0.32);
+  --border-on-dark-accent: rgba(243, 192, 0, 0.45); /* --yellow at the same weight */
+
   /* Surfaces & borders */
   --surface-white: var(--white);
   --surface-card: #f7f7f8; /* pale neutral, derived from --light-grey */
@@ -2511,72 +2522,261 @@ h4 {
   margin: 0;
 }
 
+
+/* ============================================================== APP CHROME
+   Two small pieces that belong to no single screen: the way back out of a
+   screen, and the strip the demo hangs its two back links in. Kept here
+   rather than inline in App.tsx because both are state-carrying (hover) and
+   inline styles cannot express that.
+   ============================================================================ */
+.abn-app__back {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  color: var(--petrol);
+  cursor: pointer;
+}
+
+.abn-app__back:hover {
+  color: var(--green-dark);
+  text-decoration: underline;
+}
+
+.abn-demo__strip {
+  display: flex;
+  gap: var(--space-md);
+  align-items: center;
+  padding: var(--space-xs) var(--space-lg);
+  background: var(--surface-card);
+  border-bottom: var(--border-default) solid var(--surface-border);
+}
+
+/* =================================================================== HERO
+   The dark opening block, from the `.hero` rule in public/ux/v2.html. Used
+   by the start screen and by the demo's role picker, which is why it is a
+   block of its own rather than part of either.
+
+   The wordmark is set as text. The brand mark is a fixed asset and
+   recolouring it to sit on a dark surface is not permitted, so the hero
+   spells the name in letter-spaced caps instead of tinting a logo. Every
+   child is positioned so it stacks above the artwork, which is absolutely
+   positioned behind them.
+   ============================================================================ */
+.abn-hero {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface-dark);
+  padding: 46px var(--space-lg) 40px;
+}
+
+.abn-hero__art {
+  position: absolute;
+  right: -40px;
+  top: -60px;
+  opacity: 0.16;
+}
+
+.abn-hero__wordmark {
+  position: relative;
+  display: block;
+  font-size: 19px;
+  font-weight: var(--fw-bold);
+  letter-spacing: 3.4px;
+  color: var(--text-on-dark);
+  margin-bottom: 34px;
+}
+
+.abn-hero__kicker {
+  position: relative;
+  display: block;
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: 2.4px;
+  text-transform: uppercase;
+  color: var(--yellow);
+}
+
+.abn-hero__title {
+  position: relative;
+  font-size: 46px;
+  line-height: 1.06;
+  letter-spacing: -0.8px;
+  color: var(--text-on-dark);
+  max-width: 760px;
+  margin: 12px 0 14px;
+}
+
+.abn-hero__lead {
+  position: relative;
+  margin: 0;
+  max-width: 620px;
+  font-size: 15.5px;
+  color: var(--text-on-dark-muted);
+}
+
+/* ============================================================== STAT BAND
+   Four figures, hairline-separated, with the numeral doing the work — the
+   `.stats` block from public/ux/v2.html. Shared by the start screen and by
+   both work screens, so a number always looks the same wherever it appears.
+
+   The "hot" variant tints its cell but leaves the numeral in body colour:
+   brand yellow is far too light to set text in (~1.7:1), a decision this
+   file already made once for the pills and keeps here.
+   ============================================================================ */
+.abn-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--surface-border);
+  border: var(--border-default) solid var(--surface-border);
+}
+
+.abn-stat {
+  background: var(--surface-white);
+  padding: 16px 18px 18px;
+}
+
+.abn-stat--hot {
+  background: var(--yellow-vlight);
+}
+
+.abn-stat__label {
+  display: block;
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.abn-stat__value {
+  display: block;
+  font-size: 40px;
+  line-height: var(--lh-tight);
+  letter-spacing: -1.2px;
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+  margin-top: 7px;
+}
+
+.abn-stat--hot .abn-stat__value {
+  color: var(--text-body);
+}
+
+.abn-stat__unit {
+  font-size: 19px;
+  letter-spacing: var(--ls-tight);
+  margin-left: 5px;
+}
+
+.abn-stat__sub {
+  display: block;
+  font-size: var(--fs-label);
+  color: var(--text-muted);
+  margin-top: 5px;
+}
+
 /* ================================================================== START
    The front door — three ways in, for three audiences, built to screen 1 of
-   public/ux/index.html. Each way in gets a tile: a kicker naming who it is
-   for, a title that is the section heading itself, a sentence and a call to
-   action, with a coloured left edge (blue for brainstorming, yellow for the
-   MT storyline, green for the demo — the same three tones the rest of this
-   system already uses for "who is this for" / "stop and look" / "this is the
-   proposal"). The actual cards for each section sit directly beneath its
-   tile — nothing here hides behind a click-through screen. The MT storyline
-   has no cards yet: its tile still gets the full treatment, but the block
-   under it is a plain, dashed, non-interactive card that says so, not a
-   button pretending a screen exists.
+   public/ux/v2.html. A dark hero, a stat band, then three columns: each has
+   a tile with banded artwork naming who it is for, and its own entries
+   directly beneath it. Nothing hides behind a click-through screen, and the
+   MT storyline's column says plainly that there is nothing to open rather
+   than offering a button that goes nowhere.
    ============================================================================ */
 .abn-start {
-  max-width: 1120px;
+  max-width: 1240px;
   margin: 0 auto;
-  padding: var(--space-xl) var(--space-lg);
+  padding-bottom: var(--space-xl);
 }
 
-.abn-start__logo {
-  height: 40px;
-  width: auto;
-  margin-bottom: var(--space-lg);
+.abn-start__columns {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-md);
+  align-items: start;
+  padding: var(--space-md) var(--space-lg) 0;
 }
 
-.abn-start__title {
-  font-size: var(--fs-hero);
-  margin-top: var(--space-xs);
-}
-
-.abn-start__intro {
-  font-size: var(--fs-body);
-  color: var(--text-body);
-  max-width: 640px;
-  margin-top: var(--space-md);
-}
-
-.abn-start__section {
-  margin-top: var(--space-xl);
-}
-
-.abn-start__section:first-of-type {
-  margin-top: var(--space-lg);
-}
-
+/* The three tiles are the whole front page: one choice, three doors. Each is
+   a button in its own right rather than a card with links underneath, so the
+   page never becomes a list of nine things. */
 .abn-start__tile {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-white);
+  border: var(--border-default) solid var(--surface-border);
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    border-color 120ms ease;
+}
+
+button.abn-start__tile:hover,
+button.abn-start__tile:focus-visible {
+  transform: translateY(-3px);
+  border-color: var(--petrol);
+  box-shadow: 0 10px 26px rgb(0 0 0 / 12%);
+}
+
+.abn-start__tile--off {
+  cursor: default;
+  background: var(--surface-muted, var(--surface-white));
+}
+
+.abn-start__tile--off .abn-start__art {
+  filter: saturate(0.55);
+  opacity: 0.75;
+}
+
+.abn-start__tile-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2xs);
+  flex-wrap: wrap;
+}
+
+.abn-start__art {
+  height: 132px;
+  overflow: hidden;
+  position: relative;
+}
+
+.abn-start__art > svg {
+  display: block;
+}
+
+.abn-start__tile-body {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-2xs);
-  background: var(--surface-card);
-  border: var(--border-default) solid var(--surface-border);
-  border-left: var(--accent-bar-w) solid var(--card-accent-color, var(--green));
-  padding: var(--card-pad);
-  margin-bottom: var(--space-md);
+  padding: 22px var(--space-sm) 24px;
+  flex: 1;
 }
 
 .abn-start__tile-title {
-  font-size: var(--fs-heading);
+  font-size: 25px;
+  letter-spacing: -0.3px;
+  margin: 5px 0 4px;
 }
 
 .abn-start__tile-text {
   font-size: var(--fs-body-sm);
   color: var(--text-body);
-  margin: 0;
-  max-width: 640px;
+  margin: 0 0 var(--space-xs);
+  flex: 1;
 }
 
 .abn-start__tile-cta {
@@ -2586,47 +2786,810 @@ h4 {
   margin-top: var(--space-2xs);
 }
 
+.abn-start__tile-cta--off {
+  color: var(--light-grey);
+}
+
+.abn-start__badge {
+  margin-bottom: var(--space-2xs);
+}
+
 /* Owner avatars, overlapped like a stacked-avatar group — decorative only
    (aria-hidden on the wrapper), since the tile's own text already names who
    this is for. */
 .abn-start__avatars {
   display: flex;
-  margin-top: var(--space-2xs);
+  margin: var(--space-2xs) 0;
 }
 
 .abn-start__avatars > *:not(:first-child) {
-  margin-left: -8px;
+  margin-left: -9px;
 }
 
-.abn-start__grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
+/* Behind the Brainstorming tile: the four owner sessions and the overview. */
+.abn-hub {
+  max-width: var(--page-max, 1180px);
+  margin: 0 auto;
+  padding: var(--space-md) var(--space-lg) var(--space-xl);
+}
+
+.abn-hub__title {
+  font-size: 34px;
+  letter-spacing: -0.4px;
+  margin: 6px 0 6px;
+}
+
+.abn-hub__lead {
+  font-size: var(--fs-body);
+  color: var(--text-body);
+  max-width: 62ch;
+  margin: 0 0 var(--space-md);
+}
+
+.abn-hub__entries {
+  display: flex;
+  flex-direction: column;
   gap: var(--card-gap);
 }
 
-/* MT storyline — not yet built. Same left-accent shape as an abn-card, but
-   dashed and muted so it plainly reads as unavailable rather than broken; it
-   is a <div>, never a <button>. */
-.abn-start__not-built {
+.abn-hub__entry {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-xs);
-  background: var(--surface-white);
-  border: 1px dashed var(--light-grey);
-  border-left: var(--accent-bar-w) dashed var(--light-grey);
+  gap: var(--space-2xs);
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  background: var(--surface-card);
+  border: var(--border-default) solid var(--surface-border);
+  border-left: var(--accent-bar-w) solid var(--card-accent-color, var(--green));
+  border-radius: var(--radius-card);
   padding: var(--card-pad);
 }
 
-.abn-start__not-built-title {
+.abn-hub__entry:hover,
+.abn-hub__entry:focus-visible {
+  background: var(--surface-white);
+  border-color: var(--card-accent-color, var(--green));
+  border-left-color: var(--card-accent-color, var(--green));
+}
+
+.abn-hub__entry-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
   font-size: var(--fs-heading);
   font-weight: var(--fw-bold);
+  color: var(--green-dark);
+}
+
+.abn-hub__entry-meta {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+}
+
+
+/* ============================================================ PERSONA BAR
+   The application bar the three demo screens share, from the `.bar` block in
+   public/ux/v2.html. Wordmark as text, product name, an environment marker
+   so nobody mistakes this for the real system, and on the right the person
+   you currently are — with the switch sitting in the chip itself, because
+   changing person is the single most important thing this demo does.
+   ============================================================================ */
+.abn-persona-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 15px;
+  min-height: 54px;
+  padding: var(--space-2xs) 20px;
+  background: var(--surface-dark);
+}
+
+.abn-persona-bar__wordmark {
+  font-size: 14px;
+  font-weight: var(--fw-bold);
+  letter-spacing: 2.2px;
+  color: var(--text-on-dark);
+}
+
+.abn-persona-bar__product {
+  font-size: 14.5px;
+  font-weight: var(--fw-bold);
+  color: var(--text-on-dark);
+}
+
+.abn-persona-bar__env {
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+  color: var(--yellow);
+  border: var(--border-default) solid var(--border-on-dark-accent);
+  padding: 2px 8px;
+}
+
+.abn-persona-bar__persona {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.abn-persona-bar__identity {
+  display: flex;
+  flex-direction: column;
+  text-align: right;
+}
+
+.abn-persona-bar__name {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  line-height: 1.15;
+  color: var(--text-on-dark);
+}
+
+.abn-persona-bar__job {
+  font-size: var(--fs-label-sm);
+  line-height: 1.15;
+  color: var(--text-on-dark-muted);
+}
+
+.abn-persona-bar__switch {
+  font: inherit;
+  font-size: var(--fs-label);
+  color: var(--text-on-dark);
+  background: none;
+  border: var(--border-default) solid var(--border-on-dark);
+  padding: 5px 11px;
+  cursor: pointer;
+}
+
+.abn-persona-bar__switch:hover {
+  color: var(--yellow);
+  border-color: var(--yellow);
+}
+
+/* ============================================================ ROLE PICKER
+   The demo's front door: who are you today. Seven cards, each in its
+   persona's own accent, with the avatar, the job, the team, what that person
+   is accountable for, and which steps of the chain are theirs. Picking one
+   lands straight in that person's work — there is no explainer screen in
+   between, because the point being made is what the process looks like from
+   inside one desk.
+   ============================================================================ */
+.abn-rolepicker {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding-bottom: var(--space-xl);
+}
+
+.abn-rolepicker__grid {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-md) var(--space-lg) 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--card-gap);
+}
+
+.abn-rolepicker__grid > li {
+  display: flex;
+}
+
+.abn-rolepicker__card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  background: var(--surface-white);
+  border: var(--border-default) solid var(--surface-border);
+  border-radius: var(--radius-card);
+  padding: calc(var(--space-sm) + 4px) var(--space-sm) var(--space-sm);
+}
+
+.abn-rolepicker__card:hover {
+  border-color: var(--card-accent-color, var(--green));
+  background: var(--surface-card);
+}
+
+.abn-rolepicker__accent {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 4px;
+  background: var(--card-accent-color, var(--green));
+}
+
+.abn-rolepicker__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.abn-rolepicker__identity {
+  display: flex;
+  flex-direction: column;
+}
+
+.abn-rolepicker__name {
+  font-size: var(--fs-subheading);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+}
+
+.abn-rolepicker__job {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+}
+
+.abn-rolepicker__department {
+  font-size: var(--fs-label);
   color: var(--text-muted);
 }
 
-.abn-start__not-built-text {
+.abn-rolepicker__role {
+  font-size: var(--fs-label);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-widest);
+  text-transform: uppercase;
+  color: var(--card-accent-color, var(--green));
+}
+
+/* The accent is a brand colour, and two of the seven (yellow, olive) are too
+   light to set a label in. Those two get the body colour instead — the card
+   still carries their accent on the top rule and the avatar ring. */
+.abn-rolepicker__card[style*='--yellow'] .abn-rolepicker__role,
+.abn-rolepicker__card[style*='--olive-green'] .abn-rolepicker__role {
+  color: var(--text-body);
+}
+
+.abn-rolepicker__accountable {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  flex: 1;
+}
+
+.abn-rolepicker__foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  border-top: var(--border-default) solid var(--surface-border-light);
+  padding-top: var(--space-xs);
+}
+
+.abn-rolepicker__steps {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.abn-rolepicker__steps-label {
+  color: var(--text-body);
+}
+
+.abn-rolepicker__steps-titles {
+  font-size: var(--fs-label);
+  color: var(--text-muted);
+}
+
+.abn-rolepicker__screen {
+  background: var(--green-lighter);
+  color: var(--green-dark);
+  flex-shrink: 0;
+}
+
+.abn-rolepicker__note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin: var(--space-md) var(--space-lg) 0;
+  padding: var(--space-sm);
+  background: var(--green-vlight);
+  border-left: var(--accent-bar-w) solid var(--green);
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+}
+
+.abn-rolepicker__note > svg {
+  color: var(--green);
+  flex-shrink: 0;
+}
+
+/* ============================================================== WORK SCREENS
+   The three archetypes share a shell — persona bar, a titled main column, a
+   stat band, then whatever that archetype's body is. Only the body differs,
+   so the shell lives once here and each archetype adds its own list styles
+   underneath.
+   ============================================================================ */
+.abn-queue,
+.abn-follow,
+.abn-oversight {
+  background: var(--surface-card);
+  min-height: 100%;
+}
+
+.abn-queue__main,
+.abn-follow__main,
+.abn-oversight__main {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: var(--space-md) var(--space-lg) var(--space-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.abn-queue__title,
+.abn-follow__title,
+.abn-oversight__title {
+  font-size: var(--fs-page-title);
+  letter-spacing: -0.4px;
+}
+
+.abn-queue__lead,
+.abn-follow__lead,
+.abn-oversight__lead {
   font-size: var(--fs-body-sm);
   color: var(--text-muted);
+  max-width: 720px;
+  margin-bottom: var(--space-xs);
+}
+
+.abn-queue__section,
+.abn-follow__section {
+  font-size: var(--fs-heading);
+  margin-top: var(--space-md);
+}
+
+/* ---------------------------------------------------------------- QUEUE */
+.abn-queue__list {
+  list-style: none;
   margin: 0;
-  max-width: 640px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--card-gap);
+}
+
+.abn-queue__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  background: var(--surface-white);
+  border: var(--border-default) solid var(--surface-border);
+  border-left: var(--accent-bar-w) solid var(--green);
+  padding: var(--card-pad);
+}
+
+/* Nothing has run on this one. It is not merely "empty" — these are the rows
+   that have been sitting longest, which is the argument the screen makes. */
+.abn-queue__item[data-unstarted='true'] {
+  border-left-color: var(--yellow);
+  background: var(--yellow-vlight);
+}
+
+.abn-queue__item-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.abn-queue__request {
+  font-size: var(--fs-heading);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+}
+
+.abn-queue__trigger,
+.abn-follow__trigger-pill {
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-normal);
+  text-transform: uppercase;
+  color: var(--text-muted);
+  border: var(--border-default) solid var(--surface-border);
+  padding: 2px 8px;
+}
+
+.abn-queue__wait,
+.abn-follow__wait {
+  margin-left: auto;
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-body);
+}
+
+.abn-queue__step,
+.abn-follow__step {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-xs);
+}
+
+.abn-queue__step-number,
+.abn-follow__step-number {
+  font-size: var(--fs-label);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-wide);
+  color: var(--light-grey);
+}
+
+.abn-queue__step-title,
+.abn-follow__step-title {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--petrol);
+}
+
+.abn-follow__of {
+  font-size: var(--fs-label);
+  color: var(--text-muted);
+}
+
+/* The sub-activity inside the step. The process has six steps; the work
+   inside one of them is not one thing, and two desks can be busy on the same
+   step at once — so the row names the activity as well as the step. */
+.abn-queue__activity {
+  font-size: var(--fs-label);
+  color: var(--text-muted);
+  border-left: var(--border-default) solid var(--surface-border);
+  padding-left: var(--space-xs);
+}
+
+.abn-queue__prepared {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-xs);
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  background: var(--green-vlight);
+  border-left: 3px solid var(--green);
+  padding: var(--space-xs) var(--space-sm);
+}
+
+.abn-queue__prepared > svg {
+  color: var(--green);
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.abn-queue__nothing {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-body);
+}
+
+.abn-queue__needs {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+}
+
+.abn-queue__needs-label {
+  color: var(--text-body);
+  margin-bottom: 2px;
+}
+
+.abn-queue__open,
+.abn-follow__open,
+.abn-oversight__open {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+  margin-top: var(--space-md);
+  padding: var(--space-sm);
+  background: var(--surface-white);
+  border: var(--border-default) solid var(--surface-border);
+}
+
+.abn-queue__open-text {
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  flex: 1;
+}
+
+.abn-queue__open-button,
+.abn-follow__open-button,
+.abn-oversight__open-button {
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--white);
+  background: var(--green);
+  border: var(--border-default) solid var(--green);
+  padding: 8px 15px;
+  cursor: pointer;
+}
+
+.abn-queue__open-button:hover,
+.abn-follow__open-button:hover,
+.abn-oversight__open-button:hover {
+  background: var(--green-mid);
+  border-color: var(--green-mid);
+}
+
+/* --------------------------------------------------------------- FOLLOW */
+.abn-follow__new {
+  background: var(--surface-white);
+  border: var(--border-default) solid var(--surface-border);
+  border-top: var(--accent-line-h) solid var(--green);
+  padding: var(--space-sm);
+  margin-top: var(--space-xs);
+}
+
+.abn-follow__new-title {
+  font-size: var(--fs-section);
+}
+
+.abn-follow__new-lead {
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  margin-bottom: var(--space-xs);
+}
+
+.abn-follow__triggers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--card-gap);
+}
+
+.abn-follow__trigger {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  width: 100%;
+  height: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  background: var(--green-vlight);
+  border: var(--border-default) solid var(--green-light);
+  padding: var(--card-pad);
+}
+
+.abn-follow__trigger:hover {
+  background: var(--green-lighter);
+}
+
+.abn-follow__trigger[aria-pressed='true'] {
+  border: var(--border-accent) solid var(--green);
+  background: var(--green-lighter);
+}
+
+.abn-follow__trigger-label {
+  font-size: var(--fs-subheading);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+}
+
+.abn-follow__trigger-text {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+}
+
+.abn-follow__chosen {
+  margin-top: var(--space-xs);
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  background: var(--green-vlight);
+  border-left: 3px solid var(--green);
+  padding: var(--space-xs) var(--space-sm);
+}
+
+.abn-follow__scope {
+  margin-top: var(--space-xs);
+  font-size: var(--fs-label);
+  color: var(--text-muted);
+  border-top: var(--border-default) solid var(--surface-border-light);
+  padding-top: var(--space-xs);
+}
+
+.abn-follow__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--card-gap);
+}
+
+.abn-follow__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  background: var(--surface-white);
+  border: var(--border-default) solid var(--surface-border);
+  border-left: var(--accent-bar-w) solid var(--blue);
+  padding: var(--card-pad);
+}
+
+.abn-follow__item-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.abn-follow__request {
+  font-size: var(--fs-heading);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+}
+
+.abn-follow__stuck {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+}
+
+.abn-follow__holder {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-top: var(--space-2xs);
+  border-top: var(--border-default) solid var(--surface-border-light);
+  padding-top: var(--space-xs);
+}
+
+.abn-follow__holder-text {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+}
+
+.abn-follow__closing {
+  margin-top: var(--space-md);
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  background: var(--yellow-vlight);
+  border-left: var(--accent-bar-w) solid var(--yellow);
+  padding: var(--space-sm);
+}
+
+/* ------------------------------------------------------------ OVERSIGHT */
+.abn-oversight__panel {
+  margin-top: var(--space-md);
+  background: var(--surface-white);
+  border: var(--border-default) solid var(--surface-border);
+  padding: var(--space-sm);
+}
+
+.abn-oversight__panel-title {
+  font-size: var(--fs-heading);
+  margin-bottom: var(--space-xs);
+}
+
+.abn-oversight__panel-note {
+  margin-top: var(--space-xs);
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  border-top: var(--border-default) solid var(--surface-border-light);
+  padding-top: var(--space-xs);
+}
+
+.abn-oversight__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-body-sm);
+}
+
+.abn-oversight__table th,
+.abn-oversight__table td {
+  text-align: right;
+  padding: var(--space-xs);
+  border-bottom: var(--border-default) solid var(--surface-border-light);
+}
+
+.abn-oversight__table thead th {
+  font-size: var(--fs-label-sm);
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.abn-oversight__table th[scope='row'],
+.abn-oversight__table thead th:first-child {
+  text-align: left;
+  color: var(--green-dark);
+}
+
+.abn-oversight__table td[data-gap='true'] {
+  background: var(--yellow-vlight);
+  font-weight: var(--fw-bold);
+  color: var(--text-body);
+}
+
+.abn-oversight__trail,
+.abn-oversight__flight,
+.abn-oversight__desks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.abn-oversight__trail-step {
+  display: grid;
+  grid-template-columns: 34px 190px 1fr;
+  gap: var(--space-xs);
+  align-items: baseline;
+  padding: var(--space-xs) 0;
+  border-bottom: var(--border-default) solid var(--surface-border-light);
+  font-size: var(--fs-body-sm);
+}
+
+.abn-oversight__trail-number {
+  font-size: var(--fs-label);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-wide);
+  color: var(--light-grey);
+}
+
+.abn-oversight__trail-title {
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+}
+
+.abn-oversight__trail-writes {
+  color: var(--text-muted);
+}
+
+.abn-oversight__flight-item,
+.abn-oversight__desk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-xs) var(--space-md);
+  padding: var(--space-xs) 0;
+  border-bottom: var(--border-default) solid var(--surface-border-light);
+  font-size: var(--fs-body-sm);
+}
+
+.abn-oversight__flight-request,
+.abn-oversight__desk-name {
+  font-size: var(--fs-subheading);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+  min-width: 200px;
+}
+
+.abn-oversight__flight-wait,
+.abn-oversight__desk-oldest {
+  font-weight: var(--fw-bold);
+  color: var(--text-body);
+}
+
+.abn-oversight__flight-desks,
+.abn-oversight__desk-role,
+.abn-oversight__desk-count,
+.abn-oversight__desk-unstarted {
+  color: var(--text-muted);
+}
+
+.abn-oversight__desk-unstarted {
+  margin-left: auto;
+}
+
+/* ------------------------------------------------------------ NARROW VIEWPORTS
+   One breakpoint, not a responsive system: the demo is shown on a laptop or
+   a meeting-room screen. Below 900px the four- and three-column grids fold
+   so nothing is cut off on a smaller laptop. */
+@media (max-width: 900px) {
+  .abn-stats,
+  .abn-start__columns,
+  .abn-rolepicker__grid,
+  .abn-follow__triggers {
+    grid-template-columns: 1fr;
+  }
 }

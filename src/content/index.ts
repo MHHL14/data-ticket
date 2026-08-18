@@ -8,6 +8,9 @@ import { useCases } from './useCases'
 import { grids } from './grids'
 import { agentScreens } from './agentScreens'
 import { workflow } from './workflow'
+import { roles } from './roles'
+import { platformLinks, platforms } from './platforms'
+import { followedRequests, queueItems } from './queues'
 import type { Content } from './types'
 
 export const content: Content = {
@@ -22,6 +25,32 @@ export const content: Content = {
   grids,
   agentScreens,
   workflow,
+  roles,
+  platforms,
+  platformLinks,
+  queueItems,
+  followedRequests,
 }
 
 export * from './types'
+export { GOVERNANCE_STEP_NUMBER, changeStep, changeSteps, governanceLane } from './process'
+export { roleById, roles, stepsForRole } from './roles'
+export {
+  agentSupportedSteps,
+  platformById,
+  platformLinks,
+  platforms,
+  platformsForStep,
+  stepsForPlatform,
+} from './platforms'
+export {
+  followedRequests,
+  queueForRole,
+  queueItems,
+  requestLabel,
+  requestsInFlight,
+  requestTriggers,
+  stepCount,
+  stepFor,
+  triggerScopeNote,
+} from './queues'

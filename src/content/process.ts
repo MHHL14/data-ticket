@@ -23,6 +23,16 @@ export const bands: LandscapeBand[] = [
   },
 ]
 
+/**
+ * The change process is **six** steps, with GRID at both ends and FRDD in
+ * the middle. The seventh entry in `steps` below is the governance flow that
+ * runs *underneath* those six — its own description says so — and it is not a
+ * seventh step of the chain. Anything that presents the process to a person
+ * therefore reads `changeSteps`, never `steps`, so a governance lane can
+ * never turn into "step 7" on a screen.
+ */
+export const GOVERNANCE_STEP_NUMBER = 7
+
 export const steps: ProcessStep[] = [
   {
     number: 1,
@@ -131,3 +141,16 @@ export const steps: ProcessStep[] = [
     timeSplit: { waiting: 20, reexplaining: 30, checking: 50 },
   },
 ]
+
+/** The six steps of the change process, in order. GRID owns 1 and 6; FRDD owns 2 to 5. */
+export const changeSteps: ProcessStep[] = steps.filter((step) => step.number !== GOVERNANCE_STEP_NUMBER)
+
+/** The governance flow that runs underneath the six — a lane, not a step. */
+export const governanceLane: ProcessStep = steps.find((step) => step.number === GOVERNANCE_STEP_NUMBER)!
+
+/** The step a role, queue item or request sits at. Throws rather than silently pointing at nothing. */
+export function changeStep(number: number): ProcessStep {
+  const step = changeSteps.find((s) => s.number === number)
+  if (!step) throw new Error(`Not a step of the change process: ${number}`)
+  return step
+}

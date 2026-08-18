@@ -418,6 +418,149 @@ export interface Workflow {
   steps: WorkflowStep[]
 }
 
+/* ============================================================================
+   THE DEMO'S PEOPLE, PLATFORMS AND WORK — the layer that turns the ten-step
+   workflow above into something you can walk into as a person. A request is
+   not handled by one faster analyst; it passes through seven people, each
+   with their own screen, their own queue and their own idea of what "done"
+   means. Same rule as the workflow itself: no programme vocabulary — no
+   initiative numbers, no owner names, no levers, no build sizes.
+   ============================================================================ */
+
+export type RoleId =
+  | 'grid-user'
+  | 'requirements-modelling'
+  | 'lexicon-expert'
+  | 'common-data-integration'
+  | 'data-sourcing'
+  | 'dcgs'
+  | 'data-product-owner'
+
+/**
+ * Three screen archetypes, not seven bespoke screens. `follow` is the
+ * requester watching their own requests travel; `queue` is the specialist
+ * working a pile that landed on them; `oversight` is the person who sets
+ * the standard or owns the chain and therefore has a portfolio rather than
+ * a task list.
+ */
+export type RoleScreen = 'follow' | 'queue' | 'oversight'
+
+/**
+ * A stand-in colleague. Deliberately not a real person: a plausible Dutch
+ * first name with a last initial, so the demo can say "this lands with
+ * Joost" without putting a colleague's full name on a screen shown outside
+ * the team.
+ */
+export interface Persona {
+  /** First name plus last initial, e.g. "Joost B.". */
+  name: string
+  /** Two letters for the avatar disc. */
+  initials: string
+  /** The job, not the organisational unit. */
+  jobTitle: string
+  /** The team this person sits in. */
+  department: string
+  /** A colour token from src/styles/tokens.css — the persona's accent throughout the demo. */
+  accentColor: string
+}
+
+export interface Role {
+  id: RoleId
+  /** How this role is named on screen — the function, not the person. */
+  name: string
+  persona: Persona
+  /** Which workflow steps this role owns. Step numbers only; the titles are read from the workflow. */
+  stepNumbers: number[]
+  /** One line: what this person is accountable for. */
+  accountableFor: string
+  screen: RoleScreen
+  /**
+   * What this person watches across the chain rather than works in. Present
+   * on the two oversight roles only — and the reason they are two roles and
+   * not one: one watches whether the standard is met, the other whether the
+   * chain is moving.
+   */
+  watches?: string
+}
+
+export type PlatformStatus = 'existing' | 'to-build'
+
+/**
+ * Something this tool sits on top of. The tool is the interface layer: it
+ * reads from these and writes back to them. Some are there today; some would
+ * have to be built before the step above them can work at all, and that
+ * distinction is the whole point of carrying status here.
+ */
+export interface Platform {
+  id: string
+  name: string
+  /** One line: what this platform holds, functionally described. */
+  purpose: string
+  status: PlatformStatus
+}
+
+export type PlatformRelation = 'reads' | 'writes'
+
+/** One directed edge between a workflow step and a platform. */
+export interface PlatformLink {
+  /** A workflow step number, 1..10. */
+  stepNumber: number
+  platformId: string
+  relation: PlatformRelation
+}
+
+export type RequestTriggerId = 'new-use-case' | 'report-change' | 'source-or-entity-change'
+
+/**
+ * The three ways a request can start. A change in regulation is deliberately
+ * not one of them: horizon scanning and the translation into policy happen
+ * before this process, and what reaches this tool is then a change to a
+ * report. That is the scope boundary, so it is stated as context rather than
+ * offered as a fourth button.
+ */
+export interface RequestTrigger {
+  id: RequestTriggerId
+  label: string
+  /** One line on what this kind of request is like to run. */
+  description: string
+}
+
+/** One piece of work sitting in a specialist's queue. */
+export interface QueueItem {
+  id: string
+  roleId: RoleId
+  /** Which use case from useCases.ts this request is for — the label is derived from it. */
+  useCaseId: string
+  trigger: RequestTriggerId
+  /** Which change-process step it is at. Always one of its role's own steps. */
+  stepNumber: number
+  /**
+   * The sub-activity inside that step — FRIM matching, gap analysis, DQ
+   * execution and so on. The process has six steps; the work inside one of
+   * them is not one thing, and two desks can be busy on the same step.
+   */
+  activity: string
+  /** How long it has been sitting here. Days, so it can be sorted and totalled rather than only shown. */
+  waitingDays: number
+  /** What an agent has already prepared, or null when nothing has run on this one yet. */
+  agentPrepared: string | null
+  /** What is actually being asked of this person. */
+  needsYou: string
+}
+
+/** One of the requester's own requests, and where it currently hangs. */
+export interface FollowedRequest {
+  id: string
+  useCaseId: string
+  trigger: RequestTriggerId
+  stepNumber: number
+  waitingDays: number
+  /** Which role is holding it right now. */
+  withRoleId: RoleId
+  /** Why it is not moving, in the requester's own terms. */
+  stuckOn: string
+}
+
 export interface Content {
   bands: LandscapeBand[]
   steps: ProcessStep[]
@@ -430,4 +573,9 @@ export interface Content {
   grids: Grid[]
   agentScreens: AgentScreen[]
   workflow: Workflow
+  roles: Role[]
+  platforms: Platform[]
+  platformLinks: PlatformLink[]
+  queueItems: QueueItem[]
+  followedRequests: FollowedRequest[]
 }
