@@ -24,3 +24,17 @@ test('selecting an entry point shows a placeholder with a way back', async () =>
   await userEvent.click(screen.getByRole('button', { name: /back to start/i }))
   expect(screen.getByRole('heading', { name: /change process/i })).toBeInTheDocument()
 })
+
+test('the start screen offers three ways in, one of them not yet built', () => {
+  render(<App />)
+  expect(screen.getByRole('heading', { name: /^brainstorming$/i })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: /^mt storyline$/i })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: /^demo$/i })).toBeInTheDocument()
+  expect(screen.getByText(/not built yet/i)).toBeInTheDocument()
+})
+
+test('the workflow entrance opens the demo', async () => {
+  render(<App />)
+  await userEvent.click(screen.getByRole('button', { name: /data requirements workflow/i }))
+  expect(screen.getByRole('button', { name: /back to start/i })).toBeInTheDocument()
+})

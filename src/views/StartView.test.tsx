@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
 import { content } from '../content'
@@ -7,6 +7,13 @@ import { StartView } from './StartView'
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\&]/g, '\\$&')
 }
+
+test('shows the three section headings', () => {
+  render(<StartView onSelect={() => {}} showFullNames />)
+  expect(screen.getByRole('heading', { name: /^brainstorming$/i })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: /^mt storyline$/i })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: /^demo$/i })).toBeInTheDocument()
+})
 
 test('shows one card per initiative plus the overview', () => {
   render(<StartView onSelect={() => {}} showFullNames />)
@@ -48,4 +55,36 @@ test('shows a workflow entrance and reports its selection', async () => {
   expect(button).toBeInTheDocument()
   await userEvent.click(button)
   expect(onSelect).toHaveBeenCalledWith('workflow')
+})
+
+test('the four owner sessions and the overview sit under the brainstorming heading', () => {
+  render(<StartView onSelect={() => {}} showFullNames />)
+  const heading = screen.getByRole('heading', { name: /^brainstorming$/i })
+  const section = heading.closest('section')
+  expect(section).not.toBeNull()
+  const scoped = within(section as HTMLElement)
+  for (const initiative of content.initiatives) {
+    expect(scoped.getByRole('button', { name: new RegExp(escapeRegExp(initiative.title), 'i') })).toBeInTheDocument()
+  }
+  expect(scoped.getByRole('button', { name: /overview/i })).toBeInTheDocument()
+})
+
+test('the workflow entrance sits under the demo heading', () => {
+  render(<StartView onSelect={() => {}} showFullNames />)
+  const heading = screen.getByRole('heading', { name: /^demo$/i })
+  const section = heading.closest('section')
+  expect(section).not.toBeNull()
+  expect(
+    within(section as HTMLElement).getByRole('button', { name: /data requirements workflow/i }),
+  ).toBeInTheDocument()
+})
+
+test('the MT storyline card is present, marked as not yet built, and is not a button', () => {
+  render(<StartView onSelect={() => {}} showFullNames />)
+  const heading = screen.getByRole('heading', { name: /^mt storyline$/i })
+  const section = heading.closest('section')
+  expect(section).not.toBeNull()
+  const scoped = within(section as HTMLElement)
+  expect(scoped.getByText(/not built yet/i)).toBeInTheDocument()
+  expect(scoped.queryByRole('button')).not.toBeInTheDocument()
 })
