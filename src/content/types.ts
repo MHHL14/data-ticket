@@ -22,7 +22,7 @@ export interface ProcessStep {
   number: number
   id: string
   title: string
-  /** What happens here today, in the owner's language. English. */
+  /** What happens at this step today, described the way the owner would describe it. */
   currentWork: string
   responsible: Party
   consulted: Party[]
@@ -40,7 +40,7 @@ export interface TimeSplit {
 }
 
 export interface Owner {
-  /** Full name — local and pptx only. */
+  /** Full name of the initiative owner. Shown in the app and in the generated decks. */
   fullName: string
   /** Initials — available as an alternative to the full name. */
   initials: string
@@ -81,7 +81,7 @@ export interface Opportunity {
   takesOver: string
   /** What stays with the human. Required — see spec §3. */
   staysWithYou: string
-  /** The precondition underneath. */
+  /** What must be true for this opportunity to be viable at all. */
   precondition: string
   agentIds: string[]
 }
