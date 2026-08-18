@@ -508,3 +508,171 @@ h4 {
   outline: 2px solid var(--teal-dark);
   outline-offset: 2px;
 }
+
+/* ======================================================= BUSINESS CASE SLIDERS
+   The business case for one process step. Freed capacity is the number the owner
+   looks at, so it gets the largest type on the card — but the residual review
+   line sits directly under it in the same visual weight class, tinted rather
+   than grey, so it reads as part of the answer and not as a footnote. Waiting
+   time carries no slider at all: there is nothing to drag, only an explanation
+   of why. A missing FTE baseline gets its own amber-tinted block instead of a
+   silently-rendered zero.
+   ============================================================================ */
+.abn-bcs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  background: var(--surface-white);
+  border: var(--border-default) solid var(--surface-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-md);
+}
+
+.abn-bcs__baseline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+.abn-bcs__assumption-tag {
+  font-size: var(--fs-body-sm);
+  font-style: italic;
+  color: var(--text-muted);
+}
+
+.abn-bcs__missing {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--status-amber);
+  background: var(--status-amber-bg);
+  border: var(--border-default) solid var(--status-amber);
+  padding: var(--space-xs) var(--space-sm);
+  margin: 0;
+}
+
+.abn-bcs__fte-input {
+  width: 120px;
+  font: inherit;
+  font-size: var(--fs-body);
+  color: var(--text-primary);
+  background: var(--surface-card);
+  border: var(--border-default) solid var(--surface-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-xs);
+}
+
+.abn-bcs__fte-input:focus-visible {
+  outline: 2px solid var(--teal-dark);
+  outline-offset: 2px;
+}
+
+/* Waiting — no slider, only the reason. Kept visually distinct from the sliders
+   below so nothing invites a drag that would not do anything. */
+.abn-bcs__waiting {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  background: var(--surface-card);
+  border: var(--border-default) solid var(--surface-border);
+  border-left: var(--accent-bar-w) solid var(--text-muted);
+  padding: var(--space-sm);
+}
+
+.abn-bcs__waiting-text {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin: 0;
+}
+
+.abn-bcs__slider {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.abn-bcs__slider-label {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-primary);
+}
+
+.abn-bcs__slider-input {
+  width: 100%;
+  accent-color: var(--teal);
+}
+
+.abn-bcs__slider-input:focus-visible {
+  outline: 2px solid var(--teal-dark);
+  outline-offset: 2px;
+}
+
+/* Freed capacity — the number the owner looks at. Largest type on the card. */
+.abn-bcs__freed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  background: var(--teal-vlight);
+  border: var(--border-strong) solid var(--teal-light);
+  border-left: var(--accent-bar-w) solid var(--teal);
+  padding: var(--space-sm);
+}
+
+.abn-bcs__freed-kicker {
+  color: var(--teal-dark);
+}
+
+.abn-bcs__freed-value {
+  font-size: var(--fs-section);
+  font-weight: var(--fw-bold);
+  color: var(--teal-dark);
+  margin: 0;
+}
+
+/* Residual review effort — sits directly under freed capacity, same tinted-block
+   treatment family, not grey fine print. Honesty about the floor is what makes
+   the number above it believable. */
+.abn-bcs__residual {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  background: var(--gold-vlight);
+  border: var(--border-strong) solid var(--gold-light);
+  border-left: var(--accent-bar-w) solid var(--gold-dark);
+  padding: var(--space-sm);
+}
+
+.abn-bcs__residual-kicker {
+  color: var(--gold-dark);
+}
+
+.abn-bcs__residual-value {
+  font-size: var(--fs-heading);
+  font-weight: var(--fw-bold);
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.abn-bcs__residual-text {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin: 0;
+}
+
+.abn-bcs__sensitivity {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+.abn-bcs__sensitivity-value {
+  font-size: var(--fs-body);
+  color: var(--text-body);
+  margin: 0;
+}
+
+.abn-bcs__no-result {
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  font-style: italic;
+  margin: 0;
+}

@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { StartView, type Selection } from './views/StartView'
 import { ProcessBar } from './components/ProcessBar'
 import { OpportunityCard } from './components/OpportunityCard'
+import { BusinessCaseSliders } from './components/BusinessCaseSliders'
 import { content } from './content'
-import type { OpportunityResponse } from './session/types'
+import type { OpportunityResponse, StepInput } from './session/types'
 
 export function App() {
   const [selection, setSelection] = useState<Selection | null>(null)
@@ -11,6 +12,13 @@ export function App() {
   // TEMPORARY — task 15 puts OpportunityCard in the real step panel. Local state here
   // only so the card can be seen and clicked through in the browser.
   const [responses, setResponses] = useState<Record<string, OpportunityResponse>>({})
+  // TEMPORARY — task 15 puts BusinessCaseSliders in the real step panel. Local state
+  // here only so the sliders can be seen and dragged in the browser.
+  const [stepInput, setStepInput] = useState<StepInput>({
+    fte: 22,
+    timeSplit: { waiting: 40, reexplaining: 30, checking: 30 },
+    reductions: { reexplaining: 40, checking: 40 },
+  })
 
   if (selection === null) {
     return <StartView onSelect={setSelection} showFullNames />
@@ -48,6 +56,11 @@ export function App() {
         </span>
         <h1 style={{ fontSize: 'var(--fs-page-title)', marginTop: 'var(--space-xs)' }}>Selected: {selection}</h1>
         <hr className="abn-gold-line" />
+
+        {/* TEMPORARY — task 15 wires BusinessCaseSliders into the real step panel. */}
+        <div style={{ marginTop: 'var(--space-lg)' }}>
+          <BusinessCaseSliders input={stepInput} onChange={setStepInput} />
+        </div>
 
         {/* TEMPORARY — task 15 wires OpportunityCard into the real step panel. */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)', marginTop: 'var(--space-lg)' }}>
