@@ -832,3 +832,190 @@ h4 {
   text-transform: uppercase;
   color: var(--gold-dark);
 }
+
+/* ================================================================ OWNER VIEW
+   The screen an owner sits in front of for the length of the session: the ABN
+   lockup once (the one place in this screen it appears), this initiative's
+   header, the seven-step chain, the panel for the selected step, and — always
+   present, never buried at the end — the control to add an opportunity of his
+   own. That control gets the same teal "this is a proposal" tint as layer 3 of
+   the step panel it sits under, so it reads as belonging to this session
+   rather than as an afterthought below it.
+   ============================================================================ */
+.abn-owner-view {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--space-xl) var(--space-lg);
+}
+
+.abn-owner-view__header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-md);
+  margin-bottom: var(--space-lg);
+}
+
+.abn-owner-view__logo {
+  height: 40px;
+  width: auto;
+  flex-shrink: 0;
+}
+
+.abn-owner-view__title {
+  font-size: var(--fs-page-title);
+  margin-top: var(--space-2xs);
+}
+
+.abn-owner-view__owners {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-primary);
+  margin-top: var(--space-2xs);
+}
+
+.abn-owner-view__body {
+  max-width: 760px;
+  margin: var(--space-lg) auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.abn-owner-view__own {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  background: var(--teal-vlight);
+  border: var(--border-default) solid var(--teal-light);
+  border-radius: var(--radius-card);
+  padding: var(--space-lg);
+}
+
+.abn-owner-view__own-heading {
+  font-size: var(--fs-section);
+}
+
+.abn-owner-view__own-intro {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin: 0;
+}
+
+.abn-owner-view__own-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.abn-owner-view__own-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  background: var(--surface-white);
+  border: var(--border-default) solid var(--surface-border);
+  border-left: var(--accent-bar-w) solid var(--teal);
+  padding: var(--space-sm);
+}
+
+.abn-owner-view__own-item-title {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.abn-owner-view__own-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.abn-owner-view__own-label {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-primary);
+}
+
+.abn-owner-view__own-input {
+  width: 100%;
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  color: var(--text-primary);
+  background: var(--surface-white);
+  border: var(--border-default) solid var(--surface-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-xs);
+  resize: vertical;
+}
+
+.abn-owner-view__own-input:focus-visible {
+  outline: 2px solid var(--teal-dark);
+  outline-offset: 2px;
+}
+
+.abn-owner-view__own-actions {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+.abn-owner-view__own-add,
+.abn-owner-view__own-save,
+.abn-owner-view__own-cancel {
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  border-radius: var(--radius-card);
+  padding: var(--space-xs) var(--space-md);
+  cursor: pointer;
+}
+
+.abn-owner-view__own-add,
+.abn-owner-view__own-save {
+  background: var(--teal);
+  border: var(--border-default) solid var(--teal);
+  color: var(--surface-white);
+}
+
+.abn-owner-view__own-add:hover,
+.abn-owner-view__own-save:hover {
+  background: var(--teal-dark);
+  border-color: var(--teal-dark);
+}
+
+.abn-owner-view__own-cancel {
+  background: var(--surface-white);
+  border: var(--border-default) solid var(--surface-border);
+  color: var(--text-body);
+}
+
+.abn-owner-view__own-cancel:hover {
+  border-color: var(--text-muted);
+}
+
+.abn-owner-view__own-add:focus-visible,
+.abn-owner-view__own-save:focus-visible,
+.abn-owner-view__own-cancel:focus-visible {
+  outline: 2px solid var(--teal-dark);
+  outline-offset: 2px;
+}
+
+/* =============================================================== SAVE WARNING
+   Surfaced the moment a session write fails — private/incognito storage,
+   storage full — and kept visible for the rest of the session rather than
+   flickering off after the next successful save: a facilitator who only
+   learns changes stopped persisting on reload has already lost the session.
+   Plain, but never a modal — it must never block the conversation it warns
+   about interrupting.
+   ============================================================================ */
+.abn-save-warning {
+  background: var(--status-amber-bg);
+  border-bottom: var(--border-default) solid var(--status-amber);
+  color: var(--status-amber);
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  text-align: center;
+  padding: var(--space-xs) var(--space-lg);
+}
