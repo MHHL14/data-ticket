@@ -1,70 +1,24 @@
 import type { Opportunity } from './types'
 
 export const opportunities: Opportunity[] = [
-  // Initiative 1 — translation from regulation to data requirements (steps 1-2)
+  // Initiative 1 — translation from regulation to data requirements (steps 1-2).
+  // A conditional chain of seven, not a ranking of ten. Revised 18 Aug 2026 after Willem's
+  // review of initiative 1: most of the work only happens on the "not available" branch,
+  // which is why step 3 of the change process holds the largest FTE pot — that is the branch
+  // that fires. See spec §5, "Initiatief 1 — zeven use cases in volgorde".
   {
-    id: 'regai-out-of-its-silo',
+    id: 'integrated-workflow',
     initiativeId: 'translation',
     stepNumber: 1,
-    title: 'Bring RegAI out of its silo',
+    sequence: 1,
+    branch: 'always',
+    title: 'One integrated workflow',
     takesOver:
-      'RegAI runs today as a standalone tool, so its output has to be retyped into the intake by hand. Folding RegAI into the same workflow means its output lands directly in the intake instead of being copied across.',
+      'One place where business users and policy owners work together, instead of separate interfaces and standalone DUR templates. This is the container everything else in this initiative runs inside. No model gets smarter here — the saving is purely the retyping and handovers that disappear when there is one workflow instead of several stitched-together tools.',
     staysWithYou:
-      'GRID and FRDD still jointly confirm which definition applies — RegAI removes the retyping, not the judgement.',
-    precondition: 'RegAI has to be wired into the same workflow as the rest of the intake, not left as a separate application.',
-    agentIds: ['definition-policy'],
-    lever: 'automation',
-    // RegAI already exists; this is integration effort only, not building the
-    // definition & policy capability from scratch — lighter than definition-policy's own size.
-    buildSize: 'S',
-    materialitySize: 'L',
-  },
-  {
-    id: 'intake-scan',
-    initiativeId: 'translation',
-    stepNumber: 1,
-    title: 'Answer the seven intake questions in one pass',
-    takesOver:
-      'Turns the incoming request into a structured intake and answers all seven questions at once: definition, data requirements, criticality, quality requirements, whether the term and attribute already exist, and what is already available in the data store.',
-    staysWithYou:
-      'You confirm the definition with the requester and judge every answer the agent marked as uncertain. Nothing is established without you.',
+      'Business users and policy owners still agree the requirement is complete before it moves on — the workflow removes the copying between tools, not that agreement.',
     precondition:
-      'The two halves of the intake — the GRID side and the FRDD side — must be allowed to run in parallel rather than in sequence.',
-    agentIds: ['request-interpreter', 'definition-policy', 'model', 'availability', 'control-quality'],
-    lever: 'both',
-    // Five agents working in concert, and the opportunity that moves the two halves of
-    // the intake from sequential to parallel — the flagship of this initiative.
-    buildSize: 'L',
-    materialitySize: 'XL',
-  },
-  {
-    id: 'regnexus',
-    initiativeId: 'translation',
-    stepNumber: 1,
-    title: 'Generate requirement definitions with RegNexus',
-    takesOver:
-      'RegNexus, the internally built successor to RegAI, generates requirement definitions straight from policy and regulation. Willem naming it settles the build-versus-buy question that has been open until now — in favour of building.',
-    staysWithYou: 'GRID and FRDD still jointly confirm which definition applies before it is used anywhere downstream.',
-    precondition:
-      'Requires the decision to build RegNexus in-house, rather than continue buying this capability, to be made explicit rather than assumed.',
-    agentIds: ['definition-policy'],
-    lever: 'ai',
-    // Building a new in-house capability from scratch, not wiring an existing one —
-    // bigger than regai-out-of-its-silo, which reuses RegAI as-is.
-    buildSize: 'L',
-    materialitySize: 'L',
-  },
-  {
-    id: 'integrated-workspace',
-    initiativeId: 'translation',
-    stepNumber: 1,
-    title: 'One integrated workspace for business users and policy owners',
-    takesOver:
-      'Replaces the separate SaaS interfaces and standalone DUR templates with a single place where business users and policy owners work on the same intake together. Bigger than integrating RegAI alone. No model gets smarter here — the saving is purely the retyping and handovers that disappear when there is one workspace instead of several.',
-    staysWithYou:
-      'Business users and policy owners still agree the requirement is complete before it moves on — the workspace removes the copying between tools, not that agreement.',
-    precondition:
-      'Requires RegAI (or RegNexus) and the DUR template to be rebuilt as one workflow, rather than separate tools stitched together afterwards.',
+      'RegAI (or its successor) and the DUR template have to be rebuilt as one workflow, rather than separate tools stitched together afterwards.',
     agentIds: ['orchestrator'],
     lever: 'automation',
     // Orchestrator's own build size, but materiality overridden up from the agent's M:
@@ -74,81 +28,108 @@ export const opportunities: Opportunity[] = [
     materialitySize: 'L',
   },
   {
-    id: 'cross-domain-mapping',
+    id: 'intake-agent',
+    initiativeId: 'translation',
+    stepNumber: 1,
+    sequence: 2,
+    branch: 'always',
+    title: 'Intake agent',
+    takesOver:
+      'Helps the requester write the request itself, not answer questions about one that already exists: the business requirement and its definition, the data requirements, which are CDEs, the DQ requirements, the entity scope, and the translation from policy and regulation into requirement definitions. That last capability is what RegNexus used to be pitched as — RegNexus is a tool name, not a use case, and this is where its substance lives.',
+    staysWithYou:
+      'GRID confirms the requirement with the requester, and GRID and FRDD jointly confirm which definition applies, before any of it is used downstream.',
+    precondition:
+      "The two halves of the intake — GRID's and FRDD's — must run in parallel rather than in sequence, so FRDD's answers are already there while GRID is still talking to the business.",
+    agentIds: ['request-interpreter', 'definition-policy'],
+    lever: 'ai',
+    // The opportunity that moves the two halves of the intake from sequential to parallel —
+    // one of the two use cases the whole initiative rests on.
+    buildSize: 'L',
+    materialitySize: 'XL',
+  },
+  {
+    id: 'frim-bldm-agent',
     initiativeId: 'translation',
     stepNumber: 2,
-    title: 'Extend the mapping into the customer and credit domain models',
+    sequence: 3,
+    branch: 'always',
+    title: 'FRIM & BLDM agent',
     takesOver:
-      'Today the mapping stops at our own BLDM. The agent carries it through into the customer and credit domain models and shows where the concept already lives there, including how their definition differs from ours.',
+      'Proposes the FRIM term and BLDM attribute, and flags when a proposed new term closely resembles an existing one but diverges from it — so no duplicate enters the lexicon, and so a definition that clashes with what another report already uses does not pass unnoticed. For a genuinely new term, it prepares the approval dossier: proposal, impact, and comparable earlier decisions, so the dossier reaches the user groups already built instead of starting from a blank page. Duplicate detection and the approval dossier are two features of this one capability, not two separate builds.',
+    staysWithYou:
+      'The FRIM team approves the mapping and decides whether a resemblance is a genuine duplicate or a legitimately distinct term. The user groups approve the new term; the FRIM team accords the formula behind it.',
+    precondition:
+      'Needs the FRIM Lexicon and BLDM to be reachable together, and a record of earlier comparable decisions to draw precedents from.',
+    agentIds: ['model', 'modelling'],
+    lever: 'ai',
+    // The other of the two use cases the whole initiative rests on.
+    buildSize: 'L',
+    materialitySize: 'XL',
+  },
+  {
+    id: 'pdm-check',
+    initiativeId: 'translation',
+    stepNumber: 2,
+    sequence: 4,
+    branch: 'always',
+    title: 'PDM check',
+    takesOver:
+      'A question, not a piece of work: is the attribute already physically modelled? If yes, the chain stops here — nothing to model, nothing to source. That question is worth asking first because it is the cheapest saving in the whole initiative, and today it only gets asked after weeks of work, not before.',
+    staysWithYou: 'The FRIM team confirms the match before anything downstream treats the attribute as already modelled.',
+    precondition: 'Needs the physical data model to be accessible and current enough to check against.',
+    agentIds: ['pdm-mapping'],
+    lever: 'ai',
+    buildSize: 'M',
+    materialitySize: 'L',
+  },
+  {
+    id: 'dds-availability',
+    initiativeId: 'translation',
+    stepNumber: 2,
+    sequence: 5,
+    branch: 'always',
+    title: 'DDS availability',
+    takesOver:
+      'Another question, not a piece of work: does the data actually sit in the DDS — for which entities, with how much history, at what quality? Includes near matches — present, but at a different level of granularity, or for a different reporting purpose. When the answer is "it is already there", the chain stops: nothing modelled, nothing sourced.',
+    staysWithYou: 'FRDD judges whether a near match is usable or whether the data must be sourced after all.',
+    precondition: 'Needs the lakehouse catalogue, including technical lineage and data profiles, to be queryable.',
+    agentIds: ['availability'],
+    lever: 'ai',
+    buildSize: 'M',
+    materialitySize: 'L',
+  },
+  {
+    id: 'domain-availability-scan',
+    initiativeId: 'translation',
+    stepNumber: 2,
+    sequence: 6,
+    branch: 'if-not-available',
+    title: 'Availability scan — customer and credit domains',
+    takesOver:
+      'Runs only when the attribute is not yet physically modelled: has another domain already done it, and how does their definition diverge from ours? Today the mapping stops at our own BLDM; this carries it through into the customer and credit domain models and shows where the concept already lives there. Pulls the search work out of step 3 — you are no longer looking for a source, you know the concept exists and the question becomes whether you can get it.',
     staysWithYou:
       'You decide whether two concepts are genuinely the same. A wrong mapping is worse than no mapping, because nobody sees it.',
-    precondition:
-      'Access to models owned by other domains, and an agreed place for the mapping layer to live.',
+    precondition: 'Access to models owned by other domains, and an agreed place for the mapping layer to live.',
     agentIds: ['model'],
     lever: 'ai',
     buildSize: 'L',
     materialitySize: 'XL',
   },
   {
-    id: 'duplicate-and-conflict-detection',
+    id: 'pdm-functional-mapping',
     initiativeId: 'translation',
     stepNumber: 2,
-    title: 'Flag duplicate and conflicting definitions',
+    sequence: 7,
+    branch: 'if-not-available',
+    title: 'PDM functional mapping',
     takesOver:
-      'Signals when a proposed new term closely resembles an existing one but diverges from it, or when the definition being proposed clashes with what another report already uses.',
-    staysWithYou:
-      'The FRIM team decides whether a resemblance is a genuine duplicate or a legitimately distinct term, and which definition prevails when two reports disagree.',
-    precondition:
-      'Depends on the mapping already reaching across the FRIM Lexicon and BLDM — and ideally the domain models — so there is something to compare a new term against.',
-    agentIds: ['model', 'definition-policy'],
-    lever: 'ai',
-    // Materiality overridden down from the model agent's own XL: a useful flag riding on
-    // top of the mapping, not the top-tier value of the mapping capability itself.
-    buildSize: 'L',
-    materialitySize: 'L',
-  },
-  {
-    id: 'approval-dossier-new-terms',
-    initiativeId: 'translation',
-    stepNumber: 2,
-    title: 'Prepare the approval dossier for a new term',
-    takesOver:
-      'Assembles the proposal, its impact, and comparable earlier decisions for every new FRIM term, so the dossier reaches the user groups already built instead of starting from a blank page.',
-    staysWithYou: 'The user groups approve the new term; the FRIM team accords the formula behind it.',
-    precondition: 'Needs a record of earlier comparable decisions to draw precedents from.',
-    agentIds: ['modelling'],
-    lever: 'ai',
-    buildSize: 'L',
-    materialitySize: 'L',
-  },
-  {
-    id: 'pdm-mapping',
-    initiativeId: 'translation',
-    stepNumber: 2,
-    title: 'Map the BLDM to the physical data model',
-    takesOver:
-      'Maps the BLDM to the physical data model — semantic to physical. The mapping work today stops once an attribute has a home in the BLDM; this closes the gap between knowing which attribute you need and knowing where it physically lives.',
-    staysWithYou: 'The FRIM team confirms a proposed mapping before anything downstream relies on it.',
-    precondition: 'Needs the physical data model to be accessible and current enough to map against.',
-    agentIds: ['pdm-mapping'],
-    lever: 'ai',
-    buildSize: 'L',
-    materialitySize: 'L',
-  },
-  {
-    id: 'fit-mapping',
-    initiativeId: 'translation',
-    stepNumber: 2,
-    title: 'Suggest a functional mapping straight from requirement to physical model',
-    takesOver:
-      'Suggests a functional mapping directly from a requirement to the physical data model. Related to the PDM mapping above, but runs the other way: it starts from the demand rather than from the model.',
+      'Suggests the mapping from requirement to the physical data model, closing the gap between knowing which attribute you need and knowing where it physically lives. Merges what used to be pitched as two separate builds — a semantic-to-physical BLDM mapping and a requirement-to-physical functional mapping — because they are two descriptions of the same mapping suggestion, just entered from different ends.',
     staysWithYou: 'FRDD confirms the suggested mapping actually matches the requirement before it is used to source or build against.',
-    precondition:
-      'Depends on the PDM mapping already existing as a comparison point, or the requirement carrying enough detail to map from directly.',
-    agentIds: ['fit-mapping'],
+    precondition: 'Needs the physical data model to be accessible and current enough to map against.',
+    agentIds: ['pdm-mapping', 'fit-mapping'],
     lever: 'ai',
     buildSize: 'L',
-    materialitySize: 'M',
+    materialitySize: 'L',
   },
 
   // Initiative 2 — data availability & sourcing (step 3 only)
@@ -156,6 +137,8 @@ export const opportunities: Opportunity[] = [
     id: 'golden-source-assignment',
     initiativeId: 'sourcing',
     stepNumber: 3,
+    sequence: 1,
+    branch: 'always',
     title: 'Assign the golden source when there is a gap',
     takesOver:
       'Recommends the authoritative source for a data gap, with its reasoning attached, and explicitly flags when candidate sources contradict each other.',
@@ -172,6 +155,8 @@ export const opportunities: Opportunity[] = [
     id: 'origin-determination',
     initiativeId: 'sourcing',
     stepNumber: 3,
+    sequence: 2,
+    branch: 'always',
     title: 'Establish where the data actually originates',
     takesOver:
       'Traces a data element back to where it originates, not merely to where it also happens to appear, so the golden source is the true origin rather than a downstream copy.',
@@ -187,6 +172,8 @@ export const opportunities: Opportunity[] = [
     id: 'sourcing-artefacts-update',
     initiativeId: 'sourcing',
     stepNumber: 3,
+    sequence: 3,
+    branch: 'always',
     title: 'Update the sourcing artefacts in one pass',
     takesOver:
       'Produces a single proposed change and applies it consistently across every affected artefact — the data sharing agreement, the authorised source list, the standard feed definition — instead of updating each one by hand.',
@@ -202,6 +189,8 @@ export const opportunities: Opportunity[] = [
     id: 'sourcing-consistency-monitoring',
     initiativeId: 'sourcing',
     stepNumber: 3,
+    sequence: 4,
+    branch: 'always',
     title: 'Watch where the sourcing artefacts already diverge',
     takesOver:
       'Continuously compares the sourcing artefacts against each other and surfaces where they have already drifted apart.',
@@ -217,6 +206,8 @@ export const opportunities: Opportunity[] = [
     id: 'sourcing-change-impact',
     initiativeId: 'sourcing',
     stepNumber: 3,
+    sequence: 5,
+    branch: 'always',
     title: 'Show the impact of a sourcing change before it goes ahead',
     takesOver:
       'Lists which data products, datasets and reports still lean on a source, drawing on the lineage graph that initiative 4 maintains, before the sourcing change is made rather than after.',
@@ -232,6 +223,8 @@ export const opportunities: Opportunity[] = [
     id: 'machine-readable-data-sharing-agreement',
     initiativeId: 'sourcing',
     stepNumber: 3,
+    sequence: 6,
+    branch: 'always',
     title: 'Make the Data Sharing Agreement machine-readable',
     takesOver:
       'Turns schema, freshness, quality requirements and availability into structured fields instead of prose, with monitoring as the enforcement layer. This changes the opportunity from "update documents faster" to "the contract becomes executable."',
@@ -253,6 +246,8 @@ export const opportunities: Opportunity[] = [
     id: 'dq-checks-maturation',
     initiativeId: 'control',
     stepNumber: 4,
+    sequence: 1,
+    branch: 'always',
     title: 'Mature draft DQ checks into validated requirements',
     takesOver:
       'Takes the draft DQ checks produced at intake and matures them into validated data quality requirements, ready to be enforced. This maturing pattern applies to DQ only — the other intake answers are facts you establish, not concepts that mature.',
@@ -267,6 +262,8 @@ export const opportunities: Opportunity[] = [
     id: 'coverage-analysis',
     initiativeId: 'control',
     stepNumber: 4,
+    sequence: 2,
+    branch: 'always',
     title: 'Show which critical data elements are unprotected',
     takesOver:
       'Shows which critical data elements have no control or a weak one, and where controls pile up on top of each other, as a priority list instead of a hunch.',
@@ -281,6 +278,8 @@ export const opportunities: Opportunity[] = [
     id: 'dq-check-execution',
     initiativeId: 'control',
     stepNumber: 5,
+    sequence: 3,
+    branch: 'always',
     title: 'Execute DQ checks against validated requirements',
     takesOver:
       'Runs the validated data quality requirements against the data in the lakehouse and presents the results together with the deviations.',
@@ -296,6 +295,8 @@ export const opportunities: Opportunity[] = [
     id: 'ml-anomaly-detection',
     initiativeId: 'control',
     stepNumber: 5,
+    sequence: 4,
+    branch: 'always',
     title: 'Catch anomalies the rules did not anticipate',
     takesOver:
       'Looks at patterns in deliveries — a value, a volume or a distribution that deviates from what is normal — and flags it before it reaches a report. Stands alongside the rule-based checks: the rules catch what you anticipated, this catches what you did not.',
@@ -310,6 +311,8 @@ export const opportunities: Opportunity[] = [
     id: 'control-evidence-assembly',
     initiativeId: 'control',
     stepNumber: 6,
+    sequence: 5,
+    branch: 'always',
     title: 'Assemble the control evidence package automatically',
     takesOver:
       'Records that a control ran, what came out of it, and why that is sufficient — exactly what a supervisor asks for, and what is now put together by hand.',
@@ -326,6 +329,8 @@ export const opportunities: Opportunity[] = [
     id: 'lineage-in-plain-language',
     initiativeId: 'lineage',
     stepNumber: 3,
+    sequence: 1,
+    branch: 'always',
     title: 'Answer "where does this come from" in plain language',
     takesOver:
       'Answers business and technical lineage in a single response — this is the MVP that is already planned, and the starting point for everything else in this initiative: deriving lineage instead of maintaining it.',
@@ -340,6 +345,8 @@ export const opportunities: Opportunity[] = [
     id: 'semantic-bridge-code-to-meaning',
     initiativeId: 'lineage',
     stepNumber: 4,
+    sequence: 2,
+    branch: 'always',
     title: 'Bridge code to meaning',
     takesOver:
       'Reads the transformation logic and explains in plain language what it does, linked to the FRIM term and the attribute it produces — filling the gap between technical lineage, which the platform largely delivers on its own, and business lineage, which no one currently maintains.',
@@ -354,6 +361,8 @@ export const opportunities: Opportunity[] = [
     id: 'chain-gap-detection',
     initiativeId: 'lineage',
     stepNumber: 4,
+    sequence: 3,
+    branch: 'always',
     title: 'Find where the chain breaks',
     takesOver:
       'Walks the provenance chain and points out where it stops: a step recorded nowhere, a manual hand-off, or an operation that bypasses the platform — a list of weak spots instead of a completeness percentage.',
@@ -368,6 +377,8 @@ export const opportunities: Opportunity[] = [
     id: 'impact-analysis-before-change',
     initiativeId: 'lineage',
     stepNumber: 5,
+    sequence: 4,
+    branch: 'always',
     title: 'Show what a change would break, before it goes ahead',
     takesOver:
       'If a source or an attribute changes, lists which data products, datasets and reports are affected — before the change goes ahead, instead of after.',
@@ -382,6 +393,8 @@ export const opportunities: Opportunity[] = [
     id: 'reconciliation-explanation',
     initiativeId: 'lineage',
     stepNumber: 6,
+    sequence: 5,
+    branch: 'always',
     title: 'Explain why two reports disagree',
     takesOver:
       'Traces a reconciliation difference back through the chain and points to where it diverges — a different reference date, a different filter, a different definition — for the same concept reported two different ways.',
@@ -396,6 +409,8 @@ export const opportunities: Opportunity[] = [
     id: 'regulatory-lineage-axis',
     initiativeId: 'lineage',
     stepNumber: 7,
+    sequence: 6,
+    branch: 'always',
     title: 'Hold the line from regulation to reported figure',
     takesOver:
       'Connects rule to policy to requirement to FRIM term to attribute to source to reported line, and back — in effect what BCBS 239 asks for.',

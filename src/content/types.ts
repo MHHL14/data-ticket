@@ -127,6 +127,14 @@ export interface Opportunity {
   id: string
   initiativeId: InitiativeId
   stepNumber: number
+  /** Position within its initiative, starting at 1. Stated order, not derived from array position. */
+  sequence: number
+  /**
+   * Whether this opportunity runs unconditionally within its initiative, or only on the
+   * branch where the prior check comes back "not available". 'always' for everything except
+   * initiative 1's conditional chain, where two opportunities only run when the answer is no.
+   */
+  branch: 'always' | 'if-not-available'
   title: string
   /** What the agent takes over. */
   takesOver: string

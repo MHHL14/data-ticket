@@ -75,11 +75,45 @@ describe('opportunities', () => {
     }
   })
 
-  test('the intake scan is not undersized by borrowing its smallest agent', () => {
+  test('the intake agent is not undersized by borrowing its smallest agent', () => {
     // Regression: the card used to read agentIds[0] (request-interpreter, S/S) for its
-    // estimate. Five agents work in concert here — it must not read S on either axis.
-    const intakeScan = opportunities.find((o) => o.id === 'intake-scan')!
-    expect(intakeScan.buildSize).not.toBe('S')
-    expect(intakeScan.materialitySize).not.toBe('S')
+    // estimate. It must not read S on either axis.
+    const intakeAgent = opportunities.find((o) => o.id === 'intake-agent')!
+    expect(intakeAgent.buildSize).not.toBe('S')
+    expect(intakeAgent.materialitySize).not.toBe('S')
+  })
+
+  test('every opportunity carries a sequence number', () => {
+    for (const opportunity of opportunities) {
+      expect(Number.isInteger(opportunity.sequence)).toBe(true)
+      expect(opportunity.sequence).toBeGreaterThanOrEqual(1)
+    }
+  })
+
+  test('within each initiative, sequence numbers run 1..n with no gaps or duplicates', () => {
+    for (const initiative of initiatives) {
+      const sequences = opportunities
+        .filter((o) => o.initiativeId === initiative.id)
+        .map((o) => o.sequence)
+        .sort((a, b) => a - b)
+      expect(sequences).toEqual(sequences.map((_, i) => i + 1))
+    }
+  })
+
+  test('initiative 1 has exactly seven opportunities, in a conditional chain', () => {
+    const initiative1 = opportunities.filter((o) => o.initiativeId === 'translation')
+    expect(initiative1.length).toBe(7)
+  })
+
+  test('at least one opportunity only runs on the "not available" branch', () => {
+    const conditional = opportunities.filter((o) => o.branch === 'if-not-available')
+    expect(conditional.length).toBeGreaterThan(0)
+  })
+
+  test('intake-agent and frim-bldm-agent are the two the initiative rests on', () => {
+    const intakeAgent = opportunities.find((o) => o.id === 'intake-agent')!
+    const frimBldmAgent = opportunities.find((o) => o.id === 'frim-bldm-agent')!
+    expect(intakeAgent.materialitySize).toBe('XL')
+    expect(frimBldmAgent.materialitySize).toBe('XL')
   })
 })
