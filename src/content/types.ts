@@ -324,17 +324,24 @@ export type AgentScreen = IntakeScreen | MappingScreen | SourceScreen | QualityS
 
 /* ============================================================================
    THE WORKFLOW — the product as it would run inside the bank, walked end to
-   end in ten steps. Distinct from ProcessStep/AgentScreen above: those carry
-   the programme's own seven-step view of the change process, aimed at an
-   initiative owner. This is the facilitator's own ten-step intake process,
-   aimed at a management team, and it must never let the programme show
-   through — no initiative numbers, no owner names, no lever, no build size,
-   no business case. What it keeps is the honest state of every agent named
-   in it: every one of them carries the same build status, because none of
-   them exists today.
+   end. It holds to the official **six-step** change-process plate from
+   process.ts: step 1 to step 6, GRID at both ends and FRDD in the middle. The
+   finer things people actually talk about — the intake scan, FRIM matching,
+   BLDM attributes, gap analysis, DQ execution, consumer data sets, the
+   end-to-end test — are **activities inside** those six steps, not steps of
+   their own, and the anatomy below hangs off the activity rather than off the
+   step.
+
+   Distinct from ProcessStep/AgentScreen above: those carry the programme's
+   own view of the change process, aimed at an initiative owner. This is the
+   product, aimed at a management team, and it must never let the programme
+   show through — no initiative numbers, no owner names, no lever, no build
+   size, no business case. What it keeps is the honest state of every agent
+   named in it: every one of them carries the same build status, because none
+   of them exists today.
    ============================================================================ */
 
-/** All ten workflow agents carry this today. 'live' is left in only so the type does not silently stop being true once one ships. */
+/** Every workflow agent carries this today. 'live' is left in only so the type does not silently stop being true once one ships. */
 export type WorkflowAgentStatus = 'to-build' | 'live'
 
 export interface WorkflowAgent {
@@ -345,25 +352,55 @@ export interface WorkflowAgent {
 }
 
 /**
- * One scripted output row on a workflow step. Deliberately a single flat
- * shape rather than a per-step discriminated union like AgentScreenRow：the
- * ten steps borrow content from several of the four agentScreens.ts shapes
- * (an intake answer, a mapping, a sourcing proposal, a quality check) and a
- * single row renderer that shows whichever optional fields are present is
- * simpler than ten bespoke row components.
+ * What a row is, for the person reading it. Closed set, because the output
+ * filters and the summary line are both derived from whichever of these
+ * actually occur in an activity's rows — never listed a second time by hand.
+ */
+export const ROW_ATTENTIONS = ['settled', 'proposed', 'new', 'gap', 'clash', 'deviation', 'anomaly'] as const
+export type RowAttention = (typeof ROW_ATTENTIONS)[number]
+
+export const ROW_ATTENTION_LABEL: Record<RowAttention, string> = {
+  settled: 'Settled',
+  proposed: 'Proposed',
+  new: 'New',
+  gap: 'Gap',
+  clash: 'Clash',
+  deviation: 'Deviation',
+  anomaly: 'Anomaly',
+}
+
+/**
+ * Where a row came from. The demo is fully editable, and a screen that
+ * counted a hand-written row as agent output would be claiming something an
+ * agent never produced — so the origin travels with the row and the summary
+ * line counts the three separately.
+ */
+export type RowOrigin = 'agent' | 'adjusted' | 'by-hand'
+
+/**
+ * One scripted output row on a workflow activity. Deliberately a single flat
+ * shape rather than a per-activity discriminated union like AgentScreenRow：
+ * the activities borrow content from several of the four agentScreens.ts
+ * shapes (an intake answer, a mapping, a sourcing proposal, a quality check)
+ * and a single row renderer that shows whichever optional fields are present
+ * is simpler than a dozen bespoke row components.
  */
 export interface WorkflowRow {
   id: string
-  /** Which of this step's agents produced this row — shown as a byline. */
+  /** Which of this activity's agents produced this row — shown as a byline. Empty on a row a person added by hand. */
   agentId: string
   label: string
   proposal: string
   reasoning: string
+  /** What this row is, for the person reading it. Drives the filters and the summary line. */
+  attention: RowAttention
+  /** The tab this row sits under — a dataset, a source domain. Absent on an activity without tabs. */
+  group?: string
   /** The open question, present only where the agent is not confident. */
   uncertainty?: string
   /** Present on a row about one delivering entity. */
   entity?: DeliveringEntity
-  /** Present on the DQ assessment step's rows. */
+  /** Present on the DQ assessment activity's rows. */
   checks?: QualityCheckResult[]
   /** Present on a sourcing row — the draft edit to the delivery agreement. */
   deliveryAgreementChange?: string
@@ -377,28 +414,121 @@ export interface WorkflowStat {
   value: number
 }
 
+/* ---------------------------------------------------------------------------
+   What the human supplies, BEFORE any agent runs. The whole claim that this is
+   controllable rather than magical rests on this being real: the agent works
+   inside what a person hands it, so these are typed inputs rendered as
+   controls somebody can actually change, not a paragraph describing them.
+   --------------------------------------------------------------------------- */
+
+export interface SelectionOption {
+  id: string
+  label: string
+  /** A second line where the choice needs one — e.g. the specific template within a regulation. */
+  detail?: string
+}
+
+interface ContextInputCommon {
+  id: string
+  label: string
+  /** One line telling the person what this input is for. */
+  help: string
+}
+
+/** Entities, regulations and the template within one, policies, reference-model scope, consuming use cases. */
+export interface SelectionInput extends ContextInputCommon {
+  kind: 'selection'
+  options: SelectionOption[]
+  /** Ids ticked when the activity opens. Every one must exist in `options`. */
+  defaultSelected: string[]
+  /** False for a one-of-these choice, such as which report this request is for. */
+  multiple: boolean
+}
+
+/** "Describe your data need in your own words." */
+export interface FreeTextInput extends ContextInputCommon {
+  kind: 'free-text'
+  placeholder: string
+  defaultValue: string
+}
+
+/** An existing requirements list dropped in from a spreadsheet. Simulated — nothing is parsed. */
+export interface FileImportInput extends ContextInputCommon {
+  kind: 'file-import'
+  /** e.g. ['.csv', '.xlsx'] — shown on the drop zone and used as the accept list. */
+  accepts: string[]
+}
+
+export type ContextInput = SelectionInput | FreeTextInput | FileImportInput
+
+/**
+ * One slot of the RACI, always visible on the activity. `roleId` is present
+ * when this role is one of the seven people the demo can actually become, so
+ * the screen can show whose desk it is; the rest are named roles that exist
+ * in the process but not as a persona here.
+ */
+export interface RaciSlot {
+  name: string
+  roleId?: RoleId
+}
+
+export interface ActivityRaci {
+  responsible: RaciSlot
+  accountable: RaciSlot
+  reviewer: RaciSlot
+}
+
+/** Where a request stands with its reviewer. A workflow, not a button — this is what explains the lead time. */
+export const REVIEW_STATES = ['not-submitted', 'pending', 'approved'] as const
+export type ReviewState = (typeof REVIEW_STATES)[number]
+
+/**
+ * The unit of work inside a change step, carrying the full anatomy: what
+ * happens, who is responsible for it, what the human supplies before anything
+ * runs, what the agents then do, what comes out, and who it goes to next.
+ */
+export interface WorkflowActivity {
+  id: string
+  /** The change step this activity sits inside, 1..6. */
+  stepNumber: number
+  /** Position within its step, from 1. Shown as "2.1" — never as a step number of its own. */
+  sequence: number
+  title: string
+  /** One line saying what happens here. */
+  oneLine: string
+  raci: ActivityRaci
+  /** Whose desk this activity sits on — the persona shown while you are in it. */
+  performedBy: RoleId
+  /** What the human supplies before any agent runs. May be empty where the activity inherits its context whole. */
+  contextInputs: ContextInput[]
+  /** Empty on an activity where no agent works. */
+  agents: WorkflowAgent[]
+  /** Present only when `agents` is empty — the plain statement of why no agent works here. */
+  noAgentReason?: string
+  /** Named for the work — "Derive data requirements", never "Run". Present only when `agents` is non-empty. */
+  actionLabel?: string
+  /** Shown while the agents are working, naming what they are doing. Present only when `agents` is non-empty. */
+  runningLabel?: string
+  /** The scripted output, revealed once the action has been pressed. Empty on the no-agent activity. */
+  rows: WorkflowRow[]
+  /** What the row groups are called, where the rows carry one — "Datasets", "Source domains". Names the tab strip and the summary line. */
+  groupLabel?: string
+  /** Figures for this activity, when it has any worth showing. Always read from the content model. */
+  stats?: WorkflowStat[]
+  /** The human decision that ends this activity. */
+  humanDecision: string
+}
+
 export interface WorkflowStep {
-  /** 1..10, in walkthrough order. */
+  /** 1..6 — the official change-process plate. Titles and responsibility come from process.ts. */
   number: number
   id: string
   title: string
   responsible: string
-  accountable: string
-  reviewer: string
   /** What arrives at this step — the dossier handed on from the step before, or the informal ask at step 1. */
   arrives: string
-  /** Empty only for the one step with no agent (step 10). */
-  agents: WorkflowAgent[]
-  /** Present only when `agents` is empty — the plain statement of why no agent works here. */
-  noAgentReason?: string
-  /** Shown briefly while Run is "working", naming what the agents are doing. Present only when `agents` is non-empty. */
-  runningLabel?: string
-  /** The scripted output, revealed once Run has been pressed. Empty for the no-agent step. */
-  rows: WorkflowRow[]
-  /** Portfolio-style figures for this step, when it has any worth showing. */
-  stats?: WorkflowStat[]
-  /** The human decision that ends this step — a review and approval for the first nine, sign-off and submission for the tenth. */
-  humanDecision: string
+  /** At least one. The anatomy lives here, not on the step. */
+  activities: WorkflowActivity[]
 }
 
 export interface WorkflowContext {
@@ -501,9 +631,9 @@ export interface Platform {
 
 export type PlatformRelation = 'reads' | 'writes'
 
-/** One directed edge between a workflow step and a platform. */
+/** One directed edge between a change-process step and a platform. */
 export interface PlatformLink {
-  /** A workflow step number, 1..10. */
+  /** A change-process step number, 1..6. */
   stepNumber: number
   platformId: string
   relation: PlatformRelation

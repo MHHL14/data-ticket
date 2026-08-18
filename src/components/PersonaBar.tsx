@@ -33,7 +33,7 @@ export function PersonaBar({ role, onSwitchRole }: Props) {
             {role.persona.jobTitle} · {role.persona.department}
           </span>
         </div>
-        <PersonaAvatar persona={role.persona} size={36} />
+        <PersonaAvatar persona={role.persona} size={36} onDark />
         <button type="button" className="abn-persona-bar__switch" onClick={onSwitchRole}>
           Switch role
         </button>

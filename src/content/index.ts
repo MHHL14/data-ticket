@@ -8,6 +8,15 @@ import { useCases } from './useCases'
 import { grids } from './grids'
 import { agentScreens } from './agentScreens'
 import { workflow } from './workflow'
+export {
+  activityAttentions,
+  activityById,
+  activityNumber,
+  activityTabs,
+  nextActivity,
+  stepForActivity,
+  workflowActivities,
+} from './workflow'
 import { roles } from './roles'
 import { platformLinks, platforms } from './platforms'
 import { followedRequests, queueItems } from './queues'

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { StartView, type Selection } from './views/StartView'
 import { OwnerView } from './views/OwnerView'
 import { OverviewView } from './views/OverviewView'
@@ -29,6 +29,13 @@ export function App() {
   // back always present.
   const [roleId, setRoleId] = useState<RoleId | null>(null)
   const [inWalkthrough, setInWalkthrough] = useState(false)
+
+  // Each of these is a whole new screen, not a section of the one before it.
+  // Without this you arrive at the workbench already scrolled halfway down,
+  // looking at the middle of a step you have not seen the top of.
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [selection, roleId, inWalkthrough])
 
   function handleSession(next: SessionState) {
     setSession(next)
@@ -78,7 +85,7 @@ export function App() {
         {role === null ? (
           <RolePickerView onPick={setRoleId} />
         ) : inWalkthrough ? (
-          <WorkflowView />
+          <WorkflowView session={session} onSession={handleSession} />
         ) : role.screen === 'follow' ? (
           <FollowView role={role} onSwitchRole={() => setRoleId(null)} onOpenWalkthrough={() => setInWalkthrough(true)} />
         ) : role.screen === 'queue' ? (

@@ -33,3 +33,15 @@ test('renders at the requested size', () => {
   const { container } = render(<PersonaAvatar persona={persona} size={64} />)
   expect(container.querySelector('svg')!.getAttribute('width')).toBe('64')
 })
+
+/* The chip sits on the petrol header, where the default dark ink is invisible. */
+test('sets the initials in white on a dark surface, and in dark ink otherwise', () => {
+  const gridUser = roleById('grid-user').persona
+
+  const { unmount } = render(<PersonaAvatar persona={gridUser} onDark />)
+  expect(screen.getByText(gridUser.initials)).toHaveAttribute('fill', '#fff')
+  unmount()
+
+  render(<PersonaAvatar persona={gridUser} />)
+  expect(screen.getByText(gridUser.initials)).toHaveAttribute('fill', 'var(--green-dark)')
+})

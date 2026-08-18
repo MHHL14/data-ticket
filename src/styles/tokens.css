@@ -2042,15 +2042,17 @@ h4 {
 }
 
 /* ================================================================ WORKFLOW
-   The product as it would run inside the bank — ten steps, walked forwards
-   and back, built to public/mockup-demo.html. Reuses several abn-agent-
-   screen__* classes as-is for the row body (proposal, reasoning, open
-   question, checks, contradiction, delivery-agreement-change, three
-   actions) since those were never scoped to one of the four programme
-   screens in CSS, only in the component that renders them — only what is
-   genuinely new to this screen (the rail, the crew, the run button, the
-   per-row byline, the adjust field, the sign-off gate) gets its own class
-   here.
+   The product as it would run inside the bank — the six official change
+   steps, walked forwards and back, built to public/ux/v2.html. This block
+   holds the shell only: the request context, the step rail, the step body
+   and the way out. Everything inside a step lives in the ACTIVITY PANEL
+   section further down, because the anatomy hangs off the activity rather
+   than off the step.
+
+   Reuses several abn-agent-screen__* classes as-is for the row body
+   (reasoning, open question, checks, contradiction, delivery-agreement
+   change) since those were never scoped to one of the four programme
+   screens in CSS, only in the component that renders them.
    ============================================================================ */
 .abn-workflow {
   max-width: 1120px;
@@ -2227,258 +2229,6 @@ h4 {
   margin: 0;
 }
 
-/* The crew — every agent this step has, named, with a build status. Never
-   silently omitted: a step with agents always shows this block before its
-   Run button. */
-.abn-workflow__crew {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-xs);
-  align-items: center;
-}
-
-.abn-workflow__agent-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2xs);
-  border: var(--border-default) solid var(--surface-border);
-  padding: var(--space-2xs) var(--space-sm) var(--space-2xs) var(--space-xs);
-  background: var(--surface-white);
-  color: var(--green);
-}
-
-.abn-workflow__agent-chip-name {
-  font-size: var(--fs-body-sm);
-  font-weight: var(--fw-bold);
-  color: var(--green-dark);
-}
-
-.abn-workflow__agent-chip-status[data-status='to-build'] {
-  background: var(--yellow-vlight);
-  color: var(--text-body);
-}
-
-.abn-workflow__agent-chip-status[data-status='live'] {
-  background: var(--green-vlight);
-  color: var(--green-dark);
-}
-
-.abn-workflow__run-wrap {
-  padding: var(--space-lg) 0;
-  text-align: center;
-  border: 1px dashed var(--light-grey);
-  background: var(--green-vlight);
-}
-
-.abn-workflow__run-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-xs);
-  background: var(--green);
-  color: var(--surface-white);
-  border: 0;
-  border-radius: var(--radius-card);
-  padding: var(--space-sm) var(--space-lg);
-  font: inherit;
-  font-size: var(--fs-body);
-  font-weight: var(--fw-bold);
-  cursor: pointer;
-}
-
-.abn-workflow__run-btn:hover {
-  background: var(--green-dark);
-}
-
-.abn-workflow__run-btn:focus-visible {
-  outline: 2px solid var(--green-dark);
-  outline-offset: 2px;
-}
-
-.abn-workflow__run-hint {
-  font-size: var(--fs-body-sm);
-  color: var(--text-muted);
-  margin: var(--space-sm) 0 0;
-}
-
-.abn-workflow__working {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  padding: var(--space-lg);
-  background: var(--green-vlight);
-  border: 1px dashed var(--green-light);
-  color: var(--green-dark);
-}
-
-.abn-workflow__working p {
-  margin: 0;
-  font-weight: var(--fw-bold);
-}
-
-/* No agent works here — a decision, not an omission. Plain, no tint, no
-   dashed "waiting" border: this is not a step in progress, it is the
-   permanent shape of this step. */
-.abn-workflow__no-agent {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2xs);
-  border: var(--border-strong) solid var(--surface-border);
-  border-left: var(--accent-bar-w) solid var(--text-muted);
-  padding: var(--space-md);
-}
-
-.abn-workflow__no-agent-text {
-  font-size: var(--fs-body);
-  color: var(--text-body);
-  margin: 0;
-}
-
-.abn-workflow__row-byline {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2xs);
-  font-size: var(--fs-label-sm);
-  color: var(--text-muted);
-  margin: 0;
-}
-
-/* The adjust field — opens the actual proposal for overwriting, not a
-   comment box next to it. Green border matches the rest of the system's
-   "you are editing a proposal" language (the business-case FTE input, the
-   owner's own-opportunity form). */
-.abn-workflow__edit {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2xs);
-  background: var(--green-vlight);
-  border: var(--border-default) solid var(--green-light);
-  padding: var(--space-sm);
-}
-
-.abn-workflow__edit-label {
-  color: var(--green-dark);
-}
-
-.abn-workflow__edit-field {
-  width: 100%;
-  font: inherit;
-  font-size: var(--fs-body-sm);
-  color: var(--green-dark);
-  background: var(--surface-white);
-  border: var(--border-strong) solid var(--green);
-  padding: var(--space-xs) var(--space-sm);
-  resize: vertical;
-}
-
-.abn-workflow__edit-field:focus-visible {
-  outline: 2px solid var(--green-dark);
-  outline-offset: 2px;
-}
-
-.abn-workflow__edit-actions {
-  display: flex;
-  gap: var(--space-xs);
-}
-
-.abn-workflow__edit-save,
-.abn-workflow__edit-cancel {
-  font: inherit;
-  font-size: var(--fs-body-sm);
-  font-weight: var(--fw-bold);
-  padding: var(--space-2xs) var(--space-md);
-  border-radius: var(--radius-card);
-  cursor: pointer;
-}
-
-.abn-workflow__edit-save {
-  background: var(--green);
-  border: var(--border-default) solid var(--green);
-  color: var(--surface-white);
-}
-
-.abn-workflow__edit-cancel {
-  background: var(--surface-white);
-  border: var(--border-default) solid var(--surface-border);
-  color: var(--text-body);
-}
-
-.abn-workflow__answer-label {
-  color: var(--text-body);
-  margin-top: var(--space-xs);
-}
-
-.abn-workflow__answer-field {
-  width: 100%;
-  font: inherit;
-  font-size: var(--fs-body-sm);
-  color: var(--text-body);
-  background: var(--surface-white);
-  border: var(--border-default) solid var(--surface-border);
-  padding: var(--space-xs) var(--space-sm);
-}
-
-.abn-workflow__answer-field:focus-visible {
-  outline: 2px solid var(--green-dark);
-  outline-offset: 2px;
-}
-
-/* The gate — review for the first nine steps, sign-off for the tenth. Same
-   amber "stop and look" treatment the rest of the system reserves for a
-   human decision point. */
-.abn-workflow__gate {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
-  background: var(--yellow-vlight);
-  border-left: var(--accent-bar-w) solid var(--yellow);
-  padding: var(--space-md);
-}
-
-.abn-workflow__gate-kicker {
-  color: var(--text-body);
-}
-
-.abn-workflow__gate-text {
-  font-size: var(--fs-heading);
-  font-weight: var(--fw-bold);
-  color: var(--green-dark);
-  margin: 0;
-}
-
-.abn-workflow__gate-actions {
-  display: flex;
-  gap: var(--space-sm);
-  align-items: center;
-  flex-wrap: wrap;
-}
-
-.abn-workflow__gate-approve {
-  font: inherit;
-  font-size: var(--fs-body-sm);
-  font-weight: var(--fw-bold);
-  background: var(--surface-white);
-  border: var(--border-strong) solid var(--light-grey);
-  border-radius: var(--radius-card);
-  padding: var(--space-xs) var(--space-md);
-  color: var(--text-body);
-  cursor: pointer;
-}
-
-.abn-workflow__gate-approve[aria-pressed='true'] {
-  background: var(--green);
-  border-color: var(--green);
-  color: var(--surface-white);
-}
-
-.abn-workflow__gate-note {
-  flex: 1;
-  min-width: 200px;
-  font: inherit;
-  font-size: var(--fs-body-sm);
-  border: var(--border-default) solid var(--surface-border);
-  padding: var(--space-xs) var(--space-sm);
-}
-
 .abn-workflow__nav {
   display: flex;
   justify-content: space-between;
@@ -2521,6 +2271,748 @@ h4 {
   text-align: center;
   margin: 0;
 }
+
+/* ============================================================== BUTTON & TAB
+   The two controls the activity screen needs everywhere: a plain button in
+   three sizes, and a pressed-state tab. Both are state-carrying — hover,
+   focus, aria-pressed — which is exactly what cannot be expressed inline,
+   and both are deliberately shared rather than re-declared per block, so a
+   filter, a row action and a review request all look like the same product.
+   ============================================================================ */
+.abn-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  padding: var(--space-2xs) var(--space-sm);
+  background: var(--surface-white);
+  border: var(--border-default) solid var(--surface-border);
+  border-radius: var(--radius-card);
+  color: var(--text-body);
+  cursor: pointer;
+}
+
+.abn-btn:hover {
+  border-color: var(--green);
+  color: var(--green-dark);
+}
+
+.abn-btn:focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: 2px;
+}
+
+.abn-btn--primary {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--surface-white);
+  font-weight: var(--fw-bold);
+}
+
+.abn-btn--primary:hover {
+  background: var(--green-mid);
+  border-color: var(--green-mid);
+  color: var(--surface-white);
+}
+
+.abn-btn--sm {
+  font-size: var(--fs-label-sm);
+  padding: 3px var(--space-xs);
+}
+
+.abn-btn--lg {
+  font-size: var(--fs-subheading);
+  font-weight: var(--fw-bold);
+  padding: var(--space-xs) var(--space-md);
+}
+
+/* Pressed reads as selected, not as held down — these are filters, and the
+   one in force has to be obvious at a glance from the back of a room. */
+.abn-btn[aria-pressed='true'] {
+  background: var(--green-dark);
+  border-color: var(--green-dark);
+  color: var(--surface-white);
+}
+
+.abn-tab {
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  padding: var(--space-2xs) var(--space-sm);
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.abn-tab:hover {
+  color: var(--green-dark);
+}
+
+.abn-tab[aria-pressed='true'] {
+  color: var(--green-dark);
+  font-weight: var(--fw-bold);
+  border-bottom-color: var(--green);
+}
+
+/* ================================================================== WHO AM I
+   The persona chip. It changes at every handover, and that change is the
+   argument the whole demo exists to make — so it sits above the step rail
+   rather than tucked into a corner, and it is tinted rather than plain so
+   the switch is noticed rather than merely available.
+   ============================================================================ */
+.abn-whoami {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-xs) var(--space-sm);
+  background: var(--green-vlight);
+  border: var(--border-default) solid var(--green-light);
+  margin-bottom: var(--space-md);
+}
+
+.abn-whoami__identity {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.abn-whoami__name {
+  font-size: var(--fs-subheading);
+  font-weight: var(--fw-bold);
+  color: var(--text-heading);
+}
+
+.abn-whoami__job {
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+}
+
+/* ================================================== ACTIVITIES INSIDE A STEP
+   A step is not one piece of work. These are the activities within the
+   selected step — numbered against their step ("2.1"), never as steps of
+   their own, because the process plate has six steps and this screen may
+   never quietly turn that into twelve.
+   ============================================================================ */
+.abn-workflow__activities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--card-gap);
+}
+
+.abn-workflow__activity-tab {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-xs);
+  font: inherit;
+  padding: var(--space-xs) var(--space-sm);
+  background: var(--surface-white);
+  border: var(--border-default) solid var(--surface-border);
+  border-left: var(--accent-bar-w) solid var(--surface-border);
+  color: var(--text-body);
+  cursor: pointer;
+}
+
+.abn-workflow__activity-tab:hover {
+  border-left-color: var(--green-light);
+}
+
+.abn-workflow__activity-tab[aria-pressed='true'] {
+  border-left-color: var(--green);
+  background: var(--green-vlight);
+}
+
+.abn-workflow__activity-number {
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-normal);
+  color: var(--text-muted);
+}
+
+.abn-workflow__activity-title {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-heading);
+}
+
+.abn-workflow__activity-noagent {
+  background: var(--surface-card);
+  color: var(--text-muted);
+}
+
+/* ============================================================ ACTIVITY PANEL
+   One activity in full anatomy, top to bottom in the order the work
+   actually happens: what it is, who is responsible, what the human supplies
+   first, the named action, the output with its filters and summary, review
+   as a workflow, and what this step reads from and writes back to.
+   ============================================================================ */
+.abn-activity {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  border-top: var(--border-default) solid var(--surface-border);
+  padding-top: var(--space-md);
+}
+
+.abn-activity__head {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: baseline;
+}
+
+.abn-activity__number {
+  font-size: var(--fs-section);
+  font-weight: var(--fw-bold);
+  color: var(--light-grey);
+  letter-spacing: var(--ls-tight);
+}
+
+.abn-activity__title {
+  font-size: var(--fs-section);
+  color: var(--text-heading);
+  margin: 0 0 var(--space-2xs);
+}
+
+.abn-activity__one-line {
+  font-size: var(--fs-body);
+  color: var(--text-body);
+  margin: 0;
+  max-width: 74ch;
+}
+
+/* ---- RACI: three roles, always visible, never behind a disclosure ---- */
+.abn-raci {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--border-default);
+  background: var(--surface-border-light);
+  border: var(--border-default) solid var(--surface-border-light);
+}
+
+.abn-raci__entry {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  background: var(--surface-white);
+  padding: var(--space-xs) var(--space-sm);
+}
+
+.abn-raci__role {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-heading);
+}
+
+.abn-raci__person {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  font-size: var(--fs-label-sm);
+  color: var(--text-muted);
+}
+
+/* ---- what the human supplies, before any agent runs ---- */
+.abn-context {
+  border: var(--border-default) solid var(--green-light);
+  background: var(--green-vlight);
+  padding: var(--space-sm);
+}
+
+.abn-context__head {
+  margin-bottom: var(--space-sm);
+}
+
+.abn-context__lead {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin: var(--space-2xs) 0 0;
+  max-width: 74ch;
+}
+
+.abn-context__inputs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-sm);
+}
+
+.abn-context__input {
+  background: var(--surface-white);
+  border: var(--border-default) solid var(--surface-border);
+  padding: var(--space-xs) var(--space-sm) var(--space-sm);
+}
+
+.abn-context__fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.abn-context__label {
+  display: block;
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-heading);
+  padding: 0;
+}
+
+.abn-context__help {
+  font-size: var(--fs-label-sm);
+  color: var(--text-muted);
+  margin: var(--space-2xs) 0 var(--space-xs);
+}
+
+.abn-context__options {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.abn-context__option {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2xs);
+  font-size: var(--fs-body-sm);
+  padding: 2px var(--space-2xs);
+  cursor: pointer;
+}
+
+.abn-context__option[data-selected='true'] {
+  background: var(--green-vlight);
+}
+
+.abn-context__option-label {
+  font-weight: var(--fw-bold);
+  color: var(--text-body);
+}
+
+.abn-context__option-detail {
+  font-size: var(--fs-label-sm);
+  color: var(--text-muted);
+}
+
+.abn-context__textarea {
+  width: 100%;
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  padding: var(--space-2xs) var(--space-xs);
+  border: var(--border-default) solid var(--surface-border);
+  border-radius: var(--radius-card);
+  resize: vertical;
+}
+
+.abn-context__textarea:focus-visible,
+.abn-activity__edit-field:focus-visible,
+.abn-activity__answer:focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: 1px;
+}
+
+.abn-context__drop {
+  border: var(--border-strong) dashed var(--surface-border);
+  padding: var(--space-xs);
+  text-align: center;
+}
+
+.abn-context__drop[data-attached='true'] {
+  border-color: var(--green);
+  border-style: solid;
+}
+
+.abn-context__drop-label {
+  display: block;
+  font-size: var(--fs-label-sm);
+  color: var(--text-muted);
+  margin-bottom: var(--space-2xs);
+}
+
+.abn-context__file {
+  font-size: var(--fs-label-sm);
+  max-width: 100%;
+}
+
+.abn-context__imported {
+  font-size: var(--fs-label-sm);
+  color: var(--text-body);
+  margin: var(--space-2xs) 0 0;
+}
+
+/* ---- the agents, and the action named for the work ---- */
+.abn-activity__crew {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  align-items: center;
+}
+
+.abn-activity__agent-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  border: var(--border-default) solid var(--surface-border);
+  padding: var(--space-2xs) var(--space-sm) var(--space-2xs) var(--space-xs);
+  background: var(--surface-white);
+  color: var(--green);
+}
+
+.abn-activity__agent-name {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-heading);
+}
+
+.abn-activity__agent-status[data-status='to-build'] {
+  background: var(--yellow-vlight);
+  border: var(--border-default) solid var(--yellow-light);
+  color: var(--text-body);
+}
+
+.abn-activity__agent-status[data-status='live'] {
+  background: var(--green-lighter);
+  color: var(--green-dark);
+}
+
+.abn-activity__action {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+}
+
+.abn-activity__action-hint,
+.abn-activity__working p {
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.abn-activity__working {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-sm);
+  background: var(--green-vlight);
+  border-left: var(--accent-bar-w) solid var(--green);
+  color: var(--green);
+}
+
+/* Where no agent works, say so — plainly, and in the same weight as
+   anywhere an agent does. Half the honesty of this demo is in this block. */
+.abn-activity__no-agent {
+  background: var(--surface-card);
+  border-left: var(--accent-bar-w) solid var(--dark-grey);
+  padding: var(--space-sm);
+}
+
+.abn-activity__no-agent-kicker {
+  color: var(--text-body);
+}
+
+.abn-activity__no-agent-text {
+  font-size: var(--fs-body);
+  color: var(--text-body);
+  margin: var(--space-2xs) 0 0;
+  max-width: 74ch;
+}
+
+/* ---- the output: filters, tabs, rows, and a computed summary line ---- */
+.abn-output {
+  border: var(--border-default) solid var(--surface-border);
+}
+
+.abn-output__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  align-items: center;
+  padding: var(--space-xs) var(--space-sm);
+  background: var(--surface-card);
+  border-bottom: var(--border-default) solid var(--surface-border);
+}
+
+.abn-output__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs);
+}
+
+.abn-output__tools {
+  display: flex;
+  gap: var(--space-2xs);
+  margin-left: auto;
+}
+
+.abn-output__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs);
+  padding: 0 var(--space-sm);
+  border-bottom: var(--border-default) solid var(--surface-border-light);
+}
+
+.abn-output__add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-sm);
+  background: var(--yellow-vlight);
+  border-bottom: var(--border-default) solid var(--yellow-light);
+}
+
+/* Every figure here is counted from the rows on screen. Nothing in this line
+   is written by hand, which is the only reason it may be trusted. */
+.abn-output__summary {
+  margin: 0;
+  padding: var(--space-xs) var(--space-sm);
+  background: var(--surface-card);
+  border-top: var(--border-default) solid var(--surface-border);
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-heading);
+}
+
+.abn-activity__rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.abn-activity__row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding: var(--space-sm);
+  border-bottom: var(--border-default) solid var(--surface-border-light);
+}
+
+.abn-activity__row:last-child {
+  border-bottom: 0;
+}
+
+.abn-activity__row[data-attention='clash'],
+.abn-activity__row[data-attention='deviation'],
+.abn-activity__row[data-attention='anomaly'] {
+  background: var(--yellow-vlight);
+}
+
+/* A row a person wrote is never allowed to look like agent output. */
+.abn-activity__row[data-origin='adjusted'],
+.abn-activity__row[data-origin='by-hand'] {
+  border-left: var(--accent-bar-w) solid var(--blue);
+}
+
+.abn-activity__row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.abn-activity__row-label {
+  font-size: var(--fs-subheading);
+  color: var(--text-heading);
+  margin: 0;
+}
+
+.abn-activity__attention {
+  background: var(--surface-card);
+  color: var(--text-body);
+  border: var(--border-default) solid var(--surface-border);
+}
+
+.abn-activity__attention[data-attention='settled'] {
+  background: var(--green-lighter);
+  border-color: var(--green-light);
+  color: var(--green-dark);
+}
+
+.abn-activity__attention[data-attention='clash'],
+.abn-activity__attention[data-attention='deviation'],
+.abn-activity__attention[data-attention='anomaly'],
+.abn-activity__attention[data-attention='gap'] {
+  background: var(--yellow-vlight);
+  border-color: var(--yellow-light);
+}
+
+.abn-activity__origin {
+  background: var(--surface-white);
+  border: var(--border-default) solid var(--blue);
+  color: var(--blue);
+}
+
+.abn-activity__group {
+  font-size: var(--fs-label-sm);
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: var(--ls-normal);
+}
+
+.abn-activity__proposal {
+  font-size: var(--fs-body);
+  color: var(--text-body);
+  margin: 0;
+  max-width: 88ch;
+}
+
+.abn-activity__byline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  font-size: var(--fs-label-sm);
+  color: var(--green);
+  margin: 0;
+}
+
+.abn-activity__edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+.abn-activity__edit-field,
+.abn-activity__answer {
+  width: 100%;
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  padding: var(--space-2xs) var(--space-xs);
+  border: var(--border-default) solid var(--surface-border);
+  border-radius: var(--radius-card);
+}
+
+.abn-activity__edit-field {
+  resize: vertical;
+}
+
+.abn-activity__edit-actions,
+.abn-activity__row-actions {
+  display: flex;
+  gap: var(--space-2xs);
+}
+
+/* ---- review: a request to a named person, then a wait ---- */
+.abn-review {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-xs);
+  padding: var(--space-sm);
+  border: var(--border-default) solid var(--surface-border);
+  background: var(--surface-card);
+}
+
+.abn-review[data-state='pending'] {
+  background: var(--yellow-vlight);
+  border-color: var(--yellow-light);
+}
+
+.abn-review[data-state='approved'] {
+  background: var(--green-vlight);
+  border-color: var(--green-light);
+}
+
+.abn-review__kicker {
+  color: var(--text-body);
+}
+
+.abn-review__line {
+  font-size: var(--fs-body);
+  color: var(--text-heading);
+  margin: 0;
+}
+
+.abn-review__decision {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin: 0;
+  max-width: 80ch;
+}
+
+/* ---- the handover: the moment the demo exists for ---- */
+.abn-handover {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-xs);
+  padding: var(--space-sm);
+  background: var(--surface-dark);
+  border-left: var(--accent-bar-w) solid var(--yellow);
+}
+
+.abn-handover__kicker {
+  color: var(--yellow);
+}
+
+.abn-handover__text {
+  font-size: var(--fs-body);
+  color: var(--text-on-dark);
+  margin: 0;
+  max-width: 80ch;
+}
+
+.abn-handover__text b {
+  color: var(--yellow);
+}
+
+/* ---- what this step reads from and writes back to ---- */
+.abn-platforms {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-md);
+  padding: var(--space-sm);
+  border: var(--border-default) solid var(--surface-border);
+}
+
+.abn-platforms__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+.abn-platforms__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.abn-platforms__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-size: var(--fs-body-sm);
+  padding: 2px 0;
+}
+
+.abn-platforms__name {
+  color: var(--text-body);
+}
+
+/* Existing and to-build have to be told apart at a glance: the whole point
+   of showing this here is that the architecture rolls out of the process
+   rather than sitting beside it as a separate drawing. */
+.abn-platforms__status[data-status='existing'] {
+  background: var(--green-lighter);
+  color: var(--green-dark);
+}
+
+.abn-platforms__status[data-status='to-build'] {
+  background: var(--yellow-vlight);
+  border: var(--border-default) solid var(--yellow-light);
+  color: var(--text-body);
+}
+
+.abn-platforms__item[data-status='to-build'] .abn-platforms__name {
+  color: var(--text-muted);
+}
+
 
 
 /* ============================================================== APP CHROME
