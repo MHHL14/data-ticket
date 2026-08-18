@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { StartView, type Selection } from './views/StartView'
 import { OwnerView } from './views/OwnerView'
+import { FlowView } from './components/FlowView'
 import { loadSession, saveSession } from './session/store'
 import type { SessionState } from './session/types'
 
@@ -54,9 +55,10 @@ export function App() {
           <span className="abn-kicker">Cross-initiative</span>
           <h1 style={{ fontSize: 'var(--fs-page-title)', marginTop: 'var(--space-xs)' }}>Overview</h1>
           <hr className="abn-gold-line" />
-          <p style={{ marginTop: 'var(--space-lg)' }}>
-            This cross-initiative entry point has no single step to show — task 18 builds its own view.
+          <p style={{ margin: 'var(--space-lg) 0' }}>
+            The end-to-end flow, provisionally shown here — task 18 adds the landscape-grid view around it.
           </p>
+          <FlowView stepNumbers={null} />
         </div>
       ) : (
         <OwnerView

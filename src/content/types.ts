@@ -206,6 +206,122 @@ export interface UseCase {
   isWalkthrough: boolean
 }
 
+/**
+ * The three human actions every agent-screen row offers, per spec §8.3b — the
+ * chain stops here until a person decides. Fixed and identical everywhere on
+ * purpose: an owner who has seen it once on the intake screen should not have
+ * to relearn it on the sourcing screen.
+ */
+export const AGENT_ROW_ACTIONS = ['accept', 'adjust', 'reject'] as const
+export type AgentRowAction = (typeof AGENT_ROW_ACTIONS)[number]
+
+/**
+ * Fields every agent-screen row carries, whatever else it adds. `reasoning` is
+ * the herleidbaarheid principle from spec §7.4 made concrete on every row, not
+ * just some. `uncertainty`, when present, is the open question a row's agent
+ * wants a human to answer — omitted on rows where the agent is confident, so
+ * its presence elsewhere is not diluted into a routine field nobody reads.
+ */
+export interface AgentScreenRowBase {
+  id: string
+  /** What this row is about — a question, a requirement, a gap, an entity. */
+  label: string
+  /** The agent's finding or proposal, in plain language. */
+  proposal: string
+  /** What the agent based this on. Shown on every row, per spec §7.4. */
+  reasoning: string
+  /** The open question, present only where the agent is not confident. */
+  uncertainty?: string
+}
+
+/** Step 1 — one row per intake question from spec §6, answered against the worked example. */
+export interface IntakeAnswerRow extends AgentScreenRowBase {
+  kind: 'intake-answer'
+  /** Which half of the intake this question belongs to, per spec §6. */
+  responsible: 'GRID' | 'FRDD'
+}
+
+/** Step 2 — one row per data requirement proposed onto a FRIM term / BLDM attribute. */
+export interface MappingRow extends AgentScreenRowBase {
+  kind: 'mapping'
+  /** Which of the ten AnaCredit datasets this requirement belongs to. */
+  dataset: string
+  bucket: 'matched' | 'element-expression' | 'new-term'
+}
+
+/** Step 3 — one row per gap needing an authoritative source. */
+export interface SourceRow extends AgentScreenRowBase {
+  kind: 'sourcing'
+  /** A source that disagrees with the proposal, where one exists. */
+  contradictingCandidate?: string
+  /** The draft edit to the Data Sharing Agreement / standard feed definition. */
+  deliveryAgreementChange: string
+}
+
+export interface QualityCheckResult {
+  name: string
+  result: 'pass' | 'deviation' | 'anomaly' | 'not-applicable'
+  detail: string
+}
+
+/** Step 5 — one row per delivering entity, each carrying the checks run against it. */
+export interface QualityRow extends AgentScreenRowBase {
+  kind: 'quality'
+  entity: DeliveringEntity
+  checks: QualityCheckResult[]
+}
+
+export type AgentScreenRow = IntakeAnswerRow | MappingRow | SourceRow | QualityRow
+
+interface AgentScreenCommon {
+  stepNumber: number
+  /** Uppercase, tracked label above the title — e.g. "Step 1 · Scripted simulation". */
+  kicker: string
+  title: string
+  /** What triggers the agent(s) here — the request, or the dossier handed on from the step before. */
+  intro: string
+  /** Which agents from content.agents act on this screen. */
+  agentIds: string[]
+}
+
+export interface IntakeScreen extends AgentScreenCommon {
+  id: 'intake'
+  stepNumber: 1
+  /** The portfolio picture, derived from useCases.ts so it can never drift from it. */
+  portfolio: {
+    requirementCount: number
+    datasetCount: number
+    frimExists: number
+    elementExpressionNeeded: number
+    newTerm: number
+    criticalDataElements: number
+    dqRuleInPlace: number
+  }
+  rows: IntakeAnswerRow[]
+}
+
+export interface MappingScreen extends AgentScreenCommon {
+  id: 'mapping'
+  stepNumber: 2
+  /** Matches useCases.ts's AnaCredit split exactly — this screen states the same 88, not a rounded echo of it. */
+  bucketTotals: { matched: number; elementExpression: number; newTerm: number }
+  rows: MappingRow[]
+}
+
+export interface SourceScreen extends AgentScreenCommon {
+  id: 'sourcing'
+  stepNumber: 3
+  rows: SourceRow[]
+}
+
+export interface QualityScreen extends AgentScreenCommon {
+  id: 'quality'
+  stepNumber: 5
+  rows: QualityRow[]
+}
+
+export type AgentScreen = IntakeScreen | MappingScreen | SourceScreen | QualityScreen
+
 export interface Content {
   bands: LandscapeBand[]
   steps: ProcessStep[]
@@ -216,4 +332,5 @@ export interface Content {
   attributes: DemoAttribute[]
   useCases: UseCase[]
   grids: Grid[]
+  agentScreens: AgentScreen[]
 }

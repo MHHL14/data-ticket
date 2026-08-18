@@ -6,6 +6,7 @@ import { flow } from './flow'
 import { attributes } from './attributes'
 import { useCases } from './useCases'
 import { grids } from './grids'
+import { agentScreens } from './agentScreens'
 import type { Content } from './types'
 
 export const content: Content = {
@@ -18,6 +19,7 @@ export const content: Content = {
   attributes,
   useCases,
   grids,
+  agentScreens,
 }
 
 export * from './types'

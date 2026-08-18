@@ -1019,3 +1019,469 @@ h4 {
   text-align: center;
   padding: var(--space-xs) var(--space-lg);
 }
+
+/* =============================================================== FLOW VIEW
+   The end-to-end chain from spec §8.3 — one card per process step, always in
+   step order. A gated node (a human decides here) gets a gold left accent
+   bar, the same "stop and look" colour the rest of the system reserves for
+   cost and for the active step in the process bar; an ungated node (steps 4
+   and 7, which run straight through) gets the plain teal "this is the
+   proposal" bar instead, so the two kinds of node are visually distinct
+   without needing a legend.
+   ============================================================================ */
+.abn-flow-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.abn-flow-view__node {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  background: var(--surface-white);
+  border: var(--border-default) solid var(--surface-border);
+  border-left: var(--accent-bar-w) solid var(--teal);
+  padding: var(--space-md);
+}
+
+.abn-flow-view__node[data-gated='true'] {
+  border-left-color: var(--gold-dark);
+}
+
+.abn-flow-view__node-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+.abn-flow-view__node-title {
+  font-size: var(--fs-heading);
+}
+
+.abn-flow-view__bands {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.abn-flow-view__band {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+}
+
+.abn-flow-view__band-pill {
+  background: var(--surface-card);
+  color: var(--text-body);
+  border: var(--border-default) solid var(--surface-border);
+}
+
+.abn-flow-view__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+.abn-flow-view__field-text {
+  font-size: var(--fs-body-sm);
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.abn-flow-view__field--agent {
+  background: var(--teal-vlight);
+  border-left: var(--accent-bar-w) solid var(--teal-light);
+  padding: var(--space-sm);
+}
+
+.abn-flow-view__agent-names {
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-normal);
+  color: var(--teal-dark);
+  margin: var(--space-2xs) 0 0;
+}
+
+/* The human gate — a visible stopping point, not a footnote. Gold-tinted,
+   full border, matching the treatment layer 2 of the step panel gives cost:
+   this is the other thing in this system that always gets a number on the
+   table, here in the form of "who decides, and on what". */
+.abn-flow-view__gate {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  background: var(--gold-vlight);
+  border: var(--border-strong) solid var(--gold-light);
+  border-left: var(--accent-bar-w) solid var(--gold-dark);
+  padding: var(--space-sm);
+}
+
+.abn-flow-view__gate-kicker {
+  color: var(--gold-dark);
+}
+
+.abn-flow-view__gate-text {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.abn-flow-view__screen-toggle {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.abn-flow-view__screen-btn {
+  align-self: flex-start;
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  background: var(--teal);
+  border: var(--border-default) solid var(--teal);
+  border-radius: var(--radius-card);
+  color: var(--surface-white);
+  padding: var(--space-xs) var(--space-md);
+  cursor: pointer;
+}
+
+.abn-flow-view__screen-btn:hover {
+  background: var(--teal-dark);
+  border-color: var(--teal-dark);
+}
+
+.abn-flow-view__screen-btn:focus-visible {
+  outline: 2px solid var(--teal-dark);
+  outline-offset: 2px;
+}
+
+.abn-flow-view__screen {
+  border: var(--border-default) solid var(--surface-border);
+  background: var(--surface-card);
+  padding: var(--space-lg);
+}
+
+/* ============================================================= AGENT SCREEN
+   The scripted agent simulation from spec §8.3b — a screen the facilitator
+   can click through live rather than only read. Every row carries the same
+   shape regardless of which of the four screens it belongs to: whatever the
+   row's own content is, then "Based on" (the reasoning, always present),
+   then an amber "Open question" block when the agent is uncertain (present
+   on some rows, never all — a screen with nothing but green pills would make
+   the human-in-the-loop requirement an empty phrase), then the three actions.
+   Uncertainty borrows the amber RAG semantic already used for "missing" data
+   elsewhere in this system, rather than inventing a new colour for it.
+   ============================================================================ */
+.abn-agent-screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.abn-agent-screen__kicker {
+  color: var(--text-muted);
+}
+
+.abn-agent-screen__title {
+  font-size: var(--fs-section);
+}
+
+.abn-agent-screen__intro {
+  font-size: var(--fs-body);
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.abn-agent-screen__agents {
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-normal);
+  text-transform: uppercase;
+  color: var(--teal-dark);
+  margin: 0;
+}
+
+/* Portfolio picture / bucket totals — a row of stat tiles, the number the
+   only thing that needs to be big here. */
+.abn-agent-screen__portfolio {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  background: var(--teal-vlight);
+  border: var(--border-default) solid var(--teal-light);
+  padding: var(--space-md);
+}
+
+.abn-agent-screen__portfolio-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: var(--space-sm);
+  margin: 0;
+}
+
+.abn-agent-screen__portfolio-grid dt {
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-normal);
+  text-transform: uppercase;
+  color: var(--teal-dark);
+}
+
+.abn-agent-screen__portfolio-grid dd {
+  font-size: var(--fs-section);
+  font-weight: var(--fw-bold);
+  color: var(--text-primary);
+  margin: var(--space-2xs) 0 0;
+}
+
+.abn-agent-screen__rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.abn-agent-screen__row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  background: var(--surface-white);
+  border: var(--border-default) solid var(--surface-border);
+  padding: var(--space-md);
+}
+
+/* An uncertain row gets a slightly stronger frame even before the open
+   question block is reached — it should read as "this one needs a look"
+   at a glance across a table, not only once you read the text. */
+.abn-agent-screen__row[data-uncertain='true'] {
+  border-color: var(--status-amber);
+}
+
+.abn-agent-screen__row-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  flex-wrap: wrap;
+}
+
+.abn-agent-screen__row-label {
+  font-size: var(--fs-subheading);
+  margin: 0;
+}
+
+.abn-agent-screen__row-dataset {
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-normal);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.abn-agent-screen__row-proposal {
+  font-size: var(--fs-body-sm);
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.abn-agent-screen__responsible-pill {
+  background: var(--surface-card);
+  color: var(--text-body);
+  border: var(--border-default) solid var(--surface-border);
+}
+
+.abn-agent-screen__bucket-pill {
+  background: var(--surface-card);
+  color: var(--text-body);
+  border: var(--border-default) solid var(--surface-border);
+}
+
+.abn-agent-screen__bucket-pill[data-bucket='matched'] {
+  background: var(--status-green-bg);
+  color: var(--status-green);
+  border-color: var(--status-green);
+}
+
+.abn-agent-screen__bucket-pill[data-bucket='element-expression'] {
+  background: var(--status-amber-bg);
+  color: var(--status-amber);
+  border-color: var(--status-amber);
+}
+
+.abn-agent-screen__bucket-pill[data-bucket='new-term'] {
+  background: var(--teal-lighter);
+  color: var(--teal-dark);
+  border-color: var(--teal);
+}
+
+.abn-agent-screen__reasoning {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+.abn-agent-screen__reasoning-text {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin: 0;
+}
+
+/* The open question — amber, full border, left accent bar. Reuses the exact
+   "missing" treatment from the business-case sliders: uncertainty here is
+   the same category of honesty as an unfilled FTE baseline there. */
+.abn-agent-screen__uncertainty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  background: var(--status-amber-bg);
+  border: var(--border-strong) solid var(--status-amber);
+  border-left: var(--accent-bar-w) solid var(--status-amber);
+  padding: var(--space-sm);
+}
+
+.abn-agent-screen__uncertainty-kicker {
+  color: var(--status-amber);
+}
+
+.abn-agent-screen__uncertainty-text {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.abn-agent-screen__contradiction {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  background: var(--surface-card);
+  border-left: var(--accent-bar-w) solid var(--text-muted);
+  padding: var(--space-sm);
+}
+
+.abn-agent-screen__contradiction-kicker {
+  color: var(--text-muted);
+}
+
+.abn-agent-screen__contradiction-text {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin: 0;
+}
+
+.abn-agent-screen__delivery-change {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  background: var(--teal-vlight);
+  border-left: var(--accent-bar-w) solid var(--teal);
+  padding: var(--space-sm);
+}
+
+.abn-agent-screen__delivery-change-text {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.abn-agent-screen__checks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.abn-agent-screen__check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  background: var(--surface-card);
+  border: var(--border-default) solid var(--surface-border);
+  padding: var(--space-sm);
+}
+
+.abn-agent-screen__check-pill {
+  flex-shrink: 0;
+  background: var(--surface-white);
+  color: var(--text-body);
+  border: var(--border-default) solid var(--surface-border);
+}
+
+.abn-agent-screen__check-pill[data-result='pass'] {
+  background: var(--status-green-bg);
+  color: var(--status-green);
+  border-color: var(--status-green);
+}
+
+.abn-agent-screen__check-pill[data-result='deviation'],
+.abn-agent-screen__check-pill[data-result='anomaly'] {
+  background: var(--status-amber-bg);
+  color: var(--status-amber);
+  border-color: var(--status-amber);
+}
+
+.abn-agent-screen__check-name {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.abn-agent-screen__check-detail {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin: var(--space-2xs) 0 0;
+}
+
+/* The three human actions — same layout family as the opportunity card's
+   three verdicts, and the same colour-only-on-selection rule: an unclicked
+   action must never look like a smaller version of a clicked one. */
+.abn-agent-screen__actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-xs);
+}
+
+.abn-agent-screen__action-btn {
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  padding: var(--space-xs) var(--space-sm);
+  background: var(--surface-white);
+  border: var(--border-default) solid var(--surface-border);
+  border-radius: var(--radius-card);
+  color: var(--text-body);
+  cursor: pointer;
+}
+
+.abn-agent-screen__action-btn:hover {
+  border-color: var(--text-muted);
+}
+
+.abn-agent-screen__action-btn:focus-visible {
+  outline: 2px solid var(--teal-dark);
+  outline-offset: 2px;
+}
+
+.abn-agent-screen__action-btn[data-action='accept'][aria-pressed='true'] {
+  background: var(--status-green-bg);
+  border: var(--border-accent) solid var(--status-green);
+  color: var(--status-green);
+}
+
+.abn-agent-screen__action-btn[data-action='adjust'][aria-pressed='true'] {
+  background: var(--status-amber-bg);
+  border: var(--border-accent) solid var(--status-amber);
+  color: var(--status-amber);
+}
+
+.abn-agent-screen__action-btn[data-action='reject'][aria-pressed='true'] {
+  background: var(--status-red-bg);
+  border: var(--border-accent) solid var(--status-red);
+  color: var(--status-red);
+}
