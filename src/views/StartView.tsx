@@ -58,11 +58,11 @@ export function StartView({ onSelect, showFullNames }: Props) {
             }
           >
             <span className="abn-kicker">Initiative {initiative.number}</span>
-            <span style={{ fontSize: 'var(--fs-heading)', fontWeight: 'var(--fw-bold)', color: 'var(--text-primary)' }}>
+            <span style={{ fontSize: 'var(--fs-heading)', fontWeight: 'var(--fw-bold)', color: 'var(--text-body)' }}>
               {initiative.title}
             </span>
             <p style={{ fontSize: 'var(--fs-body-sm)', margin: 0 }}>{initiative.objective}</p>
-            <span style={{ fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-bold)', color: 'var(--text-primary)', marginTop: 'auto' }}>
+            <span style={{ fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-bold)', color: 'var(--text-body)', marginTop: 'auto' }}>
               {ownerLabel(initiative.owners, showFullNames)}
             </span>
           </button>
@@ -75,7 +75,7 @@ export function StartView({ onSelect, showFullNames }: Props) {
         className="abn-card abn-card--accent"
         style={
           {
-            '--card-accent-color': 'var(--gold)',
+            '--card-accent-color': 'var(--yellow)',
             textAlign: 'left',
             cursor: 'pointer',
             font: 'inherit',
@@ -89,7 +89,7 @@ export function StartView({ onSelect, showFullNames }: Props) {
         }
       >
         <span className="abn-kicker">Cross-initiative</span>
-        <span style={{ fontSize: 'var(--fs-heading)', fontWeight: 'var(--fw-bold)', color: 'var(--text-primary)' }}>
+        <span style={{ fontSize: 'var(--fs-heading)', fontWeight: 'var(--fw-bold)', color: 'var(--text-body)' }}>
           Overview
         </span>
         <p style={{ fontSize: 'var(--fs-body-sm)', margin: 0 }}>

@@ -1,11 +1,15 @@
 /* ============================================================================
    ABN AMRO DESIGN TOKENS — src/styles/tokens.css
 
-   Translated from docs/brand/ABN_Design_Guidelines.md and
-   docs/brand/colors_and_type.css (a slide-deck system) into tokens and a small
-   set of reusable utility classes for an app UI. Every screen in this
-   prototype builds on these — see the section comments below for where each
-   rule comes from.
+   Structure translated from docs/brand/ABN_Design_Guidelines.md and
+   docs/brand/colors_and_type.css into tokens and a small set of reusable
+   utility classes for an app UI. Every screen in this prototype builds on
+   these — see the section comments below for where each rule comes from.
+
+   Colour note: the palette was originally translated from a slide-deck
+   design system, which turned out to be only an approximation of the ABN
+   AMRO brand. The COLORS block below now uses the official palette supplied
+   by the facilitator instead — see that block's own comment for detail.
 
    Font note: Calibri is not web-licensable. Carlito is a metric-compatible
    open substitute (same advance widths / x-height / cap height), loaded from
@@ -16,55 +20,76 @@
 @import url('https://cdn.jsdelivr.net/npm/@fontsource/carlito@5.0.16/index.min.css');
 
 :root {
-  /* ---------------------------------------------------------------- COLORS */
-  /* Teal ramp — primary brand colour */
-  --teal: #009488;
-  --teal-dark: #00665d; /* headers, status strips, dark surfaces */
-  --teal-mid: #1a8e83;
-  --teal-light: #b3dcd8;
-  --teal-lighter: #e5f2f0;
-  --teal-vlight: #f0f7f6;
+  /* ---------------------------------------------------------------- COLORS
+     Official ABN AMRO brand palette. Hex values below are derived from the
+     RGB figures on the brand sheet — the sheet's own printed hex labels
+     disagree with their RGB in several rows; RGB matches the theme used in
+     ABN's own change-process deck, so RGB wins. This replaces the palette
+     this file started with, which was translated from a slide-deck system
+     that turned out to be only an approximation: it invented a gold, a
+     maroon, a purple and several greys that do not exist in the brand. */
 
-  /* Gold — the single accent. Never a second accent colour. */
-  --gold: #f9bd20;
-  --gold-dark: #c5901c;
-  --gold-light: #fef4d6;
-  --gold-vlight: #fffaec;
+  /* Primary */
+  --green: #009286;
+  --green-mid: #005e4d; /* "Medium green" */
+  --green-dark: #004c4c; /* "Dark green" — headings, dark surfaces */
+  --white: #ffffff;
+
+  /* Additional */
+  --petrol: #00646c;
+  --fresh-green: #94c23c; /* reserved for a later task — not used yet */
+  --light-green: #bbc800;
+  --olive-green: #b9b30f;
+  --yellow: #f3c000;
+  --cyan-blue: #00abe9;
+  --blue: #0067b2;
+  --dark-grey: #54646c;
+  --medium-grey: #79838c;
+  --light-grey: #bbbec3;
+
+  /* Green tints — derived from --green, contrast-checked below, not carried
+     over from the old teal ramp. */
+  --green-light: #a6d9d5; /* border on tinted blocks */
+  --green-lighter: #e0f2f0; /* pill fill — dark-green text sits at ~8.5:1 */
+  --green-vlight: #f2faf9; /* block fill — dark-grey body text sits at ~5.8:1 */
+
+  /* Yellow tints — derived from --yellow. Yellow itself is too light to
+     read as text (~1.7:1 on white; olive green and light green fare no
+     better, ~2.2:1 and ~1.8:1 — no brand yellow works as text). Anywhere
+     the old "gold-dark" carried readable text, that text now uses
+     --dark-grey / --text-body instead; yellow is kept for the fill and the
+     accent border it sits inside. */
+  --yellow-light: #fbe9a6; /* border on tinted blocks */
+  --yellow-vlight: #fefbf0; /* block fill — dark-grey body text sits at ~5.9:1 */
 
   /* Text */
-  --text-primary: #1e2a2e;
-  --text-body: #4a5759;
-  --text-muted: #8b9591;
+  --text-heading: var(--green-dark); /* h1–h4 only */
+  --text-body: var(--dark-grey);
+  --text-muted: var(--medium-grey);
 
   /* Surfaces & borders */
-  --surface-white: #ffffff;
-  --surface-card: #f8fafa;
-  --surface-border: #d8dddd;
-  --surface-border-light: #ebefee;
+  --surface-white: var(--white);
+  --surface-card: #f7f7f8; /* pale neutral, derived from --light-grey */
+  --surface-border: var(--light-grey);
+  --surface-border-light: #f1f2f3; /* derived from --light-grey */
 
-  /* RAG status — tinted background + darker text */
-  --status-green: #2e7d5b;
-  --status-green-bg: #e3f0ea;
-  --status-amber: #c5901c;
-  --status-amber-bg: #fef4d6;
-  --status-red: #a33a3a;
-  --status-red-bg: #f5e4e4;
+  /* RAG status — tinted background + darker text. There is no red in the
+     brand: "blocked" reads as ruled out, not alarmed, so it gets a flat
+     dark grey on the same neutral fill an ordinary card uses, rather than
+     an invented warning colour. */
+  --status-green: var(--green);
+  --status-green-bg: var(--green-vlight);
+  --status-amber: var(--yellow);
+  --status-amber-bg: var(--yellow-vlight);
+  --status-blocked: var(--dark-grey);
+  --status-blocked-bg: var(--surface-card);
 
-  /* Phase ramp — process step 1 to 5, cool to warm */
-  --phase-vision: #1f4e5c; /* 1 · Vision & Framing */
-  --phase-blueprint: #00665d; /* 2 · Process & Solution Blueprint */
-  --phase-uc-definition: #1a8e83; /* 3 · UC Definition */
-  --phase-build: #c5901c; /* 4 · Build & Validate */
-  --phase-scale: #f9bd20; /* 5 · Scale & Embed */
-
-  /* Lane / big-ticket workstream colours */
-  --lane-credit-risk: #00665d;
-  --lane-data: #009488;
-  --lane-nfr: #8b3a4a;
-  --lane-model-dev: #4d7c5e;
-  --lane-reg-risk: #b05e2d;
-  --lane-finance: #4a6378;
-  --lane-strategy: #5a4894;
+  /* Lane / initiative colours — four brand colours picked to stay
+     distinguishable side by side, not merely different hex values. */
+  --lane-translation: var(--green); /* #009286 */
+  --lane-sourcing: var(--petrol); /* #00646c */
+  --lane-lineage: var(--blue); /* #0067b2 */
+  --lane-control: var(--olive-green); /* #b9b30f */
 
   /* ----------------------------------------------------------- TYPOGRAPHY */
   --font-base: 'Calibri', 'Carlito', 'Segoe UI', system-ui, sans-serif;
@@ -100,7 +125,7 @@
   --space-xl: 64px;
 
   --accent-bar-w: 10px; /* coloured left accent bar on cards */
-  --accent-line-w: 50px; /* gold accent line under a title */
+  --accent-line-w: 50px; /* yellow accent line under a title */
   --accent-line-h: 4px;
   --card-gap: 8px;
   --card-pad: 14px;
@@ -159,7 +184,7 @@ h3,
 h4 {
   font-weight: var(--fw-bold);
   line-height: var(--lh-default);
-  color: var(--text-primary);
+  color: var(--text-heading);
 }
 
 /* ============================================================= UTILITIES */
@@ -173,11 +198,11 @@ h4 {
   color: var(--text-muted);
 }
 
-/* Gold accent line — sits directly under a title, gold is the only accent. */
+/* Yellow accent line — sits directly under a title, yellow is the only accent. */
 .abn-gold-line {
   width: var(--accent-line-w);
   height: var(--accent-line-h);
-  background: var(--gold);
+  background: var(--yellow);
   border: 0;
   margin: var(--space-xs) 0 0;
 }
@@ -190,10 +215,10 @@ h4 {
   padding: var(--card-pad);
 }
 .abn-card--accent {
-  border-left: var(--accent-bar-w) solid var(--card-accent-color, var(--teal));
+  border-left: var(--accent-bar-w) solid var(--card-accent-color, var(--green));
 }
 .abn-card--highlight {
-  border: var(--border-accent) solid var(--card-highlight-color, var(--teal));
+  border: var(--border-accent) solid var(--card-highlight-color, var(--green));
 }
 
 /* RAG pill — the one rounded element in the system. */
@@ -216,11 +241,11 @@ h4 {
 }
 .abn-pill--amber {
   background: var(--status-amber-bg);
-  color: var(--status-amber);
+  color: var(--text-body);
 }
 .abn-pill--red {
-  background: var(--status-red-bg);
-  color: var(--status-red);
+  background: var(--status-blocked-bg);
+  color: var(--status-blocked);
 }
 
 /* ============================================================= PROCESS BAR
@@ -271,11 +296,11 @@ h4 {
 }
 
 .abn-process-bar__step:hover {
-  border-color: var(--teal);
+  border-color: var(--green);
 }
 
 .abn-process-bar__step:focus-visible {
-  outline: 2px solid var(--teal-dark);
+  outline: 2px solid var(--green-dark);
   outline-offset: 2px;
 }
 
@@ -287,7 +312,7 @@ h4 {
 .abn-process-bar__title {
   font-size: var(--fs-body-sm);
   font-weight: var(--fw-bold);
-  color: var(--text-primary);
+  color: var(--text-body);
   line-height: var(--lh-relaxed);
 }
 
@@ -302,13 +327,13 @@ h4 {
 
 /* Highlighted — belongs to the initiative on screen. */
 .abn-process-bar__step[data-dimmed='false'] {
-  background: var(--teal-vlight);
-  border-color: var(--teal-light);
-  border-top-color: var(--teal);
+  background: var(--green-vlight);
+  border-color: var(--green-light);
+  border-top-color: var(--green);
 }
 
 .abn-process-bar__step[data-dimmed='false'] .abn-process-bar__responsible {
-  color: var(--teal-dark);
+  color: var(--green-dark);
 }
 
 /* Dimmed — the rest of the chain. Muted, but never hidden. */
@@ -320,9 +345,9 @@ h4 {
 
 /* Active — strongest treatment, must read from across a table. */
 .abn-process-bar__step[aria-current='step'] {
-  background: var(--teal-dark);
-  border-color: var(--teal-dark);
-  border-top-color: var(--gold);
+  background: var(--green-dark);
+  border-color: var(--green-dark);
+  border-top-color: var(--yellow);
 }
 
 .abn-process-bar__step[aria-current='step'] .abn-process-bar__kicker,
@@ -332,7 +357,7 @@ h4 {
 }
 
 .abn-process-bar__marker {
-  color: var(--gold);
+  color: var(--yellow);
 }
 
 /* =========================================================== OPPORTUNITY CARD
@@ -340,8 +365,8 @@ h4 {
    small print — it gets its own tinted, bordered block, not just a paragraph
    under a kicker. The three verdict buttons must read as three genuine options:
    none is styled as the default action, and each carries its own colour once
-   chosen, borrowing the RAG semantics (green/amber/red) rather than inventing a
-   fourth palette.
+   chosen, borrowing the RAG semantics (green/amber/dark grey — no red in the
+   brand) rather than inventing a fourth palette.
    ============================================================================ */
 .abn-opp-card {
   display: flex;
@@ -354,8 +379,8 @@ h4 {
 }
 
 .abn-opp-card__lever-pill {
-  background: var(--teal-lighter);
-  color: var(--teal-dark);
+  background: var(--green-lighter);
+  color: var(--green-dark);
   margin-left: var(--space-2xs);
   vertical-align: middle;
 }
@@ -376,27 +401,27 @@ h4 {
   margin: 0;
 }
 
-/* "What stays with you" — always present, never skimmable. Teal-tinted block
+/* "What stays with you" — always present, never skimmable. Green-tinted block
    with a full border, not merely a kicker over a paragraph, so it cannot be
    mistaken for one more fact among several. */
 .abn-opp-card__stays {
   display: flex;
   flex-direction: column;
   gap: var(--space-2xs);
-  background: var(--teal-vlight);
-  border: var(--border-strong) solid var(--teal-light);
-  border-left: var(--accent-bar-w) solid var(--teal);
+  background: var(--green-vlight);
+  border: var(--border-strong) solid var(--green-light);
+  border-left: var(--accent-bar-w) solid var(--green);
   padding: var(--space-sm);
 }
 
 .abn-opp-card__stays-kicker {
-  color: var(--teal-dark);
+  color: var(--green-dark);
 }
 
 .abn-opp-card__stays-text {
   font-size: var(--fs-body-sm);
   font-weight: var(--fw-bold);
-  color: var(--text-primary);
+  color: var(--text-body);
   margin: 0;
 }
 
@@ -446,7 +471,7 @@ h4 {
 }
 
 .abn-opp-card__verdict-btn:focus-visible {
-  outline: 2px solid var(--teal-dark);
+  outline: 2px solid var(--green-dark);
   outline-offset: 2px;
 }
 
@@ -475,12 +500,12 @@ h4 {
 }
 
 .abn-opp-card__verdict-btn[data-verdict='blocked'][aria-pressed='true'] {
-  background: var(--status-red-bg);
-  border: var(--border-accent) solid var(--status-red);
+  background: var(--status-blocked-bg);
+  border: var(--border-accent) solid var(--status-blocked);
 }
 .abn-opp-card__verdict-btn[data-verdict='blocked'][aria-pressed='true'] .abn-opp-card__verdict-kicker,
 .abn-opp-card__verdict-btn[data-verdict='blocked'][aria-pressed='true'] .abn-opp-card__verdict-label {
-  color: var(--status-red);
+  color: var(--status-blocked);
 }
 
 .abn-opp-card__verdict-btn[data-verdict='conditional'][aria-pressed='true'] {
@@ -489,14 +514,14 @@ h4 {
 }
 .abn-opp-card__verdict-btn[data-verdict='conditional'][aria-pressed='true'] .abn-opp-card__verdict-kicker,
 .abn-opp-card__verdict-btn[data-verdict='conditional'][aria-pressed='true'] .abn-opp-card__verdict-label {
-  color: var(--status-amber);
+  color: var(--text-body);
 }
 
 .abn-opp-card__note {
   width: 100%;
   font: inherit;
   font-size: var(--fs-body-sm);
-  color: var(--text-primary);
+  color: var(--text-body);
   background: var(--surface-card);
   border: var(--border-default) solid var(--surface-border);
   border-radius: var(--radius-card);
@@ -505,7 +530,7 @@ h4 {
 }
 
 .abn-opp-card__note:focus-visible {
-  outline: 2px solid var(--teal-dark);
+  outline: 2px solid var(--green-dark);
   outline-offset: 2px;
 }
 
@@ -543,7 +568,7 @@ h4 {
 .abn-bcs__missing {
   font-size: var(--fs-body-sm);
   font-weight: var(--fw-bold);
-  color: var(--status-amber);
+  color: var(--text-body);
   background: var(--status-amber-bg);
   border: var(--border-default) solid var(--status-amber);
   padding: var(--space-xs) var(--space-sm);
@@ -554,7 +579,7 @@ h4 {
   width: 120px;
   font: inherit;
   font-size: var(--fs-body);
-  color: var(--text-primary);
+  color: var(--text-body);
   background: var(--surface-card);
   border: var(--border-default) solid var(--surface-border);
   border-radius: var(--radius-card);
@@ -562,7 +587,7 @@ h4 {
 }
 
 .abn-bcs__fte-input:focus-visible {
-  outline: 2px solid var(--teal-dark);
+  outline: 2px solid var(--green-dark);
   outline-offset: 2px;
 }
 
@@ -593,16 +618,16 @@ h4 {
 .abn-bcs__slider-label {
   font-size: var(--fs-body-sm);
   font-weight: var(--fw-bold);
-  color: var(--text-primary);
+  color: var(--text-body);
 }
 
 .abn-bcs__slider-input {
   width: 100%;
-  accent-color: var(--teal);
+  accent-color: var(--green);
 }
 
 .abn-bcs__slider-input:focus-visible {
-  outline: 2px solid var(--teal-dark);
+  outline: 2px solid var(--green-dark);
   outline-offset: 2px;
 }
 
@@ -611,20 +636,20 @@ h4 {
   display: flex;
   flex-direction: column;
   gap: var(--space-2xs);
-  background: var(--teal-vlight);
-  border: var(--border-strong) solid var(--teal-light);
-  border-left: var(--accent-bar-w) solid var(--teal);
+  background: var(--green-vlight);
+  border: var(--border-strong) solid var(--green-light);
+  border-left: var(--accent-bar-w) solid var(--green);
   padding: var(--space-sm);
 }
 
 .abn-bcs__freed-kicker {
-  color: var(--teal-dark);
+  color: var(--green-dark);
 }
 
 .abn-bcs__freed-value {
   font-size: var(--fs-section);
   font-weight: var(--fw-bold);
-  color: var(--teal-dark);
+  color: var(--green-dark);
   margin: 0;
 }
 
@@ -635,20 +660,20 @@ h4 {
   display: flex;
   flex-direction: column;
   gap: var(--space-2xs);
-  background: var(--gold-vlight);
-  border: var(--border-strong) solid var(--gold-light);
-  border-left: var(--accent-bar-w) solid var(--gold-dark);
+  background: var(--yellow-vlight);
+  border: var(--border-strong) solid var(--yellow-light);
+  border-left: var(--accent-bar-w) solid var(--yellow);
   padding: var(--space-sm);
 }
 
 .abn-bcs__residual-kicker {
-  color: var(--gold-dark);
+  color: var(--text-body);
 }
 
 .abn-bcs__residual-value {
   font-size: var(--fs-heading);
   font-weight: var(--fw-bold);
-  color: var(--text-primary);
+  color: var(--text-body);
   margin: 0;
 }
 
@@ -682,10 +707,10 @@ h4 {
    could change. Each layer is its own bordered, tinted block — not a shared
    card with three headings inside it — so an owner can never be unsure which
    layer he is looking at. Colour intensifies layer by layer: layer 1 is plain
-   white (it is meant to be dull), layer 2 carries a gold tint (the cost, the
+   white (it is meant to be dull), layer 2 carries a yellow tint (the cost, the
    one colour this system reserves for a single accent), layer 3 carries the
-   teal tint the rest of the app uses for "this is the proposal". Nothing here
-   competes with the gold accent line under each heading.
+   green tint the rest of the app uses for "this is the proposal". Nothing here
+   competes with the yellow accent line under each heading.
    ============================================================================ */
 .abn-step-panel {
   display: flex;
@@ -711,31 +736,31 @@ h4 {
   font-size: var(--fs-section);
 }
 
-/* Layer 2 — cost. Gold is the single accent in this system, reserved here for
+/* Layer 2 — cost. Yellow is the single accent in this system, reserved here for
    the layer that puts a number on the table. */
 .abn-step-panel__layer[data-layer='cost'] {
-  background: var(--gold-vlight);
-  border-color: var(--gold-light);
+  background: var(--yellow-vlight);
+  border-color: var(--yellow-light);
 }
 
 .abn-step-panel__layer[data-layer='cost'] .abn-step-panel__layer-kicker {
-  color: var(--gold-dark);
+  color: var(--text-body);
 }
 
-/* Layer 3 — what could change. Teal tint, matching the rest of the app's
+/* Layer 3 — what could change. Green tint, matching the rest of the app's
    "this is the proposal" colour. */
 .abn-step-panel__layer[data-layer='change'] {
-  background: var(--teal-vlight);
-  border-color: var(--teal-light);
+  background: var(--green-vlight);
+  border-color: var(--green-light);
 }
 
 .abn-step-panel__layer[data-layer='change'] .abn-step-panel__layer-kicker {
-  color: var(--teal-dark);
+  color: var(--green-dark);
 }
 
 .abn-step-panel__current-work {
   font-size: var(--fs-body);
-  color: var(--text-primary);
+  color: var(--text-body);
   margin: 0;
 }
 
@@ -754,7 +779,7 @@ h4 {
 .abn-step-panel__raci-value {
   font-size: var(--fs-body-sm);
   font-weight: var(--fw-bold);
-  color: var(--text-primary);
+  color: var(--text-body);
 }
 
 .abn-step-panel__bands {
@@ -783,21 +808,21 @@ h4 {
   gap: var(--space-sm);
 }
 
-/* Each demo attribute's journey through this step — teal accent bar matches
+/* Each demo attribute's journey through this step — green accent bar matches
    the "produces/consults" language used for landscape bands, without
-   competing with layer 3's teal tint below it on the page. */
+   competing with layer 3's green tint below it on the page. */
 .abn-step-panel__attribute {
   display: flex;
   flex-direction: column;
   gap: var(--space-2xs);
-  border-left: var(--accent-bar-w) solid var(--teal-light);
+  border-left: var(--accent-bar-w) solid var(--green-light);
   padding-left: var(--space-sm);
 }
 
 .abn-step-panel__attribute-name {
   font-size: var(--fs-body-sm);
   font-weight: var(--fw-bold);
-  color: var(--teal-dark);
+  color: var(--green-dark);
 }
 
 .abn-step-panel__attribute-text {
@@ -830,7 +855,7 @@ h4 {
   font-weight: var(--fw-bold);
   letter-spacing: var(--ls-normal);
   text-transform: uppercase;
-  color: var(--gold-dark);
+  color: var(--text-body);
 }
 
 /* ================================================================ OWNER VIEW
@@ -838,7 +863,7 @@ h4 {
    lockup once (the one place in this screen it appears), this initiative's
    header, the seven-step chain, the panel for the selected step, and — always
    present, never buried at the end — the control to add an opportunity of his
-   own. That control gets the same teal "this is a proposal" tint as layer 3 of
+   own. That control gets the same green "this is a proposal" tint as layer 3 of
    the step panel it sits under, so it reads as belonging to this session
    rather than as an afterthought below it.
    ============================================================================ */
@@ -869,7 +894,7 @@ h4 {
 .abn-owner-view__owners {
   font-size: var(--fs-body-sm);
   font-weight: var(--fw-bold);
-  color: var(--text-primary);
+  color: var(--text-body);
   margin-top: var(--space-2xs);
 }
 
@@ -885,8 +910,8 @@ h4 {
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
-  background: var(--teal-vlight);
-  border: var(--border-default) solid var(--teal-light);
+  background: var(--green-vlight);
+  border: var(--border-default) solid var(--green-light);
   border-radius: var(--radius-card);
   padding: var(--space-lg);
 }
@@ -916,14 +941,14 @@ h4 {
   gap: var(--space-2xs);
   background: var(--surface-white);
   border: var(--border-default) solid var(--surface-border);
-  border-left: var(--accent-bar-w) solid var(--teal);
+  border-left: var(--accent-bar-w) solid var(--green);
   padding: var(--space-sm);
 }
 
 .abn-owner-view__own-item-title {
   font-size: var(--fs-body-sm);
   font-weight: var(--fw-bold);
-  color: var(--text-primary);
+  color: var(--text-body);
   margin: 0;
 }
 
@@ -936,14 +961,14 @@ h4 {
 .abn-owner-view__own-label {
   font-size: var(--fs-body-sm);
   font-weight: var(--fw-bold);
-  color: var(--text-primary);
+  color: var(--text-body);
 }
 
 .abn-owner-view__own-input {
   width: 100%;
   font: inherit;
   font-size: var(--fs-body-sm);
-  color: var(--text-primary);
+  color: var(--text-body);
   background: var(--surface-white);
   border: var(--border-default) solid var(--surface-border);
   border-radius: var(--radius-card);
@@ -952,7 +977,7 @@ h4 {
 }
 
 .abn-owner-view__own-input:focus-visible {
-  outline: 2px solid var(--teal-dark);
+  outline: 2px solid var(--green-dark);
   outline-offset: 2px;
 }
 
@@ -974,15 +999,15 @@ h4 {
 
 .abn-owner-view__own-add,
 .abn-owner-view__own-save {
-  background: var(--teal);
-  border: var(--border-default) solid var(--teal);
+  background: var(--green);
+  border: var(--border-default) solid var(--green);
   color: var(--surface-white);
 }
 
 .abn-owner-view__own-add:hover,
 .abn-owner-view__own-save:hover {
-  background: var(--teal-dark);
-  border-color: var(--teal-dark);
+  background: var(--green-dark);
+  border-color: var(--green-dark);
 }
 
 .abn-owner-view__own-cancel {
@@ -998,7 +1023,7 @@ h4 {
 .abn-owner-view__own-add:focus-visible,
 .abn-owner-view__own-save:focus-visible,
 .abn-owner-view__own-cancel:focus-visible {
-  outline: 2px solid var(--teal-dark);
+  outline: 2px solid var(--green-dark);
   outline-offset: 2px;
 }
 
@@ -1013,7 +1038,7 @@ h4 {
 .abn-save-warning {
   background: var(--status-amber-bg);
   border-bottom: var(--border-default) solid var(--status-amber);
-  color: var(--status-amber);
+  color: var(--text-body);
   font-size: var(--fs-body-sm);
   font-weight: var(--fw-bold);
   text-align: center;
@@ -1022,10 +1047,10 @@ h4 {
 
 /* =============================================================== FLOW VIEW
    The end-to-end chain from spec §8.3 — one card per process step, always in
-   step order. A gated node (a human decides here) gets a gold left accent
+   step order. A gated node (a human decides here) gets a yellow left accent
    bar, the same "stop and look" colour the rest of the system reserves for
    cost and for the active step in the process bar; an ungated node (steps 4
-   and 7, which run straight through) gets the plain teal "this is the
+   and 7, which run straight through) gets the plain green "this is the
    proposal" bar instead, so the two kinds of node are visually distinct
    without needing a legend.
    ============================================================================ */
@@ -1041,12 +1066,12 @@ h4 {
   gap: var(--space-sm);
   background: var(--surface-white);
   border: var(--border-default) solid var(--surface-border);
-  border-left: var(--accent-bar-w) solid var(--teal);
+  border-left: var(--accent-bar-w) solid var(--green);
   padding: var(--space-md);
 }
 
 .abn-flow-view__node[data-gated='true'] {
-  border-left-color: var(--gold-dark);
+  border-left-color: var(--yellow);
 }
 
 .abn-flow-view__node-head {
@@ -1087,13 +1112,13 @@ h4 {
 
 .abn-flow-view__field-text {
   font-size: var(--fs-body-sm);
-  color: var(--text-primary);
+  color: var(--text-body);
   margin: 0;
 }
 
 .abn-flow-view__field--agent {
-  background: var(--teal-vlight);
-  border-left: var(--accent-bar-w) solid var(--teal-light);
+  background: var(--green-vlight);
+  border-left: var(--accent-bar-w) solid var(--green-light);
   padding: var(--space-sm);
 }
 
@@ -1101,11 +1126,11 @@ h4 {
   font-size: var(--fs-label-sm);
   font-weight: var(--fw-bold);
   letter-spacing: var(--ls-normal);
-  color: var(--teal-dark);
+  color: var(--green-dark);
   margin: var(--space-2xs) 0 0;
 }
 
-/* The human gate — a visible stopping point, not a footnote. Gold-tinted,
+/* The human gate — a visible stopping point, not a footnote. Yellow-tinted,
    full border, matching the treatment layer 2 of the step panel gives cost:
    this is the other thing in this system that always gets a number on the
    table, here in the form of "who decides, and on what". */
@@ -1113,20 +1138,20 @@ h4 {
   display: flex;
   flex-direction: column;
   gap: var(--space-2xs);
-  background: var(--gold-vlight);
-  border: var(--border-strong) solid var(--gold-light);
-  border-left: var(--accent-bar-w) solid var(--gold-dark);
+  background: var(--yellow-vlight);
+  border: var(--border-strong) solid var(--yellow-light);
+  border-left: var(--accent-bar-w) solid var(--yellow);
   padding: var(--space-sm);
 }
 
 .abn-flow-view__gate-kicker {
-  color: var(--gold-dark);
+  color: var(--text-body);
 }
 
 .abn-flow-view__gate-text {
   font-size: var(--fs-body-sm);
   font-weight: var(--fw-bold);
-  color: var(--text-primary);
+  color: var(--text-body);
   margin: 0;
 }
 
@@ -1141,8 +1166,8 @@ h4 {
   font: inherit;
   font-size: var(--fs-body-sm);
   font-weight: var(--fw-bold);
-  background: var(--teal);
-  border: var(--border-default) solid var(--teal);
+  background: var(--green);
+  border: var(--border-default) solid var(--green);
   border-radius: var(--radius-card);
   color: var(--surface-white);
   padding: var(--space-xs) var(--space-md);
@@ -1150,12 +1175,12 @@ h4 {
 }
 
 .abn-flow-view__screen-btn:hover {
-  background: var(--teal-dark);
-  border-color: var(--teal-dark);
+  background: var(--green-dark);
+  border-color: var(--green-dark);
 }
 
 .abn-flow-view__screen-btn:focus-visible {
-  outline: 2px solid var(--teal-dark);
+  outline: 2px solid var(--green-dark);
   outline-offset: 2px;
 }
 
@@ -1192,7 +1217,7 @@ h4 {
 
 .abn-agent-screen__intro {
   font-size: var(--fs-body);
-  color: var(--text-primary);
+  color: var(--text-body);
   margin: 0;
 }
 
@@ -1201,7 +1226,7 @@ h4 {
   font-weight: var(--fw-bold);
   letter-spacing: var(--ls-normal);
   text-transform: uppercase;
-  color: var(--teal-dark);
+  color: var(--green-dark);
   margin: 0;
 }
 
@@ -1211,8 +1236,8 @@ h4 {
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
-  background: var(--teal-vlight);
-  border: var(--border-default) solid var(--teal-light);
+  background: var(--green-vlight);
+  border: var(--border-default) solid var(--green-light);
   padding: var(--space-md);
 }
 
@@ -1228,13 +1253,13 @@ h4 {
   font-weight: var(--fw-bold);
   letter-spacing: var(--ls-normal);
   text-transform: uppercase;
-  color: var(--teal-dark);
+  color: var(--green-dark);
 }
 
 .abn-agent-screen__portfolio-grid dd {
   font-size: var(--fs-section);
   font-weight: var(--fw-bold);
-  color: var(--text-primary);
+  color: var(--text-body);
   margin: var(--space-2xs) 0 0;
 }
 
@@ -1282,7 +1307,7 @@ h4 {
 
 .abn-agent-screen__row-proposal {
   font-size: var(--fs-body-sm);
-  color: var(--text-primary);
+  color: var(--text-body);
   margin: 0;
 }
 
@@ -1306,14 +1331,14 @@ h4 {
 
 .abn-agent-screen__bucket-pill[data-bucket='element-expression'] {
   background: var(--status-amber-bg);
-  color: var(--status-amber);
+  color: var(--text-body);
   border-color: var(--status-amber);
 }
 
 .abn-agent-screen__bucket-pill[data-bucket='new-term'] {
-  background: var(--teal-lighter);
-  color: var(--teal-dark);
-  border-color: var(--teal);
+  background: var(--green-lighter);
+  color: var(--green-dark);
+  border-color: var(--green);
 }
 
 .abn-agent-screen__reasoning {
@@ -1342,13 +1367,13 @@ h4 {
 }
 
 .abn-agent-screen__uncertainty-kicker {
-  color: var(--status-amber);
+  color: var(--text-body);
 }
 
 .abn-agent-screen__uncertainty-text {
   font-size: var(--fs-body-sm);
   font-weight: var(--fw-bold);
-  color: var(--text-primary);
+  color: var(--text-body);
   margin: 0;
 }
 
@@ -1375,15 +1400,15 @@ h4 {
   display: flex;
   flex-direction: column;
   gap: var(--space-2xs);
-  background: var(--teal-vlight);
-  border-left: var(--accent-bar-w) solid var(--teal);
+  background: var(--green-vlight);
+  border-left: var(--accent-bar-w) solid var(--green);
   padding: var(--space-sm);
 }
 
 .abn-agent-screen__delivery-change-text {
   font-size: var(--fs-body-sm);
   font-weight: var(--fw-bold);
-  color: var(--text-primary);
+  color: var(--text-body);
   margin: 0;
 }
 
@@ -1421,14 +1446,14 @@ h4 {
 .abn-agent-screen__check-pill[data-result='deviation'],
 .abn-agent-screen__check-pill[data-result='anomaly'] {
   background: var(--status-amber-bg);
-  color: var(--status-amber);
+  color: var(--text-body);
   border-color: var(--status-amber);
 }
 
 .abn-agent-screen__check-name {
   font-size: var(--fs-body-sm);
   font-weight: var(--fw-bold);
-  color: var(--text-primary);
+  color: var(--text-body);
   margin: 0;
 }
 
@@ -1464,7 +1489,7 @@ h4 {
 }
 
 .abn-agent-screen__action-btn:focus-visible {
-  outline: 2px solid var(--teal-dark);
+  outline: 2px solid var(--green-dark);
   outline-offset: 2px;
 }
 
@@ -1477,19 +1502,19 @@ h4 {
 .abn-agent-screen__action-btn[data-action='adjust'][aria-pressed='true'] {
   background: var(--status-amber-bg);
   border: var(--border-accent) solid var(--status-amber);
-  color: var(--status-amber);
+  color: var(--text-body);
 }
 
 .abn-agent-screen__action-btn[data-action='reject'][aria-pressed='true'] {
-  background: var(--status-red-bg);
-  border: var(--border-accent) solid var(--status-red);
-  color: var(--status-red);
+  background: var(--status-blocked-bg);
+  border: var(--border-accent) solid var(--status-blocked);
+  color: var(--status-blocked);
 }
 
 /* ============================================================ LANDSCAPE GRID
    Steps down the rows, landscape bands across the columns — the screen the
    facilitator, not an owner, looks at. A cell only fills where the step
-   actually touches that band. Produces gets the teal "this is where it is
+   actually touches that band. Produces gets the green "this is where it is
    made" tint the rest of the system uses for a proposal; consults stays
    the same neutral pill used everywhere else for a plain fact, so the one
    relation that means "this band's data starts here" is the only one that
@@ -1511,7 +1536,7 @@ h4 {
 }
 
 .abn-landscape-grid thead th {
-  background: var(--teal-dark);
+  background: var(--green-dark);
   color: var(--surface-white);
   font-size: var(--fs-label-sm);
   font-weight: var(--fw-bold);
@@ -1520,7 +1545,7 @@ h4 {
 }
 
 .abn-landscape-grid__corner {
-  background: var(--teal-dark);
+  background: var(--green-dark);
 }
 
 .abn-landscape-grid__step-header {
@@ -1533,7 +1558,7 @@ h4 {
   display: block;
   font-size: var(--fs-body-sm);
   font-weight: var(--fw-bold);
-  color: var(--text-primary);
+  color: var(--text-body);
   margin-top: var(--space-2xs);
 }
 
@@ -1548,9 +1573,9 @@ h4 {
 }
 
 .abn-landscape-grid__pill[data-relation='produces'] {
-  background: var(--teal-lighter);
-  color: var(--teal-dark);
-  border-color: var(--teal);
+  background: var(--green-lighter);
+  color: var(--green-dark);
+  border-color: var(--green);
 }
 
 /* =================================================================== OVERVIEW
@@ -1610,7 +1635,7 @@ h4 {
 .abn-overview__note {
   font-size: var(--fs-body-sm);
   font-weight: var(--fw-bold);
-  color: var(--status-amber);
+  color: var(--text-body);
   background: var(--status-amber-bg);
   border: var(--border-default) solid var(--status-amber);
   padding: var(--space-xs) var(--space-sm);
@@ -1638,15 +1663,15 @@ h4 {
 
 .abn-overview__initiative-badge {
   background: var(--surface-white);
-  color: var(--text-primary);
+  color: var(--text-body);
   border: var(--border-default) solid var(--surface-border);
-  border-left: var(--accent-bar-w) solid var(--card-accent-color, var(--teal));
+  border-left: var(--accent-bar-w) solid var(--card-accent-color, var(--green));
 }
 
 .abn-overview__overlap-badge {
-  background: var(--gold-vlight);
-  color: var(--gold-dark);
-  border: var(--border-default) solid var(--gold-dark);
+  background: var(--yellow-vlight);
+  color: var(--text-body);
+  border: var(--border-default) solid var(--yellow);
 }
 
 .abn-overview__empty {
@@ -1659,7 +1684,7 @@ h4 {
 .abn-overview__sessions-summary {
   font-size: var(--fs-body);
   font-weight: var(--fw-bold);
-  color: var(--text-primary);
+  color: var(--text-body);
   margin: 0;
 }
 
@@ -1679,7 +1704,7 @@ h4 {
 .abn-overview__verdict-value {
   font-size: var(--fs-section);
   font-weight: var(--fw-bold);
-  color: var(--text-primary);
+  color: var(--text-body);
   margin: var(--space-2xs) 0 0;
 }
 
@@ -1712,7 +1737,7 @@ h4 {
 .abn-overview__conditional-title {
   font-size: var(--fs-body-sm);
   font-weight: var(--fw-bold);
-  color: var(--text-primary);
+  color: var(--text-body);
   margin: 0;
 }
 
@@ -1729,16 +1754,16 @@ h4 {
 }
 
 .abn-overview__addition-item {
-  background: var(--teal-vlight);
-  border: var(--border-default) solid var(--teal-light);
-  border-left: var(--accent-bar-w) solid var(--teal);
+  background: var(--green-vlight);
+  border: var(--border-default) solid var(--green-light);
+  border-left: var(--accent-bar-w) solid var(--green);
   padding: var(--space-sm);
 }
 
 .abn-overview__addition-title {
   font-size: var(--fs-body-sm);
   font-weight: var(--fw-bold);
-  color: var(--text-primary);
+  color: var(--text-body);
   margin: 0;
 }
 
@@ -1747,7 +1772,7 @@ h4 {
   font-weight: var(--fw-bold);
   letter-spacing: var(--ls-normal);
   text-transform: uppercase;
-  color: var(--teal-dark);
+  color: var(--green-dark);
   margin: var(--space-2xs) 0 0;
 }
 
@@ -1772,7 +1797,7 @@ h4 {
 }
 
 .abn-overview__components thead th {
-  background: var(--teal-dark);
+  background: var(--green-dark);
   color: var(--surface-white);
   font-size: var(--fs-label-sm);
   font-weight: var(--fw-bold);
@@ -1782,7 +1807,7 @@ h4 {
 
 .abn-overview__component-label {
   font-weight: var(--fw-bold);
-  color: var(--text-primary);
+  color: var(--text-body);
   background: var(--surface-card);
 }
 
@@ -1792,7 +1817,7 @@ h4 {
 
 .abn-overview__component-count {
   font-weight: var(--fw-bold);
-  color: var(--teal-dark);
+  color: var(--green-dark);
 }
 
 .abn-overview__component-status {
@@ -1806,10 +1831,10 @@ h4 {
    record, not a proposal, so it earns none of the tints this system reserves
    for "this is what I put on the table". Each verdict group reuses the exact
    RAG colour the matching verdict button already carries on the opportunity
-   card, so an owner who has been clicking green/red/amber buttons all
+   card, so an owner who has been clicking green/dark-grey/amber buttons all
    session recognises the same three colours here without a legend. An own
-   addition gets the teal "this is a proposal" tint instead — the one place
-   in this block where teal appears, because it is the owner's proposal, not
+   addition gets the green "this is a proposal" tint instead — the one place
+   in this block where green appears, because it is the owner's proposal, not
    mine.
    ============================================================================ */
 .abn-closing {
@@ -1873,8 +1898,8 @@ h4 {
 }
 
 .abn-closing__item[data-verdict='blocked'] {
-  background: var(--status-red-bg);
-  border-left-color: var(--status-red);
+  background: var(--status-blocked-bg);
+  border-left-color: var(--status-blocked);
 }
 
 .abn-closing__item[data-verdict='conditional'] {
@@ -1882,18 +1907,18 @@ h4 {
   border-left-color: var(--status-amber);
 }
 
-/* An owner's own addition — teal, matching OwnerView's "add an opportunity
+/* An owner's own addition — green, matching OwnerView's "add an opportunity
    of your own" block, so it reads as the owner's proposal rather than a
    verdict on one of mine. */
 .abn-closing__item--own {
-  background: var(--teal-vlight);
-  border-left-color: var(--teal);
+  background: var(--green-vlight);
+  border-left-color: var(--green);
 }
 
 .abn-closing__item-title {
   font-size: var(--fs-body-sm);
   font-weight: var(--fw-bold);
-  color: var(--text-primary);
+  color: var(--text-body);
   margin: 0;
 }
 
@@ -1908,7 +1933,7 @@ h4 {
   font-weight: var(--fw-bold);
   letter-spacing: var(--ls-normal);
   text-transform: uppercase;
-  color: var(--teal-dark);
+  color: var(--green-dark);
   margin: var(--space-2xs) 0 0;
 }
 
@@ -1916,7 +1941,7 @@ h4 {
   width: 100%;
   font: inherit;
   font-size: var(--fs-body-sm);
-  color: var(--text-primary);
+  color: var(--text-body);
   background: var(--surface-card);
   border: var(--border-default) solid var(--surface-border);
   border-radius: var(--radius-card);
@@ -1925,7 +1950,7 @@ h4 {
 }
 
 .abn-closing__commitment:focus-visible {
-  outline: 2px solid var(--teal-dark);
+  outline: 2px solid var(--green-dark);
   outline-offset: 2px;
 }
 
@@ -1958,8 +1983,8 @@ h4 {
   font: inherit;
   font-size: var(--fs-body-sm);
   font-weight: var(--fw-bold);
-  background: var(--teal);
-  border: var(--border-default) solid var(--teal);
+  background: var(--green);
+  border: var(--border-default) solid var(--green);
   border-radius: var(--radius-card);
   color: var(--surface-white);
   padding: var(--space-xs) var(--space-md);
@@ -1967,19 +1992,19 @@ h4 {
 }
 
 .abn-closing__export-btn:hover {
-  background: var(--teal-dark);
-  border-color: var(--teal-dark);
+  background: var(--green-dark);
+  border-color: var(--green-dark);
 }
 
 .abn-closing__export-btn:focus-visible {
-  outline: 2px solid var(--teal-dark);
+  outline: 2px solid var(--green-dark);
   outline-offset: 2px;
 }
 
 .abn-closing__import-label {
   font-size: var(--fs-body-sm);
   font-weight: var(--fw-bold);
-  color: var(--text-primary);
+  color: var(--text-body);
   cursor: pointer;
 }
 
@@ -1988,15 +2013,19 @@ h4 {
   font-family: inherit;
 }
 
-/* Failed import — red, full border, the strongest warning treatment in this
-   system, because a facilitator who believes a load worked when it did not
-   is worse off than one who knows it failed. */
+/* Failed import — no red in the brand, so this borrows amber (the system's
+   existing "something needs attention" colour, already used for a missing
+   FTE baseline and an agent's open question) rather than the calmer grey
+   "ruled out" treatment the blocked verdict gets above: a facilitator who
+   believes a load worked when it did not is worse off than one who knows it
+   failed, so this one should still read as the strongest warning in the
+   system, not as a shrug. */
 .abn-closing__import-error {
   font-size: var(--fs-body-sm);
   font-weight: var(--fw-bold);
-  color: var(--status-red);
-  background: var(--status-red-bg);
-  border: var(--border-default) solid var(--status-red);
+  color: var(--text-body);
+  background: var(--status-amber-bg);
+  border: var(--border-default) solid var(--status-amber);
   padding: var(--space-xs) var(--space-sm);
   margin: 0;
 }

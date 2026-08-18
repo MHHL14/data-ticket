@@ -42,7 +42,7 @@ export function App() {
           border: 0,
           padding: 0,
           font: 'inherit',
-          color: 'var(--teal)',
+          color: 'var(--green)',
           cursor: 'pointer',
           margin: 'var(--space-lg) var(--space-lg) 0',
         }}

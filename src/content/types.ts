@@ -104,7 +104,7 @@ export interface Initiative {
   stepNumbers: number[]
   /** Known FTE baseline, or null when deliberately left empty (spec §4.3). */
   fteBaseline: number | null
-  /** Lane colour token (e.g. 'var(--lane-data)') used as this initiative's card accent. */
+  /** Lane colour token (e.g. 'var(--lane-translation)') used as this initiative's card accent. */
   laneColor: string
 }
 

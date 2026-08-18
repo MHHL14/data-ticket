@@ -9,7 +9,7 @@ export const initiatives: Initiative[] = [
     owners: [{ fullName: 'Willem Klomp', initials: 'WK' }],
     stepNumbers: [1, 2],
     fteBaseline: 16,
-    laneColor: 'var(--lane-data)',
+    laneColor: 'var(--lane-translation)',
   },
   {
     id: 'sourcing',
@@ -19,7 +19,7 @@ export const initiatives: Initiative[] = [
     owners: [{ fullName: 'Christel Rademan', initials: 'CR' }],
     stepNumbers: [3],
     fteBaseline: 22,
-    laneColor: 'var(--lane-reg-risk)',
+    laneColor: 'var(--lane-sourcing)',
   },
   {
     id: 'control',
@@ -32,7 +32,7 @@ export const initiatives: Initiative[] = [
     ],
     stepNumbers: [4, 5, 6],
     fteBaseline: null,
-    laneColor: 'var(--lane-nfr)',
+    laneColor: 'var(--lane-control)',
   },
   {
     id: 'lineage',
@@ -42,6 +42,6 @@ export const initiatives: Initiative[] = [
     owners: [{ fullName: 'Cynthia Moussa', initials: 'CM' }],
     stepNumbers: [3, 4, 5, 6, 7],
     fteBaseline: null,
-    laneColor: 'var(--lane-strategy)',
+    laneColor: 'var(--lane-lineage)',
   },
 ]
