@@ -17,6 +17,41 @@ export type LandscapeBandId = 'sources' | 'domains' | 'platform' | 'delivery'
 export type BandRelation = 'produces' | 'consults'
 export type Party = 'GRID' | 'FRDD' | 'DPO' | 'other'
 
+/**
+ * The eight legal entities that deliver data through the standard feed.
+ * Declared once here so every place that lists entities — use case coverage,
+ * attribute journeys, tests — draws from the same set rather than repeating
+ * free strings that can drift apart.
+ */
+export const DELIVERING_ENTITIES = [
+  'Mainbank',
+  'AAHG',
+  'ABF',
+  'ICS',
+  'Neuflize',
+  'Bethmann',
+  'Clearing',
+  'New10',
+] as const
+export type DeliveringEntity = (typeof DELIVERING_ENTITIES)[number]
+
+/**
+ * GRID, at the process-plate level, is a single party. In reality it is four
+ * grids, each with its own use cases. The source material does not say which
+ * grid owns which RACI entry at step level, so that coarser GRID party stays
+ * as-is in ProcessStep — this type only makes the finer-grained distinction
+ * available as content, for places that want to show it.
+ */
+export type GridId = 'financial-risk' | 'reporting' | 'non-financial-risk' | 'modelling'
+
+export interface Grid {
+  id: GridId
+  /** Full name, shown in the UI. */
+  name: string
+  /** One sentence, English, plain language. */
+  description: string
+}
+
 export interface LandscapeBand {
   id: LandscapeBandId
   /** Short label shown as a column header. English. */
@@ -33,6 +68,10 @@ export interface ProcessStep {
   /** What happens at this step today, described the way the owner would describe it. */
   currentWork: string
   responsible: Party
+  /** Role name accountable for this step's outcome. Concrete role, not an organisational unit. */
+  accountable: string
+  /** Role name that reviews this step's output. Concrete role, not an organisational unit. */
+  reviewer: string
   consulted: Party[]
   /** Which landscape bands this step touches, and how. */
   bands: { band: LandscapeBandId; relation: BandRelation }[]
@@ -148,7 +187,7 @@ export interface UseCase {
   criticalDataElements: number
   dqRuleInPlace: number
   /** How many of the requirements are available per delivering entity. */
-  entityCoverage: { entity: string; covered: number }[]
+  entityCoverage: { entity: DeliveringEntity; covered: number }[]
   /** Where the counts come from. Shown in the UI so an assumption never passes for a fact. */
   countsFrom: 'measured' | 'derived' | 'assumption'
   /** The datasets or column blocks this use case breaks down into. Empty when not applicable. */
@@ -168,4 +207,5 @@ export interface Content {
   flow: FlowNode[]
   attributes: DemoAttribute[]
   useCases: UseCase[]
+  grids: Grid[]
 }

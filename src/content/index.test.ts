@@ -8,6 +8,7 @@ describe('assembled content', () => {
     expect(content.initiatives.length).toBe(4)
     expect(content.agents.length).toBe(22)
     expect(content.opportunities.length).toBeGreaterThan(0)
+    expect(content.grids.length).toBe(4)
   })
 
   test('the flow covers every process step exactly once', () => {

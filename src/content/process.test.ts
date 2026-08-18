@@ -45,4 +45,34 @@ describe('process steps', () => {
       }
     }
   })
+
+  test('every step names an accountable and a reviewer role', () => {
+    const knownRoles = new Set([
+      'Use Case Owner',
+      'Grid Lead',
+      'Requirements & Modelling Team',
+      'Data Product Owner',
+      'FRIM Lexicon Expert',
+      'Report Owner',
+      'Data Owner',
+    ])
+    for (const step of steps) {
+      expect(step.accountable.length).toBeGreaterThan(0)
+      expect(step.reviewer.length).toBeGreaterThan(0)
+      expect(knownRoles.has(step.accountable)).toBe(true)
+      expect(knownRoles.has(step.reviewer)).toBe(true)
+    }
+  })
+
+  test('step 1 (Business Needs) matches the observed RACI: Use Case Owner accountable, Grid Lead reviewing', () => {
+    const step = steps.find((s) => s.number === 1)!
+    expect(step.accountable).toBe('Use Case Owner')
+    expect(step.reviewer).toBe('Grid Lead')
+  })
+
+  test('step 2 (FRIM Lexicon Mapping) matches the observed RACI: Data Product Owner accountable, FRIM Lexicon Expert reviewing', () => {
+    const step = steps.find((s) => s.number === 2)!
+    expect(step.accountable).toBe('Data Product Owner')
+    expect(step.reviewer).toBe('FRIM Lexicon Expert')
+  })
 })

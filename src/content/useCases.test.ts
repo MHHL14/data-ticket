@@ -1,8 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { useCases } from './useCases'
 import { attributes } from './attributes'
-
-const ENTITIES = ['Mainbank', 'ICS', 'New10', 'Neuflize', 'AAHG', 'Clearing']
+import { DELIVERING_ENTITIES, type DeliveringEntity } from './types'
 
 describe('useCases', () => {
   test('has exactly five use cases', () => {
@@ -32,13 +31,33 @@ describe('useCases', () => {
     }
   })
 
-  test('every use case lists coverage for all six delivering entities, within bounds', () => {
+  test('every use case lists coverage for all eight delivering entities, within bounds', () => {
     for (const useCase of useCases) {
       const entities = useCase.entityCoverage.map((e) => e.entity)
-      expect(entities.sort()).toEqual([...ENTITIES].sort())
+      expect(entities.sort()).toEqual([...DELIVERING_ENTITIES].sort())
       for (const { covered } of useCase.entityCoverage) {
         expect(covered).toBeGreaterThanOrEqual(0)
         expect(covered).toBeLessThanOrEqual(useCase.requirementCount)
+      }
+    }
+  })
+
+  test('ABF and Bethmann sit between the high and low coverage groups', () => {
+    for (const useCase of useCases) {
+      const byEntity = new Map<DeliveringEntity, number>(
+        useCase.entityCoverage.map((e) => [e.entity, e.covered]),
+      )
+      const high: DeliveringEntity[] = ['Mainbank', 'ICS', 'Neuflize', 'New10']
+      const low: DeliveringEntity[] = ['AAHG', 'Clearing']
+      const mid: DeliveringEntity[] = ['ABF', 'Bethmann']
+      const highValues = high.map((e) => byEntity.get(e)!)
+      const lowValues = low.map((e) => byEntity.get(e)!)
+      const midValues = mid.map((e) => byEntity.get(e)!)
+      const minHigh = Math.min(...highValues)
+      const maxLow = Math.max(...lowValues)
+      for (const value of midValues) {
+        expect(value).toBeLessThan(minHigh)
+        expect(value).toBeGreaterThan(maxLow)
       }
     }
   })

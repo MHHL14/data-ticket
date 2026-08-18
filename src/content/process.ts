@@ -31,6 +31,8 @@ export const steps: ProcessStep[] = [
     currentWork:
       'A request for data arrives — for a new report or a new use case. GRID translates it with the requester into business and data requirements. Two of the seven intake questions sit here; the other five need answers from FRDD, which today follow only after handover.',
     responsible: 'GRID',
+    accountable: 'Use Case Owner',
+    reviewer: 'Grid Lead',
     consulted: ['FRDD'],
     bands: [
       { band: 'domains', relation: 'consults' },
@@ -46,6 +48,8 @@ export const steps: ProcessStep[] = [
     currentWork:
       'FRDD maps the requirement onto FRIM terms and BLDM attributes. Roughly half of the terms already exist, a third needs an element expression, and the remainder are new terms requiring approval from several user groups.',
     responsible: 'FRDD',
+    accountable: 'Data Product Owner',
+    reviewer: 'FRIM Lexicon Expert',
     consulted: ['GRID'],
     bands: [
       { band: 'domains', relation: 'consults' },
@@ -60,6 +64,8 @@ export const steps: ProcessStep[] = [
     currentWork:
       'For every gap: find the authorised golden source, establish where the data originates, and update the sourcing artefacts — the data sharing agreement, the authorised source list and the standard feed definition. Scope and timing are agreed with the provider.',
     responsible: 'FRDD',
+    accountable: 'Data Product Owner',
+    reviewer: 'Data Owner',
     consulted: ['GRID'],
     bands: [
       { band: 'sources', relation: 'produces' },
@@ -74,6 +80,8 @@ export const steps: ProcessStep[] = [
     currentWork:
       'FRDD applies the agreed transformation logic and integrates the sourced data according to the requirements. GRID is consulted on whether that logic still matches what was expressed during the requirements phase.',
     responsible: 'FRDD',
+    accountable: 'Data Product Owner',
+    reviewer: 'Requirements & Modelling Team',
     consulted: ['GRID'],
     bands: [{ band: 'platform', relation: 'produces' }],
     timeSplit: { waiting: 25, reexplaining: 25, checking: 50 },
@@ -85,6 +93,8 @@ export const steps: ProcessStep[] = [
     currentWork:
       'FRDD manages distribution through the authoritative data platforms and carries out the data management activities for the consumer data products. GRID is consulted on what the consuming use case needs, as expressed during the requirements phase.',
     responsible: 'FRDD',
+    accountable: 'Data Product Owner',
+    reviewer: 'Report Owner',
     consulted: ['GRID'],
     bands: [{ band: 'platform', relation: 'produces' }],
     timeSplit: { waiting: 25, reexplaining: 20, checking: 55 },
@@ -96,6 +106,8 @@ export const steps: ProcessStep[] = [
     currentWork:
       'GRID takes the consumer data sets, filters them into use-case specific data sets, and delivers them to end users or builds the final use case. End-to-end testing sits here. This is where it becomes clear whether the answer actually answers the original question — and when it does not, the chain starts again at step 1.',
     responsible: 'GRID',
+    accountable: 'Use Case Owner',
+    reviewer: 'Data Product Owner',
     consulted: ['FRDD'],
     bands: [{ band: 'delivery', relation: 'produces' }],
     timeSplit: { waiting: 35, reexplaining: 30, checking: 35 },
@@ -107,6 +119,8 @@ export const steps: ProcessStep[] = [
     currentWork:
       'The governance flow running underneath the six steps: who owns which artefact, which approvals are required, and whether the chain from regulation to reported figure can be demonstrated. It produces no data of its own, but it needs sight of all four landscape bands.',
     responsible: 'DPO',
+    accountable: 'Data Product Owner',
+    reviewer: 'Grid Lead',
     consulted: ['GRID', 'FRDD'],
     bands: [
       { band: 'sources', relation: 'consults' },
