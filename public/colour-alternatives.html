@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Colour alternatives — ABN AMRO brand palette</title>
+<link href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --green:#009286; --med-green:#005E4D; --dark-green:#004C4C; --petrol:#00646C;
+  --fresh:#94C23C; --light-green:#BBC800; --olive:#B9B30F;
+  --yellow:#F3C000; --cyan:#00ABE9; --blue:#0067B2;
+  --dark-grey:#54646C; --med-grey:#79838C; --light-grey:#BBBEC3;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Calibri,Carlito,system-ui,sans-serif;color:var(--dark-grey);background:#fff;font-size:13.5px;line-height:1.32}
+.wrap{width:1180px;margin:0 auto;padding:34px 0 70px}
+.tag{font-size:11px;text-transform:uppercase;letter-spacing:1.7px;color:var(--med-grey);font-weight:700;margin:46px 0 6px}
+.tag:first-child{margin-top:0}
+.explain{margin:0 0 16px;max-width:790px;color:var(--dark-grey)}
+.frame{border:1px solid var(--light-grey)}
+.sw{display:flex;flex-wrap:wrap;gap:0;margin-bottom:34px;border:1px solid var(--light-grey)}
+.sw div{flex:1 1 9%;height:62px;display:flex;align-items:flex-end;padding:5px 6px;font-size:9.5px;font-weight:700;letter-spacing:.3px}
+
+/* ===== A — GREEN WITH THE REAL NEUTRALS ===== */
+.a-head{padding:22px 26px 0}
+.a-head img{height:23px;display:block;margin-bottom:16px}
+.a-kick{font-size:10.5px;letter-spacing:1.7px;text-transform:uppercase;color:var(--green);font-weight:700}
+.a-title{font-size:25px;color:var(--dark-green);font-weight:700;margin:4px 0 18px;letter-spacing:-.2px}
+.a-steps{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;padding:0 26px}
+.a-step{background:#eef2f2;padding:10px 10px 12px;border-bottom:4px solid var(--light-grey)}
+.a-step .n{font-size:15px;font-weight:700;color:var(--light-grey);line-height:1}
+.a-step .t{font-size:11.5px;color:var(--med-grey);margin-top:5px;line-height:1.15}
+.a-step.mine{background:#e3efed;border-bottom-color:var(--green)}
+.a-step.mine .n{color:var(--green)}
+.a-step.mine .t{color:var(--dark-green)}
+.a-step.on{background:var(--dark-green);border-bottom-color:var(--yellow)}
+.a-step.on .n{color:rgba(255,255,255,.55)}
+.a-step.on .t{color:#fff;font-weight:700}
+.a-body{padding:24px 26px 26px}
+.a-h{font-size:17px;color:var(--dark-green);font-weight:700;margin:0 0 12px;display:flex;align-items:baseline;gap:11px;border-bottom:3px solid var(--yellow);padding-bottom:8px}
+.a-h span{font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:var(--green);font-weight:700}
+.a-raci{display:flex;gap:34px;margin:16px 0 0}
+.a-raci div span{display:block;font-size:9.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--med-grey);font-weight:700}
+.a-raci div b{font-size:13px;color:var(--dark-green)}
+.a-card{border:1px solid var(--light-grey);border-left:10px solid var(--green);padding:16px 18px;margin-top:6px}
+.a-card h4{margin:0 0 6px;font-size:16px;color:var(--dark-green)}
+.a-stays{background:#fdf4d8;border-left:5px solid var(--yellow);padding:10px 13px;margin:12px 0}
+.a-stays span{display:block;font-size:9.5px;letter-spacing:1.2px;text-transform:uppercase;color:#9c7a00;font-weight:700;margin-bottom:2px}
+.a-btns{display:flex;gap:6px;margin-top:14px}
+.a-btn{border:1.5px solid var(--light-grey);padding:8px 14px;font-size:12.5px;background:#fff;color:var(--dark-grey)}
+.a-btn.sel{background:var(--green);border-color:var(--green);color:#fff;font-weight:700}
+
+/* ===== B — TWO GREENS CARRYING STATE ===== */
+.b-head{background:var(--dark-green);padding:20px 26px}
+.b-head img{height:23px;filter:brightness(0) invert(1);display:block;margin-bottom:14px}
+.b-kick{font-size:10.5px;letter-spacing:1.7px;text-transform:uppercase;color:var(--fresh);font-weight:700}
+.b-title{font-size:25px;color:#fff;font-weight:700;margin:4px 0 0;letter-spacing:-.2px}
+.b-owner{font-size:12.5px;color:#9fc7c1;margin:5px 0 0}
+.b-steps{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;padding:16px 26px 0}
+.b-step{background:#eef2f2;padding:10px;border-left:5px solid var(--light-grey)}
+.b-step .n{font-size:9.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--med-grey);font-weight:700}
+.b-step .t{font-size:11.5px;color:var(--med-grey);margin-top:3px;line-height:1.15}
+.b-step.done{border-left-color:var(--fresh);background:#f2f8e8}
+.b-step.done .n{color:#6f9429}
+.b-step.done .t{color:var(--dark-grey)}
+.b-step.on{background:var(--green);border-left-color:var(--yellow)}
+.b-step.on .n{color:rgba(255,255,255,.7)}
+.b-step.on .t{color:#fff;font-weight:700}
+.b-legend{padding:9px 26px 0;font-size:11px;color:var(--med-grey);display:flex;gap:18px}
+.b-legend i{display:inline-block;width:14px;height:9px;margin-right:5px;vertical-align:middle;font-style:normal}
+.b-body{padding:22px 26px 26px}
+.b-h{font-size:17px;color:var(--dark-green);font-weight:700;margin:0 0 12px;display:flex;align-items:baseline;gap:11px}
+.b-h span{font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:var(--petrol);font-weight:700;background:#e0eef0;padding:3px 8px}
+.b-raci{display:flex;gap:34px;margin:16px 0 0}
+.b-raci div span{display:block;font-size:9.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--med-grey);font-weight:700}
+.b-raci div b{font-size:13px;color:var(--dark-green)}
+.b-card{border:1px solid var(--light-grey);padding:16px 18px;margin-top:22px;border-top:5px solid var(--petrol)}
+.b-card h4{margin:0 0 6px;font-size:16px;color:var(--dark-green)}
+.b-stays{background:#f2f8e8;border-left:5px solid var(--fresh);padding:10px 13px;margin:12px 0}
+.b-stays span{display:block;font-size:9.5px;letter-spacing:1.2px;text-transform:uppercase;color:#5d7d22;font-weight:700;margin-bottom:2px}
+.b-btns{display:flex;gap:6px;margin-top:14px}
+.b-btn{border:1.5px solid var(--light-grey);padding:8px 14px;font-size:12.5px;background:#fff;color:var(--dark-grey)}
+.b-btn.sel{background:var(--petrol);border-color:var(--petrol);color:#fff;font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<p class="tag">The palette, as it actually is</p>
+<p class="explain">Every colour below is taken from your brand slide, using the RGB values rather than the printed hex labels — the two disagree in several rows, and the RGB values are the ones that match the theme inside your own change-process deck.</p>
+<div class="sw">
+  <div style="background:#009286;color:#fff">Green<br>009286</div>
+  <div style="background:#005E4D;color:#fff">Medium green<br>005E4D</div>
+  <div style="background:#004C4C;color:#fff">Dark green<br>004C4C</div>
+  <div style="background:#00646C;color:#fff">Petrol<br>00646C</div>
+  <div style="background:#94C23C;color:#243305">Fresh green<br>94C23C</div>
+  <div style="background:#BBC800;color:#2b2e00">Light green<br>BBC800</div>
+  <div style="background:#B9B30F;color:#2b2900">Olive<br>B9B30F</div>
+  <div style="background:#F3C000;color:#3d3000">Yellow<br>F3C000</div>
+  <div style="background:#00ABE9;color:#00263a">Cyan blue<br>00ABE9</div>
+  <div style="background:#0067B2;color:#fff">Blue<br>0067B2</div>
+  <div style="background:#54646C;color:#fff">Dark grey<br>54646C</div>
+  <div style="background:#79838C;color:#fff">Medium grey<br>79838C</div>
+  <div style="background:#BBBEC3;color:#2c3236">Light grey<br>BBBEC3</div>
+</div>
+
+<p class="tag">Alternative A — the same idea, in the right colours</p>
+<p class="explain">Closest to what is built now, but every colour replaced by its real counterpart: Yellow <b>#F3C000</b> instead of the gold I invented, Dark grey <b>#54646C</b> for body text, Light grey <b>#BBBEC3</b> for borders, and three greens instead of one so depth comes from the palette rather than from tinting. The steps this owner does not own are grey; the ones he does are pale green; the one he is on is dark green with a yellow edge.</p>
+
+<div class="frame">
+  <div class="a-head">
+    <img src="/brand/abn-amro-logo.png" alt="ABN AMRO">
+    <div class="a-kick">Initiative 2 · Christel Rademan</div>
+    <h2 class="a-title">AI-driven data availability &amp; sourcing</h2>
+  </div>
+  <div class="a-steps">
+    <div class="a-step"><div class="n">01</div><div class="t">Business needs</div></div>
+    <div class="a-step"><div class="n">02</div><div class="t">FRIM &amp; BLDM</div></div>
+    <div class="a-step on"><div class="n">03</div><div class="t">Data provider inputs</div></div>
+    <div class="a-step"><div class="n">04</div><div class="t">Transformation</div></div>
+    <div class="a-step"><div class="n">05</div><div class="t">Data products</div></div>
+    <div class="a-step"><div class="n">06</div><div class="t">Create use case</div></div>
+    <div class="a-step"><div class="n">07</div><div class="t">Governance</div></div>
+  </div>
+  <div class="a-body">
+    <h3 class="a-h"><span>Layer 1</span>How this works today</h3>
+    <p style="margin:0;max-width:840px">For every gap: find the authorised golden source, establish where the data originates, and update the sourcing artefacts. Scope and timing are agreed with the provider.</p>
+    <div class="a-raci">
+      <div><span>Responsible</span><b>FRDD</b></div>
+      <div><span>Accountable</span><b>Data Product Owner</b></div>
+      <div><span>Reviewed by</span><b>Data Owner</b></div>
+      <div><span>Consulted</span><b>GRID</b></div>
+    </div>
+    <h3 class="a-h" style="margin-top:26px"><span>Layer 3</span>What could change</h3>
+    <div class="a-card">
+      <h4>Golden source agent</h4>
+      <p style="margin:0">One question, asked once: where does this come from? Proposes the authoritative source with its reasoning, and flags when two candidates contradict each other.</p>
+      <div class="a-stays"><span>What stays with you</span>FRDD decides which source is authoritative — the agent puts the conflict on the table, it does not settle it.</div>
+      <div class="a-btns"><div class="a-btn sel">I believe in this</div><div class="a-btn">This cannot work, because…</div><div class="a-btn">This can work if…</div></div>
+    </div>
+  </div>
+</div>
+
+<p class="tag">Alternative B — the second green carries state</p>
+<p class="explain">Uses <b>Fresh green #94C23C</b> as a working second colour rather than decoration: it means <em>answered</em>. A step you have been through turns fresh green, the one you are on is solid green, the rest stay grey — so the chain shows progress without a red-amber-green dashboard, which this tool should not feel like. Petrol <b>#00646C</b> gives the section labels and the primary action their own weight, and the header band puts the brand in front of you the moment it is projected.</p>
+
+<div class="frame">
+  <div class="b-head">
+    <img src="/brand/abn-amro-logo.png" alt="ABN AMRO">
+    <div class="b-kick">Initiative 2</div>
+    <h2 class="b-title">AI-driven data availability &amp; sourcing</h2>
+    <p class="b-owner">Christel Rademan</p>
+  </div>
+  <div class="b-steps">
+    <div class="b-step done"><div class="n">Step 1</div><div class="t">Business needs</div></div>
+    <div class="b-step done"><div class="n">Step 2</div><div class="t">FRIM &amp; BLDM</div></div>
+    <div class="b-step on"><div class="n">Step 3</div><div class="t">Data provider inputs</div></div>
+    <div class="b-step"><div class="n">Step 4</div><div class="t">Transformation</div></div>
+    <div class="b-step"><div class="n">Step 5</div><div class="t">Data products</div></div>
+    <div class="b-step"><div class="n">Step 6</div><div class="t">Create use case</div></div>
+    <div class="b-step"><div class="n">Step 7</div><div class="t">Governance</div></div>
+  </div>
+  <div class="b-legend">
+    <span><i style="background:#94C23C"></i>been through</span>
+    <span><i style="background:#009286"></i>where you are</span>
+    <span><i style="background:#BBBEC3"></i>not yet</span>
+  </div>
+  <div class="b-body">
+    <h3 class="b-h"><span>Layer 1</span>How this works today</h3>
+    <p style="margin:0;max-width:840px">For every gap: find the authorised golden source, establish where the data originates, and update the sourcing artefacts. Scope and timing are agreed with the provider.</p>
+    <div class="b-raci">
+      <div><span>Responsible</span><b>FRDD</b></div>
+      <div><span>Accountable</span><b>Data Product Owner</b></div>
+      <div><span>Reviewed by</span><b>Data Owner</b></div>
+      <div><span>Consulted</span><b>GRID</b></div>
+    </div>
+    <h3 class="b-h" style="margin-top:28px"><span>Layer 3</span>What could change</h3>
+    <div class="b-card" style="margin-top:6px">
+      <h4>Golden source agent</h4>
+      <p style="margin:0">One question, asked once: where does this come from? Proposes the authoritative source with its reasoning, and flags when two candidates contradict each other.</p>
+      <div class="b-stays"><span>What stays with you</span>FRDD decides which source is authoritative — the agent puts the conflict on the table, it does not settle it.</div>
+      <div class="b-btns"><div class="b-btn sel">I believe in this</div><div class="b-btn">This cannot work, because…</div><div class="b-btn">This can work if…</div></div>
+    </div>
+  </div>
+</div>
+
+</div>
+</body>
+</html>
