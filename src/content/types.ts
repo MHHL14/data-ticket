@@ -1,0 +1,125 @@
+export const TSHIRT_SIZES = ['S', 'M', 'L', 'XL'] as const
+export type TshirtSize = (typeof TSHIRT_SIZES)[number]
+
+export function isTshirtSize(value: string): value is TshirtSize {
+  return (TSHIRT_SIZES as readonly string[]).includes(value)
+}
+
+export type LandscapeBandId = 'sources' | 'domains' | 'platform' | 'delivery'
+export type BandRelation = 'produces' | 'consults'
+export type Party = 'GRID' | 'FRDD' | 'DPO' | 'other'
+
+export interface LandscapeBand {
+  id: LandscapeBandId
+  /** Short label shown as a column header. English. */
+  label: string
+  /** One sentence, English, plain language. */
+  description: string
+}
+
+export interface ProcessStep {
+  /** 1..7. Step 7 is the underlying governance flow. */
+  number: number
+  id: string
+  title: string
+  /** What happens here today, in the owner's language. English. */
+  currentWork: string
+  responsible: Party
+  consulted: Party[]
+  /** Which landscape bands this step touches, and how. */
+  bands: { band: LandscapeBandId; relation: BandRelation }[]
+  /** Where the time goes today. Must sum to 100. */
+  timeSplit: TimeSplit
+}
+
+/** The three kinds of time. Only `reexplaining` and `checking` are reducible by AI. */
+export interface TimeSplit {
+  waiting: number
+  reexplaining: number
+  checking: number
+}
+
+export interface Owner {
+  /** Full name — local and pptx only. */
+  fullName: string
+  /** Initials — available as an alternative to the full name. */
+  initials: string
+}
+
+export interface Initiative {
+  id: string
+  number: number
+  title: string
+  objective: string
+  owners: Owner[]
+  stepNumbers: number[]
+  /** Known FTE baseline, or null when deliberately left empty (spec §4.3). */
+  fteBaseline: number | null
+}
+
+export interface Agent {
+  id: string
+  name: string
+  /** Plain-language description. English. Two to three sentences. */
+  description: string
+  /** What this agent reads. */
+  reads: string[]
+  /** Where the human decides. Never empty except for the provenance agent. */
+  humanDecision: string
+  buildSize: TshirtSize
+  materialitySize: TshirtSize
+  /** Why these sizes — shown on hover, keeps the estimate arguable. */
+  sizeRationale: string
+}
+
+export interface Opportunity {
+  id: string
+  initiativeId: string
+  stepNumber: number
+  title: string
+  /** What the agent takes over. */
+  takesOver: string
+  /** What stays with the human. Required — see spec §3. */
+  staysWithYou: string
+  /** The precondition underneath. */
+  precondition: string
+  agentIds: string[]
+}
+
+export interface FlowNode {
+  stepNumber: number
+  /** What arrives at this step. */
+  input: string
+  /** What the agent produces here. */
+  agentOutput: string
+  agentIds: string[]
+  /** The human gate. Null when the step has no gate. */
+  humanGate: string | null
+  /** What is handed to the next step. */
+  output: string
+}
+
+export interface AttributeJourney {
+  stepNumber: number
+  /** What happens to this attribute at this step, with dummy values. */
+  narrative: string
+}
+
+export interface DemoAttribute {
+  id: 'sme-indicator' | 'default-status'
+  name: string
+  domain: 'customer' | 'credit'
+  /** Why it is derived rather than sourced directly. */
+  derivation: string
+  journey: AttributeJourney[]
+}
+
+export interface Content {
+  bands: LandscapeBand[]
+  steps: ProcessStep[]
+  initiatives: Initiative[]
+  agents: Agent[]
+  opportunities: Opportunity[]
+  flow: FlowNode[]
+  attributes: DemoAttribute[]
+}
