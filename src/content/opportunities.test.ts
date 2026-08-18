@@ -100,9 +100,11 @@ describe('opportunities', () => {
     }
   })
 
-  test('initiative 1 has exactly seven opportunities, in a conditional chain', () => {
+  test('initiative 1 has exactly five opportunities, with sequences 1 to 5', () => {
     const initiative1 = opportunities.filter((o) => o.initiativeId === 'translation')
-    expect(initiative1.length).toBe(7)
+    expect(initiative1.length).toBe(5)
+    const sequences = initiative1.map((o) => o.sequence).sort((a, b) => a - b)
+    expect(sequences).toEqual([1, 2, 3, 4, 5])
   })
 
   test('at least one opportunity only runs on the "not available" branch', () => {
@@ -115,5 +117,14 @@ describe('opportunities', () => {
     const frimBldmAgent = opportunities.find((o) => o.id === 'frim-bldm-agent')!
     expect(intakeAgent.materialitySize).toBe('XL')
     expect(frimBldmAgent.materialitySize).toBe('XL')
+  })
+
+  test('availability-readiness-agent bundles the three availability checks into one, at XL benefit', () => {
+    // The PDM check, DDS availability check and cross-domain availability scan turned out to
+    // be one agent asking one question against three places, so they collapsed into one entry.
+    const merged = opportunities.find((o) => o.id === 'availability-readiness-agent')!
+    expect(merged.materialitySize).toBe('XL')
+    expect(merged.initiativeId).toBe('translation')
+    expect(merged.branch).toBe('always')
   })
 })

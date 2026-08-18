@@ -132,7 +132,7 @@ export interface Opportunity {
   /**
    * Whether this opportunity runs unconditionally within its initiative, or only on the
    * branch where the prior check comes back "not available". 'always' for everything except
-   * initiative 1's conditional chain, where two opportunities only run when the answer is no.
+   * initiative 1's conditional chain, where one opportunity only runs when the answer is no.
    */
   branch: 'always' | 'if-not-available'
   title: string

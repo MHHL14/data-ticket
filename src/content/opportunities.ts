@@ -2,10 +2,14 @@ import type { Opportunity } from './types'
 
 export const opportunities: Opportunity[] = [
   // Initiative 1 — translation from regulation to data requirements (steps 1-2).
-  // A conditional chain of seven, not a ranking of ten. Revised 18 Aug 2026 after Willem's
-  // review of initiative 1: most of the work only happens on the "not available" branch,
-  // which is why step 3 of the change process holds the largest FTE pot — that is the branch
-  // that fires. See spec §5, "Initiatief 1 — zeven use cases in volgorde".
+  // A conditional chain, not a ranking of ten. Revised 18 Aug 2026 after Willem's review of
+  // initiative 1: most of the work only happens on the "not available" branch, which is why
+  // step 3 of the change process holds the largest FTE pot — that is the branch that fires.
+  // Revised again the same day after a second pass with the business owner: the PDM check,
+  // the DDS availability check and the cross-domain availability scan turned out to be one
+  // agent asking one question against three places, so they collapsed into one entry —
+  // five opportunities, not seven. See spec §5, "Initiatief 1 — zeven use cases in volgorde"
+  // (the heading is stale; the table beneath it has five).
   {
     id: 'integrated-workflow',
     initiativeId: 'translation',
@@ -67,51 +71,22 @@ export const opportunities: Opportunity[] = [
     materialitySize: 'XL',
   },
   {
-    id: 'pdm-check',
+    id: 'availability-readiness-agent',
     initiativeId: 'translation',
     stepNumber: 2,
     sequence: 4,
     branch: 'always',
-    title: 'PDM check',
+    title: 'Availability & Readiness agent',
     takesOver:
-      'A question, not a piece of work: is the attribute already physically modelled? If yes, the chain stops here — nothing to model, nothing to source. That question is worth asking first because it is the cheapest saving in the whole initiative, and today it only gets asked after weeks of work, not before.',
-    staysWithYou: 'The FRIM team confirms the match before anything downstream treats the attribute as already modelled.',
-    precondition: 'Needs the physical data model to be accessible and current enough to check against.',
-    agentIds: ['pdm-mapping'],
-    lever: 'ai',
-    buildSize: 'M',
-    materialitySize: 'L',
-  },
-  {
-    id: 'dds-availability',
-    initiativeId: 'translation',
-    stepNumber: 2,
-    sequence: 5,
-    branch: 'always',
-    title: 'DDS availability',
-    takesOver:
-      'Another question, not a piece of work: does the data actually sit in the DDS — for which entities, with how much history, at what quality? Includes near matches — present, but at a different level of granularity, or for a different reporting purpose. When the answer is "it is already there", the chain stops: nothing modelled, nothing sourced.',
-    staysWithYou: 'FRDD judges whether a near match is usable or whether the data must be sourced after all.',
-    precondition: 'Needs the lakehouse catalogue, including technical lineage and data profiles, to be queryable.',
-    agentIds: ['availability'],
-    lever: 'ai',
-    buildSize: 'M',
-    materialitySize: 'L',
-  },
-  {
-    id: 'domain-availability-scan',
-    initiativeId: 'translation',
-    stepNumber: 2,
-    sequence: 6,
-    branch: 'if-not-available',
-    title: 'Availability scan — customer and credit domains',
-    takesOver:
-      'Runs only when the attribute is not yet physically modelled: has another domain already done it, and how does their definition diverge from ours? Today the mapping stops at our own BLDM; this carries it through into the customer and credit domain models and shows where the concept already lives there. Pulls the search work out of step 3 — you are no longer looking for a source, you know the concept exists and the question becomes whether you can get it.',
+      'One question, asked against three places: can this requirement actually be delivered? Checks whether the attribute is already modelled in the physical data model, whether the data itself sits in the DDS — for which entities, with how much history, at what quality — and, when it is not modelled here, whether the customer or credit domain has already done it. Answers with near matches rather than a bare yes or no — available, but at a different level of granularity, or available for Basel but not for this report — because that comparing is the work; the retrieval underneath it is not. Only goes asking the other domains once it has not already found the answer at home, which is the difference between an agent that answers in seconds and one that always runs the full sweep.',
     staysWithYou:
-      'You decide whether two concepts are genuinely the same. A wrong mapping is worse than no mapping, because nobody sees it.',
-    precondition: 'Access to models owned by other domains, and an agreed place for the mapping layer to live.',
-    agentIds: ['model'],
+      'FRDD judges whether a near match is good enough to use as-is or whether the data must be sourced after all — that is a professional judgement, not something a rule can settle.',
+    precondition: 'Access to the customer and credit domain models, which does not exist today.',
+    agentIds: ['pdm-mapping', 'availability', 'model'],
     lever: 'ai',
+    // Build went from M to L when the cross-domain scan was folded in: access to the other
+    // domains' models is real work, not configuration, so this is no longer the cheapest
+    // opportunity in the initiative but level with 2 and 3.
     buildSize: 'L',
     materialitySize: 'XL',
   },
@@ -119,7 +94,7 @@ export const opportunities: Opportunity[] = [
     id: 'pdm-functional-mapping',
     initiativeId: 'translation',
     stepNumber: 2,
-    sequence: 7,
+    sequence: 5,
     branch: 'if-not-available',
     title: 'PDM functional mapping',
     takesOver:
