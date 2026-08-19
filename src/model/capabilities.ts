@@ -41,8 +41,8 @@
  * request and it runs no other agent, so it is priced as what it is.
  *
  * **The seven answers at once are not a sixth thing to build.** They are what
- * you get when the intake agent, the term-and-attribute agent and the
- * availability agent run inside the integrated workspace — an *effect* of it,
+ * you get when the intake agent, the FRIM & BLDM agent and the availability
+ * agent run inside the one integrated workflow — an *effect* of the container,
  * not a capability beside it. There is nothing here to add for it, and adding
  * one back would be pricing the same four agents twice and calling the total
  * a fifth. The composition machinery stays, because `composedOf` is the
@@ -95,7 +95,7 @@
  * answering a question nobody asked, and hiding the two that were.
  *
  * **What does cross a boundary crosses it in one of two ways, and the
- * difference matters.** Availability & readiness is the first: it belongs to
+ * difference matters.** The Availability & Readiness agent is the first: it belongs to
  * translation, because the question is asked at intake, but its touchpoints
  * land in sourcing, because that is where the answer lives. Block and
  * initiative disagree, and the owner is still the owner. The impact of a
@@ -170,17 +170,23 @@ export const capabilities: readonly Capability[] = [
     composedOf: [],
   },
   {
-    id: 'term-attribute-proposal',
-    name: 'Term & attribute proposal',
+    id: 'frim-bldm-proposal',
+    name: 'FRIM & BLDM agent',
     purpose:
-      'Proposes which existing term and which existing attribute a new requirement should use, and says plainly when neither of them fits.',
+      'Proposes the FRIM term and the BLDM attribute for each requirement, and flags where a proposed new term closely resembles an existing one. Where a term is genuinely new, it prepares the approval dossier — proposal, impact and comparable earlier decisions — so approving becomes a decision rather than an investigation.',
     kind: 'agent',
     lever: 'ai',
     status: 'to-build',
-    // The only capability in the catalogue carrying maximum materiality at an
-    // effort anyone would call feasible. That combination, not the size on its
-    // own, is the argument for building it early.
-    build: 'M',
+    // L rather than M. The catalogue had it at M and called it the only
+    // capability carrying maximum materiality at a feasible effort. The owner
+    // sizes it L, and the near-duplicate detection and the approval dossier
+    // are why: proposing a term against a list is not the same build as
+    // deciding a proposed term resembles one already there, and neither is
+    // assembling the impact and the comparable earlier decisions behind it.
+    // It keeps its place at the front of the schedule on materiality against
+    // feasibility — it is no longer alone in that, and the two beside it are
+    // the other two of the owner's five that matter most.
+    build: 'L',
     materiality: 'XL',
     reads: ['lexicon', 'structured-lexicon-index', 'bldm', 'pdm', 'policy-library'],
     writes: ['lexicon', 'bldm', 'provenance-log'],
@@ -207,7 +213,7 @@ export const capabilities: readonly Capability[] = [
     humanDecision:
       'The owner of the calculation signs off the expression; a failing test is reported to that owner, never quietly adjusted until it passes.',
     initiativeIds: ['translation'],
-    dependsOn: ['term-attribute-proposal'],
+    dependsOn: ['frim-bldm-proposal'],
     composedOf: [],
   },
   {
@@ -232,7 +238,7 @@ export const capabilities: readonly Capability[] = [
     id: 'pdm-functional-mapping',
     name: 'PDM functional mapping',
     purpose:
-      'Maps an approved requirement onto the physical model — which table, which field, which key — so modelling starts from a proposal rather than a blank page.',
+      'Proposes the mapping from the requirement to the physical data model. Closes the gap between knowing which attribute you need and knowing where it physically lives.',
     kind: 'agent',
     lever: 'ai',
     status: 'to-build',
@@ -243,14 +249,14 @@ export const capabilities: readonly Capability[] = [
     humanDecision:
       'The modeller accepts or redraws the mapping before anything is changed in the physical model.',
     initiativeIds: ['translation'],
-    dependsOn: ['term-attribute-proposal'],
+    dependsOn: ['frim-bldm-proposal'],
     composedOf: [],
   },
   {
     id: 'availability-readiness',
-    name: 'Availability & readiness',
+    name: 'Availability & Readiness agent',
     purpose:
-      'Answers, at the moment the request is made, whether the bank already has this data, has it partly, has it in a different shape, has it in another domain, or does not have it at all.',
+      'Answers whether a mapped requirement can actually be delivered: is the attribute modelled in the physical data model, is the data present in the data store — for which entities, with how much history, at what quality — and, when it is not modelled here, has the customer or credit domain already done it. It reports near matches rather than a yes or no: available, but at a different granularity, or available for Basel but not for this report.',
     kind: 'agent',
     lever: 'ai',
     status: 'to-build',
@@ -682,11 +688,14 @@ export const capabilities: readonly Capability[] = [
 
   // ── Couplings ────────────────────────────────────────────────────────────
   {
-    id: 'integrated-workspace',
-    name: 'Integrated workspace',
+    id: 'one-integrated-workflow',
+    name: 'One integrated workflow',
     purpose:
-      'One place where a request is raised, discussed, decided and followed, instead of a mail thread, a spreadsheet and three systems that do not know about each other.',
+      'A single place where business users and policy owners work together, replacing separate interfaces and standalone DUR templates. No model gets smarter here — the saving comes purely from removing retyping and handovers, and everything below runs inside it.',
     kind: 'coupling',
+    // The clearest case in the catalogue for why the lever runs alongside the
+    // kind. It is the owner's first use case and the container for his other
+    // four, and not one line of it is a model.
     lever: 'automation',
     status: 'to-build',
     build: 'L',

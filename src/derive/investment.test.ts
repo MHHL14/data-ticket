@@ -3,7 +3,7 @@ import { capabilities, capabilityById } from '../model/capabilities'
 
 describe('investmentFor', () => {
   test('reports how many places need it, and across how many blocks and triggers', () => {
-    const summary = investmentFor('term-attribute-proposal')
+    const summary = investmentFor('frim-bldm-proposal')
     expect(summary.places).toBeGreaterThan(0)
     expect(summary.blocks.length).toBeGreaterThan(0)
     expect(summary.triggers.length).toBeGreaterThan(0)
@@ -11,7 +11,7 @@ describe('investmentFor', () => {
 
   test('names the initiative and owner, or says plainly that nobody owns it', () => {
     expect(investmentFor('agent-orchestration').owners).toHaveLength(0)
-    expect(investmentFor('term-attribute-proposal').owners.length).toBeGreaterThan(0)
+    expect(investmentFor('frim-bldm-proposal').owners.length).toBeGreaterThan(0)
   })
 })
 

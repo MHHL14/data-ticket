@@ -129,6 +129,40 @@ describe('capabilities', () => {
   })
 
   /**
+   * The five of initiative 1, as their owner names them.
+   *
+   * The catalogue was authored from a design spec and named these five in the
+   * spec's own words. The owner has since supplied his — the names his
+   * organisation uses, the lever each one pulls and the size he puts on it —
+   * and where the two disagree the catalogue was wrong. An owner who does not
+   * recognise his own use case does not believe the rest of the list either,
+   * so the recognisable part is pinned rather than left to drift back.
+   *
+   * Sizes are in here with the names on purpose. They are one person's
+   * estimate everywhere else in this model and shown as one; these five are
+   * the estimate of the person whose programme it is, and that is a different
+   * claim from the same letter written by somebody else.
+   */
+  test('the five of initiative 1 carry the names, levers and sizes their owner gave them', () => {
+    const five = [
+      { id: 'one-integrated-workflow', name: 'One integrated workflow', lever: 'automation', build: 'L', materiality: 'L' },
+      { id: 'intake-agent', name: 'Intake agent', lever: 'ai', build: 'L', materiality: 'XL' },
+      { id: 'frim-bldm-proposal', name: 'FRIM & BLDM agent', lever: 'ai', build: 'L', materiality: 'XL' },
+      { id: 'availability-readiness', name: 'Availability & Readiness agent', lever: 'ai', build: 'L', materiality: 'XL' },
+      { id: 'pdm-functional-mapping', name: 'PDM functional mapping', lever: 'ai', build: 'L', materiality: 'L' },
+    ]
+
+    for (const expected of five) {
+      const capability = capabilityById(expected.id)
+      expect(capability.name).toBe(expected.name)
+      expect(capability.lever).toBe(expected.lever)
+      expect(capability.build).toBe(expected.build)
+      expect(capability.materiality).toBe(expected.materiality)
+      expect(capability.initiativeIds).toEqual(['translation'])
+    }
+  })
+
+  /**
    * The domain scan is not a capability beside the availability agent, it is
    * the third place that agent asks its one question. Is the attribute
    * modelled here · is the data present here · and, only when neither, has

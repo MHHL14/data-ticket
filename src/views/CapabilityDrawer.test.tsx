@@ -28,7 +28,7 @@ describe('CapabilityDrawer', () => {
   })
 
   test('names where the person decides', () => {
-    render(<CapabilityDrawer capabilityId="term-attribute-proposal" onClose={() => {}} onOpen={() => {}} />)
+    render(<CapabilityDrawer capabilityId="frim-bldm-proposal" onClose={() => {}} onOpen={() => {}} />)
     expect(screen.getByTestId('human-decision')).toBeInTheDocument()
   })
 

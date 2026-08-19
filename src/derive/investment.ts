@@ -51,7 +51,7 @@ export const waves: readonly Wave[] = [
   {
     number: 2,
     name: 'The questions that stop the chain',
-    why: 'The largest single saving is in "we already have it", because that is where the chain stops. Term & attribute carries maximum materiality against an effort anyone would call feasible. Conflict detection is cheap once the index exists and heads off the reconciliation problem at the source. The availability agent is the expensive one here, and the reason is the part of its question that reaches into another domain: access to another domain\'s models does not exist today and is real work rather than configuration.',
+    why: 'The largest single saving is in "we already have it", because that is where the chain stops. The FRIM & BLDM agent carries maximum materiality against an effort anyone would call feasible. Conflict detection is cheap once the index exists and heads off the reconciliation problem at the source. The availability agent is the expensive one here, and the reason is the part of its question that reaches into another domain: access to another domain\'s models does not exist today and is real work rather than configuration.',
     capabilityIds: [
       // Every question in this wave is asked *of* something, and today that
       // something is a sentence in somebody's own words. The interpreter is
@@ -70,7 +70,7 @@ export const waves: readonly Wave[] = [
       'intake-agent',
       'availability-readiness',
       'definition-policy',
-      'term-attribute-proposal',
+      'frim-bldm-proposal',
       'cross-report-conflict-detection',
     ],
   },
@@ -123,9 +123,9 @@ export const waves: readonly Wave[] = [
   {
     number: 6,
     name: 'Ambition',
-    why: 'The integrated workspace is what everything above it comes to live in, and its whole saving — retyping and handovers removed — only arrives once there is something to remove it between. Regulatory lineage is the highest ambition and the longest path, a direction of travel rather than a plan. The transformation proposal is the most expensive thing here with the lowest relative return, and it is precisely where human expertise is strongest today.',
+    why: 'The one integrated workflow is what everything above it comes to live in, and its whole saving — retyping and handovers removed — only arrives once there is something to remove it between. Regulatory lineage is the highest ambition and the longest path, a direction of travel rather than a plan. The transformation proposal is the most expensive thing here with the lowest relative return, and it is precisely where human expertise is strongest today.',
     capabilityIds: [
-      'integrated-workspace',
+      'one-integrated-workflow',
       'agent-orchestration',
       'reconciliation-explanation',
       'anomaly-detection',

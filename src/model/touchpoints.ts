@@ -24,9 +24,9 @@ import { declaredTouchpoints } from '../views/touchpointDeclarations'
  * where a capability turns out to be needed, and never declared on the
  * capability. A touchpoint's block is the block whose *question* is being
  * asked at that place, not the screen it is drawn on — which is how
- * availability & readiness comes to be owned by the translation initiative and
- * needed only in Sourcing, and how the environment can show that crossing
- * instead of flattening it.
+ * the availability & readiness agent comes to be owned by the translation
+ * initiative and needed only in Sourcing, and how the environment can show
+ * that crossing instead of flattening it.
  *
  * **A composition carries none of its own.** Its places belong to its parts,
  * and counting them twice would make glue look like the most needed thing in

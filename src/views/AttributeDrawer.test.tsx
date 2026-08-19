@@ -159,7 +159,7 @@ describe('AttributeDrawer', () => {
    */
   test('each section names the capability that produces it, from the catalogue', () => {
     render(<AttributeDrawer attributeId="default-status" period="2026-06" onClose={() => {}} />)
-    expect(screen.getByTestId('produced-by-meaning')).toHaveTextContent(capabilityById('term-attribute-proposal').name)
+    expect(screen.getByTestId('produced-by-meaning')).toHaveTextContent(capabilityById('frim-bldm-proposal').name)
     expect(screen.getByTestId('produced-by-sourcing')).toHaveTextContent(capabilityById('availability-readiness').name)
     expect(screen.getByTestId('produced-by-build')).toHaveTextContent(capabilityById('semantic-bridge').name)
     expect(screen.getByTestId('produced-by-assurance')).toHaveTextContent(
@@ -222,8 +222,8 @@ describe('AttributeDrawer', () => {
         onOpenCapability={onOpenCapability}
       />,
     )
-    await user.click(screen.getByRole('button', { name: capabilityById('term-attribute-proposal').name }))
-    expect(onOpenCapability).toHaveBeenCalledWith('term-attribute-proposal')
+    await user.click(screen.getByRole('button', { name: capabilityById('frim-bldm-proposal').name }))
+    expect(onOpenCapability).toHaveBeenCalledWith('frim-bldm-proposal')
   })
 
   test('closes', async () => {

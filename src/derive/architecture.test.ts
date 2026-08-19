@@ -9,7 +9,7 @@ describe('registerUsage', () => {
     const usage = registerUsage('lexicon')
     expect(usage.readBy.length).toBeGreaterThan(0)
     expect(usage.writtenBy.length).toBeGreaterThan(0)
-    expect(usage.readBy).toContain('term-attribute-proposal')
+    expect(usage.readBy).toContain('frim-bldm-proposal')
   })
 
   test('counts how many places depend on it, through the capabilities that use it', () => {

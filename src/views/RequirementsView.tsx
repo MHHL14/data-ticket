@@ -79,7 +79,7 @@ export const touchpoints: Touchpoint[] = [
     need: 'Whether the word somebody typed is already an agreed term — which today means reading documents rather than searching anything.',
   },
   {
-    capabilityId: 'term-attribute-proposal',
+    capabilityId: 'frim-bldm-proposal',
     blockId: 'requirements',
     triggerId: 'explore',
     place: 'requirements-view:term-status',

@@ -50,8 +50,8 @@ describe('touchpoints', () => {
   /**
    * The first of the two crossings, and the one that needs touchpoints before
    * it can be stated at all: a capability whose initiative owns one block and
-   * whose touchpoints land in another. Availability & readiness is the case
-   * the owner conversations produced — the question is asked at intake, which
+   * whose touchpoints land in another. The availability & readiness agent is
+   * the case the owner conversations produced — the question is asked at intake, which
    * is why it belongs to the translation initiative, and every place it is
    * actually needed is a sourcing question, which is where the answer lives.
    *

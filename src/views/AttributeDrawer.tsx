@@ -69,7 +69,7 @@ import {
  */
 export const touchpoints: Touchpoint[] = [
   {
-    capabilityId: 'term-attribute-proposal',
+    capabilityId: 'frim-bldm-proposal',
     blockId: 'requirements',
     triggerId: 'explore',
     place: 'attribute-drawer:meaning',
