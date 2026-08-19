@@ -449,6 +449,52 @@
   color: var(--green-dark);
 }
 
+/* ===================================================================== TABS
+   Two places inside one block, where the block holds two populations that
+   answer genuinely different questions. They sit under the block's one title
+   and above the caption, because the caption is counted for whichever tab is
+   open.
+
+   The current tab is marked with aria-current, not with colour alone: this is
+   navigation — it changes the URL — so it reads and behaves like the block
+   nav down the left rather than like a widget. The underline is the yellow
+   accent, the only accent this design uses, so a reader who has met the rule
+   under the title already knows what it means.
+   ============================================================================ */
+.tabs {
+  display: flex;
+  gap: var(--space-md);
+  margin-top: var(--space-sm);
+  border-bottom: var(--border-default) solid var(--surface-border);
+}
+
+.tabs__tab {
+  appearance: none;
+  background: none;
+  border: 0;
+  border-bottom: var(--border-accent) solid transparent;
+  padding: 0 0 var(--space-xs);
+  font: inherit;
+  font-size: var(--fs-body);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.tabs__tab:hover {
+  color: var(--green-dark);
+}
+
+.tabs__tab:focus-visible {
+  outline: var(--border-strong) solid var(--green);
+  outline-offset: 2px;
+}
+
+.tabs__tab[aria-current='page'] {
+  color: var(--green-dark);
+  font-weight: var(--fw-bold);
+  border-bottom-color: var(--yellow);
+}
+
 /* A filtered table that does not say how much it is hiding is the oldest
    spreadsheet trap there is. */
 .list__filtered {
@@ -669,6 +715,17 @@
   font-size: var(--fs-label-sm);
   color: var(--text-muted);
   margin-top: var(--space-2xs);
+}
+
+/* A whole sentence in a cell — what a register is the record for. It is the
+   one column on the sourcing table that is prose rather than a figure, so it
+   is given a measure and the quieter weight of a note: without the ceiling it
+   takes whatever width is left and pushes the counted columns off the right of
+   a split workspace. */
+.table__prose {
+  max-width: 46ch;
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
 }
 
 /* A zero that is an answer rather than a gap: quieter than a figure, but
@@ -945,6 +1002,13 @@
   margin-top: var(--space-xs);
 }
 
+/* One of the four questions this object cannot be answered on. Quieter than an
+   answer, because it is not one — and still a sentence, because a blank space
+   under a heading makes the same statement while looking like a bug. */
+.drawer__answer--unknown {
+  color: var(--text-muted);
+}
+
 .drawer__meta {
   font-size: var(--fs-body-sm);
   color: var(--text-muted);
@@ -995,6 +1059,100 @@
   border-top: var(--border-default) solid var(--yellow-light);
   margin-top: var(--space-xs);
   padding-top: var(--space-xs);
+}
+
+/* ==================================================== THE HISTORY STRIP
+   Fifty-four months of deliveries, one cell each, the only thing in this
+   environment that is drawn rather than counted into a sentence — because the
+   question it answers is a question about shape. Is this the same close
+   slipping every year, or was it once? A table of 54 rows makes a reader do
+   the work; a strip answers it before the sentence underneath is read.
+
+   A row per year with twelve columns, and the month decides the column: an
+   entity that joined in July starts halfway across its first row rather than
+   at the left, which is what keeps the strip from lying about when a delivery
+   arrived. The cells are square-ish and small enough that four and a half
+   years fit inside a 340px drawer without scrolling anything.
+   ============================================================================ */
+.strip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  margin-top: var(--space-sm);
+}
+
+.strip__year {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.strip__label {
+  flex: 0 0 auto;
+  width: 4ch;
+  font-size: var(--fs-label-sm);
+  color: var(--text-muted);
+}
+
+.strip__months {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 2px;
+}
+
+.strip__cell {
+  height: 14px;
+  border: var(--border-default) solid var(--surface-border);
+  background: var(--surface-border-light);
+}
+
+/* Met what was agreed, arrived short of it, arrived late. Three tones, and no
+   gradient of completeness behind them: a shade a reader has to decode against
+   a legend is a figure pretending to be a picture. */
+.strip__cell--met {
+  background: var(--green);
+  border-color: var(--green-mid);
+}
+
+.strip__cell--short {
+  background: var(--green-lighter);
+  border-color: var(--green-light);
+}
+
+.strip__cell--late {
+  background: var(--yellow);
+  border-color: var(--olive-green);
+}
+
+.strip__legend {
+  font-size: var(--fs-label-sm);
+  color: var(--text-muted);
+  margin-top: var(--space-xs);
+}
+
+.strip__key {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: var(--border-default) solid var(--surface-border);
+  margin-right: var(--space-2xs);
+  vertical-align: -1px;
+}
+
+.strip__key--met {
+  background: var(--green);
+  border-color: var(--green-mid);
+}
+
+.strip__key--short {
+  background: var(--green-lighter);
+  border-color: var(--green-light);
+}
+
+.strip__key--late {
+  background: var(--yellow);
+  border-color: var(--olive-green);
 }
 
 /* ====================================================================== BARS

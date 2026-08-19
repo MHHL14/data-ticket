@@ -7,7 +7,8 @@ import {
   MEANINGFUL_PRESENCE,
 } from './availability'
 import { requirementsForUseCase } from '../model/requirements'
-import { attributes, attributeById, unsourcedAttributes } from '../model/attributes'
+import { attributes, attributeById } from '../model/attributes'
+import { unsourcedAttributes } from '../model/sources'
 import { termById, approvedAsAt } from '../model/terms'
 import { overallCoverage, coverageForAttribute } from './coverage'
 

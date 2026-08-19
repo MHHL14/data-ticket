@@ -1,6 +1,6 @@
 import type { CapabilityKind, Lever, Size, TriggerId } from '../model/types'
 import { capabilities, capabilitiesToBuild } from '../model/capabilities'
-import { blockById } from '../model/blocks'
+import { blockById, blocks } from '../model/blocks'
 import { registerById } from '../model/registers'
 import { initiativeById } from '../model/initiatives'
 import { touchpointsFor } from '../model/touchpoints'
@@ -230,9 +230,10 @@ export function CapabilityDrawer({
         <p className="drawer__answer">
           {summary.places === 0 ? (
             <>
-              Needed in <strong>0 places</strong>, counted rather than assumed. One block of four has a screen, and
-              nothing on it has said it cannot answer without this — so the zero is how far the environment has got, not
-              a verdict on the capability.
+              Needed in <strong>0 places</strong>, counted rather than assumed.{' '}
+              {blocks.filter((block) => block.built).length} of the {blocks.length} blocks have a screen, and nothing on
+              them has said it cannot answer without this — so the zero is how far the environment has got, not a
+              verdict on the capability.
             </>
           ) : (
             <>

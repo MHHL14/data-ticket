@@ -2,7 +2,8 @@ import { useState } from 'react'
 import type { Attribute, DomainId, TermStatus, Touchpoint } from '../model/types'
 import type { ViewState } from '../routes'
 import { periodLabel, periods, type Period } from '../model/periods'
-import { attributes, orphanAttributes, unsourcedAttributes } from '../model/attributes'
+import { attributes, orphanAttributes } from '../model/attributes'
+import { unsourcedAttributes } from '../model/sources'
 import { termById, existsAsAt, approvedAsAt } from '../model/terms'
 import { useCaseById } from '../model/useCases'
 import { entities } from '../model/entities'
@@ -18,6 +19,7 @@ import {
 } from '../model/requirements'
 import { overallCoverage } from '../derive/coverage'
 import { availabilityFor, availabilityLabel } from '../derive/availability'
+import { ObjectList } from '../ui/ObjectList'
 
 /**
  * A table, not an article. The people this is built for spend their working
@@ -264,8 +266,9 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
   ]
 
   return (
-    <section className="list">
-      {/*
+    <ObjectList
+      title="Requirements & Definitions"
+      /*
         TWO SENTENCES, AND THEN THE TABLE.
 
         This grew to four paragraphs. Every sentence in them was true and
@@ -282,116 +285,155 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
         without it the screen shows 167 in the caption and 204 rows below,
         two totals for "attributes" and nothing explaining the gap, which was
         a finding here once already.
-      */}
-      <header className="list__head">
-        <h1 className="list__title">Requirements &amp; Definitions</h1>
-        <hr className="list__rule" />
-        {/*
-          "Most of the work is the same datum asked for again" was asserted
-          rather than counted, and now that the register is period-aware it
-          stopped being true at the early periods: 23 requirements over 16
-          attributes is not "most". The claim is the arithmetic instead, so it
-          is right in every one of the 54 months and stronger in the one a
-          visitor lands on.
-        */}
-        <p className="list__caption" data-testid="caption-demand">
-          <strong>{requirementTotal(view.period)} requirements</strong> raised as at {periodLabel(view.period)} resolve
-          to {requestedAttributeCount(view.period)} distinct attributes:{' '}
-          {requirementTotal(view.period) - requestedAttributeCount(view.period)} of them ask for a datum somebody else
-          had already asked for.
-        </p>
-        {/*
-          "The table below holds all 204" was also a promise the empty state
-          could not keep: search for something absent and the sentence stayed,
-          above no table at all. It is a statement about the estate now, which
-          is true in both states and reconciles the caption above with the
-          rows below in either.
+      */
+      captions={[
+        {
+          /*
+            "Most of the work is the same datum asked for again" was asserted
+            rather than counted, and now that the register is period-aware it
+            stopped being true at the early periods: 23 requirements over 16
+            attributes is not "most". The claim is the arithmetic instead, so
+            it is right in every one of the 54 months and stronger in the one
+            a visitor lands on.
+          */
+          id: 'caption-demand',
+          body: (
+            <>
+              <strong>{requirementTotal(view.period)} requirements</strong> raised as at {periodLabel(view.period)}{' '}
+              resolve to {requestedAttributeCount(view.period)} distinct attributes:{' '}
+              {requirementTotal(view.period) - requestedAttributeCount(view.period)} of them ask for a datum somebody
+              else had already asked for.
+            </>
+          ),
+        },
+        {
+          /*
+            "The table below holds all 204" was also a promise the empty state
+            could not keep: search for something absent and the sentence
+            stayed, above no table at all. It is a statement about the estate
+            now, which is true in both states and reconciles the caption above
+            with the rows below in either.
 
-          Two figures, not one, since demand became period-aware. "Not asked
-          for as at March 2022" and "never asked for by anybody" are different
-          claims, and printing only the first would have this screen say that
-          188 attributes were built for nobody in January 2022, when what had
-          actually happened is that the record had only just opened. That is
-          the same error as ramping an entity that never onboarded — so the
-          second figure is counted too, one line down.
-        */}
-        <p className="list__caption" data-testid="caption-total">
-          The estate holds {requestedAttributeCount(view.period) + unrequestedAttributeCount(view.period)} attributes in
-          all — the {requestedAttributeCount(view.period)} asked for by at least one consumer as at{' '}
-          {periodLabel(view.period)}, and {unrequestedAttributeCount(view.period)} nobody had asked for.
-        </p>
-        {query !== '' && rows.length > 0 && (
-          <p className="list__filtered">
+            Two figures, not one, since demand became period-aware. "Not asked
+            for as at March 2022" and "never asked for by anybody" are
+            different claims, and printing only the first would have this
+            screen say that 188 attributes were built for nobody in January
+            2022, when what had actually happened is that the record had only
+            just opened. That is the same error as ramping an entity that
+            never onboarded — so the second figure is counted too, one line
+            down.
+          */
+          id: 'caption-total',
+          body: (
+            <>
+              The estate holds {requestedAttributeCount(view.period) + unrequestedAttributeCount(view.period)}{' '}
+              attributes in all — the {requestedAttributeCount(view.period)} asked for by at least one consumer as at{' '}
+              {periodLabel(view.period)}, and {unrequestedAttributeCount(view.period)} nobody had asked for.
+            </>
+          ),
+        },
+      ]}
+      note={
+        query !== '' && rows.length > 0 ? (
+          <>
             {rows.length} of {attributes.length} attributes shown — matched on the attribute name, the lexicon term
             behind it, or the consumer asking for it.
-          </p>
-        )}
-      </header>
+          </>
+        ) : undefined
+      }
+      findings={findings}
+      tableLabel="Attributes in the estate"
+      columns={[
+        { key: 'attribute', header: 'Attribute' },
+        { key: 'term-status', header: 'Term status' },
+        { key: 'requested-by', className: 'table__num', header: 'Requested by' },
+        { key: 'coverage', className: 'table__num', header: 'Coverage' },
+        { key: 'availability', header: 'Availability' },
+      ]}
+      rows={rows}
+      rowKey={(attribute) => attribute.id}
+      selected={view.selected}
+      query={view.query}
+      renderRow={(attribute) => {
+        const status = termStatusFor(attribute, conflicted, view.period)
+        const consumers = useCasesForAttribute(attribute.id, view.period).length
 
-      {/*
-        The four findings that used to sit above the table, counted the same
-        way and folded into one line. A table rather than paragraphs, because
-        that is what the rest of this screen is and because the figure and the
-        thing it counts belong in adjacent cells rather than in the middle of
-        a sentence. Closed by default: a reader who came to look at the estate
-        gets the estate, and a reader who wants to know what else the rows say
-        is one click away.
-      */}
-      {rows.length > 0 && (
-        <details className="findings">
-          {/*
-            "counted from the same 204 rows" would have been the neater line
-            and it is not true of all four: the conflict figure counts terms,
-            not attributes, which is the exact mistake this screen made once
-            before when it set 9 terms against 179 attributes in one fraction.
-            The unit belongs in each row, and the summary claims nothing about
-            what is being counted.
-          */}
-          <summary className="findings__summary">{findings.length} more figures behind this table</summary>
-          {/*
-            Named, because there are two tables on this screen now and an
-            unnamed one is indistinguishable from the other to anything not
-            looking at pixels — a screen reader, or a test.
-          */}
-          <table className="minitable findings__table" aria-label="Figures counted from the same rows">
-            <thead>
-              <tr>
-                <th scope="col">What</th>
-                <th scope="col">How many</th>
-                <th scope="col">Why it is worth counting</th>
-              </tr>
-            </thead>
-            <tbody>
-              {findings.map((finding) => (
-                <tr key={finding.id} data-testid={finding.id}>
-                  <td>{finding.what}</td>
-                  <td className="findings__figure">
-                    <strong>{finding.figure}</strong>
-                  </td>
-                  <td className="findings__note">{finding.note}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </details>
-      )}
-
-      {rows.length === 0 ? (
-        <div className="list__empty" data-testid="empty">
+        return (
+          <>
+            <td>
+              <button
+                className="table__name"
+                type="button"
+                onClick={() => onChange({ ...view, selected: attribute.id })}
+              >
+                {attribute.name}
+              </button>
+              <span className="table__sub">
+                {DOMAIN_LABELS[attribute.domain]}
+                {attribute.derived && ' · derived'}
+                {attribute.cde && ' · critical'}
+              </span>
+            </td>
+            <td>
+              <span className={`tag tag--${status.tone}`}>{status.label}</span>
+            </td>
+            {/*
+              A bare 0 in this column reads as a broken row rather than an
+              answer. It is neither: it is the twenty-five attributes the
+              caption accounts for, and naming them here is what keeps the two
+              figures above reconciling in front of the reader instead of on
+              trust.
+            */}
+            <td className="table__num">
+              {consumers === 0 ? <span className="table__none">0 · asked for by nobody</span> : consumers}
+            </td>
+            <td className="table__num" data-testid="coverage-cell">
+              {Math.round(overallCoverage(attribute.id, view.period) * 100)}%
+            </td>
+            <td>{availabilityLabel(availabilityFor(attribute.id, view.period))}</td>
+          </>
+        )
+      }}
+      empty={() => (
+        <>
           {namedEntity !== null ? (
             <>
               <p className="list__empty-line">
                 “{view.query}” is not an attribute — it is one of the {entities.length} entities delivering into this
                 estate.
               </p>
+              {/*
+                This said that what an entity sends "belongs to Sourcing, which
+                is not built yet". Sourcing is built now, so the sentence had
+                become the one thing this empty state exists to prevent: a
+                claim about the estate that the estate contradicts. It does not
+                merely point at the block either — it carries the visitor
+                there, to that entity, with the query dropped, because the
+                reader typed a name and the environment now knows where the
+                answer is.
+              */}
               <p className="list__empty-note">
                 {namedEntity.name} has been delivering since {periodLabel(namedEntity.onboardedAt)}. What it sends, how
-                completely and how late belongs to Sourcing, which is not built yet — but every attribute in this table
-                carries {namedEntity.name} in its own coverage table, month by month. This box searches attribute
-                names, the lexicon terms behind them and the consumers asking for them; it does not search entities,
-                because every entity delivers into every attribute and the answer would be all{' '}
-                {attributes.length} rows.
+                completely and how late is in Sourcing, one click away — and every attribute in this table carries{' '}
+                {namedEntity.name} in its own coverage table, month by month. This box searches attribute names, the
+                lexicon terms behind them and the consumers asking for them; it does not search entities, because every
+                entity delivers into every attribute and the answer would be all {attributes.length} rows.
               </p>
+              <button
+                className="button"
+                type="button"
+                onClick={() =>
+                  onChange({
+                    ...view,
+                    destination: 'sourcing',
+                    tab: 'entities',
+                    selected: namedEntity.id,
+                    query: '',
+                  })
+                }
+              >
+                Open {namedEntity.name} in Sourcing
+              </button>
             </>
           ) : (
             <>
@@ -399,8 +441,10 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
               <p className="list__empty-note">
                 No attribute, no lexicon term and no consumer carries this name as at {periodLabel(view.period)}. That
                 is an answer rather than a dead end — the same answer as today, minus the six weeks of waiting for
-                someone to look. What this box does not reach yet: sources, data products, transformation logic and
-                quality rules, each of which lives in a block that has no screen behind it.
+                someone to look. What this box does not reach: the registers a datum originates in and the entities
+                that deliver it, which have their own screen in Sourcing and their own search; and data products,
+                transformation logic and quality rules, which live in the two blocks that still have no screen behind
+                them.
               </p>
             </>
           )}
@@ -421,9 +465,7 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
           */}
           {handoverOpen ? (
             <div className="handover" data-testid="handover">
-              <p className="handover__lead">
-                What would be carried into the request, so none of it is typed twice
-              </p>
+              <p className="handover__lead">What would be carried into the request, so none of it is typed twice</p>
               <ul className="handover__list">
                 <li>
                   <strong>The wording</strong> — “{view.query}”
@@ -453,67 +495,8 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
               Start a request for it
             </button>
           )}
-        </div>
-      ) : (
-        <table className="table" aria-label="Attributes in the estate">
-          <thead>
-            <tr>
-              <th scope="col">Attribute</th>
-              <th scope="col">Term status</th>
-              <th scope="col" className="table__num">
-                Requested by
-              </th>
-              <th scope="col" className="table__num">
-                Coverage
-              </th>
-              <th scope="col">Availability</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((attribute) => {
-              const status = termStatusFor(attribute, conflicted, view.period)
-              const selected = view.selected === attribute.id
-              const consumers = useCasesForAttribute(attribute.id, view.period).length
-
-              return (
-                <tr key={attribute.id} aria-selected={selected} className={selected ? 'table__row--on' : undefined}>
-                  <td>
-                    <button
-                      className="table__name"
-                      type="button"
-                      onClick={() => onChange({ ...view, selected: attribute.id })}
-                    >
-                      {attribute.name}
-                    </button>
-                    <span className="table__sub">
-                      {DOMAIN_LABELS[attribute.domain]}
-                      {attribute.derived && ' · derived'}
-                      {attribute.cde && ' · critical'}
-                    </span>
-                  </td>
-                  <td>
-                    <span className={`tag tag--${status.tone}`}>{status.label}</span>
-                  </td>
-                  {/*
-                    A bare 0 in this column reads as a broken row rather than
-                    an answer. It is neither: it is the twenty-five attributes
-                    the caption accounts for, and naming them here is what
-                    keeps the two figures above reconciling in front of the
-                    reader instead of on trust.
-                  */}
-                  <td className="table__num">
-                    {consumers === 0 ? <span className="table__none">0 · asked for by nobody</span> : consumers}
-                  </td>
-                  <td className="table__num" data-testid="coverage-cell">
-                    {Math.round(overallCoverage(attribute.id, view.period) * 100)}%
-                  </td>
-                  <td>{availabilityLabel(availabilityFor(attribute.id, view.period))}</td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
+        </>
       )}
-    </section>
+    />
   )
 }

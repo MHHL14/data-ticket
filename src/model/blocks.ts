@@ -18,13 +18,38 @@ import type { BlockId } from './types'
  * what is coming without claiming any of it is there.
  */
 
+/**
+ * A place inside a block.
+ *
+ * A tab exists where one block holds two populations that answer genuinely
+ * different questions — Sourcing holds *where does this originate* and *who
+ * sends it to us*, and those are a register and a legal entity, with different
+ * columns, different counts and different drawers. Two blocks would put a wall
+ * between two halves of one answer; one muddled list would put a register and
+ * a delivering entity in the same table with half the columns empty in every
+ * row.
+ *
+ * They live here rather than in the view because the URL has to validate one,
+ * and a tab the URL accepted but no screen drew would be the nav disagreeing
+ * with the screen in a new place.
+ */
+export interface BlockTab {
+  id: string
+  label: string
+}
+
 export interface Block {
   id: BlockId
   label: string
   question: string
   holds: string
-  /** The one block with a screen behind it today. */
+  /** Whether there is a screen behind it. Two of the four today. */
   built: boolean
+  /**
+   * The tabs inside it, first one being the default. Empty where the block is
+   * a single list, which is most of them.
+   */
+  tabs: readonly BlockTab[]
 }
 
 export const blocks: readonly Block[] = [
@@ -34,13 +59,18 @@ export const blocks: readonly Block[] = [
     question: 'what we need, and what it means',
     holds: 'the requirements every consumer raised, the attributes they resolve to, the lexicon terms behind them and the definitions each consumer applies',
     built: true,
+    tabs: [],
   },
   {
     id: 'sourcing',
     label: 'Sourcing',
     question: 'where it comes from',
     holds: 'the authoritative sources, the six delivering entities, their delivery agreements, and what actually arrived each month',
-    built: false,
+    built: true,
+    tabs: [
+      { id: 'sources', label: 'Sources' },
+      { id: 'entities', label: 'Delivering entities' },
+    ],
   },
   {
     id: 'integration',
@@ -48,6 +78,7 @@ export const blocks: readonly Block[] = [
     question: 'how it gets built and delivered',
     holds: 'the data products, the consumer data sets drawn from them, the transformation steps between — documented or not — and the monthly rebuilds',
     built: false,
+    tabs: [],
   },
   {
     id: 'quality',
@@ -55,6 +86,7 @@ export const blocks: readonly Block[] = [
     question: 'can we trust it, and can we prove it',
     holds: 'the data quality rules and their runs, the critical data elements, the controls over them, the evidence packs, and the lineage that connects all of it back to a source',
     built: false,
+    tabs: [],
   },
 ]
 
@@ -66,3 +98,26 @@ export function blockById(id: BlockId): Block {
 
 /** The block a visitor can always be sent to, because it has a screen. */
 export const BUILT_BLOCK: Block = blockById('requirements')
+
+/** The tabs of a block, or none where the destination is not a block at all. */
+export function tabsFor(destination: string): readonly BlockTab[] {
+  return blocks.find((candidate) => candidate.id === destination)?.tabs ?? []
+}
+
+/**
+ * Whether this destination has this tab.
+ *
+ * The URL is typed, truncated and forwarded, so a tab it names has to be
+ * checked against the block it names — otherwise `#/sourcing?tab=nonsense`
+ * would draw the default tab under an address claiming otherwise, which is the
+ * same silent substitution the unknown-selection notice exists to prevent one
+ * level up.
+ */
+export function isBlockTab(destination: string, tab: string): boolean {
+  return tabsFor(destination).some((candidate) => candidate.id === tab)
+}
+
+/** The tab a block opens on when the URL names none. Null where a block has no tabs. */
+export function defaultTab(destination: string): string | null {
+  return tabsFor(destination)[0]?.id ?? null
+}

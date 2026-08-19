@@ -5,6 +5,7 @@ import { initiativeById } from '../model/initiatives'
 import { touchpoints } from '../model/touchpoints'
 import { blocks } from '../model/blocks'
 import { rankedToBuild, unblocked, waves } from '../derive/investment'
+import { ObjectList } from '../ui/ObjectList'
 
 /**
  * The investment agenda: everything that would have to be built, in the order
@@ -32,9 +33,9 @@ import { rankedToBuild, unblocked, waves } from '../derive/investment'
  * asked. The line under the caption answers the second question in one
  * sentence, counted, and the wave column carries it row by row.
  *
- * **The count is young, and the screen says so in its own caption.** One block
- * of four has a screen, so twenty-two of the thirty count zero places and
- * the top of the ranking is a 3. Nothing here rounds that up. A reader who is
+ * **The count is young, and the screen says so in its own caption.** Two blocks
+ * of the four have a screen, so most of the thirty still count zero places and
+ * the top of the ranking is in single figures. Nothing here rounds that up. A reader who is
  * told, in counted figures, how much of the environment has declared so far
  * can see that the ranking is early rather than weak — and a capability needed
  * nowhere still gets its row and still says zero, because hiding it would make
@@ -77,60 +78,69 @@ export function ToBeBuiltView({ view, onChange }: { view: ViewState; onChange: (
   const startableNow = startable.filter((summary) => summary.wave === 1).length
 
   return (
-    <section className="list">
-      <header className="list__head">
-        <h1 className="list__title">To be built</h1>
-        <hr className="list__rule" />
-
-        {/*
-          TWO SENTENCES, AND THEN THE TABLE — the rule the requirements screen
-          learned the hard way, and this one very nearly repeated. Both
-          paragraphs below started at four lines each, and on a 1440×860 laptop
-          the header alone reached the middle of the viewport before a single
-          row was visible: an essay about a ranking rather than the ranking.
-          Nothing was dropped, everything was said shorter.
-
-          The first separates the counted from the estimated, because every
-          number below belongs to one of those two categories and a reader who
-          has not been told which is which argues with the wrong one — or,
-          worse, with none of them.
-        */}
-        <p className="list__caption" data-testid="caption-counted">
-          <strong data-testid="to-build-total">{rows.length} capabilities</strong> have to be built. The ranking is{' '}
-          <strong>counted</strong> — <em>needed in</em> adds up the places where a screen has said, in its own words,
-          that it cannot answer something without it — while{' '}
-          <strong>build and materiality are one person’s estimate</strong>, sized by eye. Argue with the sizes; the count
-          is not up for argument, because the places were clicked on the way in.
-        </p>
-
-        {/*
-          The honest problem, stated by the screen rather than discovered by a
-          reader who counts the zeroes. Three of the four blocks have no screen
-          yet, so most of this catalogue is needed in no place the environment
-          has actually built. A caption that admits the number is young is
-          worth more than a number that pretends.
-        */}
-        <p className="list__caption" data-testid="caption-early">
-          <strong>The count is early, and this screen would rather say so than round it up.</strong>{' '}
-          {declaredPlaces} places have declared, all on the screens of the {builtBlocks} of {blocks.length} blocks built
-          so far, so {countedNowhere} of the {rows.length} stand at zero — a screen not built yet, rather than a
-          capability nobody needs.
-        </p>
-
-        {/*
-          The second question, answered in one line so it does not have to
-          become a second sort order. What matters most is the table; what can
-          be started is the wave column, and this says how much of the list it
-          lets through today.
-        */}
-        <p className="list__filtered">
+    <ObjectList
+      title="To be built"
+      /*
+        TWO SENTENCES, AND THEN THE TABLE — the rule the requirements screen
+        learned the hard way, and this one very nearly repeated. Both
+        paragraphs below started at four lines each, and on a 1440×860 laptop
+        the header alone reached the middle of the viewport before a single
+        row was visible: an essay about a ranking rather than the ranking.
+        Nothing was dropped, everything was said shorter.
+      */
+      captions={[
+        {
+          /*
+            The first separates the counted from the estimated, because every
+            number below belongs to one of those two categories and a reader
+            who has not been told which is which argues with the wrong one —
+            or, worse, with none of them.
+          */
+          id: 'caption-counted',
+          body: (
+            <>
+              <strong data-testid="to-build-total">{rows.length} capabilities</strong> have to be built. The ranking is{' '}
+              <strong>counted</strong> — <em>needed in</em> adds up the places where a screen has said, in its own
+              words, that it cannot answer something without it — while{' '}
+              <strong>build and materiality are one person’s estimate</strong>, sized by eye. Argue with the sizes; the
+              count is not up for argument, because the places were clicked on the way in.
+            </>
+          ),
+        },
+        {
+          /*
+            The honest problem, stated by the screen rather than discovered by
+            a reader who counts the zeroes. Two of the four blocks have no
+            screen yet, so most of this catalogue is needed in no place the
+            environment has actually built. A caption that admits the number is
+            young is worth more than a number that pretends.
+          */
+          id: 'caption-early',
+          body: (
+            <>
+              <strong>The count is early, and this screen would rather say so than round it up.</strong>{' '}
+              {declaredPlaces} places have declared, all on the screens of the {builtBlocks} of {blocks.length} blocks
+              built so far, so {countedNowhere} of the {rows.length} stand at zero — a screen not built yet, rather
+              than a capability nobody needs.
+            </>
+          ),
+        },
+      ]}
+      /*
+        The second question, answered in one line so it does not have to
+        become a second sort order. What matters most is the table; what can
+        be started is the wave column, and this says how much of the list it
+        lets through today.
+      */
+      note={
+        <>
           Ranked on the count. What can be <em>started</em> is the other question, and the wave column answers it:{' '}
           {startable.length} of the {rows.length} have nothing in their way once their wave comes, and the{' '}
           {startableNow} in wave 1 rest on nothing at all.
-        </p>
-      </header>
-
-      {/*
+        </>
+      }
+      tableLabel="Capabilities still to be built"
+      /*
         A floor under the table rather than a table that squeezes. Eight
         columns in the 890px the list keeps when a drawer is open compressed
         the owner cell to about ninety pixels, and an initiative name wrapped
@@ -139,146 +149,157 @@ export function ToBeBuiltView({ view, onChange }: { view: ViewState; onChange: (
         column, which is exactly what minmax(0, 1fr) on the workspace grid was
         put there to allow: the body never scrolls, and the pinned top bar
         stays where it is.
-      */}
-      <table className="table table--wide" aria-label="Capabilities still to be built">
-        <thead>
-          <tr>
-            <th scope="col">Capability</th>
-            {/*
-              Kind and lever share a column because they are one reading: what
-              gets built, and where the value comes from. They were two, and
-              with the drawer open the ninth column pushed "blocked by" off the
-              edge of a 1440 laptop — the one column a management team is
-              looking for when it asks what can start. Where the two disagree
-              the divergence is still visible, one under the other.
-            */}
-            <th scope="col">Kind</th>
-            <th scope="col" className="table__num">
+      */
+      wide
+      columns={[
+        { key: 'capability', header: 'Capability' },
+        /*
+          Kind and lever share a column because they are one reading: what
+          gets built, and where the value comes from. They were two, and with
+          the drawer open the ninth column pushed "blocked by" off the edge of
+          a 1440 laptop — the one column a management team is looking for when
+          it asks what can start. Where the two disagree the divergence is
+          still visible, one under the other.
+        */
+        { key: 'kind', header: 'Kind' },
+        {
+          key: 'places',
+          className: 'table__num',
+          header: (
+            <>
               Needed in
               <span className="table__hint">counted from the screens</span>
-            </th>
-            <th scope="col" className="table__est">
+            </>
+          ),
+        },
+        {
+          key: 'build',
+          className: 'table__est',
+          header: (
+            <>
               Build
               <span className="table__hint">sized by eye</span>
-            </th>
-            <th scope="col" className="table__est table__est--last">
+            </>
+          ),
+        },
+        {
+          key: 'materiality',
+          className: 'table__est table__est--last',
+          header: (
+            <>
               Materiality
               <span className="table__hint">sized by eye</span>
-            </th>
-            <th scope="col">Owner</th>
-            <th scope="col">Wave</th>
-            <th scope="col">Blocked by</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((summary) => {
-            const capability = capabilityById(summary.capabilityId)
-            const selected = view.selected === summary.capabilityId
+            </>
+          ),
+        },
+        { key: 'owner', header: 'Owner' },
+        { key: 'wave', header: 'Wave' },
+        { key: 'blocked-by', header: 'Blocked by' },
+      ]}
+      rows={rows}
+      rowKey={(summary) => summary.capabilityId}
+      selected={view.selected}
+      renderRow={(summary) => {
+        const capability = capabilityById(summary.capabilityId)
 
-            return (
-              <tr
-                key={summary.capabilityId}
-                aria-selected={selected}
-                className={selected ? 'table__row--on' : undefined}
+        return (
+          <>
+            <td>
+              {/*
+                The count travels in the button's own name. A visitor reading
+                this row with their eyes has the figure two cells to the
+                right; a visitor hearing it has nothing at all unless the
+                control says what it is ranked on, and the ranking is the
+                whole argument of the screen.
+              */}
+              <button
+                className="table__name"
+                type="button"
+                aria-label={
+                  summary.places === 0
+                    ? `${capability.name} — needed in 0 places so far`
+                    : `${capability.name} — needed in ${summary.places} ${
+                        summary.places === 1 ? 'place' : 'places'
+                      }, across ${summary.blocks.length} ${summary.blocks.length === 1 ? 'block' : 'blocks'}`
+                }
+                onClick={() => onChange({ ...view, selected: summary.capabilityId })}
               >
-                <td>
-                  {/*
-                    The count travels in the button's own name. A visitor
-                    reading this row with their eyes has the figure two cells
-                    to the right; a visitor hearing it has nothing at all
-                    unless the control says what it is ranked on, and the
-                    ranking is the whole argument of the screen.
-                  */}
-                  <button
-                    className="table__name"
-                    type="button"
-                    aria-label={
-                      summary.places === 0
-                        ? `${capability.name} — needed in 0 places so far`
-                        : `${capability.name} — needed in ${summary.places} ${
-                            summary.places === 1 ? 'place' : 'places'
-                          }, across ${summary.blocks.length} ${summary.blocks.length === 1 ? 'block' : 'blocks'}`
-                    }
-                    onClick={() => onChange({ ...view, selected: summary.capabilityId })}
-                  >
-                    {capability.name}
-                  </button>
-                </td>
-                <td>
-                  <span>{KIND_LABELS[capability.kind]}</span>
-                  <span className="table__sub">{LEVER_LABELS[capability.lever]}</span>
-                </td>
-                {/*
-                  The counted column. A figure with weight, and the block
-                  spread underneath it — one place in two blocks and one place
-                  in one are different claims, and the tie-break in the
-                  ranking already knows that.
-                */}
-                <td className="table__num">
-                  {/*
-                    A zero keeps the figure and loses the weight. Set in the
-                    same dark bold as a 3 it pulls the eye down the list to
-                    the rows that matter least, and twenty-four of those
-                    would drown the four that carry the ranking — but muting
-                    it away altogether would hide the honest half of the
-                    screen. Quiet, and still a number.
-                  */}
-                  <strong className={summary.places === 0 ? 'count count--none' : 'count'} data-testid="places">
-                    {summary.places}
-                  </strong>
-                  {summary.places === 0 ? (
-                    <span className="table__sub">no screen declares it yet</span>
-                  ) : (
-                    <span className="table__sub">
-                      across {summary.blocks.length} {summary.blocks.length === 1 ? 'block' : 'blocks'}
-                    </span>
-                  )}
-                </td>
-                <td className="table__est">
-                  <span className="size">{capability.build}</span>
-                </td>
-                <td className="table__est table__est--last">
-                  <span className="size">{capability.materiality}</span>
-                </td>
-                <td>
-                  {/*
-                    Five capabilities carry this, and it is a question for the
-                    room rather than a fault: dressing it as an alarm answers
-                    it for them. Same quiet treatment as a zero that is an
-                    answer, never a status tag.
-                  */}
-                  {summary.owners.length === 0 ? (
-                    <>
-                      <span className="table__none">No owner</span>
-                      <span className="table__sub">no initiative carries it</span>
-                    </>
-                  ) : (
-                    <>
-                      {summary.owners.join(' · ')}
-                      <span className="table__sub">
-                        {capability.initiativeIds.map((id) => initiativeById(id).name).join(' · ')}
-                      </span>
-                    </>
-                  )}
-                </td>
-                <td>
-                  {summary.wave}
-                  <span className="table__sub">{waveName(summary.wave)}</span>
-                </td>
-                <td>
-                  {summary.blockedBy.length === 0 ? (
-                    <span className="table__none">Nothing ahead of it</span>
-                  ) : (
-                    <span className="blocked" data-testid="blocked">
-                      {summary.blockedBy.map((id) => capabilityById(id).name).join(' · ')}
-                    </span>
-                  )}
-                </td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-    </section>
+                {capability.name}
+              </button>
+            </td>
+            <td>
+              <span>{KIND_LABELS[capability.kind]}</span>
+              <span className="table__sub">{LEVER_LABELS[capability.lever]}</span>
+            </td>
+            {/*
+              The counted column. A figure with weight, and the block spread
+              underneath it — one place in two blocks and one place in one are
+              different claims, and the tie-break in the ranking already knows
+              that.
+            */}
+            <td className="table__num">
+              {/*
+                A zero keeps the figure and loses the weight. Set in the same
+                dark bold as a 3 it pulls the eye down the list to the rows
+                that matter least, and twenty-four of those would drown the
+                four that carry the ranking — but muting it away altogether
+                would hide the honest half of the screen. Quiet, and still a
+                number.
+              */}
+              <strong className={summary.places === 0 ? 'count count--none' : 'count'} data-testid="places">
+                {summary.places}
+              </strong>
+              {summary.places === 0 ? (
+                <span className="table__sub">no screen declares it yet</span>
+              ) : (
+                <span className="table__sub">
+                  across {summary.blocks.length} {summary.blocks.length === 1 ? 'block' : 'blocks'}
+                </span>
+              )}
+            </td>
+            <td className="table__est">
+              <span className="size">{capability.build}</span>
+            </td>
+            <td className="table__est table__est--last">
+              <span className="size">{capability.materiality}</span>
+            </td>
+            <td>
+              {/*
+                Five capabilities carry this, and it is a question for the room
+                rather than a fault: dressing it as an alarm answers it for
+                them. Same quiet treatment as a zero that is an answer, never a
+                status tag.
+              */}
+              {summary.owners.length === 0 ? (
+                <>
+                  <span className="table__none">No owner</span>
+                  <span className="table__sub">no initiative carries it</span>
+                </>
+              ) : (
+                <>
+                  {summary.owners.join(' · ')}
+                  <span className="table__sub">
+                    {capability.initiativeIds.map((id) => initiativeById(id).name).join(' · ')}
+                  </span>
+                </>
+              )}
+            </td>
+            <td>
+              {summary.wave}
+              <span className="table__sub">{waveName(summary.wave)}</span>
+            </td>
+            <td>
+              {summary.blockedBy.length === 0 ? (
+                <span className="table__none">Nothing ahead of it</span>
+              ) : (
+                <span className="blocked" data-testid="blocked">
+                  {summary.blockedBy.map((id) => capabilityById(id).name).join(' · ')}
+                </span>
+              )}
+            </td>
+          </>
+        )
+      }}
+    />
   )
 }
