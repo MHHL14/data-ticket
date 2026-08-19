@@ -21,6 +21,8 @@
  * already drew.
  */
 
+import { registerById } from './registers'
+
 export type BandId = 'upstream' | 'delivery' | 'creation' | 'consumption'
 
 export interface BandSystem {
@@ -87,18 +89,7 @@ export function bandById(id: BandId): Band {
   return band
 }
 
-/**
- * Which band a register sits in. A minimal mapping for now, covering only
- * what the tests in this task need — Task 2 gives every register its own
- * `bandId` and rewires this function to read from that list, so placement is
- * declared once instead of living here as a second, driftable source.
- */
-const REGISTER_BAND: Record<string, BandId> = {
-  lexicon: 'creation',
-}
-
+/** Which band a register sits in, read from the register's own placement — declared once, in `registers.ts`. */
 export function bandFor(registerId: string): BandId {
-  const bandId = REGISTER_BAND[registerId]
-  if (!bandId) throw new Error(`Unknown register: ${registerId}`)
-  return bandId
+  return registerById(registerId).bandId
 }
