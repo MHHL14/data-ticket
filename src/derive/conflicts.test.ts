@@ -20,6 +20,21 @@ describe('conflicts', () => {
     expect(conflict!.useCaseIds).toContain('finrep-f18')
   })
 
+  /**
+   * The drawer names a consumer as deviating on a term directly beneath a
+   * list of the consumers asking for that term. Two of the nine named a
+   * consumer in the first list that was absent from the second, which is a
+   * screen disagreeing with itself: a consumer cannot apply its own reading
+   * of a term it never asked for.
+   */
+  test('every deviating consumer also asks for the term it deviates on', () => {
+    for (const conflict of conflicts('2026-06')) {
+      for (const deviation of conflict.deviations) {
+        expect(conflict.useCaseIds).toContain(deviation.useCaseId)
+      }
+    }
+  })
+
   test('a term with no deviating variant is not a conflict', () => {
     expect(conflictForTerm('counterparty-sector', '2026-06')).toBeNull()
   })

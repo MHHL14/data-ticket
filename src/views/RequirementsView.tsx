@@ -106,6 +106,9 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
    */
   const [handoverOpen, setHandoverOpen] = useState(false)
 
+  /** Counted, not stated: the terms two consumers each read their own way. */
+  const twoSided = conflicts(view.period).filter((conflict) => conflict.deviations.length > 1).length
+
   return (
     <section className="list">
       <header className="list__head">
@@ -114,11 +117,22 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
         <p className="list__caption">
           <strong>{requirementTotal()} requirements</strong> over {requestedAttributeCount()} unique attributes — most
           of the work is the same datum asked for again.{' '}
+          {/*
+            This read "9 of those 179 are defined differently by more than one
+            consumer", and it was wrong twice. 9 counts terms and 179 counts
+            attributes, so the fraction set two different populations against
+            each other. And "more than one consumer" was false of eight of the
+            nine: each carries exactly one deviating consumer, and the second
+            reading is the lexicon's — which is not a consumer. The drawer had
+            it right all along ("N definitions on one term"); this is the list
+            catching up with it.
+          */}
           <span data-testid="caption-conflicts">
-            {conflictCount(view.period)} of those {requestedAttributeCount()} are defined differently by more than one
-            consumer as at {periodLabel(view.period)}
+            {conflictCount(view.period)} of the {termTotal()} terms in the lexicon are read by at least one consumer in
+            a way that departs from the agreed definition as at {periodLabel(view.period)}
+            {twoSided > 0 && `, and ${twoSided} of them by two consumers at once`}
           </span>
-          ; the rest agree.
+          .
         </p>
         {/*
           Two different totals for "attributes" used to sit on this screen at

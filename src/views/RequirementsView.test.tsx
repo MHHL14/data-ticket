@@ -10,7 +10,8 @@ import {
   requestedAttributeCount,
   unrequestedAttributeCount,
 } from '../model/requirements'
-import { conflictCount } from '../derive/conflicts'
+import { conflictCount, conflicts } from '../derive/conflicts'
+import { termTotal } from '../derive/counts'
 
 describe('RequirementsView', () => {
   test('shows the requirement total and the unique attribute count', () => {
@@ -19,11 +20,30 @@ describe('RequirementsView', () => {
     expect(screen.getByText(/unique attributes/)).toBeInTheDocument()
   })
 
-  test('the caption calibrates the conflict count against how many attributes are requested', () => {
+  /**
+   * The sentence read "9 of those 179 are defined differently by more than
+   * one consumer". Two things were wrong with it. 9 counts terms and 179
+   * counts attributes, so the fraction compared two different populations.
+   * And "more than one consumer" was false of eight of the nine: they carry
+   * exactly one deviating consumer, and the second reading is the lexicon's,
+   * which is not a consumer. Only default-status has two.
+   */
+  test('the conflict sentence counts in one unit and states the relationship truthfully', () => {
     render(<RequirementsView view={DEFAULT_VIEW} onChange={() => {}} />)
-    expect(
-      screen.getByText(new RegExp(`${conflictCount(DEFAULT_VIEW.period)} of those ${uniqueAttributeCount()}`)),
-    ).toBeInTheDocument()
+    const caption = screen.getByTestId('caption-conflicts')
+
+    expect(caption).toHaveTextContent(
+      new RegExp(`${conflictCount(DEFAULT_VIEW.period)} of the ${termTotal()} terms`),
+    )
+    expect(caption).not.toHaveTextContent(String(uniqueAttributeCount()))
+  })
+
+  test('the caption names how many terms carry two deviating consumers, not just one', () => {
+    render(<RequirementsView view={DEFAULT_VIEW} onChange={() => {}} />)
+    const twoSided = conflicts(DEFAULT_VIEW.period).filter((conflict) => conflict.deviations.length > 1)
+
+    expect(twoSided).toHaveLength(1)
+    expect(screen.getByTestId('caption-conflicts')).toHaveTextContent(new RegExp(`${twoSided.length} of (them|those)`))
   })
 
   /**

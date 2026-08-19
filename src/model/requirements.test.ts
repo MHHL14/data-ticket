@@ -8,7 +8,8 @@ import {
   unrequestedAttributes,
 } from './requirements'
 import { useCases, totalRequirementCount } from './useCases'
-import { attributes, attributeById } from './attributes'
+import { attributes, attributeById, orphanAttributes } from './attributes'
+import { definitionVariants } from './definitionVariants'
 
 describe('requirements', () => {
   test('there are exactly as many as the use cases declare', () => {
@@ -48,6 +49,33 @@ describe('requirements', () => {
     expect(requestedAttributeCount()).toBe(uniqueAttributeCount())
     expect(requestedAttributeCount() + unrequestedAttributeCount()).toBe(attributes.length)
     expect(unrequestedAttributeCount()).toBeGreaterThan(0)
+  })
+
+  /**
+   * The attributes nobody asks for are a finding the screen states out loud,
+   * so they cannot be whatever ten contiguous fill walks happened to miss —
+   * that number swung between 25 and zero on unrelated changes upstream, and
+   * at zero the caption would have been asserting something false. They are
+   * chosen and held out of the pool. Two properties have to hold: there are
+   * enough of them to be a finding, and they are not simply the orphans
+   * counted twice.
+   */
+  test('the attributes nobody asks for are more than the orphans', () => {
+    const unrequested = unrequestedAttributes()
+    const abandoned = unrequested.filter((attribute) => !attribute.orphan)
+
+    expect(abandoned.length).toBeGreaterThanOrEqual(20)
+    expect(unrequested.length).toBe(abandoned.length + orphanAttributes().length)
+  })
+
+  test('every consumer that reads a term its own way also asks for it', () => {
+    for (const variant of definitionVariants) {
+      if (variant.deviation === '') continue
+      const asked = attributes
+        .filter((attribute) => attribute.termId === variant.termId && !attribute.orphan)
+        .flatMap((attribute) => useCasesForAttribute(attribute.id))
+      expect(asked).toContain(variant.useCaseId)
+    }
   })
 
   test('an attribute counted as unrequested really has no consumer', () => {
