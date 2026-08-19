@@ -33,6 +33,12 @@ describe('bands', () => {
 
 describe('bandFor', () => {
   test('places a register in its band', () => {
-    expect(bandFor('lexicon')).toBe('creation')
+    expect(bandFor('pdm')).toBe('creation')
+    expect(bandFor('source-registrations')).toBe('upstream')
+  })
+
+  test('answers null for a register the existing drawing does not depict', () => {
+    expect(bandFor('lexicon')).toBeNull()
+    expect(bandFor('dq-rule-catalogue')).toBeNull()
   })
 })

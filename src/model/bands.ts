@@ -89,7 +89,12 @@ export function bandById(id: BandId): Band {
   return band
 }
 
-/** Which band a register sits in, read from the register's own placement — declared once, in `registers.ts`. */
-export function bandFor(registerId: string): BandId {
+/**
+ * Which band a register sits in, read from the register's own placement —
+ * declared once, in `registers.ts`. Null is a real answer and the common one:
+ * the drawing does not depict this register at all. A caller that treats null
+ * as an error will report a modelling gap where there is a finding.
+ */
+export function bandFor(registerId: string): BandId | null {
   return registerById(registerId).bandId
 }
