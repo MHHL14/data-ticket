@@ -1693,3 +1693,102 @@
   padding: var(--space-sm);
   margin-top: var(--space-sm);
 }
+
+/* ============================================================= WHAT NOBODY OWNS
+   The three sections under the initiative table: the block no initiative
+   covers, the capabilities nobody owns, and the crossings.
+
+   Deliberately the same neutral card the provenance tiers use — square, pale,
+   one green accent bar — and deliberately NOT the yellow callout the drawer
+   uses for a conflict. Every one of these is a question for the people in the
+   room, and a warning tint answers it for them before they have opened their
+   mouths. The weight comes from the counted figure beside each heading rather
+   than from a colour.
+   ============================================================================ */
+.owns {
+  display: grid;
+  gap: var(--card-gap);
+  max-width: 92ch;
+  margin: var(--space-md);
+}
+
+.own {
+  background: var(--surface-card);
+  border: var(--border-default) solid var(--surface-border);
+  border-left: var(--accent-bar-w) solid var(--green);
+  padding: var(--space-sm) var(--space-md);
+}
+
+.own__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-xs);
+  font-size: var(--fs-subheading);
+  color: var(--text-heading);
+}
+
+.own__count {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-regular);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.own__claim {
+  font-size: var(--fs-body);
+  color: var(--text-body);
+  margin-top: var(--space-xs);
+}
+
+.own__claim strong {
+  color: var(--green-dark);
+}
+
+.own__list {
+  list-style: none;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin: var(--space-xs) 0 0;
+  padding: 0;
+}
+
+.own__list li {
+  border-top: var(--border-default) solid var(--surface-border);
+  padding-top: var(--space-xs);
+  margin-top: var(--space-xs);
+}
+
+/* Which initiative, and whose. A line of its own under the name, because a
+   crossing read as one long sentence loses the two things it is about. */
+.own__where {
+  display: block;
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-normal);
+  color: var(--green-dark);
+  margin-top: var(--space-2xs);
+}
+
+/* Where the crossing came from — the conversation, or the model. Quiet, and
+   never a pill: "recorded nowhere" is newer than "agreed in August", not
+   worse, and a status colour would say otherwise. */
+.own__source {
+  font-size: var(--fs-label-sm);
+  color: var(--text-muted);
+  margin-left: var(--space-xs);
+}
+
+.own__line {
+  display: block;
+  color: var(--text-body);
+  margin-top: var(--space-2xs);
+}
+
+.own__note {
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  border-top: var(--border-default) solid var(--surface-border);
+  margin-top: var(--space-sm);
+  padding-top: var(--space-xs);
+}
