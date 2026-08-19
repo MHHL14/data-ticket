@@ -153,6 +153,24 @@ describe('RequirementsView', () => {
     expect(screen.getByRole('button', { name: /Start a request/ })).toBeInTheDocument()
   })
 
+  /**
+   * The button used to call onChange with selected: null, and in the empty
+   * state selected is already null — so clicking the one call to action on
+   * the one dead-end screen produced no visible change at all. A button that
+   * visibly does nothing reads as broken, not as candid.
+   */
+  test('the way on does something visible and does not overstate what it is', async () => {
+    const user = userEvent.setup()
+    render(<RequirementsView view={{ ...DEFAULT_VIEW, query: 'zzzz-nothing' }} onChange={() => {}} />)
+
+    expect(screen.queryByTestId('handover')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Start a request/ }))
+
+    const handover = screen.getByTestId('handover')
+    expect(handover).toHaveTextContent('zzzz-nothing')
+    expect(handover).toHaveTextContent(/to build/i)
+  })
+
   test('selecting a row reports it', async () => {
     const user = userEvent.setup()
     const onChange = vi.fn()

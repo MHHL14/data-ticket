@@ -995,3 +995,39 @@
   margin-top: var(--space-xs);
   padding-top: var(--space-xs);
 }
+
+/* ================================================================== HANDOVER
+   What a request would carry, on the one screen that has nowhere else to go.
+   Same square card as everywhere else; white rather than the empty state's
+   yellow, so it reads as the answer inside the warning rather than more
+   warning.
+   ============================================================================ */
+.handover {
+  background: var(--white);
+  border: var(--border-default) solid var(--yellow-light);
+  padding: var(--space-sm);
+  margin-top: var(--space-md);
+}
+
+.handover__lead {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+}
+
+.handover__list {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin: var(--space-xs) 0 0;
+  padding-left: var(--space-md);
+}
+
+.handover__list li + li {
+  margin-top: var(--space-2xs);
+}
+
+.handover__note {
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  margin-top: var(--space-xs);
+}

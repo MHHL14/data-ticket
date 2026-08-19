@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { Attribute, DomainId, TermStatus } from '../model/types'
 import type { ViewState } from '../routes'
 import { periodLabel, type Period } from '../model/periods'
@@ -6,7 +7,8 @@ import { termById } from '../model/terms'
 import { useCaseById } from '../model/useCases'
 import { entities } from '../model/entities'
 import { conflicts, conflictCount } from '../derive/conflicts'
-import { requirementTotal } from '../derive/counts'
+import { requirementTotal, termTotal } from '../derive/counts'
+import { useCases } from '../model/useCases'
 import { sortByDemand } from '../derive/attributeOrder'
 import { requestedAttributeCount, unrequestedAttributeCount, useCasesForAttribute } from '../model/requirements'
 import { overallCoverage } from '../derive/coverage'
@@ -97,6 +99,13 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
   const conflicted = conflictedTermIds(view.period)
   const namedEntity = query ? (entities.find((entity) => entity.name.toLowerCase().includes(query)) ?? null) : null
 
+  /**
+   * The only piece of state in this environment that does not live in the
+   * URL. It is a disclosure on a dead-end screen, not a finding: nobody needs
+   * to send a colleague a link to a panel that is open.
+   */
+  const [handoverOpen, setHandoverOpen] = useState(false)
+
   return (
     <section className="list">
       <header className="list__head">
@@ -184,13 +193,54 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
             </>
           )}
           {/*
-            The request flow itself arrives in a later plan. Until then this
-            clears the selection and leaves the visitor on the list, which is
-            honest: it promises a route, it does not fake having walked it.
+            This used to call onChange with selected: null, and in the empty
+            state selected is already null — so the one call to action on the
+            one dead-end screen produced no visible change whatsoever. A
+            button that visibly does nothing does not read as candid, it reads
+            as broken, and on the screen where the environment is asking for
+            the most trust.
+
+            The intake flow itself arrives in a later plan. What exists now is
+            the handover: the button shows exactly what would be carried into
+            it, so nothing the visitor has already told the environment would
+            have to be typed again. That is a real answer to a real question —
+            "and then what?" — and it is marked to build rather than dressed
+            up as working.
           */}
-          <button className="button" type="button" onClick={() => onChange({ ...view, selected: null })}>
-            Start a request for it
-          </button>
+          {handoverOpen ? (
+            <div className="handover" data-testid="handover">
+              <p className="handover__lead">
+                What would be carried into the request, so none of it is typed twice
+              </p>
+              <ul className="handover__list">
+                <li>
+                  <strong>The wording</strong> — “{view.query}”
+                </li>
+                <li>
+                  <strong>The reporting period</strong> — {periodLabel(view.period)}
+                </li>
+                <li>
+                  <strong>What was already searched</strong> — {attributes.length} attributes, {termTotal()} lexicon
+                  terms and {useCases.length} consumers, none of them carrying this name
+                </li>
+                <li>
+                  <strong>Who would pick it up</strong> — the term proposal queue, if it turns out to need a new
+                  definition, and Data Sourcing if it needs a delivery agreement
+                </li>
+              </ul>
+              <p className="handover__note">
+                The intake itself is the next thing to be built. Saying so costs less than a button that quietly does
+                nothing.
+              </p>
+              <p className="callout__requires">
+                Requires · the intake flow<span className="tag tag--build">to build</span>
+              </p>
+            </div>
+          ) : (
+            <button className="button" type="button" onClick={() => setHandoverOpen(true)}>
+              Start a request for it
+            </button>
+          )}
         </div>
       ) : (
         <table className="table">
