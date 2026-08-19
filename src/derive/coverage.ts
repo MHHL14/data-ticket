@@ -1,6 +1,7 @@
 import { entities, deliversIn, historyDepth } from '../model/entities'
 import { deliveryFor } from '../model/deliveries'
 import { attributeById } from '../model/attributes'
+import { createRng } from '../model/rng'
 import type { Period } from '../model/periods'
 
 /**
@@ -10,7 +11,37 @@ import type { Period } from '../model/periods'
  * why derived attributes are where coverage quietly erodes. Nobody writes down
  * that erosion; it falls out of counting, and it moves the moment a delivery
  * or an onboarding date does.
+ *
+ * Delivery completeness alone is not enough, though, because it is a property
+ * of the entity and of nothing else: derive a whole column from it and every
+ * sourced attribute in the estate reports the identical percentage. Real
+ * estates do not look like that — one field is populated everywhere, the next
+ * is patchy at one entity and fine at the rest — and a two-hundred-row list
+ * whose coverage column never moves announces within seconds that the numbers
+ * were generated. So each attribute/entity pair carries its own factor.
  */
+
+/** A derived attribute is no more complete than the inputs behind it. */
+export const DERIVED_PENALTY = 0.92
+
+const FACTOR_FLOOR = 0.85
+
+/**
+ * The per-pair factor: how well THIS field happens to be populated at THIS
+ * entity. Seeded from the pair, so the same pair always answers the same and
+ * the estate stays reproducible — nothing is stored, and nothing drifts
+ * between two renders of the same screen.
+ *
+ * The band is [0.85, 1.0] and its width is load-bearing rather than
+ * decorative. Wide enough that the column visibly varies; narrow enough that
+ * it cannot on its own carry an attribute across the 0.55 and 0.85 thresholds
+ * in availability.ts, which decide a seven-degree answer. Widening it would
+ * quietly turn "do we have this?" into a function of the seed.
+ */
+export function coverageFactor(attributeId: string, entityId: string): number {
+  const rng = createRng(`coverage:${attributeId}:${entityId}`)
+  return FACTOR_FLOOR + rng() * (1 - FACTOR_FLOOR)
+}
 
 export interface CoverageRow {
   entityId: string
@@ -21,7 +52,7 @@ export interface CoverageRow {
 
 export function coverageForAttribute(attributeId: string, period: Period): CoverageRow[] {
   const attribute = attributeById(attributeId)
-  const derivedPenalty = attribute.derived ? 0.92 : 1
+  const derivedPenalty = attribute.derived ? DERIVED_PENALTY : 1
 
   return entities
     .filter((entity) => deliversIn(entity, period))
@@ -30,7 +61,7 @@ export function coverageForAttribute(attributeId: string, period: Period): Cover
       return {
         entityId: entity.id,
         entityName: entity.name,
-        fraction: (delivery?.completeness ?? 0) * derivedPenalty,
+        fraction: (delivery?.completeness ?? 0) * coverageFactor(attributeId, entity.id) * derivedPenalty,
         historyMonths: historyDepth(entity, period),
       }
     })

@@ -1,4 +1,6 @@
-import { coverageForAttribute, overallCoverage } from './coverage'
+import { coverageForAttribute, coverageFactor, overallCoverage, DERIVED_PENALTY } from './coverage'
+import { attributeById } from '../model/attributes'
+import { deliveryFor } from '../model/deliveries'
 
 describe('coverageForAttribute', () => {
   test('reports a row per entity that was live at the period', () => {
@@ -26,10 +28,62 @@ describe('coverageForAttribute', () => {
     expect(rows.find((row) => row.entityId === 'clearing')!.historyMonths).toBe(6)
   })
 
-  test('a derived attribute covers no better than a sourced one', () => {
-    const derived = overallCoverage('default-status', '2026-06')
-    const sourced = overallCoverage('days-past-due', '2026-06')
-    expect(derived).toBeLessThan(sourced)
+  /**
+   * This replaces a comparison of two named attributes' overall coverage,
+   * which asserted that a derived attribute scored below a sourced one. That
+   * comparison held only while the derived penalty was the single thing that
+   * differed between two attributes. Now that coverage varies per attribute
+   * and entity, two attributes can differ for reasons that have nothing to do
+   * with derivation, so such a test would be asserting an accident of the
+   * seed. What follows is stronger, not weaker: instead of one arithmetic
+   * consequence of the rule it pins the rule itself — the fraction IS the
+   * delivery completeness times the per-pair factor, times the derived
+   * penalty exactly when the attribute is derived, and never otherwise.
+   */
+  test('a fraction is the delivery completeness times the factors that apply', () => {
+    expect(attributeById('days-past-due').derived).toBe(false)
+    expect(attributeById('default-status').derived).toBe(true)
+
+    for (const row of coverageForAttribute('days-past-due', '2026-06')) {
+      const completeness = deliveryFor(row.entityId, '2026-06')!.completeness
+      expect(row.fraction).toBeCloseTo(completeness * coverageFactor('days-past-due', row.entityId), 12)
+    }
+
+    for (const row of coverageForAttribute('default-status', '2026-06')) {
+      const completeness = deliveryFor(row.entityId, '2026-06')!.completeness
+      const factor = coverageFactor('default-status', row.entityId)
+      expect(row.fraction).toBeCloseTo(completeness * factor * DERIVED_PENALTY, 12)
+    }
+  })
+})
+
+describe('coverageFactor', () => {
+  test('is the same every time it is asked for the same pair', () => {
+    expect(coverageFactor('default-status', 'mainbank')).toBe(coverageFactor('default-status', 'mainbank'))
+  })
+
+  test('differs between attributes at one entity, which is the point of it', () => {
+    const factors = new Set(
+      ['default-status', 'days-past-due', 'gross-carrying-amount', 'group-structure', 'sme-indicator'].map((id) =>
+        coverageFactor(id, 'mainbank'),
+      ),
+    )
+    expect(factors.size).toBeGreaterThan(1)
+  })
+
+  /**
+   * The band is load-bearing, not cosmetic. Widen it and an attribute can be
+   * pushed across the 0.55 / 0.85 thresholds in availability.ts, which would
+   * change a seven-degree answer for no reason anyone could explain.
+   */
+  test('never leaves the band that keeps availability answers intact', () => {
+    for (const attributeId of ['default-status', 'days-past-due', 'group-structure']) {
+      for (const entity of ['mainbank', 'clearing', 'neuflize']) {
+        const factor = coverageFactor(attributeId, entity)
+        expect(factor).toBeGreaterThanOrEqual(0.85)
+        expect(factor).toBeLessThanOrEqual(1)
+      }
+    }
   })
 })
 
