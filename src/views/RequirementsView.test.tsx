@@ -3,7 +3,12 @@ import userEvent from '@testing-library/user-event'
 import { RequirementsView } from './RequirementsView'
 import { DEFAULT_VIEW } from '../routes'
 import { attributes } from '../model/attributes'
-import { useCasesForAttribute, uniqueAttributeCount } from '../model/requirements'
+import {
+  useCasesForAttribute,
+  uniqueAttributeCount,
+  requestedAttributeCount,
+  unrequestedAttributeCount,
+} from '../model/requirements'
 import { conflictCount } from '../derive/conflicts'
 
 describe('RequirementsView', () => {
@@ -18,6 +23,30 @@ describe('RequirementsView', () => {
     expect(
       screen.getByText(new RegExp(`${conflictCount()} of those ${uniqueAttributeCount()}`)),
     ).toBeInTheDocument()
+  })
+
+  /**
+   * The caption said 179 unique attributes above a table of 204 rows. The
+   * 25-row gap is real and it is a finding: those attributes sit in the
+   * estate and no consumer asks for them. Nothing on this screen may be
+   * left unexplained, so both figures appear and the sentence between them
+   * accounts for the difference.
+   */
+  test('the caption accounts for every row in the table', () => {
+    render(<RequirementsView view={DEFAULT_VIEW} onChange={() => {}} />)
+    const table = screen.getByRole('table')
+    const rows = within(table).getAllByRole('row').slice(1)
+
+    expect(requestedAttributeCount() + unrequestedAttributeCount()).toBe(rows.length)
+    expect(screen.getByTestId('caption-total')).toHaveTextContent(String(rows.length))
+    expect(screen.getByTestId('caption-total')).toHaveTextContent(String(requestedAttributeCount()))
+    expect(screen.getByTestId('caption-total')).toHaveTextContent(String(unrequestedAttributeCount()))
+  })
+
+  test('keeps the attributes nobody asks for in the list, marked as such', () => {
+    render(<RequirementsView view={DEFAULT_VIEW} onChange={() => {}} />)
+    const table = screen.getByRole('table')
+    expect(within(table).getAllByText(/asked for by nobody/i)).toHaveLength(unrequestedAttributeCount())
   })
 
   test('lists the most-requested attributes first, not in authoring order', () => {

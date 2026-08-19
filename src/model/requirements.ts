@@ -1,4 +1,4 @@
-import type { Requirement } from './types'
+import type { Attribute, Requirement } from './types'
 import { attributes } from './attributes'
 import { useCases } from './useCases'
 import { periods } from './periods'
@@ -97,4 +97,30 @@ export function useCasesForAttribute(attributeId: string): string[] {
 
 export function uniqueAttributeCount(): number {
   return new Set(requirements.map((requirement) => requirement.attributeId)).size
+}
+
+/**
+ * The estate holds more attributes than anyone asks for, and the gap is a
+ * finding rather than a rounding error. Some of it is shadow data — present in
+ * the store, defined by no term, invisible to anyone searching for a
+ * definition. The rest is defined, modelled and delivered for a consumer that
+ * has since stopped asking, which is how estates actually accumulate: nothing
+ * is ever switched off, because switching something off requires knowing that
+ * nobody needs it, and that is the question nobody can answer today.
+ *
+ * The two functions below partition the estate exactly — requested plus
+ * unrequested is every attribute there is — so a screen can state both figures
+ * without either of them having to be trusted.
+ */
+export function requestedAttributeCount(): number {
+  return uniqueAttributeCount()
+}
+
+export function unrequestedAttributes(): Attribute[] {
+  const requested = new Set(requirements.map((requirement) => requirement.attributeId))
+  return attributes.filter((attribute) => !requested.has(attribute.id))
+}
+
+export function unrequestedAttributeCount(): number {
+  return unrequestedAttributes().length
 }

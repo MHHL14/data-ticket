@@ -1,6 +1,14 @@
-import { requirements, requirementsForUseCase, useCasesForAttribute, uniqueAttributeCount } from './requirements'
+import {
+  requirements,
+  requirementsForUseCase,
+  useCasesForAttribute,
+  uniqueAttributeCount,
+  requestedAttributeCount,
+  unrequestedAttributeCount,
+  unrequestedAttributes,
+} from './requirements'
 import { useCases, totalRequirementCount } from './useCases'
-import { attributeById } from './attributes'
+import { attributes, attributeById } from './attributes'
 
 describe('requirements', () => {
   test('there are exactly as many as the use cases declare', () => {
@@ -28,6 +36,24 @@ describe('requirements', () => {
 
   test('the unique attribute count is far below the requirement count', () => {
     expect(uniqueAttributeCount()).toBeLessThan(requirements.length * 0.5)
+  })
+
+  /**
+   * Every attribute in the estate is either asked for by somebody or by
+   * nobody. The second group is not junk data — it is what an estate looks
+   * like once things have been built and the consumer that wanted them moved
+   * on — so it is counted rather than filtered away.
+   */
+  test('the two attribute counts partition the estate', () => {
+    expect(requestedAttributeCount()).toBe(uniqueAttributeCount())
+    expect(requestedAttributeCount() + unrequestedAttributeCount()).toBe(attributes.length)
+    expect(unrequestedAttributeCount()).toBeGreaterThan(0)
+  })
+
+  test('an attribute counted as unrequested really has no consumer', () => {
+    for (const attribute of unrequestedAttributes()) {
+      expect(useCasesForAttribute(attribute.id)).toHaveLength(0)
+    }
   })
 
   test('the spine attributes are asked for by several consumers', () => {

@@ -570,6 +570,15 @@
   margin-top: var(--space-2xs);
 }
 
+/* A zero that is an answer rather than a gap: quieter than a figure, but
+   legible, and wide enough that it does not read as a truncated number. */
+.table__none {
+  display: inline-block;
+  font-size: var(--fs-label-sm);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
 /* ====================================================================== TAGS
    Status reads as a pill — the one rounded element this system allows. The
    "to build" marker is deliberately not one: square and dashed, because it

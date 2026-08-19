@@ -5,7 +5,7 @@ import { termById } from '../model/terms'
 import { conflicts, conflictCount } from '../derive/conflicts'
 import { requirementTotal } from '../derive/counts'
 import { sortByDemand } from '../derive/attributeOrder'
-import { uniqueAttributeCount, useCasesForAttribute } from '../model/requirements'
+import { requestedAttributeCount, unrequestedAttributeCount, useCasesForAttribute } from '../model/requirements'
 import { overallCoverage } from '../derive/coverage'
 import { availabilityFor, availabilityLabel } from '../derive/availability'
 
@@ -73,9 +73,22 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
         <h1 className="list__title">Requirements &amp; Definitions</h1>
         <hr className="list__rule" />
         <p className="list__caption">
-          <strong>{requirementTotal()} requirements</strong> over {uniqueAttributeCount()} unique attributes — most of
-          the work is the same datum asked for again. {conflictCount()} of those {uniqueAttributeCount()} are defined
-          differently by more than one consumer; the rest agree.
+          <strong>{requirementTotal()} requirements</strong> over {requestedAttributeCount()} unique attributes — most
+          of the work is the same datum asked for again. {conflictCount()} of those {requestedAttributeCount()} are
+          defined differently by more than one consumer; the rest agree.
+        </p>
+        {/*
+          Two different totals for "attributes" used to sit on this screen at
+          once: 179 in the caption, 204 rows below it, and nothing explaining
+          the gap. The gap is real and it is worth more than the tidiness of
+          hiding it, so both numbers are stated and the difference is named.
+          Every figure here is counted; none of them is written down anywhere.
+        */}
+        <p className="list__caption" data-testid="caption-total">
+          The table below holds all {requestedAttributeCount() + unrequestedAttributeCount()} attributes in the estate:
+          the {requestedAttributeCount()} above, plus {unrequestedAttributeCount()} that no consumer asks for at all.
+          Those are still sourced, still stored and still rebuilt every month. Nothing today notices that nobody wants
+          them.
         </p>
         {query !== '' && rows.length > 0 && (
           <p className="list__filtered">
@@ -119,6 +132,7 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
             {rows.map((attribute) => {
               const status = termStatusFor(attribute, conflicted)
               const selected = view.selected === attribute.id
+              const consumers = useCasesForAttribute(attribute.id).length
 
               return (
                 <tr key={attribute.id} aria-selected={selected} className={selected ? 'table__row--on' : undefined}>
@@ -139,7 +153,16 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
                   <td>
                     <span className={`tag tag--${status.tone}`}>{status.label}</span>
                   </td>
-                  <td className="table__num">{useCasesForAttribute(attribute.id).length}</td>
+                  {/*
+                    A bare 0 in this column reads as a broken row rather than
+                    an answer. It is neither: it is the twenty-five attributes
+                    the caption accounts for, and naming them here is what
+                    keeps the two figures above reconciling in front of the
+                    reader instead of on trust.
+                  */}
+                  <td className="table__num">
+                    {consumers === 0 ? <span className="table__none">0 · asked for by nobody</span> : consumers}
+                  </td>
                   <td className="table__num" data-testid="coverage-cell">
                     {Math.round(overallCoverage(attribute.id, view.period) * 100)}%
                   </td>
