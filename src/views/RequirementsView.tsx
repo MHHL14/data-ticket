@@ -442,9 +442,9 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
                 No attribute, no lexicon term and no consumer carries this name as at {periodLabel(view.period)}. That
                 is an answer rather than a dead end — the same answer as today, minus the six weeks of waiting for
                 someone to look. What this box does not reach: the registers a datum originates in and the entities
-                that deliver it, which have their own screen in Sourcing and their own search; and data products,
-                transformation logic and quality rules, which live in the two blocks that still have no screen behind
-                them.
+                that deliver it, which have their own screen in Sourcing; the data products, the steps between them and
+                the monthly rebuild, which have their own screen in Integration &amp; Products; and quality rules,
+                which live in the one block that still has no screen behind it.
               </p>
             </>
           )}

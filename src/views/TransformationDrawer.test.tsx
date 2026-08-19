@@ -102,6 +102,19 @@ describe('TransformationDrawer', () => {
     expect(section('Where it comes from')).not.toHaveTextContent('the lifetime loss parameter product')
   })
 
+  /**
+   * The step reads a register the estate retired in May 2024 and has done ever
+   * since. Unmarked it read as this panel disagreeing with the Sourcing list,
+   * which stopped showing that register the month it went.
+   */
+  test('an input the estate has retired says so rather than being listed as though it still stood', () => {
+    render(<TransformationDrawer transformationId={UNDOCUMENTED} period="2026-06" onClose={() => {}} />)
+
+    expect(screen.getByTestId('inputs')).toHaveTextContent('the legacy collateral register')
+    expect(screen.getByTestId('input-retired')).toHaveTextContent(/retired in May 2024, and still read here/i)
+    expect(screen.getByTestId('input-standing')).toHaveTextContent('register of record')
+  })
+
   test('how it gets built says where it runs, since when, and for whom', () => {
     render(<TransformationDrawer transformationId={UNDOCUMENTED} period="2026-06" onClose={() => {}} />)
     const build = section('How it gets built')

@@ -1,7 +1,7 @@
 import type { Touchpoint } from '../model/types'
 import { periodLabel, recordDateLabel, type Period } from '../model/periods'
 import { entityById } from '../model/entities'
-import { sourceById } from '../model/sources'
+import { sourceById, sourceInForceAsAt } from '../model/sources'
 import { dataProductById, findDataProduct } from '../model/dataProducts'
 import { chainTo, findTransformation, inputsAsAt } from '../model/transformations'
 import { lastRebuild } from '../model/rebuilds'
@@ -9,7 +9,7 @@ import { DrawerHead, ObjectDrawer } from '../ui/ObjectDrawer'
 
 /**
  * One step between what arrives and what is published — and, for four of the
- * twenty-two, a first section that cannot answer its own question.
+ * twenty-three, a first section that cannot answer its own question.
  *
  * **That is not a gap in the demo; it is the actual situation.** Nobody wrote
  * down what those four do. The logic exists only as code and reading it takes
@@ -140,9 +140,24 @@ export function TransformationDrawer({
                 {inputs.map((input) => {
                   if (input.kind === 'source') {
                     const register = sourceById(input.id)
+                    const standing = sourceInForceAsAt(register, period)
                     return (
                       <li key={input.id}>
-                        {register.name} <span className="table__sub">register of record</span>
+                        {register.name}{' '}
+                        {/*
+                          A step can go on reading a register the estate has
+                          retired, and this one does — every month since May
+                          2024. Labelled "register of record" with nothing
+                          else, it read as this panel disagreeing with the
+                          Sourcing list, which stopped showing that register
+                          the month it went. It is a finding rather than a
+                          disagreement, and it has to look like one.
+                        */}
+                        <span className="table__sub" data-testid={standing ? 'input-standing' : 'input-retired'}>
+                          {standing
+                            ? 'register of record'
+                            : `retired ${register.retiredAt === null ? '' : `in ${periodLabel(register.retiredAt)}`}, and still read here`}
+                        </span>
                       </li>
                     )
                   }
@@ -188,7 +203,9 @@ export function TransformationDrawer({
               <p className="drawer__meta">
                 It publishes into{' '}
                 {onOpenProduct ? (
-                  <button className="table__name" type="button" onClick={() => onOpenProduct(output.id)}>
+                  /* Inline, not `.table__name`: that one is display: block and
+                     broke this sentence in half, stranding the comma. */
+                  <button className="linked" type="button" onClick={() => onOpenProduct(output.id)}>
                     {output.name}
                   </button>
                 ) : (

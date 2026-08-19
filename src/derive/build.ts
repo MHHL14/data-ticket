@@ -3,14 +3,19 @@ import type { Period } from '../model/periods'
 import { attributes, findAttribute } from '../model/attributes'
 import { isSourced } from '../model/sources'
 import {
-  attributesIn,
   consumerDataSets,
   dataProducts,
   existsAsAt,
   products,
   type DataProduct,
 } from '../model/dataProducts'
-import { chainTo, inputsAsAt, type Chain } from '../model/transformations'
+import {
+  chainTo,
+  inputsAsAt,
+  transformationsAsAt,
+  type Chain,
+  type Transformation,
+} from '../model/transformations'
 
 /**
  * How a datum actually gets built: which product publishes it, what happens
@@ -21,8 +26,9 @@ import { chainTo, inputsAsAt, type Chain } from '../model/transformations'
  * publishes; nothing has to be kept in step, and an attribute that moves
  * between products moves in one place.
  *
- * **An attribute in no product is reported rather than left out.** Eighteen of
- * the two hundred and four are in none, and a screen that quietly listed only
+ * **An attribute in no product is reported rather than left out.** A real
+ * fraction of the estate is in none — counted, never written down here — and a
+ * screen that quietly listed only
  * the ones that are would be claiming the estate is complete by declining to
  * mention the part that is not. There are exactly two reasons and the model
  * can tell them apart: nothing in the lexicon says what it is, so nobody ever
@@ -167,11 +173,6 @@ export function chainsNotDocumented(period: Period): DataProduct[] {
   return dataProducts.filter((product) => existsAsAt(product, period) && !chainTo(product.id, period).documented)
 }
 
-/** How many attributes this product publishes, counted through the set union for a data set. */
-export function attributesPublishedBy(productId: string): number {
-  return attributesIn(productId).length
-}
-
 /**
  * The consumers this product ultimately serves, counted through the data sets
  * drawn from it — never through the attributes.
@@ -197,6 +198,28 @@ export function consumersServed(productId: string, period: Period): string[] {
 /** The consumers with a data set built for them at all. The other seven take extracts. */
 export function consumersWithADataSet(period: Period): string[] {
   return [...new Set(consumerDataSets().filter((set) => existsAsAt(set, period)).flatMap((set) => set.useCaseIds))]
+}
+
+/**
+ * The products whose chain reads this register, as at the period.
+ *
+ * The inverse of `sourcesFeeding`, and computed by asking it rather than by
+ * keeping a second list the other way round. A register that stops being read
+ * disappears from here on its own; a list maintained beside the source would
+ * go on naming products for as long as nobody thought to update it, which is
+ * the failure the whole sourcing block is about.
+ */
+export function productsFedBy(sourceId: string, period: Period): DataProduct[] {
+  return products().filter(
+    (product) => existsAsAt(product, period) && sourcesFeeding(product.id, period).includes(sourceId),
+  )
+}
+
+/** The steps that read this register directly, as at the period. */
+export function stepsReading(sourceId: string, period: Period): Transformation[] {
+  return transformationsAsAt(period).filter((step) =>
+    inputsAsAt(step, period).some((input) => input.kind === 'source' && input.id === sourceId),
+  )
 }
 
 /** The products no consumer data set draws from, as at the period. */

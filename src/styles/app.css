@@ -710,6 +710,31 @@
   outline-offset: 2px;
 }
 
+/* The same control, inside a sentence rather than in a cell.
+   `.table__name` is display: block, which is right in a table and wrong
+   mid-paragraph: the transformation drawer's "It publishes into X, which takes
+   three steps" put X on its own line and left the comma after it stranded at
+   the start of the next one. A reader who has been told every figure here is
+   counted notices a sentence that has come apart. */
+.linked {
+  display: inline;
+  font: inherit;
+  font-weight: var(--fw-bold);
+  text-align: left;
+  color: var(--green-dark);
+  background: transparent;
+  border: 0;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.linked:focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: 2px;
+}
+
 .table__sub {
   display: block;
   font-size: var(--fs-label-sm);

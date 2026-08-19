@@ -29,7 +29,7 @@ describe('DataProductDrawer', () => {
 
     expect(meaning).toHaveTextContent(/booked position/i)
     expect(meaning).toHaveTextContent(/Accounting/)
-    expect(meaning).toHaveTextContent(String(attributesIn('ledger-position').length))
+    expect(meaning).toHaveTextContent(String(attributesIn('ledger-position', '2026-06').length))
   })
 
   /**
@@ -45,6 +45,24 @@ describe('DataProductDrawer', () => {
     expect(screen.getByTestId('ownership')).toHaveTextContent(/who owns the result/i)
   })
 
+  /**
+   * The one the browser caught. Read as at June 2024 this drawer said the ECL
+   * set was drawn from five products, listed one stood up in January 2025, and
+   * counted its attribute into the total.
+   */
+  test('a set does not list a product it did not have yet, or count its attributes', () => {
+    const { rerender } = render(
+      <DataProductDrawer dataProductId="ecl-calculation-set" period="2026-06" onClose={() => {}} />,
+    )
+    const now = screen.getByTestId('owned-by').textContent
+    expect(screen.getByTestId('ownership')).toHaveTextContent('the lifetime loss parameter product')
+
+    rerender(<DataProductDrawer dataProductId="ecl-calculation-set" period="2024-06" onClose={() => {}} />)
+    expect(screen.getByTestId('ownership')).not.toHaveTextContent('the lifetime loss parameter product')
+    expect(screen.getByTestId('owned-by')).toHaveTextContent('drawn from 4 products')
+    expect(screen.getByTestId('owned-by').textContent).not.toBe(now)
+  })
+
   test('a set drawn from one domain does not raise the ownership question', () => {
     render(<DataProductDrawer dataProductId="credit-portfolio-mi" period="2026-06" onClose={() => {}} />)
     expect(screen.queryByTestId('ownership')).not.toBeInTheDocument()
@@ -57,6 +75,28 @@ describe('DataProductDrawer', () => {
     expect(sourcing).toHaveTextContent('the general ledger')
     expect(sourcing).toHaveTextContent('the payments register')
     expect(sourcing).toHaveTextContent('Mainbank')
+  })
+
+  /**
+   * A retired register that is still being read is a finding, and it has to
+   * look like one. Listed unmarked it read as this drawer disagreeing with the
+   * Sourcing list, which stopped showing that register in May 2024 — two
+   * screens apparently contradicting each other about one estate.
+   */
+  test('a register the chain still reads after it was retired is marked as such', () => {
+    render(<DataProductDrawer dataProductId="collateral-and-security" period="2026-06" onClose={() => {}} />)
+    const registers = screen.getByTestId('registers')
+
+    expect(registers).toHaveTextContent('the legacy collateral register')
+    expect(screen.getByTestId('retired-register')).toHaveTextContent(/retired in May 2024, and still read here/i)
+    expect(screen.getByTestId('reads-retired')).toHaveTextContent(/not in the Sourcing list for this period/i)
+    expect(screen.getByTestId('reads-retired')).toHaveTextContent(/finding rather than a disagreement/i)
+  })
+
+  test('a register still standing is not marked as retired', () => {
+    render(<DataProductDrawer dataProductId="ledger-position" period="2026-06" onClose={() => {}} />)
+    expect(screen.queryByTestId('retired-register')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('reads-retired')).not.toBeInTheDocument()
   })
 
   test('how it gets built lists the chain in order, marking the steps nobody wrote down', () => {

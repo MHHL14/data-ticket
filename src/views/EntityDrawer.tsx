@@ -5,7 +5,10 @@ import { historyDepth } from '../model/entities'
 import { agreementFor, amendmentsAsAt, scopeAsAt, standardAsAt } from '../model/agreements'
 import { sourceById } from '../model/sources'
 import { useCases } from '../model/useCases'
+import { deliveryWindow } from '../model/rebuilds'
 import { agreementDrift } from '../derive/sourcing'
+import { productsFedBy } from '../derive/build'
+import { runsAfterTheClose } from '../derive/leadTime'
 import {
   MODEL_MINIMUM_MONTHS,
   MODEL_TARGET_MONTHS,
@@ -182,6 +185,29 @@ export function EntityDrawer({
   const depth = historyDepth(entity, period)
   const model = modelHistory(entity.id, period)
 
+  /*
+    What this entity's delivery reaches downstream, counted by walking the
+    chains from the registers its agreement authorises rather than recorded
+    against the entity. An entity delivers into registers; the products read
+    those registers; nothing has to be kept in step between the two.
+  */
+  const fedProducts = [
+    ...new Map(
+      agreement.authorisedSourceIds
+        .flatMap((sourceId) => productsFedBy(sourceId, period))
+        .map((product) => [product.id, product]),
+    ).values(),
+  ]
+  /*
+    Whether this entity is the one the month's build actually waited on, and
+    whether it was late. Both are needed before any claim about a failed
+    rebuild can be attached to it.
+  */
+  const window = deliveryWindow(period)
+  const lateBy = now?.daysLate ?? 0
+  const overran = runsAfterTheClose(period)
+  const heldTheMonthUp = window?.lastEntityId === entity.id && lateBy > 0 && overran.length > 0
+
   /* Which of its authorised registers no longer hold anything in scope. */
   const withdrawn = new Set(
     agreementDrift(entity.id, period)
@@ -289,7 +315,56 @@ export function EntityDrawer({
                   ? 'It was already delivering when this record opened, so there is no onboarding ramp to see: the record begins in January 2022, it does not begin with this entity arriving.'
                   : `It joined during the record, in ${periodLabel(
                       entity.onboardedAt,
-                    )}, and came up over its first half-year rather than arriving whole — the ramp is the first six cells of the strip below. What happens between its own systems and the feed, and whether anything converts on the way, is not modelled in this environment.`}
+                    )}, and came up over its first half-year rather than arriving whole — the ramp is the first six cells of the strip below.`}
+              </p>
+              {/*
+                The clause that used to end this paragraph said what happens to
+                a delivery afterwards was not modelled. It is now, so the
+                sentence points downstream instead — and what genuinely remains
+                outside this environment, what happens inside the entity before
+                the feed, is said as its own statement rather than folded in
+                with something that has since been built.
+              */}
+              {/*
+                THE CAUSAL CLAIM IS MADE ONLY WHERE IT IS TRUE.
+
+                This said "a late delivery from here is a late delivery there:
+                N products did not publish", with N counted from every failure
+                in the month. In June 2026 that reads correctly by accident —
+                both failures are this entity's two days — and in March 2025 it
+                would have told every one of five entities that its delivery
+                broke two rebuilds that failed on an unrelated schema change.
+                A drawer that attributes somebody else's failure to whoever is
+                open is worse than one that says nothing.
+
+                So the sentence is only made when this entity's delivery was
+                the one the month waited on and it was late, and even then it
+                counts only the runs that missed the close rather than every
+                failure there was.
+              */}
+              <p className="drawer__meta" data-testid="downstream">
+                {fedProducts.length === 0 ? (
+                  <>
+                    Nothing this entity sends reaches a data product this environment holds as at {periodLabel(period)}.
+                  </>
+                ) : (
+                  <>
+                    What arrives is read by the steps that build{' '}
+                    <strong>
+                      {fedProducts.length} {fedProducts.length === 1 ? 'data product' : 'data products'}
+                    </strong>
+                    , and whether that build finished inside the close is in Integration &amp; Products.{' '}
+                    {heldTheMonthUp
+                      ? `Its ${periodLabel(period)} delivery landed last, ${lateBy} ${
+                          lateBy === 1 ? 'day' : 'days'
+                        } behind the deadline, and ${overran.length} of the month’s rebuilds finished after the books closed because of it.`
+                      : 'Nothing this month missed the close behind this entity.'}
+                  </>
+                )}
+              </p>
+              <p className="drawer__meta">
+                What happens between this entity’s own systems and the feed, and whether anything converts on the way,
+                is still outside this environment — the record begins where the delivery arrives.
               </p>
             </>
           ),

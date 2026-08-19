@@ -349,21 +349,50 @@ export function consumerDataSets(): DataProduct[] {
   return dataProducts.filter((product) => product.kind === 'consumer-data-set')
 }
 
+/** Whether it existed as at the period. A product stood up in 2025 has no business on a list drawn as at 2023. */
+export function existsAsAt(product: DataProduct, period: Period): boolean {
+  return inForceAsAt(product.since, period)
+}
+
+export function dataProductsAsAt(period: Period): DataProduct[] {
+  return dataProducts.filter((product) => existsAsAt(product, period))
+}
+
+/**
+ * EVERY READ IS AS AT A PERIOD, AND THIS ONE LEARNED IT IN A BROWSER.
+ *
+ * The ECL set has named the lifetime loss parameters among its products since
+ * it was written, and that product was stood up in January 2025. Read
+ * unfiltered, the drawer said as at June 2024 that the set was drawn from five
+ * products, listed one that did not exist, counted its attribute into the
+ * total and named its domain among the domains the set crosses.
+ *
+ * It is the same edge-of-the-record mistake as the delivery ramp and the
+ * lexicon dates, arriving from a third direction: not a thing dated too early,
+ * but a composition reported before one of its parts was there. So the period
+ * is a required argument on everything below, and a caller cannot forget it.
+ */
+export function drawsFromAsAt(id: string, period: Period): DataProduct[] {
+  return dataProductById(id)
+    .drawsFromIds.map((productId) => dataProductById(productId))
+    .filter((product) => existsAsAt(product, period))
+}
+
 /**
  * What this holds, counted rather than read off a field.
  *
  * A product holds what it was given. A consumer data set holds the union of
  * what its products hold and nothing else — so a set cannot claim an attribute
  * none of its products publishes, and it stops claiming one the moment a
- * product stops publishing it.
+ * product stops publishing it, or has not started.
  */
-export function attributesIn(id: string): string[] {
+export function attributesIn(id: string, period: Period): string[] {
   const product = dataProductById(id)
   if (product.kind === 'product') return product.attributeIds
 
   const union = new Set<string>()
-  for (const productId of product.drawsFromIds) {
-    for (const attributeId of dataProductById(productId).attributeIds) union.add(attributeId)
+  for (const input of drawsFromAsAt(id, period)) {
+    for (const attributeId of input.attributeIds) union.add(attributeId)
   }
 
   return [...union]
@@ -374,23 +403,14 @@ export function attributesIn(id: string): string[] {
  * an owner; more than one means nobody has ever been made accountable for the
  * thing that actually leaves the building.
  */
-export function domainsDrawnFrom(id: string): DomainId[] {
+export function domainsDrawnFrom(id: string, period: Period): DomainId[] {
   const product = dataProductById(id)
   if (product.kind === 'product') return [product.domain]
 
-  return [...new Set(product.drawsFromIds.map((productId) => dataProductById(productId).domain))]
+  return [...new Set(drawsFromAsAt(id, period).map((input) => input.domain))]
 }
 
 /** Whether the set is drawn across domains, which is where ownership of the result stops being obvious. */
-export function crossesDomains(id: string): boolean {
-  return domainsDrawnFrom(id).length > 1
-}
-
-/** Whether it existed as at the period. A product stood up in 2025 has no business on a list drawn as at 2023. */
-export function existsAsAt(product: DataProduct, period: Period): boolean {
-  return inForceAsAt(product.since, period)
-}
-
-export function dataProductsAsAt(period: Period): DataProduct[] {
-  return dataProducts.filter((product) => existsAsAt(product, period))
+export function crossesDomains(id: string, period: Period): boolean {
+  return domainsDrawnFrom(id, period).length > 1
 }

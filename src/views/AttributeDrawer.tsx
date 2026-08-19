@@ -2,7 +2,7 @@ import type { DomainId, Touchpoint } from '../model/types'
 import { periodLabel, recordDateLabel, type Period } from '../model/periods'
 import { findAttribute } from '../model/attributes'
 import { termById, definitionAt } from '../model/terms'
-import { useCaseById } from '../model/useCases'
+import { useCaseById, useCases } from '../model/useCases'
 import { PROVENANCE_LABELS } from '../model/provenance'
 import { useCasesForAttribute } from '../model/requirements'
 import { conflictForTerm } from '../derive/conflicts'
@@ -13,7 +13,9 @@ import {
   MEANINGFUL_PRESENCE,
   type AvailabilityBasis,
 } from '../derive/availability'
+import { buildFor } from '../derive/build'
 import { CapabilityName, capabilityAt, DrawerHead, ObjectDrawer } from '../ui/ObjectDrawer'
+import { BuildChain, chainSummary } from './BuildChain'
 
 /**
  * One attribute, answering the four questions every object in the estate
@@ -195,6 +197,7 @@ export function AttributeDrawer({
   const consumers = useCasesForAttribute(attributeId, period)
   const coverage = coverageForAttribute(attributeId, period)
   const basis = availabilityBasis(attributeId, period)
+  const build = buildFor(attributeId, period)
 
   /*
     Named only where the conflict is. Conflict detection is required at the
@@ -388,14 +391,58 @@ export function AttributeDrawer({
 
         /* ------------------------------------------------- HOW IT IS BUILT */
         build: {
-          place: 'attribute-drawer:build',
-          body: (
-            <p className="drawer__answer">
-              {attribute.derived
-                ? 'Computed from other attributes in the integration layer, then written to the data product — so it is never better than the attributes underneath it.'
-                : 'Delivered through the standard source feed and written to the data product without transformation.'}
-            </p>
-          ),
+          /*
+            THE FOOTER STAYS ON WHETHER OR NOT THE CHAIN IS DOCUMENTED, AND
+            THAT IS NOT AN INCONSISTENCY WITH THE TRANSFORMATION DRAWER.
+
+            There, the section *is* the step's own description: a documented
+            step has one, nothing is missing at that place, and a marker would
+            claim a need the screen has already met. Here the question is what
+            the whole chain does to *this datum* — and a run of job
+            descriptions, even a complete one, does not answer it. Reading an
+            existing transformation and saying in business terms what it makes
+            of the data is the semantic bridge, and it is missing at this place
+            whether or not every job on the way has a line of prose against it.
+
+            It comes off entirely where no product publishes the attribute.
+            There is no transformation there to read, so a marker would be
+            claiming a need on the strength of an absence — which is the one
+            thing that makes every other declared place worth less, and which
+            the register drawer refuses on exactly the same grounds.
+          */
+          place: build.product === null ? undefined : 'attribute-drawer:build',
+          body:
+            /*
+              This said "written to the data product" without ever naming one,
+              because none was modelled. They are now, so the sentence has been
+              replaced rather than reworded: it prints the product that
+              publishes this attribute and the chain that builds it, drawn by
+              the same component the product drawer uses from the same
+              function — which is what makes the two screens unable to disagree
+              about one attribute.
+            */
+            build.product === null ? (
+              <p className="drawer__answer" data-testid="no-product">
+                <strong>No data product publishes it.</strong> {build.absence}
+              </p>
+            ) : (
+              <>
+                <p className="drawer__answer" data-testid="published-by">
+                  Published by <strong>{build.product.name}</strong>, owned by{' '}
+                  {DOMAIN_LABELS[build.product.domain]}. As at {periodLabel(period)}: {chainSummary(build.chain)}
+                </p>
+
+                <BuildChain chain={build.chain} />
+
+                <p className="drawer__meta" data-testid="downstream">
+                  {build.dataSets.length === 0
+                    ? 'No consumer data set draws on that product, so nothing downstream of it depends on this attribute being rebuilt.'
+                    : `From there it reaches ${build.dataSets
+                        .map((set) => set.name)
+                        .join(', ')}. Which of the ${useCases.length} consumers take it directly out of the product instead is not recorded anywhere.`}
+                </p>
+              </>
+            ),
         },
 
         /* ------------------------------------------ TRUST AND PROVABILITY */

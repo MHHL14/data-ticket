@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { AttributeDrawer } from './AttributeDrawer'
+import { DataProductDrawer } from './DataProductDrawer'
 import { useCasesForAttribute } from '../model/requirements'
 import { useCaseById } from '../model/useCases'
 import { PROVENANCE_LABELS } from '../model/provenance'
@@ -232,5 +233,58 @@ describe('AttributeDrawer', () => {
     render(<AttributeDrawer attributeId="default-status" period="2026-06" onClose={onClose} />)
     await user.click(screen.getByRole('button', { name: 'Close' }))
     expect(onClose).toHaveBeenCalled()
+  })
+
+  /**
+   * THE FORWARD REFERENCE, CLOSED — AND PINNED SHUT.
+   *
+   * This section used to say the attribute was "written to the data product"
+   * without ever naming one, because none was modelled. It names one now, and
+   * the risk that replaces the old vagueness is worse than it was: two screens
+   * describing one attribute's build, drifting apart. So the two are asserted
+   * against each other directly. They share a component and a derivation, so
+   * they cannot disagree — and this test is what says so out loud, in the
+   * place where somebody would otherwise write a second renderer.
+   */
+  test('how it gets built names the product, and says exactly what the product drawer says', () => {
+    const { unmount } = render(
+      <AttributeDrawer attributeId="collateral-value" period="2026-06" onClose={() => {}} />,
+    )
+    const fromAttribute = screen.getByTestId('chain').textContent
+
+    expect(screen.getByTestId('published-by')).toHaveTextContent('the collateral and security product')
+    expect(screen.getByTestId('published-by')).toHaveTextContent(/Credits/)
+    unmount()
+
+    render(<DataProductDrawer dataProductId="collateral-and-security" period="2026-06" onClose={() => {}} />)
+    expect(screen.getByTestId('chain').textContent).toBe(fromAttribute)
+  })
+
+  test('the chain it prints moves with the period, like everything else here', () => {
+    const { rerender } = render(
+      <AttributeDrawer attributeId="collateral-value" period="2026-06" onClose={() => {}} />,
+    )
+    expect(screen.getByTestId('chain')).toHaveTextContent(/Realign the pledge identifiers/)
+
+    rerender(<AttributeDrawer attributeId="collateral-value" period="2023-06" onClose={() => {}} />)
+    expect(screen.getByTestId('chain')).not.toHaveTextContent(/Realign the pledge identifiers/)
+  })
+
+  /**
+   * Eighteen attributes land in no product at all. The section says which of
+   * the two reasons applies rather than printing an empty chain, because
+   * "nothing names it" and "there is nothing to build it from" cost completely
+   * different things to fix.
+   */
+  test('an attribute no product publishes says so, and says why', () => {
+    render(<AttributeDrawer attributeId="legacy-risk-indicator" period="2026-06" onClose={() => {}} />)
+
+    expect(screen.getByTestId('no-product')).toHaveTextContent(/no data product publishes it/i)
+    expect(screen.getByTestId('no-product')).toHaveTextContent(/no lexicon term names it/i)
+    expect(screen.queryByTestId('chain')).not.toBeInTheDocument()
+
+    // And no capability marker under it: there is no transformation here to
+    // read, so claiming the bridge would be a need argued from an absence.
+    expect(screen.queryByTestId('produced-by-build')).not.toBeInTheDocument()
   })
 })

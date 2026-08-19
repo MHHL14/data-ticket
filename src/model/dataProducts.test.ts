@@ -1,10 +1,12 @@
 import {
   attributesIn,
   consumerDataSets,
+  crossesDomains,
   dataProductById,
   dataProducts,
   dataProductsAsAt,
   domainsDrawnFrom,
+  drawsFromAsAt,
   findDataProduct,
   products,
 } from './dataProducts'
@@ -119,15 +121,46 @@ describe('data products', () => {
     for (const set of consumerDataSets()) {
       const union = new Set(set.drawsFromIds.flatMap((productId) => dataProductById(productId).attributeIds))
 
-      expect(new Set(attributesIn(set.id))).toEqual(union)
-      expect(attributesIn(set.id).length).toBeGreaterThan(0)
+      expect(new Set(attributesIn(set.id, '2026-06'))).toEqual(union)
+      expect(attributesIn(set.id, '2026-06').length).toBeGreaterThan(0)
     }
   })
 
   test('a product holds what it claims', () => {
     for (const product of products()) {
-      expect(attributesIn(product.id)).toEqual(product.attributeIds)
+      expect(attributesIn(product.id, '2026-06')).toEqual(product.attributeIds)
     }
+  })
+
+  /**
+   * THE ONE THE BROWSER FOUND.
+   *
+   * The ECL set has named the lifetime loss parameters among its products
+   * since it was written, and that product was stood up in January 2025. Asked
+   * as at June 2024 the set said it was drawn from five products, listed one
+   * that did not exist, and counted its attributes into its own total. That is
+   * the edge-of-the-record mistake this environment has already paid for
+   * twice, arriving from a third direction — not a thing dated too early, but
+   * a composition reported before one of its parts was there.
+   */
+  test('a set does not draw on a product that did not exist yet', () => {
+    expect(drawsFromAsAt('ecl-calculation-set', '2026-06')).toHaveLength(5)
+    expect(drawsFromAsAt('ecl-calculation-set', '2024-06')).toHaveLength(4)
+    expect(drawsFromAsAt('ecl-calculation-set', '2024-06').map((product) => product.id)).not.toContain(
+      'lifetime-loss-parameters',
+    )
+
+    expect(attributesIn('ecl-calculation-set', '2024-06').length).toBeLessThan(
+      attributesIn('ecl-calculation-set', '2026-06').length,
+    )
+    expect(attributesIn('ecl-calculation-set', '2024-06')).not.toContain('pd-ifrs9-lifetime')
+  })
+
+  test('the domains a set is drawn across are the domains of the products it actually has', () => {
+    expect(domainsDrawnFrom('ecl-calculation-set', '2024-06').sort()).toEqual(['accounting', 'credits'])
+    expect(domainsDrawnFrom('credit-portfolio-mi', '2026-06')).toEqual(['credits'])
+    expect(crossesDomains('anacredit-delivery', '2026-06')).toBe(true)
+    expect(crossesDomains('credit-portfolio-mi', '2026-06')).toBe(false)
   })
 
   /**
@@ -136,8 +169,8 @@ describe('data products', () => {
    * that case from the one where it does.
    */
   test('at least one consumer data set draws across domains, and at least one does not', () => {
-    const crossing = consumerDataSets().filter((set) => domainsDrawnFrom(set.id).length > 1)
-    const clean = consumerDataSets().filter((set) => domainsDrawnFrom(set.id).length === 1)
+    const crossing = consumerDataSets().filter((set) => domainsDrawnFrom(set.id, '2026-06').length > 1)
+    const clean = consumerDataSets().filter((set) => domainsDrawnFrom(set.id, '2026-06').length === 1)
 
     expect(crossing.length).toBeGreaterThan(0)
     expect(clean.length).toBeGreaterThan(0)

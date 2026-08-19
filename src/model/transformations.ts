@@ -70,7 +70,7 @@ const source = (id: string): StepEndpoint => ({ kind: 'source', id })
 const product = (id: string): StepEndpoint => ({ kind: 'data-product', id })
 
 /**
- * Twenty-two steps, authored rather than generated. A pipeline is not a time
+ * Twenty-three steps, authored rather than generated. A pipeline is not a time
  * series: what each step does, and whether anybody wrote it down, is exactly
  * the kind of thing a generator would flatten into noise.
  */

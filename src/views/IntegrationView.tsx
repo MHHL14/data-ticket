@@ -1,18 +1,17 @@
 import type { ReactNode } from 'react'
-import type { DomainId, Touchpoint } from '../model/types'
+import type { DomainId } from '../model/types'
 import type { ViewState } from '../routes'
 import type { DataProduct } from '../model/dataProducts'
 import type { Rebuild } from '../model/rebuilds'
 import { periodLabel, type Period } from '../model/periods'
+import { attributes } from '../model/attributes'
 import { blockById, blocks, tabsFor, defaultTab } from '../model/blocks'
 import {
   attributesIn,
-  consumerDataSets,
   crossesDomains,
   dataProductById,
   dataProductsAsAt,
   domainsDrawnFrom,
-  products,
 } from '../model/dataProducts'
 import {
   transformations,
@@ -21,7 +20,7 @@ import {
 } from '../model/transformations'
 import { BOOKS_CLOSE_DAY, lastRebuild, rebuildsIn } from '../model/rebuilds'
 import { entityById } from '../model/entities'
-import { useCaseById } from '../model/useCases'
+import { useCaseById, useCases } from '../model/useCases'
 import { capabilities } from '../model/capabilities'
 import { blocksFor } from '../model/touchpoints'
 import { initiatives } from '../model/initiatives'
@@ -33,7 +32,7 @@ import {
   consumersWithADataSet,
   productsFeedingNoDataSet,
 } from '../derive/build'
-import { leadTimeFor } from '../derive/leadTime'
+import { leadTimeFor, runsAfterTheClose } from '../derive/leadTime'
 import { ObjectList } from '../ui/ObjectList'
 
 /**
@@ -182,14 +181,22 @@ function ProductsTab({ view, onChange, tabs, query }: TabProps) {
   const standing = dataProductsAsAt(view.period)
   const rows = query ? standing.filter((product) => matchesProduct(product, query)) : standing
 
-  const productCount = standing.filter((product) => product.kind === 'product').length
-  const setCount = standing.length - productCount
+  /*
+    Counted once each and reused, rather than one half counted and the other
+    subtracted. Two expressions for one quantity is the whole thing this
+    environment is arguing about, and it does not stop being two because they
+    are three lines apart.
+  */
+  const standingProducts = standing.filter((product) => product.kind === 'product')
+  const standingSets = standing.filter((product) => product.kind === 'consumer-data-set')
+  const productCount = standingProducts.length
+  const setCount = standingSets.length
   const undocumented = undocumentedTransformations()
   const outside = transformationsOutsidePlatform()
   const both = undocumented.filter((step) => step.where === 'outside-platform')
   const broken = chainsNotDocumented(view.period)
   const orphanedProducts = productsFeedingNoDataSet(view.period)
-  const crossing = consumerDataSets().filter((set) => standing.includes(set) && crossesDomains(set.id))
+  const crossing = standingSets.filter((set) => crossesDomains(set.id, view.period))
   const served = consumersWithADataSet(view.period)
   const outsideAnyProduct = attributesInNoProduct()
 
@@ -250,7 +257,15 @@ function ProductsTab({ view, onChange, tabs, query }: TabProps) {
         {
           id: 'finding-no-product',
           what: 'Attributes no data product publishes',
-          figure: `${outsideAnyProduct.length} of ${attributesInNoProduct().length + products().reduce((total, product) => total + product.attributeIds.length, 0)}`,
+          /*
+            The estate total comes from `attributes`, which is where it comes
+            from on the requirements and sourcing screens too. It was being
+            recomposed here out of what is in a product plus what is not —
+            true today, and only while no attribute sits in two products, at
+            which point this screen would print 205 beside two screens
+            printing 204.
+          */
+          figure: `${outsideAnyProduct.length} of ${attributes.length}`,
           note: `${outsideAnyProduct.filter((attribute) => attribute.orphan).length} arrive every month with no lexicon term against them, so nobody ever built anything from them; the other ${outsideAnyProduct.filter((attribute) => !attribute.orphan).length} are the attributes the sourcing block counts as having no register at all, seen from this end — there is nothing to build them from.`,
         },
         {
@@ -264,14 +279,14 @@ function ProductsTab({ view, onChange, tabs, query }: TabProps) {
           what: 'Consumer data sets drawn across more than one domain',
           figure: `${crossing.length} of ${setCount}`,
           note: crossing.length
-            ? `${crossing.map((set) => `${set.name} draws from ${domainsDrawnFrom(set.id).map((domain) => DOMAIN_LABELS[domain]).join(' and ')}`).join('; ')}. Each product has an owner; the thing that leaves the building does not, and nothing in the estate records who it should be.`
+            ? `${crossing.map((set) => `${set.name} draws from ${domainsDrawnFrom(set.id, view.period).map((domain) => DOMAIN_LABELS[domain]).join(' and ')}`).join('; ')}. Each product has an owner; the thing that leaves the building does not, and nothing in the estate records who it should be.`
             : 'Every set is drawn from products one domain owns, so the result has an owner in every case.',
         },
         {
           id: 'finding-served',
           what: 'Consumers with a data set built for them',
-          figure: `${served.length} of 10`,
-          note: 'The other seven take extracts from the products directly, each shaped by whoever needed it. That is where a figure acquires its seventh definition, and it is invisible from any one of the seven.',
+          figure: `${served.length} of ${useCases.length}`,
+          note: `The other ${useCases.length - served.length} take extracts from the products directly, each shaped by whoever needed it. That is where a figure acquires its seventh definition, and it is invisible from any one of them.`,
         },
         {
           id: 'finding-orphan-products',
@@ -298,10 +313,10 @@ function ProductsTab({ view, onChange, tabs, query }: TabProps) {
       selected={view.selected}
       query={view.query}
       renderRow={(product: DataProduct) => {
-        const held = attributesIn(product.id).length
+        const held = attributesIn(product.id, view.period).length
         const consumers = consumersServed(product.id, view.period)
         const rebuild = lastRebuild(product.id, view.period)
-        const crossesHere = crossesDomains(product.id)
+        const crossesHere = crossesDomains(product.id, view.period)
 
         return (
           <>
@@ -314,7 +329,7 @@ function ProductsTab({ view, onChange, tabs, query }: TabProps) {
             <td>
               {DOMAIN_LABELS[product.domain]}
               {crossesHere && (
-                <span className="table__sub">drawn across {domainsDrawnFrom(product.id).length} domains</span>
+                <span className="table__sub">drawn across {domainsDrawnFrom(product.id, view.period).length} domains</span>
               )}
             </td>
             <td className="table__num">{held}</td>
@@ -415,7 +430,7 @@ function PeriodTab({ view, onChange, tabs, query }: TabProps) {
         {
           id: 'finding-close',
           what: `Runs that finished after the books closed on working day ${BOOKS_CLOSE_DAY}`,
-          figure: `${all.filter((rebuild) => (rebuild.ranOnDay ?? 0) > BOOKS_CLOSE_DAY).length} of ${all.length}`,
+          figure: `${runsAfterTheClose(view.period).length} of ${all.length}`,
           note: 'Derived from when the deliveries landed and how long the queue took, never recorded against the run. A month where nothing arrived late publishes inside the window with the same durations, which is how you can tell the two apart.',
         },
         {
@@ -447,6 +462,21 @@ function PeriodTab({ view, onChange, tabs, query }: TabProps) {
         { key: 'ran', header: 'Rebuilt on' },
         { key: 'duration', className: 'table__num', header: 'Duration' },
         { key: 'status', header: 'Status' },
+        /*
+          WHY THIS COLUMN REPEATS ITSELF, WHERE THE SOURCING BLOCK DROPPED ONE
+          THAT DID.
+
+          Eleven of the fourteen rows name the same entity, and the sourcing
+          block deleted a column for exactly that. The two cases are not the
+          same. There, the consumer count came out at nine or ten for every
+          register because the ten consumers between them ask for nearly
+          everything — the repetition was an artefact of counting and carried
+          nothing. Here the repetition *is* the finding: one entity's delivery
+          held up every product in the month, which is what makes two days of
+          lateness cost a close. It also moves — ICS in 2022, New10 in a Q4,
+          Clearing today — and the three data sets do not repeat it at all,
+          because they waited on a product rather than on a delivery.
+        */
         { key: 'waited', header: 'Waited for' },
       ]}
       rows={rows}

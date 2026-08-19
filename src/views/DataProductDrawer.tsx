@@ -3,14 +3,21 @@ import { periodLabel, recordDateLabel, type Period } from '../model/periods'
 import { attributeById } from '../model/attributes'
 import { agreements, agreementInForceAsAt } from '../model/agreements'
 import { entityById } from '../model/entities'
-import { sourceById } from '../model/sources'
+import { sourceById, sourceInForceAsAt } from '../model/sources'
 import { useCaseById } from '../model/useCases'
 import { PROVENANCE_LABELS } from '../model/provenance'
-import { attributesIn, crossesDomains, domainsDrawnFrom, findDataProduct } from '../model/dataProducts'
+import {
+  attributesIn,
+  crossesDomains,
+  domainsDrawnFrom,
+  drawsFromAsAt,
+  findDataProduct,
+} from '../model/dataProducts'
 import { chainTo } from '../model/transformations'
 import { lastRebuild } from '../model/rebuilds'
 import { consumersServed, dataSetsDrawingOn, sourcesFeeding } from '../derive/build'
 import { DrawerHead, ObjectDrawer } from '../ui/ObjectDrawer'
+import { BuildChain, chainSummary } from './BuildChain'
 
 /**
  * One data product — or one consumer data set drawn from several — answering
@@ -88,14 +95,17 @@ export function DataProductDrawer({
     )
   }
 
-  const held = attributesIn(product.id).map((attributeId) => attributeById(attributeId))
+  const held = attributesIn(product.id, period).map((attributeId) => attributeById(attributeId))
   const critical = held.filter((attribute) => attribute.cde)
   const consumers = consumersServed(product.id, period)
   const chain = chainTo(product.id, period)
   const registers = sourcesFeeding(product.id, period).map((sourceId) => sourceById(sourceId))
+  /* Registers the chain still reads after the estate retired them. See below. */
+  const retired = registers.filter((register) => !sourceInForceAsAt(register, period))
   const rebuild = lastRebuild(product.id, period)
   const feeds = dataSetsDrawingOn(product.id, period)
-  const crossing = crossesDomains(product.id)
+  const drawnFrom = drawsFromAsAt(product.id, period)
+  const crossing = crossesDomains(product.id, period)
 
   /* Which entities are authorised to deliver against any of the registers this chain reads. */
   const registerIds = new Set(registers.map((register) => register.id))
@@ -112,8 +122,8 @@ export function DataProductDrawer({
       title={product.name}
       sub={
         <>
-          {product.kind === 'product' ? 'Data product' : 'Consumer data set'} · {DOMAIN_LABELS[product.domain]} ·
-          existing {recordDateLabel(product.since)}
+          {product.kind === 'product' ? 'Data product' : 'Consumer data set'} · {DOMAIN_LABELS[product.domain]} · since{' '}
+          {recordDateLabel(product.since)}
         </>
       }
       touchpoints={touchpoints}
@@ -140,7 +150,7 @@ export function DataProductDrawer({
                 ) : (
                   <>
                     Declared owned by <strong>{DOMAIN_LABELS[product.domain]}</strong>, drawn from{' '}
-                    {product.drawsFromIds.length} products and holding {held.length}{' '}
+                    {drawnFrom.length} products and holding {held.length}{' '}
                     {held.length === 1 ? 'attribute' : 'attributes'} between them as at {periodLabel(period)}. It holds
                     nothing of its own: every attribute in it is published by one of those products.
                   </>
@@ -150,17 +160,17 @@ export function DataProductDrawer({
               {crossing && (
                 <div className="callout" data-testid="ownership">
                   <p className="callout__lead">
-                    Drawn from products {domainList(domainsDrawnFrom(product.id))} own between them.
+                    Drawn from products {domainList(domainsDrawnFrom(product.id, period))} own between them.
                   </p>
                   <ul className="callout__list">
-                    {product.drawsFromIds.map((productId) => {
-                      const input = findDataProduct(productId)!
-                      return (
-                        <li key={productId}>
-                          <strong>{input.name}</strong> — {DOMAIN_LABELS[input.domain]}
-                        </li>
-                      )
-                    })}
+                    {/* The products it actually had at this period — see
+                        `drawsFromAsAt`. Listed unfiltered, this named a product
+                        stood up in January 2025 to a reader looking at 2024. */}
+                    {drawnFrom.map((input) => (
+                      <li key={input.id}>
+                        <strong>{input.name}</strong> — {DOMAIN_LABELS[input.domain]}
+                      </li>
+                    ))}
                   </ul>
                   <p className="callout__note">
                     Each of those products has an owner. Nothing in this estate records who owns the result — and the
@@ -206,16 +216,46 @@ export function DataProductDrawer({
             ) : (
               <>
                 <p className="drawer__answer">
-                  Built from {registers.length} {registers.length === 1 ? 'register' : 'registers'} of record, read
-                  through the chain rather than recorded against this product.
+                  Built from {registers.length} {registers.length === 1 ? 'register' : 'registers'}, read through the
+                  chain rather than recorded against this product.
                 </p>
                 <ul className="consumers" data-testid="registers">
                   {registers.map((register) => (
                     <li key={register.id}>
                       {register.name} — {register.recordFor}
+                      {/*
+                        THE ONE THE BROWSER CAUGHT.
+
+                        A retired register can still be read, and one here is:
+                        the legacy collateral register was decommissioned in May
+                        2024 and the undocumented manual step has gone on
+                        reading it every month since. Listed unmarked it looked
+                        like this drawer disagreeing with the Sourcing list,
+                        which stopped showing that register in May 2024 — two
+                        screens apparently contradicting each other about the
+                        same estate, which is the one thing this environment
+                        cannot survive. Marked, it is what it actually is: a
+                        finding, and one a reader can follow.
+                      */}
+                      {!sourceInForceAsAt(register, period) && (
+                        <span className="table__sub" data-testid="retired-register">
+                          retired {register.retiredAt === null ? '' : `in ${periodLabel(register.retiredAt)}`}, and
+                          still read here
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>
+                {retired.length > 0 && (
+                  <p className="drawer__meta" data-testid="reads-retired">
+                    {retired.length === 1
+                      ? `${retired[0]!.name.charAt(0).toUpperCase()}${retired[0]!.name.slice(1)} was retired in ${periodLabel(retired[0]!.retiredAt!)} and is not in the Sourcing list for this period.`
+                      : `${retired.length} of them have been retired and are not in the Sourcing list for this period.`}{' '}
+                    The chain reads {retired.length === 1 ? 'it' : 'them'} anyway, every month, through a step nobody
+                    wrote down. That is a finding rather than a disagreement between two screens — and it is only
+                    visible because this list is walked from the steps instead of being kept beside the product.
+                  </p>
+                )}
                 <p className="drawer__meta" data-testid="delivering">
                   {delivering.length === 0
                     ? 'No delivery agreement in force at this period names any of those registers in its authorised source list, so nothing in the paperwork says who is authorised to send what arrives in them.'
@@ -232,36 +272,19 @@ export function DataProductDrawer({
           body: (
             <>
               <p className="drawer__answer">
-                {chain.steps.length} {chain.steps.length === 1 ? 'step' : 'steps'} as at {periodLabel(period)}, in the
-                order they run.
-                {chain.undocumented.length > 0 &&
-                  ` ${chain.undocumented.length} of them ${
-                    chain.undocumented.length === 1 ? 'has' : 'have'
-                  } never been written down, so this chain cannot be read end to end — which says nothing about whether it runs. It runs every month.`}
+                As at {periodLabel(period)}: {chainSummary(chain)}
               </p>
 
-              <ol className="chain" data-testid="chain">
-                {chain.steps.map((step) => (
-                  <li key={step.id}>
-                    {onOpenStep ? (
-                      <button className="table__name" type="button" onClick={() => onOpenStep(step.id)}>
-                        {step.name}
-                      </button>
-                    ) : (
-                      <span className="chain__name">{step.name}</span>
-                    )}
-                    {!step.documented && (
-                      <span className="tag tag--warn" data-testid="undocumented-step">
-                        nobody wrote it down
-                      </span>
-                    )}
-                    {step.where === 'outside-platform' && <span className="tag">outside the platform</span>}
-                    <span className="chain__what">
-                      {step.documented ? step.what : 'The logic exists only as code; nothing describes what it does.'}
-                    </span>
-                  </li>
-                ))}
-              </ol>
+              {/* One component, shared with the attribute drawer, so the two
+                  cannot show a reader two versions of one chain. */}
+              <BuildChain chain={chain} onOpenStep={onOpenStep} />
+
+              {feeds.length > 0 && (
+                <p className="drawer__meta" data-testid="feeds">
+                  From here it goes into {feeds.map((set) => set.name).join(', ')}, assembled after every product it
+                  draws from has published.
+                </p>
+              )}
             </>
           ),
         },

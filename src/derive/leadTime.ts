@@ -1,5 +1,5 @@
 import type { Period } from '../model/periods'
-import { BOOKS_CLOSE_DAY, deliveryWindow, rebuildsIn } from '../model/rebuilds'
+import { BOOKS_CLOSE_DAY, deliveryWindow, rebuildsIn, type Rebuild } from '../model/rebuilds'
 
 /**
  * HOW LONG A CLOSE TAKES, AND WHERE THE TIME ACTUALLY GOES.
@@ -82,4 +82,18 @@ export function leadTimeFor(period: Period): LeadTime | null {
     lastEntityId: window.lastEntityId,
     withinClose: lastPublishedDay <= BOOKS_CLOSE_DAY,
   }
+}
+
+/**
+ * The runs of a period that finished after the books closed.
+ *
+ * One function, two blocks. The integration screen counts these in its
+ * findings and the entity drawer says how many a late delivery pushed over the
+ * line — and both were computing it inline, from the same comparison, in two
+ * files. Two expressions for one quantity is the failure this environment
+ * cannot survive, and it does not become acceptable because the expressions
+ * were written on the same afternoon by the same hand.
+ */
+export function runsAfterTheClose(period: Period): Rebuild[] {
+  return rebuildsIn(period).filter((rebuild) => (rebuild.ranOnDay ?? 0) > BOOKS_CLOSE_DAY)
 }

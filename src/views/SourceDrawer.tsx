@@ -2,18 +2,21 @@ import type { Touchpoint } from '../model/types'
 import { periodLabel, recordDateLabel, type Period } from '../model/periods'
 import { attributeById } from '../model/attributes'
 import { bandById } from '../model/bands'
-import { blockById } from '../model/blocks'
 import { entityById } from '../model/entities'
 import { agreements, agreementInForceAsAt } from '../model/agreements'
 import { findSource, registrationsForSource } from '../model/sources'
+import { chainTo } from '../model/transformations'
 import { goldenSourceAsAt } from '../derive/sourcing'
+import { productsFedBy, stepsReading } from '../derive/build'
 import { DrawerHead, ObjectDrawer } from '../ui/ObjectDrawer'
 
 /**
  * One register of record, answering the four questions every object in this
- * estate answers — and answering two of them with "not here yet", in words,
+ * estate answers — and answering one of them with "not here yet", in words,
  * because that is the truth and a blank section makes the same statement while
- * looking like a bug.
+ * looking like a bug. It was two until the data products arrived; the build
+ * section now walks the chain downstream instead, and only the quality rules
+ * are still a block ahead.
  *
  * WHAT THIS DRAWER REFUSES TO DO.
  *
@@ -27,13 +30,17 @@ import { DrawerHead, ObjectDrawer } from '../ui/ObjectDrawer'
  */
 
 /**
- * Three, and two sections carry none.
+ * Three, and one section carries none.
  *
- * The build section declares nothing because it answers nothing: data products
- * are a later block, and a capability marker under a sentence saying "this is
- * not modelled yet" would be claiming a need on the strength of an absence.
+ * The build section declared nothing when it answered nothing — data products
+ * were a later block, and a marker under a sentence saying "this is not
+ * modelled yet" would have claimed a need on the strength of an absence. It
+ * answers now, and it still declares nothing, for the opposite reason: the
+ * chain is walked from the steps and the products this environment holds, so
+ * there is nothing here a capability would have to be built to say.
+ *
  * The count of places is the only figure in the investment case nobody can
- * argue with, and it stays that way by not being padded.
+ * argue with, and it stays that way by not being padded in either direction.
  */
 export const touchpoints: Touchpoint[] = [
   {
@@ -58,8 +65,6 @@ export const touchpoints: Touchpoint[] = [
     need: 'Which of the attributes this register is the record for carry a quality rule and a control, and which carry neither.',
   },
 ]
-
-const INTEGRATION = blockById('integration')
 
 export function SourceDrawer({
   sourceId,
@@ -111,6 +116,8 @@ export function SourceDrawer({
     .map((agreement) => ({ agreement, entity: entityById(agreement.entityId) }))
 
   const band = bandById(source.bandId)
+  const fedProducts = productsFedBy(source.id, period)
+  const reading = stepsReading(source.id, period)
 
   return (
     <ObjectDrawer
@@ -214,19 +221,53 @@ export function SourceDrawer({
         /* -------------------------------------------------- HOW IT IS BUILT */
         build: {
           /*
-            No capability declared here on purpose. This section states an
-            absence — the products are not modelled — and a marker under an
-            absence would be claiming a need the screen has not demonstrated.
+            This section used to say the data products were not modelled and
+            that Integration & Products had no screen behind it. Both are false
+            now, and a forward reference left standing after the thing it points
+            at exists is a lie that has aged into being obviously one — on the
+            screen whose whole argument is that nothing here is asserted.
+
+            Still no capability declared. The chain is read from the steps and
+            the products, both of which this environment now holds, and a marker
+            over an answer the screen can give is a number bought cheaply.
           */
-          unknown: (
-            <>
-              Which data products draw on this register is <strong>not modelled</strong> in this environment yet. Data
-              products, the transformation steps between them and the monthly rebuilds belong to{' '}
-              {INTEGRATION.label}, which has no screen behind it — so the honest answer is that this cannot be followed
-              downstream from here today. What the model does know is where the register sits: the {band.label} band of
-              the architecture the bank already has.
-            </>
-          ),
+          body:
+            fedProducts.length === 0 ? (
+              <p className="drawer__answer" data-testid="feeds-nothing">
+                <strong>Nothing downstream reads it</strong> as at {periodLabel(period)}. It is the record for{' '}
+                {attributesHere.length} {attributesHere.length === 1 ? 'attribute' : 'attributes'} and no data product’s
+                chain touches it, so whatever is in it reaches a report by some route this environment does not hold. It
+                sits on the {band.label} band of the architecture the bank already has.
+              </p>
+            ) : (
+              <>
+                <p className="drawer__answer" data-testid="feeds-products">
+                  Read by {reading.length} {reading.length === 1 ? 'transformation step' : 'transformation steps'},
+                  which build {fedProducts.length}{' '}
+                  {fedProducts.length === 1 ? 'data product' : 'data products'} as at {periodLabel(period)}. It sits on
+                  the {band.label} band of the architecture the bank already has.
+                </p>
+                <ul className="consumers" data-testid="downstream-products">
+                  {fedProducts.map((product) => {
+                    const chain = chainTo(product.id, period)
+                    return (
+                      <li key={product.id}>
+                        {product.name}
+                        <span className="table__sub">
+                          {chain.steps.length} {chain.steps.length === 1 ? 'step' : 'steps'}
+                          {chain.documented ? ', readable end to end' : `, ${chain.undocumented.length} of them undocumented`}
+                        </span>
+                      </li>
+                    )
+                  })}
+                </ul>
+                <p className="drawer__meta">
+                  Counted by walking the steps rather than recorded against this register. A step that stops reading it
+                  drops out of this list on its own — which is exactly what the authorised source lists above cannot do,
+                  and why one of them still names a register retired in May 2024.
+                </p>
+              </>
+            ),
         },
 
         /* ------------------------------------------ TRUST AND PROVABILITY */
