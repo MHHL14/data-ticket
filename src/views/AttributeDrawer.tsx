@@ -121,10 +121,17 @@ function ProducedBy({ producer }: { producer: Producer }) {
  */
 function basisLine(basis: AvailabilityBasis): string {
   const scope = basis.steadyState ? 'past a full year of delivery' : 'delivering at this period'
+  const settledOnMeaning = 'Settled on the definition, before supply was asked about: '
 
   switch (basis.reason) {
-    case 'concept':
-      return 'Settled on the definition, before supply was asked about: what this is has to hold before how much of it arrived means anything.'
+    case 'no-term':
+      return `${settledOnMeaning}nothing in the lexicon says what this is, and the data arrives anyway. That is the one degree nobody goes looking for, because you cannot search for a definition you do not know is missing.`
+    case 'term-not-yet-requested':
+      return `${settledOnMeaning}as at this period nobody had yet asked for this term, while the data was already being delivered against it.`
+    case 'awaiting-approval':
+      return `${settledOnMeaning}the term sat in the approval queue at this period, so what this is had not been agreed.`
+    case 'conflict':
+      return `${settledOnMeaning}the definition is agreed, and more than one consumer reads it differently anyway.`
     case 'nothing-delivered':
       return basis.best === null
         ? 'No entity was delivering at this period, so there is nothing anywhere to extend.'

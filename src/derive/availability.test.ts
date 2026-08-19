@@ -69,22 +69,42 @@ describe('availabilityFor', () => {
   })
 
   /**
-   * Degree 7 was unreachable: it tested coverage === 0, and the generator's
-   * floor is well above zero, so "new source, new delivery agreement, a
-   * project" never appeared anywhere in the estate. It is reachable on its
-   * own terms now — nobody delivers it meaningfully — and January 2022 is
-   * where it lives, because in the estate's first month two entities had
-   * just started and nothing had meaningfully arrived from either.
+   * This used to assert that gross carrying amount was "have nothing" at
+   * January 2022, and it passed for a reason that was not true of the bank:
+   * the delivery generator ramped the two entities that were already
+   * delivering when the record opens, so the whole estate sat at 13% in its
+   * first month. With the ramp applied only to entities that genuinely joined
+   * inside the history, January 2022 is a bank with data — so the floor is
+   * never breached and degree 7 does not occur in this estate.
+   *
+   * What is asserted instead is the rule itself, which is the part that has
+   * to hold: nothing answers a "we do not have it" degree while an entity is
+   * meaningfully delivering it.
    */
-  test('an attribute nobody delivers meaningfully is have-nothing', () => {
-    expect(availabilityFor('gross-carrying-amount', '2022-01')).toBe('have-nothing')
-
-    const basis = availabilityBasis('gross-carrying-amount', '2022-01')
-    for (const row of basis.judged) {
-      expect(row.fraction).toBeLessThan(MEANINGFUL_PRESENCE)
+  test('no attribute answers have-nothing while an entity is meaningfully delivering it', () => {
+    for (const period of ['2022-01', '2022-06', '2024-06', '2026-06']) {
+      for (const attribute of attributes) {
+        const basis = availabilityBasis(attribute.id, period)
+        if (basis.degree !== 'have-nothing') continue
+        expect(basis.best === null || basis.best.fraction < MEANINGFUL_PRESENCE).toBe(true)
+      }
     }
   })
 
+  test('the estate holds data in its first month rather than nothing', () => {
+    expect(availabilityFor('gross-carrying-amount', '2022-01')).not.toBe('have-nothing')
+
+    const basis = availabilityBasis('gross-carrying-amount', '2022-01')
+    expect(basis.best!.fraction).toBeGreaterThan(MEANINGFUL_PRESENCE)
+  })
+
+  /**
+   * Five of the seven. The two absent ones are absent for stated reasons
+   * rather than by oversight: 'have-it-elsewhere' needs the cross-domain
+   * search, which does not exist; 'have-nothing' needs an attribute no entity
+   * delivers, and every attribute in this store is delivered by the entities
+   * that were there when the record opened.
+   */
   test('every degree the environment can reach is reached somewhere', () => {
     const reached = new Set<string>()
     for (const period of ['2022-01', '2022-06', '2024-06', '2026-06']) {
@@ -97,7 +117,6 @@ describe('availabilityFor', () => {
       'have-it',
       'have-it-differently',
       'have-it-partially',
-      'have-nothing',
     ])
   })
 
@@ -152,9 +171,16 @@ describe('portfolioAvailability', () => {
     expect(availabilityFor('sme-indicator', '2026-06')).toBe('have-it-differently')
   })
 
-  test('an attribute whose term did not exist yet is have-nothing', () => {
-    expect(availabilityFor('pd-ifrs9-lifetime', '2024-06')).toBe('have-nothing')
-    expect(availabilityFor('pd-ifrs9-lifetime', '2026-06')).toBe('concept-without-data')
+  /**
+   * A term first requested in 2025 did not exist in 2024 — but the figure was
+   * already being produced and delivered, which is exactly the estate's own
+   * argument. Data in the store against a concept nobody has settled is
+   * degree 6, not degree 7, and the answer has to agree with the coverage
+   * table printed directly beneath it.
+   */
+  test('an attribute whose term did not exist yet is data without a concept', () => {
+    expect(availabilityFor('pd-ifrs9-lifetime', '2024-06')).toBe('data-without-concept')
+    expect(availabilityBasis('pd-ifrs9-lifetime', '2024-06').reason).toBe('term-not-yet-requested')
   })
 
   test('the answer changes as at an earlier period', () => {

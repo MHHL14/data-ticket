@@ -1,6 +1,7 @@
 import type { Delivery } from './types'
 import { entities, deliversIn } from './entities'
 import { periods, periodIndex, type Period } from './periods'
+import type { DeliveringEntity } from './types'
 import { createRng } from './rng'
 
 /**
@@ -9,16 +10,36 @@ import { createRng } from './rng'
  * delivered anything to be incomplete about.
  *
  * A flat series is as unbelievable as a perfect one, so the generator carries
- * scars. An entity ramps up over its first half-year rather than arriving
- * whole, and the newest entity is late in the current period. Neither is
- * announced anywhere: both are found by clicking through to the entity and
- * reading the series, which is the only way a synthetic estate earns the
- * benefit of the doubt.
+ * scars. An entity that joins inside the modelled history ramps up over its
+ * first half-year rather than arriving whole, and the newest entity is late in
+ * the current period. Neither is announced anywhere: both are found by
+ * clicking through to the entity and reading the series, which is the only way
+ * a synthetic estate earns the benefit of the doubt.
  */
 
 const SCARS: { entityId: string; period: Period; daysLate: number }[] = [
   { entityId: 'clearing', period: '2026-06', daysLate: 2 },
 ]
+
+/**
+ * THE RAMP MODELS ONBOARDING, AND YOU CANNOT ONBOARD BEFORE THE RECORD STARTS.
+ *
+ * Two of the six entities were already delivering when the history opens: the
+ * record simply begins in January 2022, it does not begin with them arriving.
+ * Applying the six-month ramp to them turned the edge of the model into a
+ * claim about the bank — every attribute read 12–14% coverage at January 2022
+ * and answered "Have nothing", which is the screen stating that the bank held
+ * no data that month. It did; what it did not have is a record going further
+ * back. An entity delivering from the first period is therefore at steady
+ * state from the first period, and the ramp applies only to the four that
+ * genuinely joined during the modelled history.
+ */
+function rampAt(entity: DeliveringEntity, period: Period): number {
+  if (periodIndex(entity.onboardedAt) <= 0) return 1
+
+  const monthsLive = periodIndex(period) - periodIndex(entity.onboardedAt)
+  return Math.min(1, (monthsLive + 1) / 6)
+}
 
 function build(): Delivery[] {
   const rng = createRng('deliveries')
@@ -28,9 +49,7 @@ function build(): Delivery[] {
     for (const period of periods) {
       if (!deliversIn(entity, period)) continue
 
-      // Ramp-up: an entity reaches its target coverage over its first six months.
-      const monthsLive = periodIndex(period) - periodIndex(entity.onboardedAt)
-      const ramp = Math.min(1, (monthsLive + 1) / 6)
+      const ramp = rampAt(entity, period)
       // A deliberate raw draw, not one of the int/chance shapes: this is
       // symmetric noise around the target, so it needs the full [0, 1) value
       // recentred on zero rather than a whole number or a coin flip.

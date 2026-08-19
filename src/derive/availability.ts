@@ -76,16 +76,27 @@ export function availabilityLabel(degree: AvailabilityDegree): string {
  * the expected population absent is not a gap to fill, it is a feed that does
  * not really exist. When no live entity clears it, there is nothing anywhere
  * to extend: a new source, a new delivery agreement, a project. That is
- * degree 7, which used to be unreachable because it tested coverage === 0
- * and the generator's floor is well above zero. Degree 7 never appearing
- * understated the estate; it appears now, and January 2022 is where it lives,
- * because in the estate's first month two entities had just started and
- * nothing had meaningfully arrived from either.
+ * degree 7.
  *
- * 'have-it-elsewhere' is still never returned: it needs the cross-domain
- * search, which does not exist today and is not built until a later plan.
- * Returning it from a guess would claim a capability the environment does
- * not have.
+ * TWO OF THE SEVEN ARE NOT RETURNED BY THIS ESTATE, AND BOTH SAY SO HERE
+ * RATHER THAN BEING MANUFACTURED.
+ *
+ * 'have-it-elsewhere' needs the cross-domain search, which does not exist
+ * today and is not built until a later plan. Returning it from a guess would
+ * claim a capability the environment does not have.
+ *
+ * 'have-nothing' needs an attribute that no entity delivers meaningfully.
+ * Every attribute in this store is delivered by the two entities that were
+ * already there when the record opens, so the floor above is never breached
+ * and degree 7 does not occur. It briefly did, at January 2022 — but only
+ * because the delivery generator applied an onboarding ramp to entities that
+ * never onboarded, which put the whole estate at 13% in its first month and
+ * had the screen state that the bank held no data in January 2022. That was
+ * an artefact, not a finding, and a degree that only appears through an
+ * artefact is worse than one that does not appear: it is a made-up number in
+ * the most expensive category on the page. The check stays, because it is the
+ * correct rule and the moment an attribute nobody sources enters the model it
+ * will fire.
  */
 export const FULL_PRESENCE = 0.82
 export const MEANINGFUL_PRESENCE = 0.35
@@ -99,8 +110,14 @@ export const STEADY_STATE_MONTHS = 12
  * both be true.
  */
 export type AvailabilityReason =
-  /** Settled on meaning: no term, no term yet, or one still awaiting approval. */
-  | 'concept'
+  /** No lexicon term against it at all: the orphan case. */
+  | 'no-term'
+  /** As at this period nobody had asked for the term yet. */
+  | 'term-not-yet-requested'
+  /** The term sat in the approval queue as at this period. */
+  | 'awaiting-approval'
+  /** The definition is agreed, and consumers read it differently anyway. */
+  | 'conflict'
   /** Nobody delivers it meaningfully — the best entity is below the floor. */
   | 'nothing-delivered'
   /** Settled on the weakest entity in scope. */
@@ -135,6 +152,17 @@ export interface AvailabilityBasis {
  * June 2022. Without that the period switch moves percentages and leaves
  * every seven-degree answer where it was, which is a filter pretending to be
  * a recomputation.
+ *
+ * WHEN THE MEANING DOES NOT HOLD, THE DATA STILL DECIDES WHICH DEGREE IT IS.
+ * "We have not agreed what this is" is two different degrees, and which one
+ * applies turns on whether the data is arriving anyway. Nothing defined and
+ * nothing delivered is degree 7: a source to find, an agreement to negotiate,
+ * a project. Nothing defined and the data arriving regardless is degree 6 —
+ * the store is full of something nobody has settled the meaning of, which the
+ * design calls the most dangerous of the seven precisely because nobody goes
+ * looking for a definition they do not know is missing. Answering degree 7
+ * over a coverage table reading 90-odd per cent, which is what this did at
+ * January 2022, states the opposite of what the table below it shows.
  */
 export function availabilityBasis(attributeId: string, period: Period): AvailabilityBasis {
   const attribute = attributeById(attributeId)
@@ -161,34 +189,28 @@ export function availabilityBasis(attributeId: string, period: Period): Availabi
     best,
   })
 
-  if (attribute.orphan) return basis('data-without-concept', 'concept')
-
-  const term = termById(attribute.termId)
-
-  // Nothing at all as at this period: no term, so no definition, no source
-  // and no delivery agreement either. That is degree 7, and it is what a term
-  // first requested in 2025 amounts to when the visitor is standing in 2022.
-  if (!existsAsAt(term, period)) return basis('have-nothing', 'concept')
-
-  const settled = approvedAsAt(term, period)
+  const term = attribute.orphan ? null : termById(attribute.termId)
+  const exists = term !== null && existsAsAt(term, period)
+  const settled = exists && approvedAsAt(term, period)
+  const delivered = best !== null && best.fraction >= MEANINGFUL_PRESENCE
 
   /**
-   * Both remaining "we do not have the data" answers mean the same thing
-   * about supply and different things about cost, which is the distinction
-   * the seven degrees exist to draw. A settled definition with nothing behind
-   * it is a sourcing job: the concept is agreed, someone has to go and get
-   * it. An unsettled definition with nothing behind it is a project: a term
-   * to agree, a source to find, and a delivery agreement to negotiate, in
-   * that order, and the first of those is where the months go.
+   * Both "we do not have the data" answers mean the same thing about supply
+   * and different things about cost, which is the distinction the seven
+   * degrees exist to draw. A settled definition with nothing behind it is a
+   * sourcing job: the concept is agreed, someone has to go and get it. An
+   * unsettled definition with nothing behind it is a project: a term to
+   * agree, a source to find, and a delivery agreement to negotiate, in that
+   * order, and the first of those is where the months go.
    */
-  if (best === null || best.fraction < MEANINGFUL_PRESENCE) {
-    return basis(settled ? 'concept-without-data' : 'have-nothing', 'nothing-delivered')
-  }
+  if (!delivered) return basis(settled ? 'concept-without-data' : 'have-nothing', 'nothing-delivered')
 
-  // Meaning is settled before supply is asked about. A term still awaiting
-  // approval as at this period is not a coverage question.
-  if (!settled) return basis('concept-without-data', 'concept')
-  if (conflictForTerm(term.id, period) !== null) return basis('have-it-differently', 'concept')
+  // The data is arriving. Meaning is still settled first: an unsettled concept
+  // over a full store is degree 6, whatever the coverage column says.
+  if (term === null) return basis('data-without-concept', 'no-term')
+  if (!exists) return basis('data-without-concept', 'term-not-yet-requested')
+  if (!settled) return basis('concept-without-data', 'awaiting-approval')
+  if (conflictForTerm(term.id, period) !== null) return basis('have-it-differently', 'conflict')
 
   if (weakest === null) return basis('have-nothing', 'nothing-delivered')
   return basis(weakest.fraction >= FULL_PRESENCE ? 'have-it' : 'have-it-partially', 'weakest-entity')
