@@ -1,4 +1,7 @@
 import type { BlockId, TermStatus } from '../model/types'
+import type { UnderneathId } from '../model/destinations'
+import { capabilitiesToBuild } from '../model/capabilities'
+import { initiatives } from '../model/initiatives'
 import { requirementsAsAt } from '../model/requirements'
 import { attributeById } from '../model/attributes'
 import { approvedAsAt, termById, terms } from '../model/terms'
@@ -108,5 +111,34 @@ export function blockCount(blockId: BlockId, period: Period): number | null {
       return null
     case 'quality':
       return conflictCount(period)
+  }
+}
+
+/**
+ * The same for the three destinations underneath, under the same rule: a
+ * number only where the screen behind it can account for it.
+ *
+ * To be built counts the capabilities still to build, which is the figure that
+ * screen is entirely about. Initiatives counts the initiatives, one per row.
+ *
+ * Architecture counts nothing, and that is not an omission. The screen behind
+ * it is a drawing rather than a list — bands, registers on them, capabilities
+ * attached — so there is no single population a figure in the nav could be
+ * counting. Every candidate figure would be an answer to a question nobody
+ * asked, and a number a visitor cannot check on the screen it points at is
+ * exactly what costs the counted ones their credibility. A dash, and the
+ * screen speaks for itself.
+ *
+ * None of these move with the period. The estate has a history; what has not
+ * been built yet does not.
+ */
+export function underneathCount(id: UnderneathId): number | null {
+  switch (id) {
+    case 'to-be-built':
+      return capabilitiesToBuild().length
+    case 'architecture':
+      return null
+    case 'initiatives':
+      return initiatives.length
   }
 }

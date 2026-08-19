@@ -1,46 +1,71 @@
 import type { ViewState } from '../routes'
+import type { Destination } from '../model/destinations'
 import { blocks } from '../model/blocks'
-import { blockCount } from '../derive/counts'
+import { underneath } from '../model/destinations'
+import { blockCount, underneathCount } from '../derive/counts'
 
 /**
- * The four blocks of the estate, each carrying its own count.
+ * The four blocks of the estate, each carrying its own count — and below them
+ * the three destinations that sit underneath the whole environment.
  *
  * The counts are not decoration and they are not stored: they are counted from
  * the model on every render, at the period the visitor has chosen, so a block's
  * number and the screen behind it can never disagree and the Quality count
  * moves as conflicts appear over the history. Where there is nothing to count
- * the block shows a dash rather than a figure someone wrote down — see
- * blockCount.
+ * the entry shows a dash rather than a figure someone wrote down — see
+ * blockCount and underneathCount.
  *
- * Changing block clears the selection. A detail open in one block means
+ * The second group is set apart and named, rather than being three more
+ * buttons on the same list. The blocks are parts of the estate: pick one and
+ * you are looking at a different part of the same thing. The three below are
+ * views *of* the estate — what would have to be built for it to answer
+ * anything, how that lays over the architecture the bank already has, and who
+ * has been made responsible for which piece. Run the seven together and a
+ * visitor reads "Architecture" as a fifth part of the estate, which it is not.
+ *
+ * Changing destination clears the selection. A detail open in one place means
  * nothing in the next — carrying it across would either show an attribute
- * inside a sourcing screen that has no idea what to do with it, or silently
- * drop it and leave the URL claiming otherwise.
+ * inside a screen that has no idea what to do with it, or silently drop it and
+ * leave the URL claiming otherwise. That holds doubly across this boundary,
+ * where a selection is an attribute on one side and a capability on the other.
  */
 export function SideNav({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
-  return (
-    <nav className="shell__side" aria-label="Blocks">
-      <ul className="shell__blocks">
-        {blocks.map((block) => {
-          const count = blockCount(block.id, view.period)
+  function entry(destination: Destination, label: string, count: number | null) {
+    return (
+      <li key={destination}>
+        <button
+          className="shell__block"
+          type="button"
+          aria-current={view.destination === destination ? 'page' : undefined}
+          onClick={() => onChange({ ...view, destination, selected: null })}
+        >
+          <span className="shell__block-label">{label}</span>
+          <span className="shell__block-count" aria-hidden={count === null ? true : undefined}>
+            {count === null ? '—' : count}
+          </span>
+        </button>
+      </li>
+    )
+  }
 
-          return (
-            <li key={block.id}>
-              <button
-                className="shell__block"
-                type="button"
-                aria-current={view.block === block.id ? 'page' : undefined}
-                onClick={() => onChange({ ...view, block: block.id, selected: null })}
-              >
-                <span className="shell__block-label">{block.label}</span>
-                <span className="shell__block-count" aria-hidden={count === null ? true : undefined}>
-                  {count === null ? '—' : count}
-                </span>
-              </button>
-            </li>
-          )
-        })}
-      </ul>
+  return (
+    <nav className="shell__side" aria-label="Blocks and what sits underneath them">
+      {/*
+        Both groups in one element on purpose. The column spaces its children
+        apart so the note sits at the bottom, and adding the second group as a
+        sibling spread the seven destinations down the whole height with the
+        group heading marooned in the middle of the gap.
+      */}
+      <div className="shell__nav">
+        <ul className="shell__blocks">
+          {blocks.map((block) => entry(block.id, block.label, blockCount(block.id, view.period)))}
+        </ul>
+
+        <p className="shell__group">Underneath</p>
+        <ul className="shell__blocks">
+          {underneath.map((place) => entry(place.id, place.label, underneathCount(place.id)))}
+        </ul>
+      </div>
 
       {/*
         This used to read "every figure here is invented". That is the

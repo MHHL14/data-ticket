@@ -6,7 +6,13 @@ describe('parseHash', () => {
   })
 
   test('reads the block', () => {
-    expect(parseHash('#/sourcing').block).toBe('sourcing')
+    expect(parseHash('#/sourcing').destination).toBe('sourcing')
+  })
+
+  test('reads the three destinations underneath', () => {
+    expect(parseHash('#/to-be-built').destination).toBe('to-be-built')
+    expect(parseHash('#/architecture').destination).toBe('architecture')
+    expect(parseHash('#/initiatives').destination).toBe('initiatives')
   })
 
   test('reads the selected attribute', () => {
@@ -30,8 +36,8 @@ describe('parseHash', () => {
     expect(parseHash('#/requirements?period=1999-01').period).toBe(DEFAULT_VIEW.period)
   })
 
-  test('ignores an unknown block', () => {
-    expect(parseHash('#/nonsense').block).toBe(DEFAULT_VIEW.block)
+  test('ignores an unknown destination', () => {
+    expect(parseHash('#/nonsense').destination).toBe(DEFAULT_VIEW.destination)
   })
 
   test('survives a malformed hash without throwing', () => {
@@ -41,7 +47,18 @@ describe('parseHash', () => {
 
 describe('toHash', () => {
   test('round-trips a full view state', () => {
-    const view = { block: 'quality' as const, selected: 'sme-indicator', period: '2025-03', query: 'sme', about: false }
+    const view = {
+      destination: 'quality' as const,
+      selected: 'sme-indicator',
+      period: '2025-03' as const,
+      query: 'sme',
+      about: false,
+    }
+    expect(parseHash(toHash(view))).toEqual(view)
+  })
+
+  test('round-trips a selected capability underneath', () => {
+    const view = { ...DEFAULT_VIEW, destination: 'to-be-built' as const, selected: 'structured-lexicon-index' }
     expect(parseHash(toHash(view))).toEqual(view)
   })
 

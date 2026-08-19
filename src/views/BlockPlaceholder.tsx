@@ -1,4 +1,5 @@
 import type { ViewState } from '../routes'
+import type { BlockId } from '../model/types'
 import { blockById, BUILT_BLOCK } from '../model/blocks'
 import { blockCount } from '../derive/counts'
 
@@ -21,13 +22,22 @@ import { blockCount } from '../derive/counts'
  * only survives on the opposite impression.
  */
 export function BlockPlaceholder({
+  blockId,
   view,
   onChange,
 }: {
+  /**
+   * Named rather than read off the view. The view's destination may name one
+   * of the three places underneath the environment, which is not a block and
+   * would send `blockById` looking for something that does not exist — so the
+   * caller that has already narrowed it says which block this is, and the
+   * narrowing happens once, in the open.
+   */
+  blockId: BlockId
   view: ViewState
   onChange: (next: ViewState) => void
 }) {
-  const block = blockById(view.block)
+  const block = blockById(blockId)
   const count = blockCount(block.id, view.period)
 
   return (
@@ -60,7 +70,7 @@ export function BlockPlaceholder({
         <button
           className="button"
           type="button"
-          onClick={() => onChange({ ...view, block: BUILT_BLOCK.id, selected: null })}
+          onClick={() => onChange({ ...view, destination: BUILT_BLOCK.id, selected: null })}
         >
           Open {BUILT_BLOCK.label}
         </button>

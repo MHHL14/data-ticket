@@ -4,10 +4,12 @@ import { PasswordGate } from './gate/PasswordGate'
 import { Shell } from './ui/Shell'
 import { RequirementsView } from './views/RequirementsView'
 import { BlockPlaceholder } from './views/BlockPlaceholder'
+import { UnderneathPlaceholder } from './views/UnderneathPlaceholder'
 import { ProvenancePanel } from './views/ProvenancePanel'
 import { AttributeDrawer } from './views/AttributeDrawer'
 import { findAttribute } from './model/attributes'
 import { blockById } from './model/blocks'
+import { isUnderneath } from './model/destinations'
 
 /**
  * State flows one way. The view state lives here, in one place; every change
@@ -76,16 +78,24 @@ export function App() {
   }
 
   /**
-   * The block decides the screen. Rendering one view whatever the nav said
-   * left three of the four blocks marked current above a heading naming a
+   * The destination decides the screen. Rendering one view whatever the nav
+   * said left three of the four blocks marked current above a heading naming a
    * fourth, which is the one contradiction this environment cannot survive:
    * a visitor who catches the nav disagreeing with the screen has no reason
    * to believe the two hundred numbers below it either.
    *
+   * A destination is not always a block — three of the seven sit underneath the
+   * environment rather than inside it — so the narrowing happens here, once,
+   * and the two kinds of screen are told apart by whether there is a block to
+   * name rather than by a list of exceptions.
+   *
    * A selection only means something in a block that has rows to select, so
    * the drawer belongs to the built block alone.
    */
-  const built = blockById(view.block).built
+  const where = isUnderneath(view.destination)
+    ? ({ kind: 'underneath', id: view.destination } as const)
+    : ({ kind: 'block', id: view.destination } as const)
+  const built = where.kind === 'block' && blockById(where.id).built
   const selected = built && !view.about ? selectedAttributeId(view) : null
 
   /**
@@ -111,10 +121,12 @@ export function App() {
             )}
             {view.about ? (
               <ProvenancePanel view={view} onChange={change} />
+            ) : where.kind === 'underneath' ? (
+              <UnderneathPlaceholder destination={where.id} view={view} onChange={change} />
             ) : built ? (
               <RequirementsView view={view} onChange={change} />
             ) : (
-              <BlockPlaceholder view={view} onChange={change} />
+              <BlockPlaceholder blockId={where.id} view={view} onChange={change} />
             )}
           </div>
 

@@ -153,6 +153,50 @@ describe('App', () => {
     expect(window.history.length - before).toBeLessThanOrEqual(1)
   })
 
+  /**
+   * The nav offers seven destinations and three of them are not blocks. A
+   * destination the nav can reach and the app cannot render is a stack trace in
+   * front of the people this is being shown to, which is the one failure
+   * nothing else here can survive.
+   */
+  test('the three destinations underneath are reachable and land in the URL', async () => {
+    const user = await enter()
+
+    await user.click(screen.getByRole('button', { name: /To be built/ }))
+    expect(screen.getByRole('heading', { level: 1, name: 'To be built' })).toBeInTheDocument()
+    expect(window.location.hash).toContain('to-be-built')
+
+    await user.click(screen.getByRole('button', { name: /Architecture/ }))
+    expect(screen.getByRole('heading', { level: 1, name: 'Architecture' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /Initiatives/ }))
+    expect(screen.getByRole('heading', { level: 1, name: 'Initiatives' })).toBeInTheDocument()
+  })
+
+  test('a link straight to one of them opens it', async () => {
+    window.location.hash = '#/architecture'
+    const user = userEvent.setup()
+    render(<App />)
+    await user.type(screen.getByLabelText('Password'), 'abn')
+    await user.click(screen.getByRole('button', { name: 'Enter' }))
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Architecture' })).toBeInTheDocument()
+  })
+
+  /**
+   * A selection is an attribute on one side of that boundary and a capability
+   * on the other. Carrying one across would open a drawer about something the
+   * screen underneath has never heard of.
+   */
+  test('going underneath drops a selected attribute rather than carrying it across', async () => {
+    const user = await enter()
+    await user.click(screen.getByRole('button', { name: /Default status of the instrument/ }))
+    await user.click(screen.getByRole('button', { name: /To be built/ }))
+
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+    expect(window.location.hash).not.toContain('sel=')
+  })
+
   test('closing the drawer clears it from the URL', async () => {
     const user = await enter()
     await user.click(screen.getByRole('button', { name: /Default status of the instrument/ }))
