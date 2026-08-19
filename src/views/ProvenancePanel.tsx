@@ -1,6 +1,7 @@
 import type { ViewState } from '../routes'
 import { blockById } from '../model/blocks'
-import { useCases } from '../model/useCases'
+import { useCaseById, useCases } from '../model/useCases'
+import { requirementsForUseCase } from '../model/requirements'
 import { attributes } from '../model/attributes'
 import { entities } from '../model/entities'
 import { periods, periodLabel } from '../model/periods'
@@ -41,6 +42,17 @@ export function ProvenancePanel({ view, onChange }: { view: ViewState; onChange:
           carries one of three provenance tiers, and the tier is printed next to its name wherever the consumer appears
           — in a drawer, in a conflict, in a list. The label is always there, which is the point of it.
         </p>
+        {/*
+          The figure beside each consumer used to be its declared total, on a
+          page whose opening sentence gives the requirements raised as at the
+          chosen period. At any period but the last the ten numbers summed to
+          558 under a headline of 461 — the kind of arithmetic a reader checks
+          on a page that is asking to be trusted about arithmetic.
+        */}
+        <p className="list__caption">
+          The figure beside each consumer below is what that consumer had raised as at {periodLabel(view.period)}, so
+          the ten of them add up to the {requirementTotal(view.period)} above.
+        </p>
       </header>
 
       <div className="tiers">
@@ -59,7 +71,7 @@ export function ProvenancePanel({ view, onChange }: { view: ViewState; onChange:
               <ul className="tier__list">
                 {inTier.map((useCase) => (
                   <li key={useCase.id}>
-                    {useCase.name} — {useCase.requirementCount} requirements
+                    {useCase.name} — {requirementsForUseCase(useCase.id, view.period).length} requirements
                   </li>
                 ))}
               </ul>
@@ -95,8 +107,9 @@ export function ProvenancePanel({ view, onChange }: { view: ViewState; onChange:
 }
 
 const TIER_NOTES: Record<string, string> = {
-  established:
-    'The template and the number of attributes it asks for are published by the supervisor, so this consumer’s requirement count can be checked against a public source rather than taken on trust. It is the one figure in this environment a reader can verify without asking anybody.',
+  established: `The template and the number of attributes it asks for are published by the supervisor, so this consumer’s demand — ${useCaseById(
+    'anacredit',
+  ).requirementCount} requirements once all of them have been raised — can be checked against a public source rather than taken on trust. It is the one figure in this environment a reader can verify without asking anybody.`,
   derived:
     'Not published as such, but derived from what is: the requirement count follows the published template’s own proportions applied to the anchor above.',
   assumed:

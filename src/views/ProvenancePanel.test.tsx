@@ -3,6 +3,9 @@ import userEvent from '@testing-library/user-event'
 import { ProvenancePanel } from './ProvenancePanel'
 import { DEFAULT_VIEW } from '../routes'
 import { useCases } from '../model/useCases'
+import { requirementsForUseCase } from '../model/requirements'
+import { requirementTotal } from '../derive/counts'
+import { CURRENT_PERIOD } from '../model/periods'
 import type { Provenance } from '../model/types'
 
 function countIn(tier: Provenance): number {
@@ -31,6 +34,29 @@ describe('ProvenancePanel', () => {
       for (const useCase of useCases.filter((candidate) => candidate.provenance === tier)) {
         expect(section).toHaveTextContent(useCase.name)
       }
+    }
+  })
+
+  /**
+   * The figure beside each consumer used to be its declared total on a page
+   * whose headline is the requirements raised as at the chosen period, so at
+   * any period but the last the ten numbers summed to 558 under a headline of
+   * 461. A page arguing that the arithmetic can be checked has to survive
+   * being checked.
+   */
+  test('the per-consumer figures add up to the total the page states', () => {
+    for (const period of ['2024-06', CURRENT_PERIOD]) {
+      const { unmount } = render(<ProvenancePanel view={{ ...DEFAULT_VIEW, period }} onChange={() => {}} />)
+
+      const total = useCases.reduce((sum, useCase) => sum + requirementsForUseCase(useCase.id, period).length, 0)
+      expect(total).toBe(requirementTotal(period))
+
+      for (const useCase of useCases) {
+        const section = screen.getByTestId(`tier-${useCase.provenance}`)
+        expect(section).toHaveTextContent(`${useCase.name} — ${requirementsForUseCase(useCase.id, period).length}`)
+      }
+
+      unmount()
     }
   })
 

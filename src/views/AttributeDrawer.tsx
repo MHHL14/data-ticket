@@ -317,7 +317,7 @@ export function AttributeDrawer({
           {basis.reason === 'weakest-entity' &&
             basis.onboarding.length > 0 &&
             ` ${basis.onboarding
-              .map((row) => `${row.entityName} (${row.historyMonths} months)`)
+              .map((row) => `${row.entityName} (${row.historyMonths} ${row.historyMonths === 1 ? 'month' : 'months'})`)
               .join(' and ')} ${basis.onboarding.length === 1 ? 'is' : 'are'} still onboarding and ${
               basis.onboarding.length === 1 ? 'is' : 'are'
             } not judged on yet — their figures below are migration figures, not steady-state ones.`}
@@ -349,7 +349,9 @@ export function AttributeDrawer({
                       {onboarding && <span className="table__sub">onboarding</span>}
                     </td>
                     <td className="table__num">{Math.round(row.fraction * 100)}%</td>
-                    <td className="table__num">{row.historyMonths} months</td>
+                    <td className="table__num">
+                      {row.historyMonths} {row.historyMonths === 1 ? 'month' : 'months'}
+                    </td>
                   </tr>
                 )
               })}
