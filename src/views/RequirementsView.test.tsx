@@ -3,13 +3,21 @@ import userEvent from '@testing-library/user-event'
 import { RequirementsView } from './RequirementsView'
 import { DEFAULT_VIEW } from '../routes'
 import { attributes } from '../model/attributes'
-import { useCasesForAttribute } from '../model/requirements'
+import { useCasesForAttribute, uniqueAttributeCount } from '../model/requirements'
+import { conflictCount } from '../derive/conflicts'
 
 describe('RequirementsView', () => {
   test('shows the requirement total and the unique attribute count', () => {
     render(<RequirementsView view={DEFAULT_VIEW} onChange={() => {}} />)
     expect(screen.getByText(/558 requirements/)).toBeInTheDocument()
     expect(screen.getByText(/unique attributes/)).toBeInTheDocument()
+  })
+
+  test('the caption calibrates the conflict count against how many attributes are requested', () => {
+    render(<RequirementsView view={DEFAULT_VIEW} onChange={() => {}} />)
+    expect(
+      screen.getByText(new RegExp(`${conflictCount()} of those ${uniqueAttributeCount()}`)),
+    ).toBeInTheDocument()
   })
 
   test('lists the most-requested attributes first, not in authoring order', () => {

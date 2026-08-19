@@ -2,7 +2,7 @@ import type { Attribute, DomainId, TermStatus } from '../model/types'
 import type { ViewState } from '../routes'
 import { attributes } from '../model/attributes'
 import { termById } from '../model/terms'
-import { conflicts } from '../derive/conflicts'
+import { conflicts, conflictCount } from '../derive/conflicts'
 import { requirementTotal } from '../derive/counts'
 import { sortByDemand } from '../derive/attributeOrder'
 import { uniqueAttributeCount, useCasesForAttribute } from '../model/requirements'
@@ -74,7 +74,8 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
         <hr className="list__rule" />
         <p className="list__caption">
           <strong>{requirementTotal()} requirements</strong> over {uniqueAttributeCount()} unique attributes — most of
-          the work is the same datum asked for again.
+          the work is the same datum asked for again. {conflictCount()} of those {uniqueAttributeCount()} are defined
+          differently by more than one consumer; the rest agree.
         </p>
         {query !== '' && rows.length > 0 && (
           <p className="list__filtered">
