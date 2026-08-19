@@ -1,0 +1,152 @@
+import type { Attribute, DomainId, TermStatus } from '../model/types'
+import type { ViewState } from '../routes'
+import { attributes } from '../model/attributes'
+import { termById } from '../model/terms'
+import { conflicts } from '../derive/conflicts'
+import { requirementTotal } from '../derive/counts'
+import { uniqueAttributeCount, useCasesForAttribute } from '../model/requirements'
+import { overallCoverage } from '../derive/coverage'
+import { availabilityFor, availabilityLabel } from '../derive/availability'
+
+/**
+ * A table, not an article. The people this is built for spend their working
+ * day in spreadsheets, and a screen that reads like prose reads to them as a
+ * slide deck about software rather than software. Two hundred rows with a
+ * sortable-looking header and a column of percentages says "this is the
+ * estate" before anyone has read a word of it; three paragraphs saying the
+ * same thing says "this is a mock-up".
+ *
+ * The empty state is the part worth defending. "We do not have this" is not a
+ * failure of the search — it is one of the most valuable answers this
+ * environment can give, and the one people currently wait six weeks for.
+ * Today someone asks for a datum, it goes into a queue, and a month and a
+ * half later the answer comes back that nothing by that name exists. So a
+ * query with no matches must not dead-end in an apologetic blank panel: it
+ * says plainly that nothing in the estate carries this name, which is an
+ * answer, and then offers the way on. Same situation as today, minus the six
+ * weeks.
+ *
+ * Nothing here is stored. Every column is counted at the moment it is shown,
+ * from the period the visitor has chosen, which is why the coverage figures
+ * move when the period does.
+ */
+
+const DOMAIN_LABELS: Record<DomainId, string> = {
+  credits: 'Credits',
+  consumer: 'Consumer',
+  markets: 'Markets',
+  accounting: 'Accounting',
+}
+
+const TERM_STATUS_LABELS: Record<TermStatus, string> = {
+  'in-lexicon': 'In lexicon',
+  'needs-derivation': 'Derivation',
+  'new-term': 'New term',
+}
+
+/**
+ * Two hundred rows each asking "does my term conflict?" would recompute the
+ * whole conflict set two hundred times over. It is derived once per render
+ * and looked up per row — still counted, never stored.
+ */
+function conflictedTermIds(): Set<string> {
+  return new Set(conflicts().map((conflict) => conflict.termId))
+}
+
+function termStatusFor(attribute: Attribute, conflicted: Set<string>): { label: string; tone: string } {
+  if (attribute.orphan) return { label: 'No term', tone: 'bad' }
+  if (conflicted.has(attribute.termId)) return { label: 'Conflict', tone: 'warn' }
+  const term = termById(attribute.termId)
+  return { label: TERM_STATUS_LABELS[term.status], tone: term.status === 'in-lexicon' ? 'good' : 'warn' }
+}
+
+export function RequirementsView({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
+  const query = view.query.trim().toLowerCase()
+  const rows = query ? attributes.filter((attribute) => attribute.name.toLowerCase().includes(query)) : attributes
+  const conflicted = conflictedTermIds()
+
+  return (
+    <section className="list">
+      <header className="list__head">
+        <h1 className="list__title">Requirements &amp; Definitions</h1>
+        <hr className="list__rule" />
+        <p className="list__caption">
+          <strong>{requirementTotal()} requirements</strong> over {uniqueAttributeCount()} unique attributes — most of
+          the work is the same datum asked for again.
+        </p>
+        {query !== '' && rows.length > 0 && (
+          <p className="list__filtered">
+            {rows.length} of {attributes.length} attributes shown.
+          </p>
+        )}
+      </header>
+
+      {rows.length === 0 ? (
+        <div className="list__empty">
+          <p className="list__empty-line">No attribute matches “{view.query}”.</p>
+          <p className="list__empty-note">
+            That is an answer rather than a dead end: nothing in the estate carries this name today. Knowing that now is
+            the whole point — it is the same answer as today, minus the six weeks of waiting for someone to look.
+          </p>
+          {/*
+            The request flow itself arrives in a later plan. Until then this
+            clears the selection and leaves the visitor on the list, which is
+            honest: it promises a route, it does not fake having walked it.
+          */}
+          <button className="button" type="button" onClick={() => onChange({ ...view, selected: null })}>
+            Start a request for it
+          </button>
+        </div>
+      ) : (
+        <table className="table">
+          <thead>
+            <tr>
+              <th scope="col">Attribute</th>
+              <th scope="col">Term status</th>
+              <th scope="col" className="table__num">
+                Requested by
+              </th>
+              <th scope="col" className="table__num">
+                Coverage
+              </th>
+              <th scope="col">Availability</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((attribute) => {
+              const status = termStatusFor(attribute, conflicted)
+              const selected = view.selected === attribute.id
+
+              return (
+                <tr key={attribute.id} aria-selected={selected} className={selected ? 'table__row--on' : undefined}>
+                  <td>
+                    <button
+                      className="table__name"
+                      type="button"
+                      onClick={() => onChange({ ...view, selected: attribute.id })}
+                    >
+                      {attribute.name}
+                    </button>
+                    <span className="table__sub">
+                      {DOMAIN_LABELS[attribute.domain]}
+                      {attribute.derived && ' · derived'}
+                      {attribute.cde && ' · critical'}
+                    </span>
+                  </td>
+                  <td>
+                    <span className={`tag tag--${status.tone}`}>{status.label}</span>
+                  </td>
+                  <td className="table__num">{useCasesForAttribute(attribute.id).length}</td>
+                  <td className="table__num" data-testid="coverage-cell">
+                    {Math.round(overallCoverage(attribute.id, view.period) * 100)}%
+                  </td>
+                  <td>{availabilityLabel(availabilityFor(attribute.id, view.period))}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      )}
+    </section>
+  )
+}
