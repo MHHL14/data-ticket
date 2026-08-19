@@ -8,10 +8,13 @@ import {
   sourcingGapCount,
   dependencyOnSource,
 } from './sourcing'
-import { agreements } from '../model/agreements'
+import { agreements, agreementFor, agreementInForceAsAt } from '../model/agreements'
 import { registerById } from '../model/registers'
 import { unsourcedAttributes, sources } from '../model/sources'
 import { useCasesForAttribute } from '../model/requirements'
+import { entities } from '../model/entities'
+import { periods } from '../model/periods'
+import { timelinessFor } from './timeliness'
 
 const ARTEFACTS = ['data-sharing-agreement', 'standard-feed-definition', 'source-registrations']
 
@@ -58,6 +61,39 @@ describe('agreement drift', () => {
 
     expect(drift).toBeDefined()
     expect(drift!.between).toEqual(['data-sharing-agreement', 'what-arrived'])
+  })
+
+  /**
+   * ONE FUNCTION, TWO READERS, AND BOTH OF THEM ON ONE SCREEN.
+   *
+   * "Less arrived than the agreement asks for" was compared here and compared
+   * again in `timelinessFor`, and the sourcing screen prints both: the table
+   * marks a delivery "below the agreed 86%" from one comparison while the
+   * findings above it count the agreements disagreeing with what arrived from
+   * the other. Two expressions of one judgement, a few centimetres apart.
+   *
+   * The same holds for the deadline, which is the same comparison about the
+   * other half of the delivery.
+   */
+  test('drift against the delivery says exactly what the timeliness row says, in every month', () => {
+    for (const period of periods) {
+      for (const entity of entities) {
+        const row = timelinessFor(entity.id, period)
+        const kinds = agreementDrift(entity.id, period).map((drift) => drift.kind)
+
+        if (row === null || !agreementInForceAsAt(agreementFor(entity.id), period)) continue
+        expect(kinds.includes('below-agreed-completeness')).toBe(!row.meetsStandard)
+        expect(kinds.includes('delivered-late')).toBe(!row.onTime)
+      }
+    }
+  })
+
+  test('and it quotes the same two percentages the table beside it prints', () => {
+    const row = timelinessFor('aahg', '2026-06')!
+    const drift = agreementDrift('aahg', '2026-06').find((candidate) => candidate.kind === 'below-agreed-completeness')!
+
+    expect(drift.what).toContain(`${Math.round(row.agreedCompleteness * 100)}%`)
+    expect(drift.what).toContain(`${Math.round(row.completeness * 100)}%`)
   })
 
   /**
