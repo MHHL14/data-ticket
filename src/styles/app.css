@@ -1,1 +1,127 @@
 /* Application shell styles. Filled in from Task 20 onwards. */
+
+/* ============================================================== ACCESS SCREEN
+   The first thing anyone sees, so it does two jobs at once: it asks for the
+   password, and it says in the same breath that everything behind it is
+   invented. Full-bleed dark green, one white card, square corners, and the
+   single yellow accent rule this system allows under a title — the same
+   treatment the rest of the app gives a heading, so the environment behind
+   the door does not arrive as a different product.
+   ============================================================================ */
+.gate {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  padding: var(--space-lg);
+  background: var(--green-dark);
+}
+
+.gate__card {
+  width: 100%;
+  max-width: 460px;
+  background: var(--white);
+  border-radius: var(--radius-card);
+  padding: var(--space-xl) var(--space-lg);
+}
+
+.gate__kicker {
+  display: block;
+  font-size: var(--fs-label);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-widest);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.gate__title {
+  font-size: var(--fs-page-title);
+  margin-top: var(--space-2xs);
+}
+
+.gate__rule {
+  width: var(--accent-line-w);
+  height: var(--accent-line-h);
+  background: var(--yellow);
+  border: 0;
+  margin: var(--space-xs) 0 0;
+}
+
+.gate__lead {
+  font-size: var(--fs-body);
+  color: var(--text-body);
+  margin-top: var(--space-md);
+}
+
+/* The synthetic-data statement. Tinted and bordered rather than set as small
+   print, because it is a claim about the whole environment and not a caveat
+   at the bottom of it. */
+.gate__note {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  background: var(--yellow-vlight);
+  border: var(--border-default) solid var(--yellow-light);
+  border-left: var(--accent-bar-w) solid var(--yellow);
+  padding: var(--space-sm);
+  margin-top: var(--space-sm);
+}
+
+.gate__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin-top: var(--space-md);
+}
+
+.gate__label {
+  font-size: var(--fs-label);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-widest);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.gate__input {
+  width: 100%;
+  font: inherit;
+  font-size: var(--fs-body);
+  color: var(--text-body);
+  background: var(--surface-card);
+  border: var(--border-default) solid var(--surface-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-xs);
+}
+
+.gate__input:focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: 2px;
+}
+
+.gate__error {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-body);
+}
+
+.gate__submit {
+  align-self: flex-start;
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  background: var(--green);
+  border: var(--border-default) solid var(--green);
+  border-radius: var(--radius-card);
+  color: var(--white);
+  padding: var(--space-xs) var(--space-md);
+  cursor: pointer;
+}
+
+.gate__submit:hover {
+  background: var(--green-dark);
+  border-color: var(--green-dark);
+}
+
+.gate__submit:focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: 2px;
+}
