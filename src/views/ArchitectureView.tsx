@@ -151,11 +151,21 @@ function CapabilityNode({
 function RegisterBox({
   register,
   shown,
+  capabilitiesInPicture,
   selected,
   onSelect,
 }: {
   register: Register
   shown: Capability[]
+  /**
+   * Whether this picture is showing capabilities at all. It is not the same
+   * question as whether any are attached here, and conflating the two put a
+   * falsehood on the screen: under *show only what exists today* every register
+   * announced that nothing read or wrote it, which reads as a claim about the
+   * register when it is a fact about the switch. Seventeen capabilities read
+   * the store; the switch had merely taken them away.
+   */
+  capabilitiesInPicture: boolean
   selected: string | null
   onSelect: (capabilityId: string) => void
 }) {
@@ -191,11 +201,13 @@ function RegisterBox({
         </p>
       )}
 
-      <p className="arch__register-count">
-        {attached.length === 0
-          ? 'Nothing in the picture reads or writes it right now'
-          : `${attached.length} of the capabilities read or write it`}
-      </p>
+      {capabilitiesInPicture && (
+        <p className="arch__register-count">
+          {attached.length === 0
+            ? 'No capability left in this filtered picture reads or writes it'
+            : `${attached.length} of the capabilities read or write it`}
+        </p>
+      )}
 
       {(['reads', 'writes', 'both'] as Direction[]).map((direction) => {
         const group = attached.filter((entry) => entry.direction === direction)
@@ -229,12 +241,14 @@ function Layer({
   layer,
   shown,
   shownRegisters,
+  capabilitiesInPicture,
   selected,
   onSelect,
 }: {
   layer: RegisterLayer
   shown: Capability[]
   shownRegisters: Register[]
+  capabilitiesInPicture: boolean
   selected: string | null
   onSelect: (capabilityId: string) => void
 }) {
@@ -257,6 +271,7 @@ function Layer({
             key={register.id}
             register={register}
             shown={shown}
+            capabilitiesInPicture={capabilitiesInPicture}
             selected={selected}
             onSelect={onSelect}
           />
@@ -340,10 +355,16 @@ export function ArchitectureView({ view, onChange }: { view: ViewState; onChange
         <h1 className="list__title">Architecture</h1>
         <hr className="list__rule" />
 
+        {/*
+          TWO SENTENCES, AND THEN THE PICTURE. Both paragraphs below were half
+          again as long, and on a 1440×860 laptop the header alone pushed the
+          first band off the bottom of the screen — an essay about a drawing
+          instead of the drawing. Nothing was dropped; everything was said
+          shorter.
+        */}
         <p className="list__caption">
-          <strong>The four bands below are the bank’s own drawing</strong>, in its order and under its own names, so
-          that anybody who knows this estate recognises it before they are shown anything new on it. Everything drawn
-          as an addition is an addition, and says so.
+          <strong>The four bands below are the bank’s own drawing</strong>, in its order and under its own names —
+          so that anybody who knows this estate recognises it before being shown anything new on it.
         </p>
 
         {/*
@@ -357,10 +378,9 @@ export function ArchitectureView({ view, onChange }: { view: ViewState; onChange
           <strong>
             {missing.length} of the {blocks.length} blocks are not on it at all
           </strong>{' '}
-          — {missing.join(' and ')} — and that is not untidiness. A pipeline drawing depicts transport, so it has
-          nowhere to put the <strong>meaning</strong> travelling through the pipes or the <strong>assurance</strong>{' '}
-          that any of it can be trusted. The two layers this screen adds are precisely those two, and they carry nearly
-          every opportunity in this programme.
+          — {missing.join(' and ')}. A pipeline drawing depicts transport, so it has nowhere to put the{' '}
+          <strong>meaning</strong> travelling through the pipes or the <strong>assurance</strong> that any of it can be
+          trusted. Those are the two layers added below, and they carry nearly every opportunity in this programme.
         </p>
       </header>
 
@@ -390,8 +410,8 @@ export function ArchitectureView({ view, onChange }: { view: ViewState; onChange
             </>
           ) : (
             <>
-              The bank’s drawing is the {bands.length} bands and the {onDrawingExisting.length} registers on them that
-              exist. Everything else here is proposed: {registers.length - onDrawing.length} registers off the drawing,{' '}
+              The bank has {bands.length} bands and {onDrawingExisting.length} registers on them. Proposed here:{' '}
+              {registers.length - onDrawing.length} registers off the drawing,{' '}
               {onDrawing.length - onDrawingExisting.length} on a band and still to be built, and {capabilities.length}{' '}
               capabilities attached to what they read and write.
             </>
@@ -511,6 +531,7 @@ export function ArchitectureView({ view, onChange }: { view: ViewState; onChange
             layer="meaning"
             shown={shownCapabilities}
             shownRegisters={shownRegisters}
+            capabilitiesInPicture={!existingOnly}
             selected={view.selected}
             onSelect={select}
           />
@@ -529,8 +550,19 @@ export function ArchitectureView({ view, onChange }: { view: ViewState; onChange
 
             return (
               <section className="arch__band" key={band.bandId} aria-label={band.label}>
+                {/*
+                  Sticky, and carrying the "holds no register" fact in the
+                  label itself. The picture is nearly four thousand pixels tall
+                  at 1440×860, and with the label scrolled away the four columns
+                  stopped reading as four bands at all — the recognisability the
+                  whole screen is built on lasted exactly one viewport. The
+                  empty bands were worse: their reason scrolled off and left a
+                  blank column, which is precisely the "looks like a bug"
+                  the reason was written to prevent.
+                */}
                 <h2 className="arch__band-label" data-testid="band-label">
                   {band.label}
+                  {band.holdsNone !== null && <span className="arch__band-none"> · holds no register</span>}
                 </h2>
 
                 <ul className="arch__systems">
@@ -553,6 +585,7 @@ export function ArchitectureView({ view, onChange }: { view: ViewState; onChange
                         key={register.id}
                         register={register}
                         shown={shownCapabilities}
+                        capabilitiesInPicture={!existingOnly}
                         selected={view.selected}
                         onSelect={select}
                       />
@@ -575,6 +608,7 @@ export function ArchitectureView({ view, onChange }: { view: ViewState; onChange
             layer="assurance"
             shown={shownCapabilities}
             shownRegisters={shownRegisters}
+            capabilitiesInPicture={!existingOnly}
             selected={view.selected}
             onSelect={select}
           />
@@ -595,6 +629,7 @@ export function ArchitectureView({ view, onChange }: { view: ViewState; onChange
                   key={register.id}
                   register={register}
                   shown={shownCapabilities}
+                  capabilitiesInPicture={!existingOnly}
                   selected={view.selected}
                   onSelect={select}
                 />

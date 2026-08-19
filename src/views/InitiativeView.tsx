@@ -210,7 +210,9 @@ export function InitiativeView({ view, onChange }: { view: ViewState; onChange: 
           <p className="own__note">
             {reachingIn.length === 0
               ? 'No initiative’s work lands there either, so the block is untouched as well as unclaimed.'
-              : `Unowned is not untouched: ${reachingIn.length} of the ${summaries.length} initiatives already have places landing there — ${reachingIn
+              : `Unowned is not untouched: ${reachingIn.length} of the ${summaries.length} initiatives already ${
+                  reachingIn.length === 1 ? 'has places' : 'have places'
+                } landing there — ${reachingIn
                   .map((summary) => summary.owner)
                   .join(' · ')} — without anybody having been made responsible for the block.`}{' '}
             That is a project organisation question and it is left standing as one.
@@ -279,9 +281,24 @@ export function InitiativeView({ view, onChange }: { view: ViewState; onChange: 
                   <span className="own__where">
                     {initiative.name} · {initiative.owner}
                   </span>
+                  {/*
+                    The closing sentence used to be one canned line for all of
+                    them — "the answer lives a block away" — which was the
+                    reasoning recorded for the one crossing anybody had written
+                    down, and wrong about the others the rules found: one lands
+                    in two blocks rather than one, and one lands in the block no
+                    initiative covers, which is a different problem with a
+                    different answer. A derived finding cannot carry an authored
+                    conclusion.
+                  */}
                   <span className="own__line">
                     Its places land in {blockLabels(crossing.landsIn)}, and this initiative’s home block is{' '}
-                    {blockById(crossing.homeBlock).label}. The owner is still the owner; the answer lives a block away.
+                    {blockById(crossing.homeBlock).label}.{' '}
+                    {crossing.landsIn.some((blockId) => uncovered.includes(blockId))
+                      ? `${blockLabels(crossing.landsIn.filter((blockId) => uncovered.includes(blockId)))} is nobody’s home block, so there is no second owner to hand any of it to.`
+                      : crossing.landsIn.length === 1
+                        ? 'The owner is still the owner; the answer lives in somebody else’s block.'
+                        : `The owner is still the owner; the answers live in ${crossing.landsIn.length} other people’s blocks.`}
                   </span>
                 </li>
               )

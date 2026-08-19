@@ -1461,31 +1461,55 @@
    Four columns, left to right, in the order of the drawing they came from.
    minmax(0, 1fr) so a long system name cannot widen a column and push the
    whole picture past the viewport. */
+/* Always four, and always in this order. A media query used to drop them to
+   two columns below 1180px, which turned "four bands left to right, in the
+   order of the bank's own drawing" into a 2x2 block that is not that drawing
+   at all — and it keyed off the viewport while the real constraint is the
+   list column, so it fired at the wrong times in both directions. A floor
+   under each column instead: below it the list scrolls sideways inside its own
+   column, exactly as the wide tables already do, and the body never scrolls. */
 .arch__bands {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(160px, 1fr));
   gap: var(--card-gap);
   margin-top: var(--space-sm);
 }
 
-@media (max-width: 1180px) {
-  .arch__bands {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 .arch__band {
   min-width: 0;
+  align-self: start;
   background: var(--white);
   border: var(--border-default) solid var(--surface-border);
   border-top: var(--border-accent) solid var(--green-dark);
   padding: var(--card-pad);
 }
 
+/* Sticky, because the picture is nearly four thousand pixels tall and the
+   band label is the only thing telling a reader which of the four columns
+   they are looking at. Scrolled away, the drawing stopped being four bands
+   and became three unlabelled stacks of boxes — losing exactly the
+   recognisability the whole screen is built on. The pale background is not
+   decoration: without it the register boxes scroll through the text. */
 .arch__band-label {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   font-size: var(--fs-body-sm);
   letter-spacing: var(--ls-normal);
   text-transform: uppercase;
+  background: var(--white);
+  border-bottom: var(--border-default) solid var(--surface-border);
+  margin: calc(var(--card-pad) * -1) calc(var(--card-pad) * -1) 0;
+  padding: var(--space-xs) var(--card-pad);
+}
+
+/* The reason an empty band is empty, carried in the sticky label as well as
+   in the note below it — the note scrolls away, and a blank column with
+   nothing explaining it is the "looks like a bug" this was written to
+   prevent. */
+.arch__band-none {
+  font-weight: var(--fw-regular);
+  color: var(--text-muted);
 }
 
 .arch__systems {
@@ -1680,9 +1704,14 @@
   margin-top: var(--space-2xs);
 }
 
+/* align-items: start, or a grid row stretches every box to the height of the
+   tallest thing in it — and the provenance log has twenty-seven capabilities
+   against the evidence store's three, which left three empty boxes the height
+   of a viewport standing beside it. */
 .arch__layer-registers {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  align-items: start;
   gap: var(--card-gap);
   margin-top: var(--space-xs);
 }

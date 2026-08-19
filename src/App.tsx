@@ -5,7 +5,8 @@ import { Shell } from './ui/Shell'
 import { RequirementsView } from './views/RequirementsView'
 import { BlockPlaceholder } from './views/BlockPlaceholder'
 import { ToBeBuiltView } from './views/ToBeBuiltView'
-import { UnderneathPlaceholder } from './views/UnderneathPlaceholder'
+import { ArchitectureView } from './views/ArchitectureView'
+import { InitiativeView } from './views/InitiativeView'
 import { ProvenancePanel } from './views/ProvenancePanel'
 import { AttributeDrawer } from './views/AttributeDrawer'
 import { CapabilityDrawer } from './views/CapabilityDrawer'
@@ -113,12 +114,18 @@ export function App() {
   const selected = built && !view.about ? selectedAttributeId(view) : null
 
   /**
-   * The investment list has rows to select too, and what a row opens there is
-   * a capability rather than an attribute. Both drawers are the same column of
-   * the same grid, so the split is decided by whether either of them resolved.
+   * All three screens underneath have things to select, and every one of them
+   * is a capability rather than an attribute. Both drawers are the same column
+   * of the same grid, so the split is decided by whether either of them
+   * resolved.
+   *
+   * This was the investment list alone, which was true when the investment list
+   * was the only screen down here. It is not any more: a chip clicked on the
+   * architecture drawing wrote an id into the URL that nothing on the page then
+   * rendered, which is the nav disagreeing with the screen one layer down —
+   * exactly the failure this app has already paid for once.
    */
-  const onInvestmentList = where.kind === 'underneath' && where.id === 'to-be-built'
-  const selectedCapability = onInvestmentList && !view.about ? selectedCapabilityId(view) : null
+  const selectedCapability = where.kind === 'underneath' && !view.about ? selectedCapabilityId(view) : null
   const drawerOpen = selected !== null || selectedCapability !== null
 
   /**
@@ -146,15 +153,17 @@ export function App() {
               <ProvenancePanel view={view} onChange={change} />
             ) : where.kind === 'underneath' ? (
               /*
-                One of the three underneath has a screen now. The other two
-                still say so themselves rather than borrowing this one, for the
-                same reason the unbuilt blocks do: a destination that quietly
-                renders something else is worse than an empty room.
+                All three underneath have their own screen now, and each renders
+                it rather than borrowing another's. The placeholder that stood
+                here is gone: a destination with nothing behind it had to say so,
+                and none of them is that any more.
               */
               where.id === 'to-be-built' ? (
                 <ToBeBuiltView view={view} onChange={change} />
+              ) : where.id === 'architecture' ? (
+                <ArchitectureView view={view} onChange={change} />
               ) : (
-                <UnderneathPlaceholder destination={where.id} view={view} onChange={change} />
+                <InitiativeView view={view} onChange={change} />
               )
             ) : built ? (
               <RequirementsView view={view} onChange={change} />
@@ -168,6 +177,22 @@ export function App() {
               attributeId={selected}
               period={view.period}
               onClose={() => change({ ...view, selected: null })}
+              /*
+                The walk this whole layer exists for: an answer on a screen, and
+                the thing that would produce it. Without this the capability
+                names in the drawer's footers render as plain text — the
+                architecture proposal is stated at the bottom of every answer
+                and cannot be followed from any of them.
+
+                It crosses a boundary, so it carries the selection across rather
+                than keeping it: the destination changes to the investment list
+                and the selection becomes the capability, in one move, because
+                two moves would leave an attribute id selected on a screen that
+                has never heard of attributes.
+              */
+              onOpenCapability={(capabilityId) =>
+                change({ ...view, destination: 'to-be-built', selected: capabilityId })
+              }
             />
           )}
 
