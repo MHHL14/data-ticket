@@ -1,6 +1,6 @@
 import { agreementFor, agreementInForceAsAt, standardAsAt } from '../model/agreements'
 import { deliveryFor } from '../model/deliveries'
-import { entities, entityById, deliversIn } from '../model/entities'
+import { entities, entityById, deliversIn, historyDepth } from '../model/entities'
 import { periodLabel, periods, periodIndex, type Period } from '../model/periods'
 
 /**
@@ -205,4 +205,70 @@ export function latenessPatterns(entityId: string, upTo: Period): LatenessPatter
 /** Every pattern across the six entities, as at the period. */
 export function estateLatenessPatterns(upTo: Period): LatenessPattern[] {
   return entities.flatMap((entity) => latenessPatterns(entity.id, upTo))
+}
+
+/**
+ * IS THE SERIES LONG ENOUGH TO MODEL ON?
+ *
+ * Three of the ten consumers develop on history rather than on a position:
+ * the PD model, the LGD/EAD models and the validation that backtests them.
+ * What they ask for is five years of consistent observations, and the two
+ * numbers below are that requirement split into the two questions a model
+ * team actually asks in that order.
+ *
+ * MODEL_TARGET_MONTHS is the five years. No entity in this record reaches it,
+ * because the record itself is 54 months deep — which is a fact about the
+ * record and not about the bank, and stating it is honest where quietly
+ * lowering the bar to something everybody clears would not be.
+ *
+ * MODEL_MINIMUM_MONTHS is the floor beneath which an entity cannot be in the
+ * development sample at all. Three years is the shortest window the modelling
+ * standards in this trade accept for a rating model, and it is the line that
+ * separates *wait a while longer* from *exclude it and say so in the model
+ * documentation*. Those are different decisions with different costs, which is
+ * the whole reason the two thresholds are not one.
+ *
+ * Both are compared against the entity's own history at the chosen period, so
+ * this moves as onboarding recedes: an entity that is out of the sample today
+ * is in it in two years, and the environment can show which month that happens
+ * in rather than asserting a verdict that never changes.
+ */
+export const MODEL_TARGET_MONTHS = 60
+export const MODEL_MINIMUM_MONTHS = 36
+
+export interface ModelHistoryVerdict {
+  entityId: string
+  /** Months delivered as at the period. Zero before it onboarded. */
+  months: number
+  /** Whether it can be in a model development sample at all. */
+  supportsSample: boolean
+  /** Months short of the floor; zero once it clears it. */
+  shortOfMinimum: number
+  /** Months short of the five years, which every entity in this record still is. */
+  shortOfTarget: number
+}
+
+export function modelHistory(entityId: string, period: Period): ModelHistoryVerdict {
+  const months = historyDepth(entityById(entityId), period)
+
+  return {
+    entityId,
+    months,
+    supportsSample: months >= MODEL_MINIMUM_MONTHS,
+    shortOfMinimum: Math.max(0, MODEL_MINIMUM_MONTHS - months),
+    shortOfTarget: Math.max(0, MODEL_TARGET_MONTHS - months),
+  }
+}
+
+/**
+ * The entities delivering at this period whose series is too short to model
+ * on. Live entities only: an entity that had not onboarded is not short of
+ * history, it is absent, and reporting the two as one thing would put four
+ * years of phantom findings in front of a reader.
+ */
+export function entitiesShortOfModelHistory(period: Period): ModelHistoryVerdict[] {
+  return entities
+    .filter((entity) => deliversIn(entity, period))
+    .map((entity) => modelHistory(entity.id, period))
+    .filter((verdict) => !verdict.supportsSample)
 }

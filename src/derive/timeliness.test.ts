@@ -1,4 +1,14 @@
-import { timelinessFor, timelinessHistory, latenessPatterns, estateLatenessPatterns, entitiesBelowStandard } from './timeliness'
+import {
+  timelinessFor,
+  timelinessHistory,
+  latenessPatterns,
+  estateLatenessPatterns,
+  entitiesBelowStandard,
+  modelHistory,
+  entitiesShortOfModelHistory,
+  MODEL_MINIMUM_MONTHS,
+  MODEL_TARGET_MONTHS,
+} from './timeliness'
 import { deliveries, deliveryFor } from '../model/deliveries'
 import { entities, historyDepth, entityById } from '../model/entities'
 import { agreementFor, standardAsAt } from '../model/agreements'
@@ -144,5 +154,41 @@ describe('the pattern in what arrives late', () => {
       expect(pattern.what.length).toBeGreaterThan(20)
       expect(periods).toContain(pattern.occurrences[0])
     }
+  })
+})
+
+/**
+ * The finding two model teams in this bank would recognise: it is not that the
+ * data is bad, it is that the series is not long enough to develop on, and
+ * nothing today says which entities that applies to without somebody going
+ * back through four years of onboarding dates.
+ */
+describe('history deep enough to model on', () => {
+  test('two of the six cannot be in a development sample as at the current period', () => {
+    const short = entitiesShortOfModelHistory('2026-06')
+
+    expect(short.map((verdict) => verdict.entityId)).toEqual(['aahg', 'clearing'])
+    for (const verdict of short) {
+      expect(verdict.months).toBeLessThan(MODEL_MINIMUM_MONTHS)
+      expect(verdict.shortOfMinimum).toBe(MODEL_MINIMUM_MONTHS - verdict.months)
+    }
+  })
+
+  test('the four that clear the floor are still short of the five years the models work to', () => {
+    const mainbank = modelHistory('mainbank', '2026-06')
+
+    expect(mainbank.supportsSample).toBe(true)
+    expect(mainbank.shortOfMinimum).toBe(0)
+    expect(mainbank.months).toBe(historyDepth(entityById('mainbank'), '2026-06'))
+    expect(mainbank.shortOfTarget).toBe(MODEL_TARGET_MONTHS - mainbank.months)
+    expect(mainbank.shortOfTarget).toBeGreaterThan(0)
+  })
+
+  /** Derived from the onboarding dates, so it moves with the period like everything else. */
+  test('at an early period nobody has a deep enough series, and nobody who had not onboarded is reported', () => {
+    const short = entitiesShortOfModelHistory('2022-06')
+
+    expect(short.map((verdict) => verdict.entityId)).toEqual(['mainbank', 'ics'])
+    expect(modelHistory('clearing', '2022-06').months).toBe(0)
   })
 })

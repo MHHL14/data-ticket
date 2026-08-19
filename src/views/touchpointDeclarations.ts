@@ -3,6 +3,7 @@ import { touchpoints as requirementsView } from './RequirementsView'
 import { touchpoints as attributeDrawer } from './AttributeDrawer'
 import { touchpoints as sourcingView } from './SourcingView'
 import { touchpoints as sourceDrawer } from './SourceDrawer'
+import { touchpoints as entityDrawer } from './EntityDrawer'
 
 /**
  * Every view's declarations, gathered in one file on purpose.
@@ -17,4 +18,4 @@ import { touchpoints as sourceDrawer } from './SourceDrawer'
  * count of places a capability is needed is not maintained anywhere, it is the
  * sum of what the screens have said about themselves.
  */
-export const declaredTouchpoints: readonly Touchpoint[] = [...requirementsView, ...attributeDrawer, ...sourcingView, ...sourceDrawer]
+export const declaredTouchpoints: readonly Touchpoint[] = [...requirementsView, ...attributeDrawer, ...sourcingView, ...sourceDrawer, ...entityDrawer]

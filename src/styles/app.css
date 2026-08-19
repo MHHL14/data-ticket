@@ -1061,6 +1061,100 @@
   padding-top: var(--space-xs);
 }
 
+/* ==================================================== THE HISTORY STRIP
+   Fifty-four months of deliveries, one cell each, the only thing in this
+   environment that is drawn rather than counted into a sentence — because the
+   question it answers is a question about shape. Is this the same close
+   slipping every year, or was it once? A table of 54 rows makes a reader do
+   the work; a strip answers it before the sentence underneath is read.
+
+   A row per year with twelve columns, and the month decides the column: an
+   entity that joined in July starts halfway across its first row rather than
+   at the left, which is what keeps the strip from lying about when a delivery
+   arrived. The cells are square-ish and small enough that four and a half
+   years fit inside a 340px drawer without scrolling anything.
+   ============================================================================ */
+.strip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  margin-top: var(--space-sm);
+}
+
+.strip__year {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.strip__label {
+  flex: 0 0 auto;
+  width: 4ch;
+  font-size: var(--fs-label-sm);
+  color: var(--text-muted);
+}
+
+.strip__months {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 2px;
+}
+
+.strip__cell {
+  height: 14px;
+  border: var(--border-default) solid var(--surface-border);
+  background: var(--surface-border-light);
+}
+
+/* Met what was agreed, arrived short of it, arrived late. Three tones, and no
+   gradient of completeness behind them: a shade a reader has to decode against
+   a legend is a figure pretending to be a picture. */
+.strip__cell--met {
+  background: var(--green);
+  border-color: var(--green-mid);
+}
+
+.strip__cell--short {
+  background: var(--green-lighter);
+  border-color: var(--green-light);
+}
+
+.strip__cell--late {
+  background: var(--yellow);
+  border-color: var(--olive-green);
+}
+
+.strip__legend {
+  font-size: var(--fs-label-sm);
+  color: var(--text-muted);
+  margin-top: var(--space-xs);
+}
+
+.strip__key {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: var(--border-default) solid var(--surface-border);
+  margin-right: var(--space-2xs);
+  vertical-align: -1px;
+}
+
+.strip__key--met {
+  background: var(--green);
+  border-color: var(--green-mid);
+}
+
+.strip__key--short {
+  background: var(--green-lighter);
+  border-color: var(--green-light);
+}
+
+.strip__key--late {
+  background: var(--yellow);
+  border-color: var(--olive-green);
+}
+
 /* ====================================================================== BARS
    Three things in the capability drawer are drawn rather than written, because
    a letter cannot carry a comparison: an M says nothing about where it sits

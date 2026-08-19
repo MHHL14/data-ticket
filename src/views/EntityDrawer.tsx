@@ -1,0 +1,386 @@
+import type { Touchpoint } from '../model/types'
+import { periodIndex, periodLabel, periods, recordDateLabel, type Period } from '../model/periods'
+import { entities } from '../model/entities'
+import { historyDepth } from '../model/entities'
+import { agreementFor, amendmentsAsAt, scopeAsAt, standardAsAt } from '../model/agreements'
+import { sourceById } from '../model/sources'
+import { useCases } from '../model/useCases'
+import { agreementDrift } from '../derive/sourcing'
+import {
+  MODEL_MINIMUM_MONTHS,
+  MODEL_TARGET_MONTHS,
+  latenessPatterns,
+  modelHistory,
+  timelinessFor,
+  timelinessHistory,
+  type TimelinessRow,
+} from '../derive/timeliness'
+import { CapabilityName, capabilityAt, DrawerHead, ObjectDrawer } from '../ui/ObjectDrawer'
+
+/**
+ * One delivering entity, answering the four questions — plus the one thing
+ * only an entity has, which is a history.
+ *
+ * WHY THE STRIP IS HERE AT ALL.
+ *
+ * Every figure elsewhere in this block is a figure for one month: 93% arrived,
+ * two days late. Those answer "was this one bad". They cannot answer the
+ * question a reporting calendar is actually run on — is this the same close
+ * slipping every year, or was it once — and the two answers cost completely
+ * different things: one is a conversation with an entity, the other is a
+ * change to the calendar. Fifty-four cells answer it at a glance, and a reader
+ * who does not believe the sentence underneath can count the months in the
+ * strip themselves.
+ *
+ * One cell per period the entity was live, and none before. A strip padded to
+ * a fixed fifty-four would show four years of nothing for an entity acquired
+ * last year, which reads as four years of failure rather than as an
+ * acquisition — the same edge-of-the-record mistake the delivery ramp made
+ * when it was applied to entities that never onboarded.
+ */
+
+/**
+ * Two, in one section each, and nothing on the two sections that answer from
+ * what the bank already holds. When an entity onboarded and what its agreement
+ * says are facts somebody can look up today; whether its history is deep
+ * enough to model on, and whether anything is watching what arrives, are not.
+ */
+export const touchpoints: Touchpoint[] = [
+  {
+    capabilityId: 'structured-delivery-agreements',
+    blockId: 'sourcing',
+    triggerId: 'explore',
+    place: 'entity-drawer:meaning',
+    need: 'What this entity signed up to send, as data rather than as a signed document with amendment letters attached to it — today the scope of a delivery is read by opening a contract.',
+  },
+  {
+    capabilityId: 'sourcing-agreement-consistency',
+    blockId: 'sourcing',
+    triggerId: 'change',
+    place: 'entity-drawer:sourcing',
+    need: 'That the authorised source list still names a register whose registration was withdrawn — invisible in the agreement itself, and only found by reading the list against the registrations.',
+  },
+  {
+    capabilityId: 'availability-readiness',
+    blockId: 'sourcing',
+    triggerId: 'explore',
+    place: 'entity-drawer:assurance',
+    need: 'Whether what this entity sends, and how far back it goes, is enough to build the thing somebody is asking for — the question a model team asks before a development sample is drawn.',
+  },
+  {
+    capabilityId: 'delivery-monitoring-orchestration',
+    blockId: 'sourcing',
+    triggerId: 'run',
+    place: 'entity-drawer:history',
+    need: 'That the same close slips every year, rather than that this month was late — nobody is watching the series, so the pattern is found by whoever happens to remember it.',
+  },
+]
+
+/** The consumers that develop on history rather than on a position. */
+const MODEL_CONSUMERS = useCases.filter((useCase) => useCase.kind === 'model' || useCase.kind === 'model-governance')
+
+function percent(fraction: number): string {
+  return `${Math.round(fraction * 100)}%`
+}
+
+function months(count: number): string {
+  return `${count} ${count === 1 ? 'month' : 'months'}`
+}
+
+function days(count: number): string {
+  return `${count} ${count === 1 ? 'day' : 'days'} late`
+}
+
+function yearOf(period: Period): number {
+  return Number(period.split('-')[0])
+}
+
+function monthOf(period: Period): number {
+  return Number(period.split('-')[1])
+}
+
+/**
+ * Three tones and no more. A cell is either a delivery that met what was
+ * agreed, one that arrived late, or one that arrived short — and where a month
+ * is both late and short, late wins the colour, because a late delivery is the
+ * one somebody downstream was sitting waiting for.
+ */
+function toneOf(row: TimelinessRow): string {
+  if (row.daysLate > 0) return 'late'
+  return row.meetsStandard ? 'met' : 'short'
+}
+
+function HistoryStrip({ history }: { history: TimelinessRow[] }) {
+  const years = [...new Set(history.map((row) => yearOf(row.period)))]
+
+  return (
+    <div className="strip" data-testid="history-strip">
+      {years.map((year) => (
+        <div className="strip__year" key={year}>
+          <span className="strip__label">{year}</span>
+          <div className="strip__months">
+            {history
+              .filter((row) => yearOf(row.period) === year)
+              .map((row) => (
+                <span
+                  className={`strip__cell strip__cell--${toneOf(row)}`}
+                  data-testid="history-cell"
+                  key={row.period}
+                  /*
+                    The month decides the column, so a year the entity joined
+                    halfway through starts halfway across rather than at the
+                    left — which would put its July delivery under January and
+                    make the strip lie about when it arrived.
+                  */
+                  style={{ gridColumnStart: monthOf(row.period) }}
+                  title={`${periodLabel(row.period)} · ${percent(row.completeness)} of what is in scope · ${
+                    row.daysLate > 0 ? days(row.daysLate) : 'on time'
+                  }`}
+                />
+              ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export function EntityDrawer({
+  entityId,
+  period,
+  onClose,
+  onOpenCapability,
+}: {
+  entityId: string
+  period: Period
+  onClose: () => void
+  onOpenCapability?: (capabilityId: string) => void
+}) {
+  /* Its own guard: the id originates in a URL, and a URL is hand-edited. */
+  const entity = entities.find((candidate) => candidate.id === entityId) ?? null
+  if (entity === null) {
+    return (
+      <aside className="drawer" aria-label="Unknown entity">
+        <DrawerHead title="Not in this estate" sub={entityId} onClose={onClose} />
+        <section className="drawer__section">
+          <p className="drawer__answer">
+            No delivering entity carries this id. Six entities deliver into this estate, and the list beside this panel
+            holds the ones that had onboarded by the month you are looking at.
+          </p>
+        </section>
+      </aside>
+    )
+  }
+
+  const agreement = agreementFor(entity.id)
+  const scope = scopeAsAt(agreement, period)
+  const standard = standardAsAt(agreement, period)
+  const amendments = amendmentsAsAt(agreement, period)
+  const now = timelinessFor(entity.id, period)
+  const history = timelinessHistory(entity.id, period)
+  const patterns = latenessPatterns(entity.id, period)
+  const depth = historyDepth(entity, period)
+  const model = modelHistory(entity.id, period)
+
+  /* Which of its authorised registers no longer hold anything in scope. */
+  const withdrawn = new Set(
+    agreementDrift(entity.id, period)
+      .filter((drift) => drift.kind === 'authorised-source-withdrawn')
+      .map((drift) => drift.sourceId),
+  )
+
+  const monitoring = capabilityAt(touchpoints, 'entity-drawer:history')
+
+  return (
+    <ObjectDrawer
+      title={entity.name}
+      sub={
+        <>
+          Delivering since {periodLabel(entity.onboardedAt)} · {months(depth)}
+        </>
+      }
+      touchpoints={touchpoints}
+      onClose={onClose}
+      onOpenCapability={onOpenCapability}
+      answers={{
+        /* ---------------------------------------------------- WHAT IT MEANS */
+        meaning: {
+          place: 'entity-drawer:meaning',
+          body: (
+            <>
+              <p className="drawer__definition">
+                A legal entity of the group delivering into the estate through the standard source feed, under a
+                delivery agreement in force {recordDateLabel(agreement.from)}.
+              </p>
+
+              <p className="drawer__meta" data-testid="scope">
+                {scope.length} attributes in scope as at {periodLabel(period)}, delivered {agreement.frequency}, due
+                within {standard.deadlineDays} working days of the close, at {percent(standard.completenessStandard)}{' '}
+                completeness.
+              </p>
+
+              <p className="drawer__meta">{agreement.heldAs}</p>
+
+              {amendments.length > 0 ? (
+                <div className="drawer__meta">
+                  <p>
+                    {amendments.length} {amendments.length === 1 ? 'amendment' : 'amendments'} in force as at{' '}
+                    {periodLabel(period)}
+                  </p>
+                  <ul className="consumers" data-testid="amendments">
+                    {amendments.map((amendment) => (
+                      <li key={amendment.at}>
+                        <strong>{periodLabel(amendment.at)}</strong> — {amendment.what}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : (
+                <p className="drawer__meta" data-testid="no-amendments">
+                  No amendment had been signed as at {periodLabel(period)}. The agreement says what it said on the day
+                  it was signed.
+                </p>
+              )}
+            </>
+          ),
+        },
+
+        /* ---------------------------------------------- WHERE IT COMES FROM */
+        sourcing: {
+          place: 'entity-drawer:sourcing',
+          body: (
+            <>
+              <p className="drawer__answer">
+                Its authorised source list names {agreement.authorisedSourceIds.length} registers it may deliver
+                against.
+              </p>
+              <ul className="consumers" data-testid="authorised-sources">
+                {agreement.authorisedSourceIds.map((sourceId) => (
+                  <li key={sourceId} data-testid={withdrawn.has(sourceId) ? 'withdrawn-source' : undefined}>
+                    {sourceById(sourceId).name}
+                    {withdrawn.has(sourceId) && <span className="tag tag--warn">registration withdrawn</span>}
+                  </li>
+                ))}
+              </ul>
+              <p className="drawer__meta">
+                {withdrawn.size > 0
+                  ? 'The list is a prose annexe to a signed document, and nothing compares it against the registrations. It still names a register that holds none of what is in scope — which only shows up when the two are read together, and nothing reads them together.'
+                  : 'A prose annexe to a signed document. Every register it names still holds something in scope as at this period, which is a comparison nothing performs today: it is made here, at read time, and it is why the answer changes with the month.'}
+              </p>
+            </>
+          ),
+        },
+
+        /* -------------------------------------------------- HOW IT IS BUILT */
+        build: {
+          /*
+            No capability declared. Everything this section says is already
+            visible in the deliveries the bank has, and a marker over an
+            answer the estate can already give is a number bought cheaply.
+          */
+          body: (
+            <>
+              <p className="drawer__answer">
+                Everything it sends arrives through the standard source feed, in one delivery per month against the
+                scope above.
+              </p>
+              <p className="drawer__meta">
+                {periodIndex(entity.onboardedAt) <= 0
+                  ? 'It was already delivering when this record opened, so there is no onboarding ramp to see: the record begins in January 2022, it does not begin with this entity arriving.'
+                  : `It joined during the record, in ${periodLabel(
+                      entity.onboardedAt,
+                    )}, and came up over its first half-year rather than arriving whole — the ramp is the first six cells of the strip below. What happens between its own systems and the feed, and whether anything converts on the way, is not modelled in this environment.`}
+              </p>
+            </>
+          ),
+        },
+
+        /* ------------------------------------------ TRUST AND PROVABILITY */
+        assurance: {
+          place: 'entity-drawer:assurance',
+          body: (
+            <div data-testid="assurance">
+              <p className="drawer__answer">
+                {now === null
+                  ? `Nothing arrived in ${periodLabel(period)}: it had not onboarded.`
+                  : `${percent(now.completeness)} of what is in scope arrived in ${periodLabel(period)}, against ${percent(
+                      now.agreedCompleteness,
+                    )} agreed — ${now.meetsStandard ? 'inside the standard' : 'below it'} — and it arrived ${
+                      now.onTime ? 'inside the deadline' : days(now.daysLate)
+                    }.`}
+              </p>
+
+              <HistoryStrip history={history} />
+              <p className="strip__legend">
+                <span className="strip__key strip__key--met" /> met the agreed completeness{' '}
+                <span className="strip__key strip__key--short" /> arrived short of it{' '}
+                <span className="strip__key strip__key--late" /> arrived late
+              </p>
+              <p className="drawer__meta">
+                {months(history.length)} of deliveries, one cell each, from {periodLabel(entity.onboardedAt)} to{' '}
+                {periodLabel(period)}. Nothing before it onboarded, because there is nothing there to be incomplete
+                about.
+              </p>
+
+              <div className="callout" data-testid="patterns">
+                <p className="callout__lead">
+                  {patterns.length === 0
+                    ? `Never late: every one of the ${history.length} deliveries arrived inside the deadline.`
+                    : `${patterns.length} ${patterns.length === 1 ? 'thing' : 'things'} the series says that no single month can.`}
+                </p>
+                {patterns.length > 0 && (
+                  <ul className="callout__list">
+                    {patterns.map((pattern) => (
+                      <li key={pattern.kind + pattern.occurrences[0]}>
+                        {pattern.what}
+                        <span className="table__sub">{pattern.occurrences.map(periodLabel).join(' · ')}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <p className="callout__note">
+                  Found by reading the deliveries rather than written down beside them, which is why every month it
+                  names can be checked against the strip above. Nothing today watches the series: whether a close slips
+                  every year is a thing somebody happens to remember.
+                </p>
+                <p className="callout__requires">
+                  <span>Requires · </span>
+                  <CapabilityName
+                    capabilityId={monitoring.id}
+                    name={monitoring.name}
+                    onOpenCapability={onOpenCapability}
+                  />
+                </p>
+              </div>
+
+              {model.supportsSample ? (
+                <p className="drawer__meta">
+                  {months(model.months)} of history. That clears the {MODEL_MINIMUM_MONTHS} months below which an entity
+                  cannot be in a model development sample at all, and it is {months(model.shortOfTarget)} short of the
+                  five years the {MODEL_CONSUMERS.length} model consumers work to — a wait rather than an exclusion.
+                  No entity in this estate reaches the five years, because the record itself is {months(periods.length)}{' '}
+                  deep: that is a fact about the record and not about the bank.
+                </p>
+              ) : (
+                <div className="callout" data-testid="model-depth">
+                  <p className="callout__lead">
+                    {months(model.months)} of history. It cannot be in a model development sample.
+                  </p>
+                  <p className="callout__note">
+                    {MODEL_CONSUMERS.map((useCase) => useCase.name).join(', ')} develop on five years —{' '}
+                    {MODEL_TARGET_MONTHS} months — of consistent observations, and {MODEL_MINIMUM_MONTHS} months is the
+                    floor beneath which there is no sample to draw at all. {entity.name} is{' '}
+                    {months(model.shortOfMinimum)} short of that floor and {months(model.shortOfTarget)} short of the
+                    five years. That is not a data quality problem and no amount of chasing the entity fixes it: either
+                    the model excludes it and says so in its documentation, or it waits. Derived from the onboarding
+                    date, so the month this stops being true is a month this environment can name.
+                  </p>
+                </div>
+              )}
+            </div>
+          ),
+        },
+      }}
+    />
+  )
+}

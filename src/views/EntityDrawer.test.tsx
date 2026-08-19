@@ -1,0 +1,152 @@
+import { render, screen, within } from '@testing-library/react'
+import { EntityDrawer, touchpoints } from './EntityDrawer'
+import { declaredTouchpoints } from './touchpointDeclarations'
+import { DRAWER_QUESTIONS } from '../ui/ObjectDrawer'
+import { capabilityById } from '../model/capabilities'
+import { entityById, historyDepth } from '../model/entities'
+import { agreementFor, amendmentsAsAt, scopeAsAt } from '../model/agreements'
+import { MODEL_MINIMUM_MONTHS, entitiesShortOfModelHistory } from '../derive/timeliness'
+
+/**
+ * Four answers about a delivering entity, and the thing only an entity has: a
+ * strip across every month it has delivered, so the shape of what arrives is
+ * visible rather than described.
+ */
+
+function drawer(entityId: string, period = '2026-06') {
+  return render(<EntityDrawer entityId={entityId} period={period} onClose={() => {}} />)
+}
+
+function cells() {
+  return within(screen.getByTestId('history-strip')).getAllByTestId('history-cell')
+}
+
+describe('EntityDrawer', () => {
+  test('asks the same four questions, in the same order, as every other object', () => {
+    drawer('mainbank')
+    const headings = screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)
+
+    expect(headings).toEqual(DRAWER_QUESTIONS.map((question) => question.question))
+  })
+
+  test('names what it delivers, under which agreement, with every amendment', () => {
+    drawer('mainbank')
+    const agreement = agreementFor('mainbank')
+
+    expect(screen.getByRole('complementary', { name: 'Mainbank' })).toBeInTheDocument()
+    expect(screen.getByTestId('scope')).toHaveTextContent(String(scopeAsAt(agreement, '2026-06').length))
+    expect(within(screen.getByTestId('amendments')).getAllByRole('listitem')).toHaveLength(
+      amendmentsAsAt(agreement, '2026-06').length,
+    )
+  })
+
+  test('an amendment that had not been signed yet is not shown as though it had', () => {
+    drawer('mainbank', '2022-06')
+    expect(screen.queryByTestId('amendments')).not.toBeInTheDocument()
+    expect(screen.getByTestId('no-amendments')).toBeInTheDocument()
+  })
+
+  test('names the registers it is authorised to deliver against', () => {
+    drawer('mainbank')
+    expect(within(screen.getByTestId('authorised-sources')).getAllByRole('listitem')).toHaveLength(
+      agreementFor('mainbank').authorisedSourceIds.length,
+    )
+  })
+
+  /**
+   * The one nobody sees today, because seeing it means reading a signed
+   * document against a registration table: the authorised source list still
+   * names the register that was retired in May 2024, and nothing has ever
+   * compared the two.
+   */
+  test('a register whose registration was withdrawn is marked where it is still named', () => {
+    const { rerender } = drawer('mainbank')
+    expect(screen.getByTestId('withdrawn-source')).toHaveTextContent(/withdrawn/i)
+
+    rerender(<EntityDrawer entityId="mainbank" period="2023-06" onClose={() => {}} />)
+    expect(screen.queryByTestId('withdrawn-source')).not.toBeInTheDocument()
+  })
+
+  /**
+   * ONE CELL PER PERIOD IT WAS LIVE, AND NONE BEFORE. A strip padded to a
+   * fixed 54 would show four years of nothing for an entity acquired last
+   * year and read as four years of failure.
+   */
+  test('the history strip has one cell per month the entity delivered, and none before', () => {
+    const { rerender } = drawer('mainbank')
+    expect(cells()).toHaveLength(historyDepth(entityById('mainbank'), '2026-06'))
+    expect(cells()).toHaveLength(54)
+
+    rerender(<EntityDrawer entityId="clearing" period="2026-06" onClose={() => {}} />)
+    expect(cells()).toHaveLength(historyDepth(entityById('clearing'), '2026-06'))
+    expect(cells()).toHaveLength(6)
+  })
+
+  test('at an earlier period the strip is shorter', () => {
+    const { rerender } = drawer('mainbank', '2026-06')
+    const now = cells().length
+
+    rerender(<EntityDrawer entityId="mainbank" period="2023-06" onClose={() => {}} />)
+    expect(cells().length).toBeLessThan(now)
+    expect(cells()).toHaveLength(historyDepth(entityById('mainbank'), '2023-06'))
+  })
+
+  test('each cell says which month it is, how complete it was and whether it was late', () => {
+    drawer('ics')
+    const january = cells().find((cell) => cell.getAttribute('title')?.startsWith('Jan 2023'))!
+
+    expect(january).toHaveAttribute('title', expect.stringContaining('%'))
+    expect(january.getAttribute('title')).toMatch(/2 days late/)
+  })
+
+  /**
+   * Derived from the onboarding dates, stated for the two entities it is true
+   * of and for no others — a screen that warned about every entity would be
+   * telling a model team something they cannot act on.
+   */
+  test('the model-depth finding appears for the two shallow entities and not for the others', () => {
+    const short = entitiesShortOfModelHistory('2026-06').map((verdict) => verdict.entityId)
+    expect(short).toEqual(['aahg', 'clearing'])
+
+    const { rerender } = drawer('clearing')
+    expect(screen.getByTestId('model-depth')).toHaveTextContent(String(MODEL_MINIMUM_MONTHS))
+
+    rerender(<EntityDrawer entityId="mainbank" period="2026-06" onClose={() => {}} />)
+    expect(screen.queryByTestId('model-depth')).not.toBeInTheDocument()
+    expect(screen.getByTestId('assurance')).toHaveTextContent(/five years/i)
+  })
+
+  /**
+   * The pattern is found by reading the deliveries rather than written down
+   * beside them, and the drawer has to name the months so a reader can check
+   * it against the strip above.
+   */
+  test('a recurring pattern is reported for the entity that has one', () => {
+    const { rerender } = drawer('ics')
+    expect(screen.getByTestId('patterns')).toHaveTextContent(/January/)
+
+    rerender(<EntityDrawer entityId="mainbank" period="2026-06" onClose={() => {}} />)
+    expect(screen.getByTestId('patterns')).toHaveTextContent(/never|nothing|no late/i)
+  })
+
+  test('the provenance line names the capability that would answer whether the history is deep enough', () => {
+    drawer('mainbank')
+    expect(screen.getByTestId('produced-by-assurance')).toHaveTextContent(
+      capabilityById('availability-readiness').name,
+    )
+  })
+
+  test('an id naming no entity explains itself rather than throwing', () => {
+    expect(() => drawer('not-an-entity')).not.toThrow()
+    expect(screen.getByRole('complementary', { name: /unknown/i })).toHaveTextContent('not-an-entity')
+  })
+
+  test('what this drawer cannot answer on its own is declared and collected', () => {
+    expect(touchpoints.length).toBeGreaterThan(0)
+
+    for (const touchpoint of touchpoints) {
+      expect(capabilityById(touchpoint.capabilityId).status).toBe('to-build')
+      expect(declaredTouchpoints).toContainEqual(touchpoint)
+    }
+  })
+})
