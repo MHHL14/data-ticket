@@ -1,4 +1,4 @@
-import { periods, CURRENT_PERIOD, periodIndex, periodLabel, periodsUpTo, isQuarterEnd } from './periods'
+import { periods, CURRENT_PERIOD, periodIndex, periodLabel, periodsUpTo, isPeriod, isQuarterEnd } from './periods'
 
 describe('periods', () => {
   test('runs from January 2022 to June 2026', () => {
@@ -18,6 +18,13 @@ describe('periods', () => {
     expect(new Set(periods).size).toBe(periods.length)
     expect([...periods].sort()).toEqual(periods)
   })
+
+  // Uniqueness, order and count together still admit a value like '2022-13':
+  // it is unique, it sorts between '2022-12' and '2023-01', and it keeps the
+  // length at 54 while displacing a real month. Pin the shape as well.
+  test('every period is a real calendar month', () => {
+    expect(periods.every((period) => /^\d{4}-(0[1-9]|1[0-2])$/.test(period))).toBe(true)
+  })
 })
 
 describe('periodIndex', () => {
@@ -31,15 +38,58 @@ describe('periodIndex', () => {
   })
 })
 
+describe('isPeriod', () => {
+  test('is true for a period in range', () => {
+    expect(isPeriod('2022-01')).toBe(true)
+    expect(isPeriod('2026-06')).toBe(true)
+  })
+
+  test('is false for a month outside the range', () => {
+    expect(isPeriod('2021-12')).toBe(false)
+    expect(isPeriod('2026-07')).toBe(false)
+  })
+
+  test('is false for anything that is not a period at all', () => {
+    expect(isPeriod('2026')).toBe(false)
+    expect(isPeriod('')).toBe(false)
+    expect(isPeriod('2026-6')).toBe(false)
+    expect(isPeriod('2026-13')).toBe(false)
+  })
+})
+
 describe('periodsUpTo', () => {
   test('includes the given period', () => {
     expect(periodsUpTo('2022-03')).toEqual(['2022-01', '2022-02', '2022-03'])
+  })
+
+  test('returns the full range for the last period', () => {
+    expect(periodsUpTo('2026-06')).toEqual([...periods])
+  })
+
+  test('returns nothing for an unknown period', () => {
+    expect(periodsUpTo('2021-12')).toEqual([])
+    expect(periodsUpTo('2026')).toEqual([])
+    expect(periodsUpTo('')).toEqual([])
   })
 })
 
 describe('periodLabel', () => {
   test('renders a short human label', () => {
     expect(periodLabel('2026-06')).toBe('Jun 2026')
+  })
+
+  test('names the first and last month correctly', () => {
+    expect(periodLabel('2022-01')).toBe('Jan 2022')
+    expect(periodLabel('2025-12')).toBe('Dec 2025')
+  })
+
+  // A template literal accepts undefined without complaint, so this is the only
+  // thing standing between a malformed input and the word "undefined" on screen.
+  test('returns the input unchanged when it is not a period', () => {
+    expect(periodLabel('2026')).toBe('2026')
+    expect(periodLabel('')).toBe('')
+    expect(periodLabel('2026-13')).toBe('2026-13')
+    expect(periodLabel('not a period')).toBe('not a period')
   })
 })
 
