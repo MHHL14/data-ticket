@@ -72,9 +72,11 @@ describe('coverageFactor', () => {
   })
 
   /**
-   * The band is load-bearing, not cosmetic. Widen it and an attribute can be
-   * pushed across the 0.55 / 0.85 thresholds in availability.ts, which would
-   * change a seven-degree answer for no reason anyone could explain.
+   * The band is load-bearing, not cosmetic, and more so than it was. Since
+   * the degree is decided on the weakest entity rather than on a mean, the
+   * entity term is common to every attribute at a period and this factor is
+   * what distinguishes them at the FULL_PRESENCE bar. Widening the band
+   * therefore moves seven-degree answers directly.
    */
   test('never leaves the band that keeps availability answers intact', () => {
     for (const attributeId of ['default-status', 'days-past-due', 'group-structure']) {

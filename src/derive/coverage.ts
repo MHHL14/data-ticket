@@ -34,9 +34,17 @@ const FACTOR_FLOOR = 0.85
  *
  * The band is [0.85, 1.0] and its width is load-bearing rather than
  * decorative. Wide enough that the column visibly varies; narrow enough that
- * it cannot on its own carry an attribute across the 0.55 and 0.85 thresholds
- * in availability.ts, which decide a seven-degree answer. Widening it would
- * quietly turn "do we have this?" into a function of the seed.
+ * an attribute's answer stays mostly a property of the estate rather than of
+ * the seed.
+ *
+ * It used to say the band could not on its own carry an attribute across the
+ * thresholds in availability.ts. That stopped being true when those became a
+ * test on the weakest entity rather than on a mean: the entity term is common
+ * to every attribute at a period, so this factor is now precisely what
+ * separates one attribute from another at the FULL_PRESENCE bar. That is the
+ * intended behaviour — it is how "do we have this?" varies by attribute at
+ * all — but it does mean the band is the sensitive number here, and widening
+ * it moves seven-degree answers.
  */
 export function coverageFactor(attributeId: string, entityId: string): number {
   const rng = createRng(`coverage:${attributeId}:${entityId}`)
