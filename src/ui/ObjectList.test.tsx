@@ -74,6 +74,32 @@ describe('ObjectList', () => {
   })
 
   /**
+   * A block whose two halves answer different questions puts a tab between
+   * them, and the tab has to sit under the one title both halves share —
+   * above the caption, because which tab is open decides what the caption is
+   * counting. The shape holds the slot; what goes in it is the screen's.
+   */
+  test('a screen with tabs sets them between the title and its caption', () => {
+    renderList({
+      tabs: <button type="button">Delivering entities</button>,
+      captions: [{ id: 'caption-one', body: 'Counted for this tab.' }],
+    })
+
+    const tab = screen.getByRole('button', { name: 'Delivering entities' })
+    const caption = screen.getByTestId('caption-one')
+
+    expect(screen.getByRole('heading', { name: 'Things' }).compareDocumentPosition(tab)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
+    expect(tab.compareDocumentPosition(caption)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+
+  test('a screen without tabs draws none', () => {
+    const { container } = renderList()
+    expect(container.querySelector('.tabs')).toBeNull()
+  })
+
+  /**
    * Named, because a screen carries more than one table and an unnamed one is
    * indistinguishable from its neighbour to a screen reader.
    */

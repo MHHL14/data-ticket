@@ -4,7 +4,7 @@ import { InitiativeView } from './InitiativeView'
 import { DEFAULT_VIEW } from '../routes'
 import { initiatives } from '../model/initiatives'
 import { unownedCapabilities } from '../model/capabilities'
-import { crossingsOfPlace, crossingsOfSequence } from '../derive/initiatives'
+import { crossingsOfPlace, crossingsOfSequence, initiativeSummaries } from '../derive/initiatives'
 
 const view = { ...DEFAULT_VIEW, destination: 'initiatives' as const }
 
@@ -79,13 +79,24 @@ describe('InitiativeView', () => {
     }
   })
 
-  test('an initiative nothing has declared yet says zero rather than nothing', () => {
+  /**
+   * The sourcing initiative was the one with nothing declared against it, and
+   * this test read that zero off the screen. Building the sourcing block moved
+   * it: two of Christel's four capabilities are now needed in named places, so
+   * the row prints what the model counts. The assertion is restated against
+   * the same row rather than dropped, because the thing worth pinning was
+   * never the zero — it is that the figure on the screen is the one the
+   * derivation produces, whatever it happens to be this month.
+   */
+  test('an initiative’s row prints the places the model counts for it', () => {
     render(<InitiativeView view={view} onChange={() => {}} />)
     const rows = screen.getAllByTestId('initiative-row')
     const sourcing = rows.find((row) => /Data availability & sourcing/.test(row.textContent ?? ''))!
+    const summary = initiativeSummaries().find((candidate) => candidate.initiativeId === 'sourcing')!
 
-    expect(within(sourcing).getByTestId('places')).toHaveTextContent('0')
-    expect(sourcing).toHaveTextContent(/no screen declares/i)
+    expect(summary.places).toBeGreaterThan(0)
+    expect(within(sourcing).getByTestId('places')).toHaveTextContent(String(summary.places))
+    expect(sourcing).not.toHaveTextContent(/no screen declares/i)
   })
 
   test('an unowned capability opens from here', async () => {

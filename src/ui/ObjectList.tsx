@@ -57,6 +57,16 @@ export interface ListFinding {
 
 export interface ObjectListProps<Row> {
   title: string
+  /**
+   * The places inside this block, where it has more than one.
+   *
+   * A node rather than a list of tab objects, for the same reason the captions
+   * are nodes: this file must not learn which block it is drawing, and a tab
+   * knows what it does to the URL. It sits under the title and above the
+   * caption because both tabs share the block's one title, and because which
+   * tab is open decides what the caption underneath is counting.
+   */
+  tabs?: ReactNode
   /** The counted sentences. Two is the ceiling the requirements screen paid to learn. */
   captions?: ListCaption[]
   /** The quiet line under them: what is being hidden, or what the sort is not. */
@@ -94,6 +104,7 @@ export interface ObjectListProps<Row> {
 
 export function ObjectList<Row>({
   title,
+  tabs,
   captions,
   note,
   findings,
@@ -114,6 +125,7 @@ export function ObjectList<Row>({
       <header className="list__head">
         <h1 className="list__title">{title}</h1>
         <hr className="list__rule" />
+        {tabs}
         {captions?.map((caption, index) => (
           <p className="list__caption" data-testid={caption.id} key={caption.id ?? index}>
             {caption.body}

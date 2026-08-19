@@ -11,11 +11,29 @@ import {
 } from './initiatives'
 
 describe('initiativeSummaries', () => {
-  test('every initiative gets a summary, including one with nothing declared yet', () => {
+  /**
+   * This used to end by asserting that some initiative was still at zero
+   * places, and the sourcing initiative was that initiative — until the
+   * sourcing block was built and its two screens declared what they cannot
+   * answer without the golden source and the agreement consistency agent. The
+   * assertion was true when it was written and is now false about a better
+   * world, so it is restated rather than relaxed: what it was really pinning
+   * is that work nobody has declared counts as zero rather than falling out of
+   * the sum, and that is still checkable — every initiative owns capabilities
+   * no screen has declared, and every total still includes them at zero.
+   */
+  test('every initiative gets a summary, and undeclared capabilities count zero rather than dropping out', () => {
     const summaries = initiativeSummaries()
 
     expect(summaries.map((summary) => summary.initiativeId)).toEqual(initiatives.map((initiative) => initiative.id))
-    expect(summaries.some((summary) => summary.places === 0)).toBe(true)
+
+    for (const summary of summaries) {
+      const owned = capabilities.filter((capability) => capability.initiativeIds.includes(summary.initiativeId))
+      const undeclared = owned.filter((capability) => touchpointCount(capability.id) === 0)
+
+      expect(undeclared.length).toBeGreaterThan(0)
+      expect(summary.places).toBe(owned.reduce((total, capability) => total + touchpointCount(capability.id), 0))
+    }
   })
 
   test('counts capabilities, what is still to build and the places, from the model', () => {

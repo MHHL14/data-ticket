@@ -1,0 +1,252 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { SourcingView, touchpoints } from './SourcingView'
+import { declaredTouchpoints } from './touchpointDeclarations'
+import { DEFAULT_VIEW } from '../routes'
+import type { ViewState } from '../routes'
+import { attributes } from '../model/attributes'
+import { sourcesAsAt, contestedAttributeIds } from '../model/sources'
+import { sourcingGapCount, dependencyOnSource } from '../derive/sourcing'
+import { entities, deliversIn, historyDepth } from '../model/entities'
+import { STEADY_STATE_MONTHS } from '../derive/availability'
+import { capabilityById } from '../model/capabilities'
+
+/**
+ * Two tabs in one block, because "where does it originate" and "who sends it
+ * to us" are different questions about different objects. These tests pin the
+ * two things that would quietly stop being true: that the URL carries which
+ * tab a reader is on, and that both tabs recompute at the period rather than
+ * filtering a fixed list.
+ */
+
+const AT_2022: ViewState = { ...DEFAULT_VIEW, destination: 'sourcing', period: '2022-01' }
+const AT_2026: ViewState = { ...DEFAULT_VIEW, destination: 'sourcing', period: '2026-06' }
+const ENTITIES_2026: ViewState = { ...AT_2026, tab: 'entities' }
+
+function sourcesTable() {
+  return screen.getByRole('table', { name: 'Registers of record' })
+}
+
+function entitiesTable() {
+  return screen.getByRole('table', { name: 'Entities delivering into the estate' })
+}
+
+function bodyRows(table: HTMLElement) {
+  return within(table).getAllByRole('row').slice(1)
+}
+
+describe('SourcingView', () => {
+  test('opens on the sources tab, one row per register standing at the period', () => {
+    render(<SourcingView view={AT_2026} onChange={() => {}} />)
+
+    expect(screen.getByRole('heading', { name: 'Sourcing', level: 1 })).toBeInTheDocument()
+    expect(bodyRows(sourcesTable())).toHaveLength(sourcesAsAt('2026-06').length)
+  })
+
+  /**
+   * A source found in a session has to be sendable, and a link that lands on
+   * the other tab is not the same finding.
+   */
+  test('the tab the visitor picks goes into the view state, and the selection does not travel with it', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<SourcingView view={{ ...AT_2026, selected: 'arrears-register' }} onChange={onChange} />)
+
+    await user.click(screen.getByRole('button', { name: 'Delivering entities' }))
+
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ tab: 'entities', selected: null }))
+  })
+
+  test('a view state naming the entities tab renders it, and marks it as the one open', () => {
+    render(<SourcingView view={ENTITIES_2026} onChange={() => {}} />)
+
+    expect(entitiesTable()).toBeInTheDocument()
+    expect(screen.queryByRole('table', { name: 'Registers of record' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Delivering entities' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  /**
+   * An entity that had not onboarded delivered nothing to report, and a row of
+   * zeroes for it would be a delivery of nothing rather than the absence of
+   * one — the two read identically on a screen.
+   */
+  test('the entities tab shows only the entities live at the period', () => {
+    const { rerender } = render(<SourcingView view={ENTITIES_2026} onChange={() => {}} />)
+    expect(bodyRows(entitiesTable())).toHaveLength(6)
+
+    rerender(<SourcingView view={{ ...AT_2022, tab: 'entities' }} onChange={() => {}} />)
+    const early = bodyRows(entitiesTable())
+
+    expect(early).toHaveLength(entities.filter((entity) => deliversIn(entity, '2022-01')).length)
+    expect(early).toHaveLength(2)
+    expect(entitiesTable()).toHaveTextContent('Mainbank')
+    expect(entitiesTable()).not.toHaveTextContent('Clearing')
+  })
+
+  /**
+   * A register stood up in May 2024 has no business on a list drawn as at
+   * 2023, and one retired that month has no business on a list drawn today.
+   * Both directions, because a period switch that only adds is a filter.
+   */
+  test('the register list moves with the period in both directions', () => {
+    const { rerender } = render(<SourcingView view={AT_2022} onChange={() => {}} />)
+    expect(sourcesTable()).toHaveTextContent('the legacy collateral register')
+    expect(sourcesTable()).not.toHaveTextContent('the collections and recovery register')
+
+    rerender(<SourcingView view={AT_2026} onChange={() => {}} />)
+    expect(sourcesTable()).not.toHaveTextContent('the legacy collateral register')
+    expect(sourcesTable()).toHaveTextContent('the collections and recovery register')
+  })
+
+  test('the attribute count per register is the count derived for that period', () => {
+    render(<SourcingView view={AT_2026} onChange={() => {}} />)
+    const row = within(sourcesTable()).getByRole('row', { name: /the arrears and past-due register/ })
+
+    expect(row).toHaveTextContent(String(dependencyOnSource('arrears-register', '2026-06').attributeCount))
+  })
+
+  /**
+   * THE CONSUMER COUNT IS NOT A COLUMN.
+   *
+   * Counted through the attributes it comes out at 9 or 10 for every register
+   * in the estate — truthful, and a column whose every row says the same thing
+   * tells a reader nothing while taking the width that the count which does
+   * vary needs.
+   */
+  test('the register table prints the columns that vary and not the one that does not', () => {
+    render(<SourcingView view={AT_2026} onChange={() => {}} />)
+    const headers = within(sourcesTable())
+      .getAllByRole('columnheader')
+      .map((header) => header.textContent)
+
+    expect(headers).toEqual(['Register', 'Domain', 'The record for', 'Attributes', 'Contested', 'Agreements'])
+    expect(headers).not.toContain('Consumers')
+  })
+
+  test('the entity table prints what an entity is asked about', () => {
+    render(<SourcingView view={ENTITIES_2026} onChange={() => {}} />)
+    const headers = within(entitiesTable())
+      .getAllByRole('columnheader')
+      .map((header) => header.textContent)
+
+    expect(headers).toEqual([
+      'Entity',
+      'Delivering since',
+      'In scope',
+      'Completeness',
+      'Days late',
+      'History',
+      'Amendments',
+    ])
+  })
+
+  /**
+   * Nobody decided which of the two registers answers, and the screen must not
+   * decide either — but it must say that the question is open, and only in the
+   * months in which it is.
+   */
+  test('the registers that both claim one attribute are marked, and only from the month they do', () => {
+    const { rerender } = render(<SourcingView view={AT_2026} onChange={() => {}} />)
+    expect(contestedAttributeIds('2026-06').length).toBeGreaterThan(0)
+
+    const contestedRows = bodyRows(sourcesTable()).filter((row) => within(row).queryByTestId('contested') !== null)
+    expect(contestedRows.length).toBe(2)
+    expect(contestedRows.map((row) => row.textContent).join(' ')).toContain('the arrears and past-due register')
+
+    rerender(<SourcingView view={AT_2022} onChange={() => {}} />)
+    expect(screen.queryAllByTestId('contested')).toHaveLength(0)
+  })
+
+  test('picking a register selects it, and picking an entity selects that', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    const { rerender } = render(<SourcingView view={AT_2026} onChange={onChange} />)
+
+    await user.click(screen.getByRole('button', { name: 'the arrears and past-due register' }))
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ selected: 'arrears-register' }))
+
+    rerender(<SourcingView view={ENTITIES_2026} onChange={onChange} />)
+    await user.click(screen.getByRole('button', { name: 'Mainbank' }))
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ selected: 'mainbank' }))
+  })
+
+  test('the selected row is marked on whichever tab it belongs to', () => {
+    render(<SourcingView view={{ ...AT_2026, selected: 'arrears-register' }} onChange={() => {}} />)
+    const marked = bodyRows(sourcesTable()).filter((row) => row.getAttribute('aria-selected') === 'true')
+
+    expect(marked).toHaveLength(1)
+    expect(marked[0]).toHaveTextContent('the arrears and past-due register')
+  })
+
+  /**
+   * ONE FUNCTION, TWO READERS — and this is the first moment two blocks count
+   * the same population. The requirements screen prints the unsourced count
+   * beside its orphans; this one calls the same function for its gaps, and the
+   * day they stop agreeing the environment has lost the argument it is made of.
+   */
+  test('the sources caption counts the attributes with a register behind them and the ones without', () => {
+    render(<SourcingView view={AT_2026} onChange={() => {}} />)
+    const caption = screen.getByTestId('caption-sourced')
+
+    expect(caption).toHaveTextContent(String(attributes.length - sourcingGapCount()))
+    expect(caption).toHaveTextContent(String(sourcingGapCount()))
+  })
+
+  test('the entities caption counts steady state against still onboarding', () => {
+    render(<SourcingView view={ENTITIES_2026} onChange={() => {}} />)
+    const live = entities.filter((entity) => deliversIn(entity, '2026-06'))
+    const steady = live.filter((entity) => historyDepth(entity, '2026-06') >= STEADY_STATE_MONTHS)
+    const caption = screen.getByTestId('caption-steady')
+
+    expect(steady).toHaveLength(4)
+    expect(caption).toHaveTextContent(String(steady.length))
+    expect(caption).toHaveTextContent(String(live.length - steady.length))
+  })
+
+  test('both captions move with the period', () => {
+    const { rerender } = render(<SourcingView view={AT_2026} onChange={() => {}} />)
+    const now = screen.getByTestId('caption-sources').textContent
+
+    rerender(<SourcingView view={AT_2022} onChange={() => {}} />)
+    expect(screen.getByTestId('caption-sources').textContent).not.toBe(now)
+
+    rerender(<SourcingView view={ENTITIES_2026} onChange={() => {}} />)
+    const entitiesNow = screen.getByTestId('caption-entities').textContent
+
+    rerender(<SourcingView view={{ ...AT_2022, tab: 'entities' }} onChange={() => {}} />)
+    expect(screen.getByTestId('caption-entities').textContent).not.toBe(entitiesNow)
+  })
+
+  test('a query matching nothing says so on each tab rather than showing an empty table', () => {
+    const { rerender } = render(<SourcingView view={{ ...AT_2026, query: 'zzzz' }} onChange={() => {}} />)
+    expect(screen.getByTestId('empty')).toHaveTextContent(/zzzz/)
+    expect(screen.queryByRole('table', { name: 'Registers of record' })).not.toBeInTheDocument()
+
+    rerender(<SourcingView view={{ ...ENTITIES_2026, query: 'zzzz' }} onChange={() => {}} />)
+    expect(screen.getByTestId('empty')).toHaveTextContent(/zzzz/)
+    expect(screen.queryByRole('table', { name: 'Entities delivering into the estate' })).not.toBeInTheDocument()
+  })
+
+  test('a query that matches filters rather than empties', () => {
+    render(<SourcingView view={{ ...AT_2026, query: 'arrears' }} onChange={() => {}} />)
+    const rows = bodyRows(sourcesTable())
+
+    expect(rows.length).toBeGreaterThan(0)
+    expect(rows.length).toBeLessThan(sourcesAsAt('2026-06').length)
+  })
+
+  /**
+   * The count of places a capability is needed is the sum of what the screens
+   * say about themselves, so a declaration that never reaches the collector is
+   * a number quietly one too low on the screen whose whole argument is the
+   * number.
+   */
+  test('what this screen cannot answer on its own is declared and collected', () => {
+    expect(touchpoints.length).toBeGreaterThan(0)
+
+    for (const touchpoint of touchpoints) {
+      expect(capabilityById(touchpoint.capabilityId).status).toBe('to-build')
+      expect(declaredTouchpoints).toContainEqual(touchpoint)
+    }
+  })
+})
