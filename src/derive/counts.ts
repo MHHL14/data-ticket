@@ -1,7 +1,7 @@
 import type { BlockId, TermStatus } from '../model/types'
 import { requirementsAsAt } from '../model/requirements'
 import { attributeById } from '../model/attributes'
-import { termById, terms } from '../model/terms'
+import { approvedAsAt, termById, terms } from '../model/terms'
 import { entities } from '../model/entities'
 import { conflictCount } from './conflicts'
 import type { Period } from '../model/periods'
@@ -64,6 +64,21 @@ export function termCountsByStatus(): Record<TermStatus, number> {
 
 export function termTotal(): number {
   return terms.length
+}
+
+/**
+ * The terms actually in force as at the period, which is not the size of the
+ * lexicon and must not be printed as though it were.
+ *
+ * "0 of the 192 terms in the lexicon are read differently as at Jan 2022" was
+ * false at both ends of the fraction once the lexicon stopped starting from
+ * zero: 192 is what the lexicon reaches by June 2026, and in January 2022 it
+ * held 151. Every other figure on that screen is as at the chosen period, and
+ * a denominator that is not makes the whole ratio a claim about a different
+ * month than its own numerator.
+ */
+export function termTotalAsAt(period: Period): number {
+  return terms.filter((term) => approvedAsAt(term, period)).length
 }
 
 /**

@@ -3,6 +3,15 @@ import userEvent from '@testing-library/user-event'
 import { App } from './App'
 import { clearUnlock } from './gate/PasswordGate'
 
+/**
+ * Two tables share the requirements screen — the estate itself, and the
+ * counted figures in the disclosure above it — so a query by role alone is
+ * ambiguous. Both carry a name; this asks for the one that is the screen.
+ */
+function estateTable() {
+  return screen.getByRole('table', { name: 'Attributes in the estate' })
+}
+
 async function enter() {
   const user = userEvent.setup()
   render(<App />)
@@ -71,7 +80,7 @@ describe('App', () => {
 
   test('the built block still renders the table; an unbuilt one does not', async () => {
     const user = await enter()
-    expect(screen.getByRole('table')).toBeInTheDocument()
+    expect(estateTable()).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /^Sourcing/ }))
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
@@ -85,7 +94,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Enter' }))
 
     await user.click(screen.getByRole('button', { name: /^Open Requirements & Definitions/ }))
-    expect(screen.getByRole('table')).toBeInTheDocument()
+    expect(estateTable()).toBeInTheDocument()
     expect(window.location.hash).toContain('requirements')
   })
 
@@ -104,7 +113,7 @@ describe('App', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /Back to/ }))
-    expect(screen.getByRole('table')).toBeInTheDocument()
+    expect(estateTable()).toBeInTheDocument()
     expect(window.location.hash).not.toContain('about=1')
   })
 
@@ -123,7 +132,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Enter' }))
 
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
-    expect(screen.getByRole('table')).toBeInTheDocument()
+    expect(estateTable()).toBeInTheDocument()
     expect(screen.getByTestId('unknown-selection')).toHaveTextContent('does-not-exist')
   })
 

@@ -7,7 +7,7 @@ import { termById, existsAsAt, approvedAsAt } from '../model/terms'
 import { useCaseById } from '../model/useCases'
 import { entities } from '../model/entities'
 import { conflicts, conflictCount } from '../derive/conflicts'
-import { requirementTotal, termTotal } from '../derive/counts'
+import { requirementTotal, termTotal, termTotalAsAt } from '../derive/counts'
 import { useCases } from '../model/useCases'
 import { sortByDemand } from '../derive/attributeOrder'
 import {
@@ -127,8 +127,87 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
   /** Counted, not stated: the terms two consumers each read their own way. */
   const twoSided = conflicts(view.period).filter((conflict) => conflict.deviations.length > 1).length
 
+  /**
+   * What the table holds that reading down it will not show. Each of these
+   * was a paragraph above the table until the header had grown to four of
+   * them; none of the facts changed and none of the figures became a written
+   * number, they moved to where a reader meets them after the table rather
+   * than in front of it.
+   *
+   * The id is the test hook as well as the React key, so a fact that gets
+   * quietly dropped from this list takes a failing test with it.
+   */
+  const findings = [
+    {
+      id: 'caption-unrequested',
+      what: `Asked for by nobody, in any of the ${periods.length} months`,
+      figure: `${neverRequestedAttributes().length} attributes`,
+      note: 'Still sourced, still stored and still rebuilt every month, and nothing today notices that nobody wants them.',
+    },
+    /**
+     * The orphans were visible only as a "No term" marker on a row, which
+     * made their number something a visitor could work out by counting rather
+     * than something the screen said. They matter more than that: a consumer
+     * cannot request an attribute that carries no definition, so no
+     * requirement points at one, so a consumer's portfolio picture — the view
+     * the design puts above everything else — can structurally never report
+     * this degree. That is correct per consumer, and it means the estate's
+     * most dangerous category is invisible in exactly the place people will
+     * look. It is counted here instead.
+     */
+    {
+      id: 'caption-orphans',
+      what: 'Carrying no lexicon term at all',
+      figure: `${orphanAttributes().length} of ${attributes.length}`,
+      note: 'They sit in the store, defined by nobody — have the data, not the concept, the degree that costs the most to discover: the other six turn up when somebody goes looking for a definition, and this one only turns up if somebody goes looking for the data. No consumer can ask for them, so they appear in no consumer’s portfolio view.',
+    },
+    {
+      id: 'caption-unsourced',
+      what: 'Modelled and agreed, with no source registered',
+      figure: `${unsourcedAttributes().length} attributes`,
+      note: 'The mirror image of the row above, and why those rows read 0% rather than low — there is no feed there to be incomplete about.',
+    },
+    /**
+     * This read "9 of those 179 are defined differently by more than one
+     * consumer", and it was wrong twice. 9 counts terms and 179 counts
+     * attributes, so the fraction set two different populations against each
+     * other. And "more than one consumer" was false of eight of the nine:
+     * each carries exactly one deviating consumer, and the second reading is
+     * the lexicon's — which is not a consumer. The drawer had it right all
+     * along ("N definitions on one term"); this is the list catching up.
+     */
+    {
+      id: 'caption-conflicts',
+      what: `Read by at least one consumer in a way that departs from the agreed definition as at ${periodLabel(view.period)}`,
+      figure: `${conflictCount(view.period)} of the ${termTotalAsAt(view.period)} terms then in force`,
+      note: `A deviating consumer is a second definition on a settled term: the consumer’s reading, and the lexicon’s${
+        twoSided > 0
+          ? `. ${twoSided} of them ${twoSided === 1 ? 'carries' : 'carry'} a third, read by two consumers at once`
+          : ''
+      }.`,
+    },
+  ]
+
   return (
     <section className="list">
+      {/*
+        TWO SENTENCES, AND THEN THE TABLE.
+
+        This grew to four paragraphs. Every sentence in them was true and
+        every figure was counted, and that is exactly why it was hard to cut —
+        but four paragraphs of prose above a table is the failure this screen
+        was built to avoid. On a 1440×860 laptop the header alone filled half
+        the viewport, so the first thing a management team saw was an essay
+        about a spreadsheet rather than the spreadsheet. Nothing was deleted:
+        the rest moved into the disclosure below, where a reader meets it
+        after the table has already said what it is.
+
+        The first sentence is the one the screen exists to make. The second
+        earns its place by reconciling it with the row count underneath —
+        without it the screen shows 167 in the caption and 204 rows below,
+        two totals for "attributes" and nothing explaining the gap, which was
+        a finding here once already.
+      */}
       <header className="list__head">
         <h1 className="list__title">Requirements &amp; Definitions</h1>
         <hr className="list__rule" />
@@ -144,68 +223,27 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
           <strong>{requirementTotal(view.period)} requirements</strong> raised as at {periodLabel(view.period)} resolve
           to {requestedAttributeCount(view.period)} distinct attributes:{' '}
           {requirementTotal(view.period) - requestedAttributeCount(view.period)} of them ask for a datum somebody else
-          had already asked for.{' '}
-          {/*
-            This read "9 of those 179 are defined differently by more than one
-            consumer", and it was wrong twice. 9 counts terms and 179 counts
-            attributes, so the fraction set two different populations against
-            each other. And "more than one consumer" was false of eight of the
-            nine: each carries exactly one deviating consumer, and the second
-            reading is the lexicon's — which is not a consumer. The drawer had
-            it right all along ("N definitions on one term"); this is the list
-            catching up with it.
-          */}
-          <span data-testid="caption-conflicts">
-            {conflictCount(view.period)} of the {termTotal()} terms in the lexicon are read by at least one consumer in
-            a way that departs from the agreed definition as at {periodLabel(view.period)}
-            {twoSided > 0 && `, and ${twoSided} of them by two consumers at once`}
-          </span>
-          .
+          had already asked for.
         </p>
         {/*
-          Two different totals for "attributes" used to sit on this screen at
-          once: 179 in the caption, 204 rows below it, and nothing explaining
-          the gap. The gap is real and it is worth more than the tidiness of
-          hiding it, so both numbers are stated and the difference is named.
-          Every figure here is counted; none of them is written down anywhere.
+          "The table below holds all 204" was also a promise the empty state
+          could not keep: search for something absent and the sentence stayed,
+          above no table at all. It is a statement about the estate now, which
+          is true in both states and reconciles the caption above with the
+          rows below in either.
 
           Two figures, not one, since demand became period-aware. "Not asked
           for as at March 2022" and "never asked for by anybody" are different
           claims, and printing only the first would have this screen say that
           188 attributes were built for nobody in January 2022, when what had
           actually happened is that the record had only just opened. That is
-          the same error as ramping an entity that never onboarded.
+          the same error as ramping an entity that never onboarded — so the
+          second figure is counted too, one line down.
         */}
         <p className="list__caption" data-testid="caption-total">
-          The table below holds all {requestedAttributeCount(view.period) + unrequestedAttributeCount(view.period)}{' '}
-          attributes in the estate. {requestedAttributeCount(view.period)} of them had been asked for by at least one
-          consumer as at {periodLabel(view.period)}; {unrequestedAttributeCount(view.period)} had not.{' '}
-          <strong>{neverRequestedAttributes().length} have never been asked for in any of the {periods.length} months</strong>{' '}
-          — still sourced, still stored and still rebuilt every month, and nothing today notices that nobody wants
-          them.
-        </p>
-        {/*
-          The orphans were visible only as a "No term" marker on a row, which
-          made their number something a visitor could work out by counting
-          rather than something the screen said. They matter more than that:
-          a consumer cannot request an attribute that carries no definition,
-          so no requirement points at one, so a consumer's portfolio picture —
-          the view the design puts above everything else — can structurally
-          never report this degree. That is correct per consumer and it means
-          the estate's most dangerous category is invisible in exactly the
-          place people will look. It is counted here instead.
-        */}
-        <p className="list__caption" data-testid="caption-orphans">
-          <strong>
-            {orphanAttributes().length} of those {attributes.length} carry no lexicon term at all.
-          </strong>{' '}
-          They sit in the store, defined by nobody — <em>have the data, not the concept</em>, which is the degree that
-          costs the most to discover, because the other six turn up when somebody goes looking for a definition and
-          this one only turns up if somebody goes looking for the data. No consumer can ask for them, so they appear in
-          no consumer's portfolio view; this is where they are counted. Their mirror image is in the table too:{' '}
-          <strong>{unsourcedAttributes().length}</strong> attributes are modelled and agreed with no source registered
-          against them, which is why those rows read 0% rather than low — there is no feed there to be incomplete
-          about.
+          The estate holds {requestedAttributeCount(view.period) + unrequestedAttributeCount(view.period)} attributes in
+          all — the {requestedAttributeCount(view.period)} asked for by at least one consumer as at{' '}
+          {periodLabel(view.period)}, and {unrequestedAttributeCount(view.period)} nobody had asked for.
         </p>
         {query !== '' && rows.length > 0 && (
           <p className="list__filtered">
@@ -214,6 +252,54 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
           </p>
         )}
       </header>
+
+      {/*
+        The four findings that used to sit above the table, counted the same
+        way and folded into one line. A table rather than paragraphs, because
+        that is what the rest of this screen is and because the figure and the
+        thing it counts belong in adjacent cells rather than in the middle of
+        a sentence. Closed by default: a reader who came to look at the estate
+        gets the estate, and a reader who wants to know what else the rows say
+        is one click away.
+      */}
+      {rows.length > 0 && (
+        <details className="findings">
+          {/*
+            "counted from the same 204 rows" would have been the neater line
+            and it is not true of all four: the conflict figure counts terms,
+            not attributes, which is the exact mistake this screen made once
+            before when it set 9 terms against 179 attributes in one fraction.
+            The unit belongs in each row, and the summary claims nothing about
+            what is being counted.
+          */}
+          <summary className="findings__summary">{findings.length} more figures behind this table</summary>
+          {/*
+            Named, because there are two tables on this screen now and an
+            unnamed one is indistinguishable from the other to anything not
+            looking at pixels — a screen reader, or a test.
+          */}
+          <table className="minitable findings__table" aria-label="Figures counted from the same rows">
+            <thead>
+              <tr>
+                <th scope="col">What</th>
+                <th scope="col">How many</th>
+                <th scope="col">Why it is worth counting</th>
+              </tr>
+            </thead>
+            <tbody>
+              {findings.map((finding) => (
+                <tr key={finding.id} data-testid={finding.id}>
+                  <td>{finding.what}</td>
+                  <td className="findings__figure">
+                    <strong>{finding.figure}</strong>
+                  </td>
+                  <td className="findings__note">{finding.note}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
+      )}
 
       {rows.length === 0 ? (
         <div className="list__empty" data-testid="empty">
@@ -294,7 +380,7 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
           )}
         </div>
       ) : (
-        <table className="table">
+        <table className="table" aria-label="Attributes in the estate">
           <thead>
             <tr>
               <th scope="col">Attribute</th>

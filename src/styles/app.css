@@ -437,6 +437,49 @@
   margin-top: var(--space-2xs);
 }
 
+/* ================================================================= FINDINGS
+   The four figures that used to be four paragraphs above the table. One
+   closed line by default, because the table is what this screen is for and
+   the header had grown to fill half a laptop viewport before a single row
+   was visible. Nothing here is hidden from a reader who wants it — it is
+   one click, and it is beside the rows it counts rather than in front of
+   them.
+   ============================================================================ */
+.findings {
+  margin: var(--space-sm) var(--space-md) 0;
+  border-top: var(--border-default) solid var(--surface-border);
+  padding-top: var(--space-xs);
+}
+
+.findings__summary {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+  cursor: pointer;
+  list-style-position: outside;
+}
+
+.findings__summary:focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: 2px;
+}
+
+.findings__table {
+  max-width: 110ch;
+  margin-bottom: var(--space-xs);
+}
+
+/* The figure and the thing it counts belong in adjacent cells, not in the
+   middle of a sentence — which is the whole reason this is a table now. */
+.findings__figure {
+  white-space: nowrap;
+  color: var(--green-dark);
+}
+
+.findings__note {
+  color: var(--text-muted);
+}
+
 /* The empty state gets the tinted treatment rather than a grey shrug: it is
    an answer, and one of the more valuable ones this environment gives. */
 .list__empty {

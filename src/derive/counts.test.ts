@@ -1,6 +1,8 @@
-import { requirementCountsByStatus, requirementTotal, termCountsByStatus, termTotal } from './counts'
-import { CURRENT_PERIOD } from '../model/periods'
+import { requirementCountsByStatus, requirementTotal, termCountsByStatus, termTotal, termTotalAsAt } from './counts'
+import { CURRENT_PERIOD, periods } from '../model/periods'
 import { requirementsAsAt } from '../model/requirements'
+import { conflicts } from './conflicts'
+import { approvedAsAt, termById } from '../model/terms'
 
 describe('requirementCountsByStatus', () => {
   test('the three buckets add up to the total', () => {
@@ -40,6 +42,43 @@ describe('the request split against the lexicon split', () => {
     const requestShare = requirementCountsByStatus(CURRENT_PERIOD)['needs-derivation'] / requirementTotal(CURRENT_PERIOD)
     const termShare = termCountsByStatus()['needs-derivation'] / termTotal()
     expect(requestShare).toBeGreaterThan(termShare)
+  })
+})
+
+/**
+ * The lexicon has a size at a period, and it is not the size of the file. The
+ * screen prints "N of the M terms in force as at Jun 2026" beside a conflict
+ * count, and M has to belong to the same month as N or the ratio is two
+ * different claims wearing one fraction.
+ */
+describe('termTotalAsAt', () => {
+  test('the lexicon is smaller in the first month than in the last', () => {
+    expect(termTotalAsAt('2022-01')).toBeLessThan(termTotalAsAt(CURRENT_PERIOD))
+  })
+
+  test('it never exceeds the terms there are, and never shrinks', () => {
+    let previous = 0
+    for (const period of periods) {
+      const total = termTotalAsAt(period)
+      expect(total).toBeGreaterThanOrEqual(previous)
+      expect(total).toBeLessThanOrEqual(termTotal())
+      previous = total
+    }
+  })
+
+  /**
+   * The denominator only means something if the numerator sits inside it. A
+   * consumer departing from "the agreed definition" presupposes an agreed
+   * definition, so a conflict on a term nobody has approved yet would be a
+   * count of departures from nothing — and would put a numerator outside its
+   * own denominator on screen.
+   */
+  test('every conflict it is printed beside is on a term in force at that period', () => {
+    for (const period of periods) {
+      for (const conflict of conflicts(period)) {
+        expect(approvedAsAt(termById(conflict.termId), period)).toBe(true)
+      }
+    }
   })
 })
 
