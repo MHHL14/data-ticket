@@ -82,7 +82,15 @@ export function toHash(view: ViewState): string {
   if (view.period !== DEFAULT_VIEW.period) params.set('period', view.period)
   if (view.query) params.set('q', view.query)
   if (view.about) params.set('about', '1')
-  if (view.tab) params.set('tab', view.tab)
+  /*
+    Only where the destination actually has it. The nav carries the rest of the
+    view state across a block change and drops only the selection, so a visitor
+    who was on the entities tab and clicked Requirements would otherwise get
+    `#/requirements?tab=entities` — an address naming a place that screen has
+    never heard of, which parseHash would then silently drop. The URL and the
+    screen agree at both ends instead.
+  */
+  if (view.tab && isBlockTab(view.destination, view.tab)) params.set('tab', view.tab)
 
   const search = params.toString()
   return search ? `#/${view.destination}?${search}` : `#/${view.destination}`

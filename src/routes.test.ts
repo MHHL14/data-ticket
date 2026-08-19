@@ -87,6 +87,16 @@ describe('toHash', () => {
     expect(toHash({ ...DEFAULT_VIEW, destination: 'sourcing' })).toBe('#/sourcing')
   })
 
+  /**
+   * The nav carries the rest of the view across a block change and drops only
+   * the selection, so a tab left over from the block before must not reach the
+   * address bar of a screen that has never heard of it.
+   */
+  test('a tab left over from another block is not written out', () => {
+    expect(toHash({ ...DEFAULT_VIEW, destination: 'requirements', tab: 'entities' })).toBe('#/requirements')
+    expect(toHash({ ...DEFAULT_VIEW, destination: 'sourcing', tab: 'entities' })).toContain('tab=entities')
+  })
+
   test('round-trips a selected capability underneath', () => {
     const view = { ...DEFAULT_VIEW, destination: 'to-be-built' as const, selected: 'structured-lexicon-index' }
     expect(parseHash(toHash(view))).toEqual(view)

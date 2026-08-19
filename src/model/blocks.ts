@@ -43,7 +43,7 @@ export interface Block {
   label: string
   question: string
   holds: string
-  /** The one block with a screen behind it today. */
+  /** Whether there is a screen behind it. Two of the four today. */
   built: boolean
   /**
    * The tabs inside it, first one being the default. Empty where the block is
@@ -66,7 +66,7 @@ export const blocks: readonly Block[] = [
     label: 'Sourcing',
     question: 'where it comes from',
     holds: 'the authoritative sources, the six delivering entities, their delivery agreements, and what actually arrived each month',
-    built: false,
+    built: true,
     tabs: [
       { id: 'sources', label: 'Sources' },
       { id: 'entities', label: 'Delivering entities' },

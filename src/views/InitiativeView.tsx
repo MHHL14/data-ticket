@@ -165,7 +165,7 @@ export function InitiativeView({ view, onChange }: { view: ViewState; onChange: 
               </td>
               {/*
                 A zero here is an answer about how far this environment has got,
-                not a verdict on the initiative — three of the four blocks have
+                not a verdict on the initiative — two of the four blocks have
                 no screen yet. It keeps its cell and loses only its weight, the
                 same treatment the investment list gives the same figure.
               */}

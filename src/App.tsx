@@ -3,14 +3,19 @@ import { parseHash, toHash, type ViewState } from './routes'
 import { PasswordGate } from './gate/PasswordGate'
 import { Shell } from './ui/Shell'
 import { RequirementsView } from './views/RequirementsView'
+import { SourcingView } from './views/SourcingView'
 import { BlockPlaceholder } from './views/BlockPlaceholder'
 import { ToBeBuiltView } from './views/ToBeBuiltView'
 import { ArchitectureView } from './views/ArchitectureView'
 import { InitiativeView } from './views/InitiativeView'
 import { ProvenancePanel } from './views/ProvenancePanel'
 import { AttributeDrawer } from './views/AttributeDrawer'
+import { SourceDrawer } from './views/SourceDrawer'
+import { EntityDrawer } from './views/EntityDrawer'
 import { CapabilityDrawer } from './views/CapabilityDrawer'
 import { findAttribute } from './model/attributes'
+import { findSource } from './model/sources'
+import { entities } from './model/entities'
 import { capabilities } from './model/capabilities'
 import { blockById } from './model/blocks'
 import { isUnderneath } from './model/destinations'
@@ -52,6 +57,28 @@ function selectedAttributeId(view: ViewState): string | null {
 function selectedCapabilityId(view: ViewState): string | null {
   if (view.selected === null) return null
   return capabilities.some((candidate) => candidate.id === view.selected) ? view.selected : null
+}
+
+/**
+ * The same again for the two kinds of object the sourcing block holds.
+ *
+ * Four kinds of thing can now be named by one `sel=` parameter — an attribute,
+ * a register, a delivering entity, a capability — and each one opens a
+ * different drawer. They are narrowed separately, by the block the visitor is
+ * in and then by whether the id resolves there, rather than by trying each
+ * drawer in turn and taking whichever does not throw: a register id that
+ * happened to match an attribute would open the wrong panel under a URL
+ * claiming the right one, which is the nav disagreeing with the screen wearing
+ * a different hat.
+ */
+function selectedSourceId(view: ViewState): string | null {
+  if (view.selected === null) return null
+  return findSource(view.selected) === null ? null : view.selected
+}
+
+function selectedEntityId(view: ViewState): string | null {
+  if (view.selected === null) return null
+  return entities.some((candidate) => candidate.id === view.selected) ? view.selected : null
 }
 
 export function App() {
@@ -111,7 +138,15 @@ export function App() {
     ? ({ kind: 'underneath', id: view.destination } as const)
     : ({ kind: 'block', id: view.destination } as const)
   const built = where.kind === 'block' && blockById(where.id).built
-  const selected = built && !view.about ? selectedAttributeId(view) : null
+  /*
+    Which block decides which kind of selection means anything. Two blocks have
+    rows now and they hold different objects, so an id is resolved against the
+    block it was selected in and nowhere else.
+  */
+  const selectable = built && !view.about
+  const selected = selectable && where.id === 'requirements' ? selectedAttributeId(view) : null
+  const selectedSource = selectable && where.id === 'sourcing' ? selectedSourceId(view) : null
+  const selectedEntity = selectable && where.id === 'sourcing' ? selectedEntityId(view) : null
 
   /**
    * All three screens underneath have things to select, and every one of them
@@ -126,7 +161,8 @@ export function App() {
    * exactly the failure this app has already paid for once.
    */
   const selectedCapability = where.kind === 'underneath' && !view.about ? selectedCapabilityId(view) : null
-  const drawerOpen = selected !== null || selectedCapability !== null
+  const drawerOpen =
+    selected !== null || selectedSource !== null || selectedEntity !== null || selectedCapability !== null
 
   /**
    * The URL named something and the environment is showing something else, so
@@ -135,7 +171,7 @@ export function App() {
    * two hundred, with nothing to tell them whether the link was wrong or the
    * environment was.
    */
-  const unknownSelection = built && !view.about && view.selected !== null && selected === null ? view.selected : null
+  const unknownSelection = selectable && view.selected !== null && !drawerOpen ? view.selected : null
 
   return (
     <PasswordGate>
@@ -144,9 +180,9 @@ export function App() {
           <div className="workspace__list">
             {unknownSelection !== null && (
               <p className="notice" data-testid="unknown-selection">
-                The link named <strong>{unknownSelection}</strong>, and this estate holds no attribute by that id — so
-                the full list is below rather than a detail panel. Nothing has gone wrong: an address can outlive the
-                thing it pointed at, and saying so is better than opening the wrong drawer.
+                The link named <strong>{unknownSelection}</strong>, and this block holds nothing by that id — so the
+                full list is below rather than a detail panel. Nothing has gone wrong: an address can outlive the thing
+                it pointed at, and saying so is better than opening the wrong drawer.
               </p>
             )}
             {view.about ? (
@@ -165,9 +201,12 @@ export function App() {
               ) : (
                 <InitiativeView view={view} onChange={change} />
               )
-            ) : built ? (
+            ) : where.id === 'requirements' ? (
               <RequirementsView view={view} onChange={change} />
+            ) : where.id === 'sourcing' ? (
+              <SourcingView view={view} onChange={change} />
             ) : (
+              /* The placeholder stays for the two blocks that still have none. */
               <BlockPlaceholder blockId={where.id} view={view} onChange={change} />
             )}
           </div>
@@ -190,6 +229,36 @@ export function App() {
                 two moves would leave an attribute id selected on a screen that
                 has never heard of attributes.
               */
+              onOpenCapability={(capabilityId) =>
+                change({ ...view, destination: 'to-be-built', selected: capabilityId })
+              }
+            />
+          )}
+
+          {selectedSource !== null && (
+            <SourceDrawer
+              /*
+                Keyed on the register for the reason the capability drawer is:
+                walking from one row to the next remounts the panel rather than
+                reusing it, so a reader who clicked a register at the bottom of
+                a long drawer does not land three sections into the next one.
+              */
+              key={selectedSource}
+              sourceId={selectedSource}
+              period={view.period}
+              onClose={() => change({ ...view, selected: null })}
+              onOpenCapability={(capabilityId) =>
+                change({ ...view, destination: 'to-be-built', selected: capabilityId })
+              }
+            />
+          )}
+
+          {selectedEntity !== null && (
+            <EntityDrawer
+              key={selectedEntity}
+              entityId={selectedEntity}
+              period={view.period}
+              onClose={() => change({ ...view, selected: null })}
               onOpenCapability={(capabilityId) =>
                 change({ ...view, destination: 'to-be-built', selected: capabilityId })
               }

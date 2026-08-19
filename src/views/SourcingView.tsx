@@ -3,7 +3,7 @@ import type { DomainId, Touchpoint } from '../model/types'
 import type { ViewState } from '../routes'
 import type { Source } from '../model/sources'
 import type { DeliveringEntity } from '../model/types'
-import { periodLabel, type Period } from '../model/periods'
+import { periodIndex, periodLabel, type Period } from '../model/periods'
 import { attributes } from '../model/attributes'
 import { blockById, tabsFor, defaultTab } from '../model/blocks'
 import { contestedAttributeIds, registrationsForSource, sourcesAsAt } from '../model/sources'
@@ -124,6 +124,28 @@ function agreementsAuthorising(sourceId: string, period: Period): string[] {
   return agreements
     .filter((agreement) => agreementInForceAsAt(agreement, period) && agreement.authorisedSourceIds.includes(sourceId))
     .map((agreement) => agreement.id)
+}
+
+/**
+ * STILL ONBOARDING, OR SIMPLY EARLY IN THE RECORD.
+ *
+ * Twelve months is `availability`'s own line and it is read from there rather
+ * than restated, so the entities this screen calls onboarding are exactly the
+ * ones the requirements drawer calls onboarding.
+ *
+ * The clause in front of it is the one the browser caught. Two entities were
+ * already delivering when this record opened: it begins in January 2022, it
+ * does not begin with them arriving. Judged on the twelve months alone this
+ * screen said "0 in steady state, 2 still onboarding — migration figures
+ * rather than steady-state ones" directly above deliveries of 96% and 93%,
+ * which is the screen contradicting its own table. It is the same
+ * edge-of-the-record mistake the delivery generator made when it ramped
+ * entities that never onboarded, and it is corrected the same way: an entity
+ * delivering from the first period is at steady state from the first period.
+ */
+function stillOnboarding(entity: DeliveringEntity, period: Period): boolean {
+  if (periodIndex(entity.onboardedAt) <= 0) return false
+  return historyDepth(entity, period) < STEADY_STATE_MONTHS
 }
 
 function matchesSource(source: Source, query: string): boolean {
@@ -342,14 +364,8 @@ function EntitiesTab({ view, onChange, tabs, query }: TabProps) {
   const live = entities.filter((entity) => deliversIn(entity, view.period))
   const rows = query ? live.filter((entity) => entity.name.toLowerCase().includes(query)) : live
 
-  /*
-    Steady state is `availability`'s own twelve months, read from there rather
-    than restated here. The drawer on the requirements screen prints the same
-    entities as "onboarding" from the same constant, and two screens deciding
-    separately what counts as settled is exactly how two figures come to
-    disagree.
-  */
-  const steady = live.filter((entity) => historyDepth(entity, view.period) >= STEADY_STATE_MONTHS)
+  /* See `stillOnboarding`: twelve months, and not against the edge of the record. */
+  const steady = live.filter((entity) => !stillOnboarding(entity, view.period))
   const onboarding = live.length - steady.length
   const below = entitiesBelowStandard(view.period)
   const late = live.filter((entity) => (timelinessFor(entity.id, view.period)?.daysLate ?? 0) > 0)
@@ -378,9 +394,14 @@ function EntitiesTab({ view, onChange, tabs, query }: TabProps) {
           id: 'caption-steady',
           body: (
             <>
-              <strong>{steady.length} are in steady state</strong>, past a full year of delivery, and{' '}
-              <strong>{onboarding} still onboarding</strong> — whose figures below are migration figures rather than
-              steady-state ones, and are not what any judgement about the estate should rest on.
+              <strong>
+                {steady.length} {steady.length === 1 ? 'is' : 'are'} in steady state
+              </strong>
+              , past a full year of delivery or already delivering when this record opened, and{' '}
+              <strong>{onboarding} still onboarding</strong>
+              {onboarding > 0
+                ? ' — whose figures below are migration figures rather than steady-state ones, and are not what any judgement about the estate should rest on.'
+                : '. Every figure below is a steady-state figure.'}
             </>
           ),
         },
@@ -446,7 +467,7 @@ function EntitiesTab({ view, onChange, tabs, query }: TabProps) {
               <button className="table__name" type="button" onClick={() => onChange({ ...view, selected: entity.id })}>
                 {entity.name}
               </button>
-              {depth < STEADY_STATE_MONTHS && <span className="table__sub">onboarding</span>}
+              {stillOnboarding(entity, view.period) && <span className="table__sub">onboarding</span>}
             </td>
             <td>{periodLabel(entity.onboardedAt)}</td>
             <td className="table__num">{scopeAsAt(agreement, view.period).length}</td>

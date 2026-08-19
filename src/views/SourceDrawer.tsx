@@ -197,8 +197,8 @@ export function SourceDrawer({
                 </ul>
                 <p className="drawer__meta">
                   Read out of the authorised source lists, which are prose attached to signed documents. Nothing
-                  compares them against the registrations above, which is how one of them comes to name a register that
-                  was withdrawn two years ago.
+                  compares them against the registrations above, which is how one of them comes to go on naming a
+                  register whose registration was withdrawn.
                 </p>
               </>
             ) : (

@@ -79,12 +79,94 @@ describe('App', () => {
     expect(screen.getByRole('heading', { name: label, level: 1 })).toBeInTheDocument()
   })
 
+  /**
+   * This used to click Sourcing, which was the unbuilt block when it was
+   * written. Sourcing has a screen now, so the assertion moved to a block that
+   * still has none rather than being softened: what it pins is that a block
+   * with nothing behind it draws no table and says so, and two of the four are
+   * still in that state.
+   */
   test('the built block still renders the table; an unbuilt one does not', async () => {
     const user = await enter()
     expect(estateTable()).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: /^Sourcing/ }))
+    await user.click(screen.getByRole('button', { name: /^Integration & Products/ }))
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+
+  /**
+   * The second block with a screen, and the first with two places inside it.
+   * The tab has to reach the URL or a register found in a session cannot be
+   * sent to anybody.
+   */
+  test('the sourcing block renders its own screen, and the tab lands in the URL', async () => {
+    const user = await enter()
+    await user.click(screen.getByRole('button', { name: /^Sourcing/ }))
+
+    expect(screen.getByRole('table', { name: 'Registers of record' })).toBeInTheDocument()
+    expect(window.location.hash).toContain('#/sourcing')
+
+    await user.click(screen.getByRole('button', { name: 'Delivering entities' }))
+    expect(screen.getByRole('table', { name: 'Entities delivering into the estate' })).toBeInTheDocument()
+    expect(window.location.hash).toContain('tab=entities')
+  })
+
+  test('a link to a tab reconstructs that tab', async () => {
+    window.location.hash = '#/sourcing?tab=entities&period=2024-06'
+    const user = userEvent.setup()
+    render(<App />)
+    await user.type(screen.getByLabelText('Password'), 'abn')
+    await user.click(screen.getByRole('button', { name: 'Enter' }))
+
+    expect(screen.getByRole('table', { name: 'Entities delivering into the estate' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Reporting period')).toHaveValue('2024-06')
+  })
+
+  /**
+   * A selection means a different kind of object in each of the three places
+   * that have rows now — an attribute, a register, an entity, a capability —
+   * and the drawer that opens has to be decided by what the id resolves to
+   * rather than by hoping.
+   */
+  test('a register and an entity each open their own drawer', async () => {
+    const user = await enter()
+    await user.click(screen.getByRole('button', { name: /^Sourcing/ }))
+    await user.click(screen.getByRole('button', { name: 'the arrears and past-due register' }))
+
+    expect(window.location.hash).toContain('sel=arrears-register')
+    expect(screen.getByRole('complementary', { name: 'the arrears and past-due register' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Delivering entities' }))
+    await user.click(screen.getByRole('button', { name: 'Mainbank' }))
+
+    expect(window.location.hash).toContain('sel=mainbank')
+    expect(screen.getByRole('complementary', { name: 'Mainbank' })).toBeInTheDocument()
+  })
+
+  test('a link naming nothing this block holds explains itself there too', async () => {
+    window.location.hash = '#/sourcing?sel=does-not-exist'
+    const user = userEvent.setup()
+    expect(() => render(<App />)).not.toThrow()
+    await user.type(screen.getByLabelText('Password'), 'abn')
+    await user.click(screen.getByRole('button', { name: 'Enter' }))
+
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+    expect(screen.getByTestId('unknown-selection')).toHaveTextContent('does-not-exist')
+  })
+
+  /**
+   * An attribute id is meaningless beside a table of registers, and a register
+   * id is meaningless beside a table of attributes. The nav already drops a
+   * selection when the destination changes; this is that rule holding across
+   * the two blocks that both have rows.
+   */
+  test('moving between the two built blocks drops a selection rather than carrying it across', async () => {
+    const user = await enter()
+    await user.click(screen.getByRole('button', { name: /Default status of the instrument/ }))
+    await user.click(screen.getByRole('button', { name: /^Sourcing/ }))
+
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+    expect(window.location.hash).not.toContain('sel=')
   })
 
   test('a placeholder block offers a route back to the block that is built', async () => {

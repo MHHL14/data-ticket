@@ -402,14 +402,38 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
                 “{view.query}” is not an attribute — it is one of the {entities.length} entities delivering into this
                 estate.
               </p>
+              {/*
+                This said that what an entity sends "belongs to Sourcing, which
+                is not built yet". Sourcing is built now, so the sentence had
+                become the one thing this empty state exists to prevent: a
+                claim about the estate that the estate contradicts. It does not
+                merely point at the block either — it carries the visitor
+                there, to that entity, with the query dropped, because the
+                reader typed a name and the environment now knows where the
+                answer is.
+              */}
               <p className="list__empty-note">
                 {namedEntity.name} has been delivering since {periodLabel(namedEntity.onboardedAt)}. What it sends, how
-                completely and how late belongs to Sourcing, which is not built yet — but every attribute in this table
-                carries {namedEntity.name} in its own coverage table, month by month. This box searches attribute
-                names, the lexicon terms behind them and the consumers asking for them; it does not search entities,
-                because every entity delivers into every attribute and the answer would be all {attributes.length}{' '}
-                rows.
+                completely and how late is in Sourcing, one click away — and every attribute in this table carries{' '}
+                {namedEntity.name} in its own coverage table, month by month. This box searches attribute names, the
+                lexicon terms behind them and the consumers asking for them; it does not search entities, because every
+                entity delivers into every attribute and the answer would be all {attributes.length} rows.
               </p>
+              <button
+                className="button"
+                type="button"
+                onClick={() =>
+                  onChange({
+                    ...view,
+                    destination: 'sourcing',
+                    tab: 'entities',
+                    selected: namedEntity.id,
+                    query: '',
+                  })
+                }
+              >
+                Open {namedEntity.name} in Sourcing
+              </button>
             </>
           ) : (
             <>
@@ -417,8 +441,10 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
               <p className="list__empty-note">
                 No attribute, no lexicon term and no consumer carries this name as at {periodLabel(view.period)}. That
                 is an answer rather than a dead end — the same answer as today, minus the six weeks of waiting for
-                someone to look. What this box does not reach yet: sources, data products, transformation logic and
-                quality rules, each of which lives in a block that has no screen behind it.
+                someone to look. What this box does not reach: the registers a datum originates in and the entities
+                that deliver it, which have their own screen in Sourcing and their own search; and data products,
+                transformation logic and quality rules, which live in the two blocks that still have no screen behind
+                them.
               </p>
             </>
           )}

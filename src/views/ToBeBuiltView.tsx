@@ -33,9 +33,9 @@ import { ObjectList } from '../ui/ObjectList'
  * asked. The line under the caption answers the second question in one
  * sentence, counted, and the wave column carries it row by row.
  *
- * **The count is young, and the screen says so in its own caption.** One block
- * of four has a screen, so twenty-two of the thirty count zero places and
- * the top of the ranking is a 3. Nothing here rounds that up. A reader who is
+ * **The count is young, and the screen says so in its own caption.** Two blocks
+ * of the four have a screen, so most of the thirty still count zero places and
+ * the top of the ranking is in single figures. Nothing here rounds that up. A reader who is
  * told, in counted figures, how much of the environment has declared so far
  * can see that the ranking is early rather than weak — and a capability needed
  * nowhere still gets its row and still says zero, because hiding it would make
@@ -110,7 +110,7 @@ export function ToBeBuiltView({ view, onChange }: { view: ViewState; onChange: (
         {
           /*
             The honest problem, stated by the screen rather than discovered by
-            a reader who counts the zeroes. Three of the four blocks have no
+            a reader who counts the zeroes. Two of the four blocks have no
             screen yet, so most of this catalogue is needed in no place the
             environment has actually built. A caption that admits the number is
             young is worth more than a number that pretends.

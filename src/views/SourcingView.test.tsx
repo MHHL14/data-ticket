@@ -203,6 +203,21 @@ describe('SourcingView', () => {
     expect(caption).toHaveTextContent(String(live.length - steady.length))
   })
 
+  /**
+   * The record opens in January 2022; it does not open with these two arriving.
+   * Judged on twelve months alone the caption read "0 in steady state, 2 still
+   * onboarding — migration figures rather than steady-state ones" directly
+   * above deliveries of 96% and 93%, which is the screen arguing with its own
+   * table. It is the edge-of-the-record mistake the delivery generator already
+   * paid for once.
+   */
+  test('an entity already delivering when the record opened is not called onboarding', () => {
+    render(<SourcingView view={{ ...AT_2022, tab: 'entities' }} onChange={() => {}} />)
+
+    expect(screen.getByTestId('caption-steady')).toHaveTextContent('2 are in steady state')
+    expect(entitiesTable()).not.toHaveTextContent('onboarding')
+  })
+
   test('both captions move with the period', () => {
     const { rerender } = render(<SourcingView view={AT_2026} onChange={() => {}} />)
     const now = screen.getByTestId('caption-sources').textContent

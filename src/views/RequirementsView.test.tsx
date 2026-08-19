@@ -290,6 +290,25 @@ describe('RequirementsView', () => {
     expect(empty).toHaveTextContent(/entit/i)
   })
 
+  /**
+   * And now that the block it names exists, it does not merely name it. The
+   * sentence used to say Sourcing "is not built yet", which was true when it
+   * was written and would have become exactly the kind of claim this empty
+   * state exists to prevent.
+   */
+  test('an entity name carries the visitor to that entity in Sourcing', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<RequirementsView view={{ ...DEFAULT_VIEW, query: 'Mainbank' }} onChange={onChange} />)
+
+    expect(screen.getByTestId('empty')).not.toHaveTextContent(/not built yet/i)
+    await user.click(screen.getByRole('button', { name: /Open Mainbank in Sourcing/ }))
+
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({ destination: 'sourcing', tab: 'entities', selected: 'mainbank', query: '' }),
+    )
+  })
+
   test('says what it searched when a name really is absent, and offers the way on', () => {
     render(<RequirementsView view={{ ...DEFAULT_VIEW, query: 'zzzz-nothing' }} onChange={() => {}} />)
     const empty = screen.getByTestId('empty')
