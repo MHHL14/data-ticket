@@ -62,8 +62,16 @@ export function BlockPlaceholder({
         </p>
 
         <p className="placeholder__count" data-testid="placeholder-count">
+          {/*
+            The dash branch names no population on purpose. It used to say that
+            no data product existed to be counted, which was true of Integration
+            at the time and is not true of anything now — every block carries a
+            counted figure. A sentence that explains an absence has to be
+            rewritten the moment the absence ends, so this one explains the rule
+            instead and cannot go stale.
+          */}
           {count === null
-            ? 'The nav shows no number beside this block because there is nothing to count yet: no data product exists in the model to be counted, and a figure written down by hand would be the one invented number in an environment that counts everything else.'
+            ? 'The nav shows no number beside this block because there is nothing in the model to count yet, and a figure written down by hand would be the one invented number in an environment that counts everything else.'
             : `The ${count} beside this block in the nav is counted from the model, and this is what it counts: ${countExplanation(block.id, count)}.`}
         </p>
 

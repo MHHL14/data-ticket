@@ -33,9 +33,11 @@ import { ObjectList } from '../ui/ObjectList'
  * asked. The line under the caption answers the second question in one
  * sentence, counted, and the wave column carries it row by row.
  *
- * **The count is young, and the screen says so in its own caption.** Two blocks
- * of the four have a screen, so most of the thirty still count zero places and
- * the top of the ranking is in single figures. Nothing here rounds that up. A reader who is
+ * **The count is young, and the screen says so in its own caption.** Not every
+ * block has a screen, so most of the thirty still count zero places and the top
+ * of the ranking is in single figures. Nothing here rounds that up, and nothing
+ * here writes down how many blocks are built either: the caption counts it, so
+ * a block that lands moves the sentence with it. A reader who is
  * told, in counted figures, how much of the environment has declared so far
  * can see that the ranking is early rather than weak — and a capability needed
  * nowhere still gets its row and still says zero, because hiding it would make
@@ -110,10 +112,13 @@ export function ToBeBuiltView({ view, onChange }: { view: ViewState; onChange: (
         {
           /*
             The honest problem, stated by the screen rather than discovered by
-            a reader who counts the zeroes. Two of the four blocks have no
-            screen yet, so most of this catalogue is needed in no place the
-            environment has actually built. A caption that admits the number is
-            young is worth more than a number that pretends.
+            a reader who counts the zeroes. Not every block has a screen yet, so
+            much of this catalogue is needed in no place the environment has
+            actually built. Both figures are counted rather than written down —
+            the sentence says "two of four" or "three of four" because the
+            blocks say so, not because anybody edited it when a block landed.
+            A caption that admits the number is young is worth more than a
+            number that pretends.
           */
           id: 'caption-early',
           body: (

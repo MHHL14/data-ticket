@@ -4,6 +4,7 @@ import { PasswordGate } from './gate/PasswordGate'
 import { Shell } from './ui/Shell'
 import { RequirementsView } from './views/RequirementsView'
 import { SourcingView } from './views/SourcingView'
+import { IntegrationView } from './views/IntegrationView'
 import { BlockPlaceholder } from './views/BlockPlaceholder'
 import { ToBeBuiltView } from './views/ToBeBuiltView'
 import { ArchitectureView } from './views/ArchitectureView'
@@ -12,9 +13,13 @@ import { ProvenancePanel } from './views/ProvenancePanel'
 import { AttributeDrawer } from './views/AttributeDrawer'
 import { SourceDrawer } from './views/SourceDrawer'
 import { EntityDrawer } from './views/EntityDrawer'
+import { DataProductDrawer } from './views/DataProductDrawer'
+import { TransformationDrawer } from './views/TransformationDrawer'
 import { CapabilityDrawer } from './views/CapabilityDrawer'
 import { findAttribute } from './model/attributes'
 import { findSource } from './model/sources'
+import { findDataProduct } from './model/dataProducts'
+import { findTransformation } from './model/transformations'
 import { entities } from './model/entities'
 import { capabilities } from './model/capabilities'
 import { blockById } from './model/blocks'
@@ -79,6 +84,22 @@ function selectedSourceId(view: ViewState): string | null {
 function selectedEntityId(view: ViewState): string | null {
   if (view.selected === null) return null
   return entities.some((candidate) => candidate.id === view.selected) ? view.selected : null
+}
+
+/**
+ * And the two the integration block holds. A product is selected from either
+ * of its tables; a transformation step is only ever reached by opening a
+ * product and clicking a step in its chain, which is why both resolve inside
+ * the same block rather than one of them living somewhere of its own.
+ */
+function selectedDataProductId(view: ViewState): string | null {
+  if (view.selected === null) return null
+  return findDataProduct(view.selected) === null ? null : view.selected
+}
+
+function selectedTransformationId(view: ViewState): string | null {
+  if (view.selected === null) return null
+  return findTransformation(view.selected) === null ? null : view.selected
 }
 
 export function App() {
@@ -147,6 +168,8 @@ export function App() {
   const selected = selectable && where.id === 'requirements' ? selectedAttributeId(view) : null
   const selectedSource = selectable && where.id === 'sourcing' ? selectedSourceId(view) : null
   const selectedEntity = selectable && where.id === 'sourcing' ? selectedEntityId(view) : null
+  const selectedProduct = selectable && where.id === 'integration' ? selectedDataProductId(view) : null
+  const selectedStep = selectable && where.id === 'integration' ? selectedTransformationId(view) : null
 
   /**
    * All three screens underneath have things to select, and every one of them
@@ -162,7 +185,12 @@ export function App() {
    */
   const selectedCapability = where.kind === 'underneath' && !view.about ? selectedCapabilityId(view) : null
   const drawerOpen =
-    selected !== null || selectedSource !== null || selectedEntity !== null || selectedCapability !== null
+    selected !== null ||
+    selectedSource !== null ||
+    selectedEntity !== null ||
+    selectedProduct !== null ||
+    selectedStep !== null ||
+    selectedCapability !== null
 
   /**
    * The URL named something and the environment is showing something else, so
@@ -205,8 +233,10 @@ export function App() {
               <RequirementsView view={view} onChange={change} />
             ) : where.id === 'sourcing' ? (
               <SourcingView view={view} onChange={change} />
+            ) : where.id === 'integration' ? (
+              <IntegrationView view={view} onChange={change} />
             ) : (
-              /* The placeholder stays for the two blocks that still have none. */
+              /* The placeholder stays for the one block that still has none. */
               <BlockPlaceholder blockId={where.id} view={view} onChange={change} />
             )}
           </div>
@@ -259,6 +289,37 @@ export function App() {
               entityId={selectedEntity}
               period={view.period}
               onClose={() => change({ ...view, selected: null })}
+              onOpenCapability={(capabilityId) =>
+                change({ ...view, destination: 'to-be-built', selected: capabilityId })
+              }
+            />
+          )}
+
+          {selectedProduct !== null && (
+            <DataProductDrawer
+              key={selectedProduct}
+              dataProductId={selectedProduct}
+              period={view.period}
+              onClose={() => change({ ...view, selected: null })}
+              /*
+                The chain is walkable in both directions: a step opens from the
+                product that publishes it, and the product opens again from the
+                step. Both stay inside this block, so only the selection moves.
+              */
+              onOpenStep={(transformationId) => change({ ...view, selected: transformationId })}
+              onOpenCapability={(capabilityId) =>
+                change({ ...view, destination: 'to-be-built', selected: capabilityId })
+              }
+            />
+          )}
+
+          {selectedStep !== null && (
+            <TransformationDrawer
+              key={selectedStep}
+              transformationId={selectedStep}
+              period={view.period}
+              onClose={() => change({ ...view, selected: null })}
+              onOpenProduct={(dataProductId) => change({ ...view, selected: dataProductId })}
               onOpenCapability={(capabilityId) =>
                 change({ ...view, destination: 'to-be-built', selected: capabilityId })
               }

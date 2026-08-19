@@ -25,10 +25,16 @@ describe('Shell', () => {
    * account for it is exactly what costs the rest of the numbers their
    * credibility.
    */
-  test('shows no invented number beside a block with nothing to count', () => {
+  /*
+    This named Integration until Integration had a model behind it to count.
+    All four blocks now carry a counted figure, and the destination that still
+    shows a dash is Architecture — a drawing rather than a list, with no single
+    population a number could be counting. The rule under test is unchanged.
+  */
+  test('shows no invented number beside a destination with nothing to count', () => {
     render(<Shell view={DEFAULT_VIEW} onChange={() => {}}><p>body</p></Shell>)
-    const integration = screen.getByRole('button', { name: /Integration & Products/ })
-    expect(integration).not.toHaveTextContent(/\d/)
+    const architecture = screen.getByRole('button', { name: /Architecture/ })
+    expect(architecture).not.toHaveTextContent(/\d/)
   })
 
   test('counts the blocks that have something to count', () => {

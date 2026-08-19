@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { App } from './App'
 import { clearUnlock } from './gate/PasswordGate'
@@ -59,10 +59,10 @@ describe('App', () => {
 
   /**
    * The nav puts a count beside every block, which is an invitation to click.
-   * Three of the four have nothing behind them yet, and the failure that
-   * costs the most is not an empty screen but a screen that contradicts the
-   * nav: Sourcing marked current while the heading says Requirements. Every
-   * block must own its heading.
+   * One of the four still has nothing behind it, and the failure that costs
+   * the most is not an empty screen but a screen that contradicts the nav:
+   * Sourcing marked current while the heading says Requirements. Every block
+   * must own its heading.
    */
   test.each([
     ['requirements', 'Requirements & Definitions'],
@@ -80,18 +80,62 @@ describe('App', () => {
   })
 
   /**
-   * This used to click Sourcing, which was the unbuilt block when it was
-   * written. Sourcing has a screen now, so the assertion moved to a block that
-   * still has none rather than being softened: what it pins is that a block
-   * with nothing behind it draws no table and says so, and two of the four are
-   * still in that state.
+   * This has now moved twice, and both times for the same reason rather than
+   * to make it pass: it clicked Sourcing until Sourcing had a screen, then
+   * Integration until Integration had one. What it pins has not changed — a
+   * block with nothing behind it draws no table and says so — and exactly one
+   * of the four is still in that state.
    */
   test('the built block still renders the table; an unbuilt one does not', async () => {
     const user = await enter()
     expect(estateTable()).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: /^Integration & Products/ }))
+    await user.click(screen.getByRole('button', { name: /^Quality, Controls & Lineage/ }))
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+
+  /**
+   * The third block with a screen, and the second with two places inside it.
+   * Both tabs have to be reachable and the tab has to reach the URL, or a
+   * period's close found in a session cannot be sent to anybody.
+   */
+  test('the integration block renders its own screen, and the tab lands in the URL', async () => {
+    const user = await enter()
+    await user.click(screen.getByRole('button', { name: /^Integration & Products/ }))
+
+    expect(screen.getByRole('table', { name: 'Data products and the sets drawn from them' })).toBeInTheDocument()
+    expect(window.location.hash).toContain('#/integration')
+
+    await user.click(screen.getByRole('button', { name: 'This period' }))
+    expect(screen.getByRole('table', { name: 'Rebuilds of this period' })).toBeInTheDocument()
+    expect(window.location.hash).toContain('tab=period')
+  })
+
+  /**
+   * The chain has to be walkable, not merely readable. A visitor who reaches a
+   * product and finds a step marked as undocumented has to be able to open
+   * that step and be told what nobody wrote down — and to get back to the
+   * product from it. One `sel=` parameter now names five kinds of object, so
+   * this pins that the two the integration block holds resolve to their own
+   * drawers rather than to each other's.
+   */
+  test('a product opens its drawer, a step in its chain opens that step, and the step leads back', async () => {
+    window.location.hash = '#/integration'
+    const user = await enter()
+
+    await user.click(screen.getByRole('button', { name: 'the collateral and security product' }))
+    expect(screen.getByRole('complementary', { name: 'the collateral and security product' })).toBeInTheDocument()
+    expect(window.location.hash).toContain('sel=collateral-and-security')
+
+    await user.click(screen.getByRole('button', { name: 'Realign the pledge identifiers' }))
+    expect(screen.getByRole('complementary', { name: 'Realign the pledge identifiers' })).toBeInTheDocument()
+    expect(screen.getByTestId('undocumented')).toHaveTextContent(/nobody has written down/i)
+
+    /* Scoped to the drawer: the row behind it carries a button of the same
+       name, which is the point — the panel and the table name one object. */
+    const step = screen.getByRole('complementary', { name: 'Realign the pledge identifiers' })
+    await user.click(within(step).getByRole('button', { name: 'the collateral and security product' }))
+    expect(screen.getByRole('complementary', { name: 'the collateral and security product' })).toBeInTheDocument()
   })
 
   /**
@@ -170,7 +214,7 @@ describe('App', () => {
   })
 
   test('a placeholder block offers a route back to the block that is built', async () => {
-    window.location.hash = '#/integration'
+    window.location.hash = '#/quality'
     const user = userEvent.setup()
     render(<App />)
     await user.type(screen.getByLabelText('Password'), 'abn')

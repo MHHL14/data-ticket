@@ -21,6 +21,35 @@ function cells() {
   return within(screen.getByTestId('history-strip')).getAllByTestId('history-cell')
 }
 
+describe('EntityDrawer downstream of the feed', () => {
+  /**
+   * The build section used to end by saying what happens after the feed was
+   * not modelled. It is now — so it says where the delivery lands, and, only
+   * where it is true, that this entity's lateness is what pushed the month
+   * past the close. Counted from every failure instead, the same sentence told
+   * five entities in March 2025 that their delivery had broken two rebuilds
+   * that failed on an unrelated schema change.
+   */
+  test('the entity whose late delivery pushed the month past the close says so', () => {
+    render(<EntityDrawer entityId="clearing" period="2026-06" onClose={() => {}} />)
+    const downstream = screen.getByTestId('downstream')
+
+    expect(downstream).toHaveTextContent(/landed last, 2 days behind the deadline/i)
+    expect(downstream).toHaveTextContent(/2 of the month’s rebuilds finished after the books closed/i)
+  })
+
+  test('an entity that delivered on time is not told it broke anything', () => {
+    render(<EntityDrawer entityId="mainbank" period="2026-06" onClose={() => {}} />)
+    expect(screen.getByTestId('downstream')).toHaveTextContent(/Nothing this month missed the close behind this entity/i)
+  })
+
+  /** A month whose failures had nothing to do with any delivery blames nobody. */
+  test('a month whose rebuilds failed for their own reasons blames no entity', () => {
+    render(<EntityDrawer entityId="mainbank" period="2025-03" onClose={() => {}} />)
+    expect(screen.getByTestId('downstream')).toHaveTextContent(/Nothing this month missed the close behind this entity/i)
+  })
+})
+
 describe('EntityDrawer', () => {
   test('asks the same four questions, in the same order, as every other object', () => {
     drawer('mainbank')

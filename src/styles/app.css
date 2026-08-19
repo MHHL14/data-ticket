@@ -710,6 +710,31 @@
   outline-offset: 2px;
 }
 
+/* The same control, inside a sentence rather than in a cell.
+   `.table__name` is display: block, which is right in a table and wrong
+   mid-paragraph: the transformation drawer's "It publishes into X, which takes
+   three steps" put X on its own line and left the comma after it stranded at
+   the start of the next one. A reader who has been told every figure here is
+   counted notices a sentence that has come apart. */
+.linked {
+  display: inline;
+  font: inherit;
+  font-weight: var(--fw-bold);
+  text-align: left;
+  color: var(--green-dark);
+  background: transparent;
+  border: 0;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.linked:focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: 2px;
+}
+
 .table__sub {
   display: block;
   font-size: var(--fs-label-sm);
@@ -1400,6 +1425,44 @@
 
 .consumers li:last-child {
   border-bottom: 0;
+}
+
+/* ==================================================================== CHAIN
+   The ordered steps between a register and a published product. Numbered
+   because the order is the answer — a chain drawn as an unordered list is a
+   set, and a set cannot say which step runs second. Each step carries its own
+   markers on the line with its name, so "nobody wrote it down" sits beside the
+   step it is about rather than beside whichever one a wrapped line left it
+   next to.
+   ============================================================================ */
+.chain {
+  margin: var(--space-xs) 0 0;
+  padding-left: var(--space-md);
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+}
+
+.chain li {
+  padding: var(--space-2xs) 0;
+  border-bottom: var(--border-default) solid var(--surface-border-light);
+}
+
+.chain li:last-child {
+  border-bottom: 0;
+}
+
+.chain__name {
+  display: block;
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+}
+
+/* The step's own description, or the statement that it has none. Quieter than
+   the name, because a reader scanning a chain is reading the order first. */
+.chain__what {
+  display: block;
+  margin-top: var(--space-2xs);
+  color: var(--text-muted);
 }
 
 /* ============================================================ PROVENANCE PAGE

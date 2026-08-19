@@ -8,10 +8,11 @@ import { goldenSourceAsAt } from '../derive/sourcing'
 import { sourceById } from '../model/sources'
 
 /**
- * Four answers about a register of record, and the two the estate cannot give
- * — which are stated rather than left as empty headings, because half the
- * value of this environment is saying "we do not have this" quickly and out
- * loud.
+ * Four answers about a register of record, and the one the estate still cannot
+ * give — stated rather than left as an empty heading, because half the value
+ * of this environment is saying "we do not have this" quickly and out loud. It
+ * was two until the data products arrived; the build section walks the chain
+ * downstream now, and only the quality rules are still a block ahead.
  */
 
 function drawer(sourceId: string, period = '2026-06') {
@@ -86,16 +87,28 @@ describe('SourceDrawer', () => {
   })
 
   /**
-   * The forward reference to the next block. An empty section under a heading
-   * makes the same statement as an honest sentence and looks like a bug.
+   * This asserted that the section said the data products were not modelled
+   * yet, which was the honest answer while they were not. They are, so the
+   * assertion is replaced rather than deleted: the section now walks the chain
+   * downstream and names the products this register feeds. A forward reference
+   * left standing after the thing it points at exists is a lie that has aged
+   * into being obviously one.
    */
-  test('the section on data products says they are not modelled yet rather than rendering blank', () => {
+  test('the build section names the products this register feeds, and how readable their chains are', () => {
     drawer('arrears-register')
-    const build = screen.getByTestId('not-known-build')
+    const build = screen.getByTestId('feeds-products')
+    const listed = screen.getByTestId('downstream-products')
 
-    expect(build).toHaveTextContent(/not modelled/i)
-    expect(build).toHaveTextContent(/Integration/i)
-    expect(build.textContent?.trim().length).toBeGreaterThan(40)
+    expect(build).toHaveTextContent(/transformation steps/i)
+    expect(listed).toHaveTextContent('the exposure and arrears product')
+    expect(listed).toHaveTextContent(/step/i)
+    expect(screen.queryByTestId('not-known-build')).not.toBeInTheDocument()
+  })
+
+  /** The same section, as at a period where the chain reads it differently. */
+  test('the products a register feeds move with the period', () => {
+    drawer('legacy-collateral-register', '2023-06')
+    expect(screen.getByTestId('downstream-products')).toHaveTextContent('the collateral and security product')
   })
 
   test('the trust section counts what is known and says plainly what is not', () => {
