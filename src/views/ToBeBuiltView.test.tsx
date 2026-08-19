@@ -5,7 +5,7 @@ import { DEFAULT_VIEW } from '../routes'
 import { capabilitiesToBuild, unownedCapabilities } from '../model/capabilities'
 import { touchpoints } from '../model/touchpoints'
 import { rankedToBuild } from '../derive/investment'
-import { blocks } from '../model/blocks'
+import { blocks, builtBlocks } from '../model/blocks'
 
 const view = { ...DEFAULT_VIEW, destination: 'to-be-built' as const }
 
@@ -17,6 +17,19 @@ describe('ToBeBuiltView', () => {
   test('states how many capabilities have to be built, counted', () => {
     render(<ToBeBuiltView view={view} onChange={() => {}} />)
     expect(screen.getByTestId('to-build-total')).toHaveTextContent(String(capabilitiesToBuild().length))
+  })
+
+  /**
+   * How many blocks have a screen is stated on two screens — here, and in the
+   * drawer of any capability no place has declared yet. Two filters written out
+   * separately for one population is what the rest of this branch has been
+   * deleting.
+   */
+  test('counts the blocks that have a screen from the model, not from a filter of its own', () => {
+    render(<ToBeBuiltView view={view} onChange={() => {}} />)
+    expect(screen.getByTestId('caption-early')).toHaveTextContent(
+      `${builtBlocks().length} of ${blocks.length} blocks`,
+    )
   })
 
   test('ranks by how many places need it', () => {

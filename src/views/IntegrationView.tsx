@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import type { DomainId } from '../model/types'
 import type { ViewState } from '../routes'
 import type { DataProduct } from '../model/dataProducts'
 import type { Rebuild } from '../model/rebuilds'
@@ -24,6 +23,7 @@ import { useCaseById, useCases } from '../model/useCases'
 import { capabilities } from '../model/capabilities'
 import { blocksFor } from '../model/touchpoints'
 import { initiatives } from '../model/initiatives'
+import { DOMAIN_LABELS } from '../model/domains'
 import { blocksNoInitiativeCovers } from '../derive/initiatives'
 import {
   attributesInNoProduct,
@@ -81,13 +81,6 @@ import { ObjectList } from '../ui/ObjectList'
  * behaviour depends on which page loaded first.
  */
 export { integrationTouchpoints as touchpoints } from './integrationTouchpoints'
-
-const DOMAIN_LABELS: Record<DomainId, string> = {
-  credits: 'Credits',
-  consumer: 'Consumer',
-  markets: 'Markets',
-  accounting: 'Accounting',
-}
 
 const BLOCK = blockById('integration')
 

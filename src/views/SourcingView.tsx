@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { DomainId, Touchpoint } from '../model/types'
+import type { Touchpoint } from '../model/types'
 import type { ViewState } from '../routes'
 import type { Source } from '../model/sources'
 import type { DeliveringEntity } from '../model/types'
@@ -9,6 +9,7 @@ import { blockById, tabsFor, defaultTab } from '../model/blocks'
 import { contestedAttributeIds, registrationsForSource, sourcesAsAt } from '../model/sources'
 import { agreements, agreementFor, agreementInForceAsAt, amendmentsAsAt, scopeAsAt } from '../model/agreements'
 import { entities, deliversIn, historyDepth, stillOnboarding } from '../model/entities'
+import { DOMAIN_LABELS } from '../model/domains'
 import { contestedSources, dependencyOnSource, driftingAgreementCount, estateDrift, sourcingGapCount } from '../derive/sourcing'
 import { entitiesBelowStandard, estateLatenessPatterns, timelinessFor } from '../derive/timeliness'
 import { ObjectList } from '../ui/ObjectList'
@@ -81,13 +82,6 @@ export const touchpoints: Touchpoint[] = [
     need: 'That a delivery arrived short of what the agreement asks for, or after the deadline it sets — noticed by the system rather than by whoever happens to open the file.',
   },
 ]
-
-const DOMAIN_LABELS: Record<DomainId, string> = {
-  credits: 'Credits',
-  consumer: 'Consumer',
-  markets: 'Markets',
-  accounting: 'Accounting',
-}
 
 const BLOCK = blockById('sourcing')
 

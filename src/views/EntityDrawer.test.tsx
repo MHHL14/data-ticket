@@ -5,6 +5,7 @@ import { DRAWER_QUESTIONS } from '../ui/ObjectDrawer'
 import { capabilityById } from '../model/capabilities'
 import { entities, entityById, historyDepth } from '../model/entities'
 import { agreementFor, amendmentsAsAt, scopeAsAt } from '../model/agreements'
+import { ONBOARDING_RAMP_MONTHS } from '../model/deliveries'
 import { MODEL_MINIMUM_MONTHS, entitiesShortOfModelHistory } from '../derive/timeliness'
 
 /**
@@ -176,6 +177,19 @@ describe('EntityDrawer', () => {
    * here nobody could check — a seventh entity would leave it saying six, in
    * the panel whose whole job is to explain that an id does not exist.
    */
+  /**
+   * The length of the onboarding ramp is a fact about the generated deliveries.
+   * This sentence stated it as a word — "the first six cells" — a few files away
+   * from the arithmetic that produces it, so shortening the ramp would have left
+   * the drawer pointing at cells that no longer ramp.
+   */
+  test('the ramp sentence counts the ramp rather than stating its length', () => {
+    drawer('clearing')
+    expect(screen.getByRole('complementary', { name: 'Clearing' })).toHaveTextContent(
+      `the ramp is the first ${ONBOARDING_RAMP_MONTHS} cells of the strip below`,
+    )
+  })
+
   test('the estate is counted here too, not spelled out', () => {
     drawer('not-an-entity')
     const panel = screen.getByRole('complementary', { name: /unknown/i })

@@ -1,10 +1,11 @@
-import type { DomainId, Touchpoint } from '../model/types'
+import type { Touchpoint } from '../model/types'
 import { periodLabel, recordDateLabel, type Period } from '../model/periods'
 import { findAttribute } from '../model/attributes'
 import { termById, definitionAt } from '../model/terms'
 import { useCaseById, useCases } from '../model/useCases'
 import { PROVENANCE_LABELS } from '../model/provenance'
 import { useCasesForAttribute } from '../model/requirements'
+import { DOMAIN_LABELS } from '../model/domains'
 import { conflictForTerm } from '../derive/conflicts'
 import { coverageForAttribute } from '../derive/coverage'
 import {
@@ -100,13 +101,6 @@ export const touchpoints: Touchpoint[] = [
     need: 'The evidence that the controls over this element ran, and on what data — put together by hand today, one report at a time.',
   },
 ]
-
-const DOMAIN_LABELS: Record<DomainId, string> = {
-  credits: 'Credits',
-  consumer: 'Consumer',
-  markets: 'Markets',
-  accounting: 'Accounting',
-}
 
 /**
  * What settled the answer, in one sentence, printed directly above the table

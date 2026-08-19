@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { Attribute, DomainId, TermStatus, Touchpoint } from '../model/types'
+import type { Attribute, TermStatus, Touchpoint } from '../model/types'
 import type { ViewState } from '../routes'
 import { periodLabel, periods, type Period } from '../model/periods'
 import { attributes, orphanAttributes } from '../model/attributes'
@@ -10,6 +10,7 @@ import { entities } from '../model/entities'
 import { conflicts, conflictCount } from '../derive/conflicts'
 import { requirementTotal, termTotal, termTotalAsAt } from '../derive/counts'
 import { useCases } from '../model/useCases'
+import { DOMAIN_LABELS } from '../model/domains'
 import { sortByDemand } from '../derive/attributeOrder'
 import {
   neverRequestedAttributes,
@@ -130,13 +131,6 @@ export const touchpoints: Touchpoint[] = [
     need: 'What was searched, what was found missing and what the person decided to do about it, kept where the next person asking the same question can find it instead of starting over.',
   },
 ]
-
-const DOMAIN_LABELS: Record<DomainId, string> = {
-  credits: 'Credits',
-  consumer: 'Consumer',
-  markets: 'Markets',
-  accounting: 'Accounting',
-}
 
 /** Exported so a test can name a status without re-typing its wording here. */
 export const TERM_STATUS_LABELS: Record<TermStatus, string> = {
