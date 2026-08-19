@@ -234,11 +234,19 @@ function buildTail(): Term[] {
     for (const qualifier of TAIL_QUALIFIERS) {
       const name = `${subject.charAt(0).toUpperCase()}${subject.slice(1)}${qualifier}`
       const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+      // Every iteration draws the same four values in the same order, whatever
+      // branch it ends up taking. Drawing conditionally would make the number of
+      // draws depend on the branch, which couples each term's status to the
+      // previous term's — and pulls the split off the ratio it aims at.
       const roll = rng()
-      const status: TermStatus = roll < 0.5 ? 'in-lexicon' : roll < 0.8 ? 'needs-derivation' : 'new-term'
       const requestedIndex = int(rng, 40)
+      const stillPending = chance(rng, 0.4)
+      const approvalMonth = int(rng, 12)
+
+      const status: TermStatus = roll < 0.5 ? 'in-lexicon' : roll < 0.8 ? 'needs-derivation' : 'new-term'
       const requestedAt = `2022-${String(1 + (requestedIndex % 12)).padStart(2, '0')}`
-      const approvedAt = status === 'new-term' && chance(rng, 0.4) ? null : `2023-${String(1 + int(rng, 12)).padStart(2, '0')}`
+      const approvedAt =
+        status === 'new-term' && stillPending ? null : `2023-${String(1 + approvalMonth).padStart(2, '0')}`
 
       result.push({
         id,
