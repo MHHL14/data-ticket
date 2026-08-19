@@ -1,7 +1,9 @@
-import type { TermStatus } from '../model/types'
+import type { BlockId, TermStatus } from '../model/types'
 import { requirements } from '../model/requirements'
 import { attributeById } from '../model/attributes'
 import { termById, terms } from '../model/terms'
+import { entities } from '../model/entities'
+import { conflictCount } from './conflicts'
 
 /**
  * Every figure below is counted, never stored. There are two splits here,
@@ -55,4 +57,34 @@ export function termCountsByStatus(): Record<TermStatus, number> {
 
 export function termTotal(): number {
   return terms.length
+}
+
+/**
+ * The number the nav shows beside a block, or null when there is nothing to
+ * count yet.
+ *
+ * Integration & Products carried a hardcoded 14 here, flagged in a comment as
+ * stated rather than counted. On a block with no screen behind it that is the
+ * worst of both: a figure a visitor cannot check, on a page that cannot
+ * account for it, in an environment whose entire claim is that every number is
+ * counted at the moment it is shown. One figure someone wrote down costs the
+ * other two hundred their credibility, so it is gone. Null means the nav shows
+ * a dash and the placeholder says why — and it becomes a count the moment
+ * there is a data-product model to count.
+ *
+ * The other three are counted from the model, and each one is a figure the
+ * screen behind it can account for: the requirements raised, the entities that
+ * deliver, and the definition conflicts open at the chosen period.
+ */
+export function blockCount(blockId: BlockId): number | null {
+  switch (blockId) {
+    case 'requirements':
+      return requirementTotal()
+    case 'sourcing':
+      return entities.length
+    case 'integration':
+      return null
+    case 'quality':
+      return conflictCount()
+  }
 }

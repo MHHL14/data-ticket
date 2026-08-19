@@ -18,6 +18,24 @@ describe('Shell', () => {
     expect(screen.getByRole('button', { name: /Quality, Controls & Lineage/ })).toBeInTheDocument()
   })
 
+  /**
+   * A figure nobody wrote down is the whole promise of this environment. A
+   * block with no model behind it yet shows a dash rather than a number
+   * somebody typed, because a hardcoded count on a screen that cannot
+   * account for it is exactly what costs the rest of the numbers their
+   * credibility.
+   */
+  test('shows no invented number beside a block with nothing to count', () => {
+    render(<Shell view={DEFAULT_VIEW} onChange={() => {}}><p>body</p></Shell>)
+    const integration = screen.getByRole('button', { name: /Integration & Products/ })
+    expect(integration).not.toHaveTextContent(/\d/)
+  })
+
+  test('counts the blocks that have something to count', () => {
+    render(<Shell view={DEFAULT_VIEW} onChange={() => {}}><p>body</p></Shell>)
+    expect(screen.getByRole('button', { name: /Sourcing/ })).toHaveTextContent('6')
+  })
+
   test('marks the current block', () => {
     render(<Shell view={DEFAULT_VIEW} onChange={() => {}}><p>body</p></Shell>)
     expect(screen.getByRole('button', { name: /Requirements & Definitions/ })).toHaveAttribute('aria-current', 'page')

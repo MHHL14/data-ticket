@@ -1,0 +1,68 @@
+import type { BlockId } from './types'
+
+/**
+ * The four blocks, in one place, because the nav and the screen behind it
+ * must never be able to disagree. They did: the nav marked Sourcing as the
+ * current page while the heading below it read "Requirements & Definitions",
+ * which tells a visitor with no guide that either the nav or the screen is
+ * lying and gives them no way to tell which.
+ *
+ * A block is a capability with an addressable owner rather than a department,
+ * so the label names the work and the question names what the block answers.
+ * The question is the block's subtitle from the design: what we need and what
+ * it means · where it comes from · how it gets built and delivered · can we
+ * trust it, and can we prove it.
+ *
+ * `holds` is what the block will contain once it exists. It is written in the
+ * present tense of the model, not as a promise, so that a placeholder can say
+ * what is coming without claiming any of it is there.
+ */
+
+export interface Block {
+  id: BlockId
+  label: string
+  question: string
+  holds: string
+  /** The one block with a screen behind it today. */
+  built: boolean
+}
+
+export const blocks: readonly Block[] = [
+  {
+    id: 'requirements',
+    label: 'Requirements & Definitions',
+    question: 'what we need, and what it means',
+    holds: 'the requirements every consumer raised, the attributes they resolve to, the lexicon terms behind them and the definitions each consumer applies',
+    built: true,
+  },
+  {
+    id: 'sourcing',
+    label: 'Sourcing',
+    question: 'where it comes from',
+    holds: 'the authoritative sources, the six delivering entities, their delivery agreements, and what actually arrived each month',
+    built: false,
+  },
+  {
+    id: 'integration',
+    label: 'Integration & Products',
+    question: 'how it gets built and delivered',
+    holds: 'the data products, the consumer data sets drawn from them, the transformation steps between — documented or not — and the monthly rebuilds',
+    built: false,
+  },
+  {
+    id: 'quality',
+    label: 'Quality, Controls & Lineage',
+    question: 'can we trust it, and can we prove it',
+    holds: 'the data quality rules and their runs, the critical data elements, the controls over them, the evidence packs, and the lineage that connects all of it back to a source',
+    built: false,
+  },
+]
+
+export function blockById(id: BlockId): Block {
+  const block = blocks.find((candidate) => candidate.id === id)
+  if (!block) throw new Error(`Unknown block: ${id}`)
+  return block
+}
+
+/** The block a visitor can always be sent to, because it has a screen. */
+export const BUILT_BLOCK: Block = blockById('requirements')

@@ -434,6 +434,43 @@
   margin-top: var(--space-md);
 }
 
+/* =============================================================== PLACEHOLDER
+   What a block shows before it has a screen. Deliberately not styled as a
+   warning: an unbuilt block is a statement of where the work is, not a fault,
+   and painting it in the same yellow as an empty search result would read as
+   something having gone wrong. Neutral surface, one accent bar, the way out
+   at the bottom where the eye already is.
+   ============================================================================ */
+.placeholder {
+  max-width: 64ch;
+  background: var(--surface-card);
+  border: var(--border-default) solid var(--surface-border);
+  border-left: var(--accent-bar-w) solid var(--green);
+  padding: var(--space-md);
+  margin: var(--space-md);
+}
+
+.placeholder__line {
+  font-size: var(--fs-body);
+  color: var(--text-body);
+}
+
+.placeholder__line + .placeholder__line {
+  margin-top: var(--space-sm);
+}
+
+.placeholder__count {
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  margin-top: var(--space-sm);
+  padding-top: var(--space-sm);
+  border-top: var(--border-default) solid var(--surface-border);
+}
+
+.placeholder .button {
+  margin-top: var(--space-md);
+}
+
 /* ===================================================================== TABLE
    Square, 1px rules, no shadow, no zebra striping. The header sticks, because
    two hundred rows with the column names off the top of the screen is a table

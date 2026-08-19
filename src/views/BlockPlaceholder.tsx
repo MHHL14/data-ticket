@@ -1,0 +1,85 @@
+import type { ViewState } from '../routes'
+import { blockById, BUILT_BLOCK } from '../model/blocks'
+import { blockCount } from '../derive/counts'
+
+/**
+ * What a block says before it has a screen.
+ *
+ * The alternative — render the one built view whatever the nav says — is
+ * worse than an empty room. It puts the nav and the heading in open
+ * disagreement, and a visitor with no guide has no way to tell which of the
+ * two is lying to them. From that point on every other number on the screen is
+ * suspect too, which is a high price for hiding three unfinished blocks.
+ *
+ * So this screen tells the truth in the block's own name, and then does the
+ * one thing that keeps it from being a dead end: it hands the visitor back to
+ * the block that works. Nowhere in this environment may a path end in
+ * something you cannot leave.
+ *
+ * It also accounts for the number the nav shows beside the block. A count
+ * nobody can explain is how an invented figure looks, and this environment
+ * only survives on the opposite impression.
+ */
+export function BlockPlaceholder({
+  view,
+  onChange,
+}: {
+  view: ViewState
+  onChange: (next: ViewState) => void
+}) {
+  const block = blockById(view.block)
+  const count = blockCount(block.id)
+
+  return (
+    <section className="list">
+      <header className="list__head">
+        <h1 className="list__title">{block.label}</h1>
+        <hr className="list__rule" />
+        <p className="list__caption">
+          This block answers <strong>{block.question}</strong>.
+        </p>
+      </header>
+
+      <div className="placeholder">
+        <p className="placeholder__line">
+          It will hold {block.holds}.
+        </p>
+
+        <p className="placeholder__line placeholder__line--plain">
+          <strong>It is not built yet.</strong> The model underneath this environment already carries the periods, the
+          entities and their deliveries, so this block computes rather than illustrates once its screens exist — but
+          today there is nothing here to click, and saying so is cheaper than pretending otherwise.
+        </p>
+
+        <p className="placeholder__count" data-testid="placeholder-count">
+          {count === null
+            ? 'The nav shows no number beside this block because there is nothing to count yet: no data product exists in the model to be counted, and a figure written down by hand would be the one invented number in an environment that counts everything else.'
+            : `The ${count} beside this block in the nav is counted from the model, and this is what it counts: ${countExplanation(block.id, count)}.`}
+        </p>
+
+        <button
+          className="button"
+          type="button"
+          onClick={() => onChange({ ...view, block: BUILT_BLOCK.id, selected: null })}
+        >
+          Open {BUILT_BLOCK.label}
+        </button>
+      </div>
+    </section>
+  )
+}
+
+/**
+ * What the nav's number actually counts, in words, so the figure and the
+ * screen can be checked against each other by anyone who cares to.
+ */
+function countExplanation(blockId: string, count: number): string {
+  switch (blockId) {
+    case 'sourcing':
+      return `the ${count} entities delivering into the estate, each from its own onboarding month`
+    case 'quality':
+      return `the ${count} terms that more than one consumer defines differently, which is the only thing in this block the model can already count`
+    default:
+      return `${count} records in the model`
+  }
+}

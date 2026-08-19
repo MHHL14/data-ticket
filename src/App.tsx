@@ -3,8 +3,10 @@ import { parseHash, toHash, type ViewState } from './routes'
 import { PasswordGate } from './gate/PasswordGate'
 import { Shell } from './ui/Shell'
 import { RequirementsView } from './views/RequirementsView'
+import { BlockPlaceholder } from './views/BlockPlaceholder'
 import { AttributeDrawer } from './views/AttributeDrawer'
 import { attributes } from './model/attributes'
+import { blockById } from './model/blocks'
 
 /**
  * State flows one way. The view state lives here, in one place; every change
@@ -54,14 +56,29 @@ export function App() {
     if (window.location.hash !== hash) window.location.hash = hash
   }
 
-  const selected = selectedAttributeId(view)
+  /**
+   * The block decides the screen. Rendering one view whatever the nav said
+   * left three of the four blocks marked current above a heading naming a
+   * fourth, which is the one contradiction this environment cannot survive:
+   * a visitor who catches the nav disagreeing with the screen has no reason
+   * to believe the two hundred numbers below it either.
+   *
+   * A selection only means something in a block that has rows to select, so
+   * the drawer belongs to the built block alone.
+   */
+  const built = blockById(view.block).built
+  const selected = built ? selectedAttributeId(view) : null
 
   return (
     <PasswordGate>
       <Shell view={view} onChange={change}>
         <div className={selected ? 'workspace workspace--split' : 'workspace'}>
           <div className="workspace__list">
-            <RequirementsView view={view} onChange={change} />
+            {built ? (
+              <RequirementsView view={view} onChange={change} />
+            ) : (
+              <BlockPlaceholder view={view} onChange={change} />
+            )}
           </div>
 
           {selected !== null && (
