@@ -1,5 +1,5 @@
 import type { Term, TermStatus } from './types'
-import { periodIndex, type Period } from './periods'
+import { IN_FORCE_AT_OPEN, inForceAsAt, periodIndex, periods, recordIndex, type Period } from './periods'
 import { chance, createRng, int } from './rng'
 
 /**
@@ -12,6 +12,23 @@ import { chance, createRng, int } from './rng'
  * definition that held in March 2023, not the one that holds today. A term
  * without versions can state what it means now; it cannot say what it meant
  * then, and that is the difference between a lexicon and an audit trail.
+ *
+ * A LEXICON DOES NOT START FROM ZERO.
+ *
+ * Every term below used to carry a request and an approval date drawn from
+ * inside the 54 months, which made January 2022 a bank that had never agreed
+ * what a gross carrying amount was: the whole list read "In approval" and
+ * "Have the data, not the concept", above a coverage column showing 80–90 per
+ * cent arriving. Both cannot be true. These seventeen are the bank's settled
+ * vocabulary — days past due, default, forbearance, the obligor rating grade —
+ * and the bank has had them settled for decades. They are marked
+ * IN_FORCE_AT_OPEN: not approved in month one of the record, approved before
+ * the record starts, which is a different claim and the true one.
+ *
+ * One exception, on purpose. The IFRS 9 lifetime PD is the new term the story
+ * needs — proposed in January 2025, still in the queue at June 2026 — because
+ * an estate that cannot show an unsettled definition cannot show what one
+ * costs.
  */
 
 const SPINE: Term[] = [
@@ -20,10 +37,10 @@ const SPINE: Term[] = [
     name: 'Days past due',
     status: 'in-lexicon',
     basis: 'Regulatory technical standard on the materiality threshold of a credit obligation',
-    requestedAt: '2022-01',
-    approvedAt: '2022-02',
+    requestedAt: IN_FORCE_AT_OPEN,
+    approvedAt: IN_FORCE_AT_OPEN,
     versions: [
-      { from: '2022-01', definition: 'Days elapsed since the oldest unpaid material obligation fell due.', reason: '' },
+      { from: IN_FORCE_AT_OPEN, definition: 'Days elapsed since the oldest unpaid material obligation fell due.', reason: '' },
     ],
   },
   {
@@ -31,10 +48,10 @@ const SPINE: Term[] = [
     name: 'Default status',
     status: 'in-lexicon',
     basis: 'Regulatory article on the definition of default',
-    requestedAt: '2022-01',
-    approvedAt: '2022-03',
+    requestedAt: IN_FORCE_AT_OPEN,
+    approvedAt: IN_FORCE_AT_OPEN,
     versions: [
-      { from: '2022-01', definition: 'In default when past due beyond the threshold, or judged unlikely to pay.', reason: '' },
+      { from: IN_FORCE_AT_OPEN, definition: 'In default when past due beyond the threshold, or judged unlikely to pay.', reason: '' },
       {
         from: '2023-03',
         definition: 'In default when past due beyond the threshold, or judged unlikely to pay under the tightened trigger list, held until the return period elapses.',
@@ -47,10 +64,10 @@ const SPINE: Term[] = [
     name: 'Unlikely to pay',
     status: 'in-lexicon',
     basis: 'Regulatory guidance on the application of the definition of default',
-    requestedAt: '2022-01',
-    approvedAt: '2022-04',
+    requestedAt: IN_FORCE_AT_OPEN,
+    approvedAt: IN_FORCE_AT_OPEN,
     versions: [
-      { from: '2022-01', definition: 'Judged unlikely to meet obligations in full without recourse to collateral.', reason: '' },
+      { from: IN_FORCE_AT_OPEN, definition: 'Judged unlikely to meet obligations in full without recourse to collateral.', reason: '' },
       {
         from: '2023-03',
         definition: 'Judged unlikely to meet obligations in full without recourse to collateral, assessed against an explicit trigger list and a fixed observation window.',
@@ -63,10 +80,10 @@ const SPINE: Term[] = [
     name: 'Forbearance status',
     status: 'in-lexicon',
     basis: 'Implementing standard on forbearance and non-performing exposures',
-    requestedAt: '2022-01',
-    approvedAt: '2022-05',
+    requestedAt: IN_FORCE_AT_OPEN,
+    approvedAt: IN_FORCE_AT_OPEN,
     versions: [
-      { from: '2022-01', definition: 'A concession granted to a counterparty facing financial difficulty.', reason: '' },
+      { from: IN_FORCE_AT_OPEN, definition: 'A concession granted to a counterparty facing financial difficulty.', reason: '' },
     ],
   },
   {
@@ -74,10 +91,10 @@ const SPINE: Term[] = [
     name: 'Gross carrying amount',
     status: 'in-lexicon',
     basis: 'Accounting standard on financial instruments',
-    requestedAt: '2022-01',
-    approvedAt: '2022-02',
+    requestedAt: IN_FORCE_AT_OPEN,
+    approvedAt: IN_FORCE_AT_OPEN,
     versions: [
-      { from: '2022-01', definition: 'Amortised cost before deduction of any loss allowance.', reason: '' },
+      { from: IN_FORCE_AT_OPEN, definition: 'Amortised cost before deduction of any loss allowance.', reason: '' },
     ],
   },
   {
@@ -85,10 +102,10 @@ const SPINE: Term[] = [
     name: 'Collateral value at reporting date',
     status: 'needs-derivation',
     basis: 'Internal collateral valuation policy',
-    requestedAt: '2022-02',
-    approvedAt: '2022-06',
+    requestedAt: IN_FORCE_AT_OPEN,
+    approvedAt: IN_FORCE_AT_OPEN,
     versions: [
-      { from: '2022-02', definition: 'Most recent appraised value, indexed to the reporting date and capped at the exposure.', reason: '' },
+      { from: IN_FORCE_AT_OPEN, definition: 'Most recent appraised value, indexed to the reporting date and capped at the exposure.', reason: '' },
     ],
   },
   {
@@ -96,10 +113,10 @@ const SPINE: Term[] = [
     name: 'Exposure at default',
     status: 'needs-derivation',
     basis: 'Regulatory article on exposure value',
-    requestedAt: '2022-02',
-    approvedAt: '2022-07',
+    requestedAt: IN_FORCE_AT_OPEN,
+    approvedAt: IN_FORCE_AT_OPEN,
     versions: [
-      { from: '2022-02', definition: 'Expected gross exposure at the moment of default, including drawn and converted undrawn amounts.', reason: '' },
+      { from: IN_FORCE_AT_OPEN, definition: 'Expected gross exposure at the moment of default, including drawn and converted undrawn amounts.', reason: '' },
     ],
   },
   {
@@ -107,10 +124,10 @@ const SPINE: Term[] = [
     name: 'PD — regulatory, through-the-cycle',
     status: 'needs-derivation',
     basis: 'Regulatory guidance on PD estimation',
-    requestedAt: '2022-02',
-    approvedAt: '2022-09',
+    requestedAt: IN_FORCE_AT_OPEN,
+    approvedAt: IN_FORCE_AT_OPEN,
     versions: [
-      { from: '2022-02', definition: 'Long-run average one-year default rate for the rating grade.', reason: '' },
+      { from: IN_FORCE_AT_OPEN, definition: 'Long-run average one-year default rate for the rating grade.', reason: '' },
     ],
   },
   {
@@ -129,10 +146,10 @@ const SPINE: Term[] = [
     name: 'LGD — downturn',
     status: 'needs-derivation',
     basis: 'Regulatory guidance on downturn LGD estimation',
-    requestedAt: '2022-03',
-    approvedAt: '2022-11',
+    requestedAt: IN_FORCE_AT_OPEN,
+    approvedAt: IN_FORCE_AT_OPEN,
     versions: [
-      { from: '2022-03', definition: 'Loss given default calibrated to an economic downturn period.', reason: '' },
+      { from: IN_FORCE_AT_OPEN, definition: 'Loss given default calibrated to an economic downturn period.', reason: '' },
     ],
   },
   {
@@ -140,10 +157,10 @@ const SPINE: Term[] = [
     name: 'IFRS 9 stage',
     status: 'needs-derivation',
     basis: 'Accounting standard on expected credit losses',
-    requestedAt: '2022-03',
-    approvedAt: '2022-08',
+    requestedAt: IN_FORCE_AT_OPEN,
+    approvedAt: IN_FORCE_AT_OPEN,
     versions: [
-      { from: '2022-03', definition: 'Stage 1, 2 or 3 by significant increase in credit risk and credit impairment.', reason: '' },
+      { from: IN_FORCE_AT_OPEN, definition: 'Stage 1, 2 or 3 by significant increase in credit risk and credit impairment.', reason: '' },
     ],
   },
   {
@@ -151,10 +168,10 @@ const SPINE: Term[] = [
     name: 'Obligor rating grade',
     status: 'in-lexicon',
     basis: 'Internal rating policy',
-    requestedAt: '2022-01',
-    approvedAt: '2022-03',
+    requestedAt: IN_FORCE_AT_OPEN,
+    approvedAt: IN_FORCE_AT_OPEN,
     versions: [
-      { from: '2022-01', definition: 'The grade assigned by the approved obligor rating model.', reason: '' },
+      { from: IN_FORCE_AT_OPEN, definition: 'The grade assigned by the approved obligor rating model.', reason: '' },
     ],
   },
   {
@@ -162,10 +179,10 @@ const SPINE: Term[] = [
     name: 'SME indicator',
     status: 'needs-derivation',
     basis: 'Regulatory definition of small and medium-sized enterprises',
-    requestedAt: '2022-04',
-    approvedAt: '2023-02',
+    requestedAt: IN_FORCE_AT_OPEN,
+    approvedAt: IN_FORCE_AT_OPEN,
     versions: [
-      { from: '2022-04', definition: 'Turnover, balance sheet total and headcount below the thresholds, assessed across the whole group.', reason: '' },
+      { from: IN_FORCE_AT_OPEN, definition: 'Turnover, balance sheet total and headcount below the thresholds, assessed across the whole group.', reason: '' },
     ],
   },
   {
@@ -173,10 +190,10 @@ const SPINE: Term[] = [
     name: 'Counterparty sector',
     status: 'in-lexicon',
     basis: 'Statistical classification of economic activities',
-    requestedAt: '2022-01',
-    approvedAt: '2022-02',
+    requestedAt: IN_FORCE_AT_OPEN,
+    approvedAt: IN_FORCE_AT_OPEN,
     versions: [
-      { from: '2022-01', definition: 'Economic activity classification of the counterparty.', reason: '' },
+      { from: IN_FORCE_AT_OPEN, definition: 'Economic activity classification of the counterparty.', reason: '' },
     ],
   },
   {
@@ -184,10 +201,10 @@ const SPINE: Term[] = [
     name: 'Non-performing exposure',
     status: 'in-lexicon',
     basis: 'Implementing standard on forbearance and non-performing exposures',
-    requestedAt: '2022-01',
-    approvedAt: '2022-05',
+    requestedAt: IN_FORCE_AT_OPEN,
+    approvedAt: IN_FORCE_AT_OPEN,
     versions: [
-      { from: '2022-01', definition: 'Exposure meeting the default or impairment criteria, until the cure period has elapsed.', reason: '' },
+      { from: IN_FORCE_AT_OPEN, definition: 'Exposure meeting the default or impairment criteria, until the cure period has elapsed.', reason: '' },
     ],
   },
   {
@@ -195,10 +212,10 @@ const SPINE: Term[] = [
     name: 'Group structure',
     status: 'needs-derivation',
     basis: 'Regulatory definition of a group of connected clients',
-    requestedAt: '2022-05',
-    approvedAt: '2023-04',
+    requestedAt: IN_FORCE_AT_OPEN,
+    approvedAt: IN_FORCE_AT_OPEN,
     versions: [
-      { from: '2022-05', definition: 'The set of counterparties linked by control or economic dependence.', reason: '' },
+      { from: IN_FORCE_AT_OPEN, definition: 'The set of counterparties linked by control or economic dependence.', reason: '' },
     ],
   },
   {
@@ -206,10 +223,10 @@ const SPINE: Term[] = [
     name: 'Country of risk',
     status: 'in-lexicon',
     basis: 'Internal country risk policy',
-    requestedAt: '2022-01',
-    approvedAt: '2022-04',
+    requestedAt: IN_FORCE_AT_OPEN,
+    approvedAt: IN_FORCE_AT_OPEN,
     versions: [
-      { from: '2022-01', definition: 'The country whose economic conditions primarily drive repayment.', reason: '' },
+      { from: IN_FORCE_AT_OPEN, definition: 'The country whose economic conditions primarily drive repayment.', reason: '' },
     ],
   },
 ]
@@ -226,15 +243,67 @@ const TAIL_SUBJECTS = [
 
 const TAIL_QUALIFIERS = ['', ' at reporting date', ' at origination', ' — reported', ' — adjusted']
 
+/**
+ * HOW MUCH OF THE TAIL PREDATES THE RECORD, AND WHY IT IS NOT ALL OF IT.
+ *
+ * Two rules, and only the second is a judgement.
+ *
+ * A term whose status is 'new-term' is dated inside the record, always. The
+ * label is the claim: a term the lexicon itself calls new cannot also have
+ * been in force before this record opened, and marking one both ways would put
+ * a contradiction on the row rather than in the model.
+ *
+ * Of the rest — the settled vocabulary — roughly one in seven is dated inside
+ * the record and the other six were already in force at the open. That
+ * proportion is wrong in two opposite directions.
+ *
+ * Too low and the lexicon is a fixed list. A bank's vocabulary genuinely does
+ * grow — new products, new reports, new supervisory asks — and an environment
+ * whose lexicon is identical in January 2022 and June 2026 has nothing to say
+ * about how long agreeing a term takes, which is the figure this whole
+ * argument turns on.
+ *
+ * Too high and January 2022 is a bank that has never defined anything, which
+ * is where this started: 192 terms all reading "In approval" in the first
+ * month, above a coverage column reading 90 per cent.
+ *
+ * The two together put about a fifth of the lexicon inside the record: four
+ * out of five terms are already settled in the first month, twenty-seven are
+ * requested and approved across the 54, and fourteen are still in the queue at
+ * the end. Both halves of the story survive — the bank has a vocabulary, and
+ * it is still adding to it — and none of those three figures is written down
+ * anywhere: they are what the two rules above produce, and they are counted
+ * wherever they are shown.
+ */
+const SETTLED_VOCABULARY_DATED_INSIDE = 0.15
+
+/**
+ * Requests are drawn from the first two thirds of the record so that approval,
+ * which follows up to a year later, still lands inside it. A term requested in
+ * month 52 and approved in month 64 would be a term the record cannot finish
+ * telling the story of — it would read as pending at the last period, which is
+ * a claim about the approval queue rather than about the draw.
+ */
+const LAST_REQUEST_INDEX = 36
+const MAX_APPROVAL_MONTHS = 14
+
 function buildTail(): Term[] {
   const rng = createRng('lexicon-tail')
+  /**
+   * Dates draw from their own generator. Adding a draw to the loop below would
+   * shift every later draw in it, which silently re-rolls the status of a
+   * hundred and seventy-five terms — and with it which attributes are derived,
+   * since attributes.ts reads that status. A change to when terms were settled
+   * should change when terms were settled.
+   */
+  const dateRng = createRng('lexicon-tail-dates')
   const result: Term[] = []
 
   for (const subject of TAIL_SUBJECTS) {
     for (const qualifier of TAIL_QUALIFIERS) {
       const name = `${subject.charAt(0).toUpperCase()}${subject.slice(1)}${qualifier}`
       const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-      // Every iteration draws the same four values in the same order, whatever
+      // Every iteration draws the same values in the same order, whatever
       // branch it ends up taking. Drawing conditionally would make the number of
       // draws depend on the branch, which couples each term's status to the
       // previous term's — and pulls the split off the ratio it aims at.
@@ -242,11 +311,33 @@ function buildTail(): Term[] {
       const requestedIndex = int(rng, 40)
       const stillPending = chance(rng, 0.4)
       const approvalMonth = int(rng, 12)
+      const drawnInsideTheRecord = chance(dateRng, SETTLED_VOCABULARY_DATED_INSIDE)
+      const requestedIn = int(dateRng, LAST_REQUEST_INDEX)
+      const approvalMonths = 1 + int(dateRng, MAX_APPROVAL_MONTHS)
 
       const status: TermStatus = roll < 0.5 ? 'in-lexicon' : roll < 0.8 ? 'needs-derivation' : 'new-term'
-      const requestedAt = `2022-${String(1 + (requestedIndex % 12)).padStart(2, '0')}`
-      const approvedAt =
-        status === 'new-term' && stillPending ? null : `2023-${String(1 + approvalMonth).padStart(2, '0')}`
+      const pending = status === 'new-term' && stillPending
+
+      /**
+       * A new term is new, and one still sitting in the approval queue was
+       * proposed by somebody inside this record. Either marked in force before
+       * the record opened would be two contradictory claims about one term:
+       * settled before anybody started counting, and either brand new or never
+       * settled at all.
+       */
+      const insideTheRecord = status === 'new-term' || drawnInsideTheRecord
+
+      // requestedIndex and approvalMonth survive as the seed of the in-window
+      // dates rather than being drawn again, so the terms that move inside the
+      // record are still spread by the same generator that used to place them.
+      const requestedAt = insideTheRecord
+        ? periods[(requestedIn + requestedIndex + approvalMonth) % LAST_REQUEST_INDEX]!
+        : IN_FORCE_AT_OPEN
+      const approvedAt = pending
+        ? null
+        : insideTheRecord
+          ? periods[recordIndex(requestedAt) + approvalMonths]!
+          : IN_FORCE_AT_OPEN
 
       result.push({
         id,
@@ -288,7 +379,25 @@ export function termById(id: string): Term {
  * spreadsheet with dates on it.
  */
 export function existsAsAt(term: Term, period: Period): boolean {
-  return periodIndex(period) >= periodIndex(term.requestedAt)
+  return inForceAsAt(term.requestedAt, period)
+}
+
+/**
+ * Whether the term was already settled when the record opened — the bank's
+ * existing vocabulary, as opposed to what it agreed during these 54 months.
+ *
+ * Nothing about it is derivable from a date, which is the point: a term in
+ * force at the open has no date to derive it from, and the two questions
+ * "was this approved by March 2023" and "did this record ever approve it"
+ * have different answers for exactly these terms.
+ */
+export function inForceAtOpen(term: Term): boolean {
+  return term.requestedAt === IN_FORCE_AT_OPEN
+}
+
+/** The terms this record itself saw requested and approved. */
+export function settledInsideTheRecord(): Term[] {
+  return terms.filter((term) => !inForceAtOpen(term) && term.approvedAt !== null)
 }
 
 /**
@@ -301,7 +410,7 @@ export function existsAsAt(term: Term, period: Period): boolean {
  * costume of a recomputation.
  */
 export function approvedAsAt(term: Term, period: Period): boolean {
-  return term.approvedAt !== null && periodIndex(term.approvedAt) <= periodIndex(period)
+  return term.approvedAt !== null && inForceAsAt(term.approvedAt, period)
 }
 
 /**
@@ -320,7 +429,7 @@ export function definitionAt(term: Term, period: Period): string | null {
 
   let current = term.versions[0]!
   for (const version of term.versions) {
-    if (periodIndex(version.from) <= now) current = version
+    if (recordIndex(version.from) <= now) current = version
   }
 
   return current.definition
@@ -331,7 +440,7 @@ export function pendingTerms(): Term[] {
 }
 
 /**
- * Months between request and approval, for every term that was approved.
+ * Months between request and approval, for every term this record approved.
  *
  * A negative lead time is a term approved before anybody asked for it, which
  * is not a small number to be dropped — it is a broken term, and every figure
@@ -339,15 +448,20 @@ export function pendingTerms(): Term[] {
  * filter those out, which hid the class of defect it was best placed to
  * catch: the lead time would simply have been computed from the terms that
  * happened to be coherent. It refuses instead, and names the term.
+ *
+ * The terms in force when the record opened are excluded, and excluded here
+ * rather than allowed to fall out of the arithmetic. Both their dates resolve
+ * to the first period, so the subtraction would give each of them a lead time
+ * of zero: a hundred and fifty instant approvals, reported for the only terms
+ * this record never approved, dragging the average toward nothing. A figure
+ * the record does not hold has to be absent, not zero.
  */
 export function approvalLeadTimes(): number[] {
-  return terms
-    .filter((term) => term.approvedAt !== null)
-    .map((term) => {
-      const months = periodIndex(term.approvedAt!) - periodIndex(term.requestedAt)
-      if (months < 0) {
-        throw new Error(`${term.id} was approved in ${term.approvedAt} but not requested until ${term.requestedAt}`)
-      }
-      return months
-    })
+  return settledInsideTheRecord().map((term) => {
+    const months = recordIndex(term.approvedAt!) - recordIndex(term.requestedAt)
+    if (months < 0) {
+      throw new Error(`${term.id} was approved in ${term.approvedAt} but not requested until ${term.requestedAt}`)
+    }
+    return months
+  })
 }

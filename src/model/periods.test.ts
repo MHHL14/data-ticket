@@ -1,4 +1,16 @@
-import { periods, CURRENT_PERIOD, periodIndex, periodLabel, periodsUpTo, isPeriod, isQuarterEnd } from './periods'
+import {
+  periods,
+  CURRENT_PERIOD,
+  IN_FORCE_AT_OPEN,
+  inForceAsAt,
+  periodIndex,
+  periodLabel,
+  periodsUpTo,
+  isPeriod,
+  isQuarterEnd,
+  recordDateLabel,
+  recordIndex,
+} from './periods'
 
 describe('periods', () => {
   test('runs from January 2022 to June 2026', () => {
@@ -35,6 +47,63 @@ describe('periodIndex', () => {
 
   test('returns -1 for a period outside the range', () => {
     expect(periodIndex('2021-12')).toBe(-1)
+  })
+})
+
+/**
+ * The record opens in January 2022 and most of what it describes is older
+ * than that. A bank does not invent "gross carrying amount" in the first month
+ * of a spreadsheet, and a model with nowhere to say so has to date those
+ * concepts inside the window — which is the same edge-of-the-record mistake
+ * the delivery ramp used to make about entities that never onboarded.
+ */
+describe('recordIndex', () => {
+  test('something already in force at the open sits at or before the first period', () => {
+    expect(recordIndex(IN_FORCE_AT_OPEN)).toBe(0)
+    expect(recordIndex(IN_FORCE_AT_OPEN)).toBeLessThanOrEqual(periodIndex(periods[0]!))
+  })
+
+  test('a real period keeps its own position', () => {
+    expect(recordIndex('2022-01')).toBe(0)
+    expect(recordIndex('2026-06')).toBe(53)
+  })
+
+  /**
+   * The whole reason the marker is a named value rather than a date before the
+   * range. periodIndex answers -1 for '2021-12', for '' and for a typo alike,
+   * so a model that expressed "settled long before this record began" as a -1
+   * could not tell that apart from a mistyped month — and would silently treat
+   * the mistake as a decades-old definition.
+   */
+  test('refuses anything that is neither a period nor the marker', () => {
+    expect(() => recordIndex('2021-12')).toThrow()
+    expect(() => recordIndex('')).toThrow()
+    expect(() => recordIndex('not a period')).toThrow()
+  })
+})
+
+describe('inForceAsAt', () => {
+  test('the marker is in force in every period the record holds', () => {
+    for (const period of periods) {
+      expect(inForceAsAt(IN_FORCE_AT_OPEN, period)).toBe(true)
+    }
+  })
+
+  test('a dated event is in force from its own period onwards', () => {
+    expect(inForceAsAt('2023-06', '2023-05')).toBe(false)
+    expect(inForceAsAt('2023-06', '2023-06')).toBe(true)
+    expect(inForceAsAt('2023-06', '2026-06')).toBe(true)
+  })
+})
+
+describe('recordDateLabel', () => {
+  test('says in words what the marker means, rather than leaking it', () => {
+    expect(recordDateLabel(IN_FORCE_AT_OPEN)).not.toContain(IN_FORCE_AT_OPEN)
+    expect(recordDateLabel(IN_FORCE_AT_OPEN)).toMatch(/before/i)
+  })
+
+  test('labels a real period the way every other date is labelled', () => {
+    expect(recordDateLabel('2023-06')).toBe(periodLabel('2023-06'))
   })
 })
 

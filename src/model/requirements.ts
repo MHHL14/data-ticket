@@ -3,7 +3,7 @@ import { attributes, attributeById } from './attributes'
 import { termById } from './terms'
 import { useCases } from './useCases'
 import { definitionVariants } from './definitionVariants'
-import { periods, periodIndex, type Period } from './periods'
+import { periods, periodIndex, recordIndex, type Period } from './periods'
 import { createRng, int } from './rng'
 
 /**
@@ -111,7 +111,10 @@ function build(): Requirement[] {
    */
   const raisedAt = (attributeId: string): Period => {
     const attribute = attributeById(attributeId)
-    const earliest = attribute.orphan ? 0 : periodIndex(termById(attribute.termId).requestedAt)
+    // recordIndex, not periodIndex: a term already in force when the record
+    // opened sits at the first period, so it puts no floor under the draw at
+    // all — which is right. Nobody had to wait for those terms to be agreed.
+    const earliest = attribute.orphan ? 0 : recordIndex(termById(attribute.termId).requestedAt)
     const drawn = Math.floor(dateRng() ** 3 * periods.length)
     return periods[Math.max(earliest, drawn)]!
   }

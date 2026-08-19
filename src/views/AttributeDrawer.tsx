@@ -1,5 +1,5 @@
 import type { DomainId } from '../model/types'
-import { periodLabel, type Period } from '../model/periods'
+import { periodLabel, recordDateLabel, type Period } from '../model/periods'
 import { findAttribute } from '../model/attributes'
 import { termById, definitionAt } from '../model/terms'
 import { useCaseById } from '../model/useCases'
@@ -228,7 +228,7 @@ export function AttributeDrawer({
           */
           <p className="drawer__definition" data-testid="definition">
             This term <strong>did not exist yet</strong> at {periodLabel(period)}. It was first requested in{' '}
-            {periodLabel(term.requestedAt)}, so as at this period there is no definition to state — and nothing
+            {recordDateLabel(term.requestedAt)}, so as at this period there is no definition to state — and nothing
             downstream of one either.
           </p>
         ) : (

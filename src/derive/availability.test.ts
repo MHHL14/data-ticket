@@ -212,9 +212,29 @@ describe('portfolioAvailability', () => {
     expect(new Set(distributions).size).toBe(distributions.length)
   })
 
-  test('a term approved in 2023 is not approved in 2022', () => {
-    expect(availabilityBasis('sme-indicator', '2022-06').reason).toBe('awaiting-approval')
-    expect(availabilityFor('sme-indicator', '2026-06')).toBe('have-it-differently')
+  /**
+   * This used to be asserted of the SME indicator, requested in April 2022 and
+   * approved in February 2023 — which was the lexicon starting from zero. A
+   * bank does not spend its first year agreeing what a small enterprise is; it
+   * has had that settled for decades, and the term is now in force before the
+   * record opens along with the rest of the spine. The rule is unchanged and
+   * has to be shown on a term the record genuinely did approve: the impairment
+   * allowance was requested in November 2023 and approved in August 2024.
+   */
+  test('a term approved in 2024 was not approved in 2023', () => {
+    expect(availabilityBasis('impairment-allowance', '2023-12').reason).toBe('awaiting-approval')
+    expect(availabilityBasis('impairment-allowance', '2026-06').reason).toBe('weakest-entity')
+  })
+
+  /**
+   * And the other half of the same correction: a term the bank has always had
+   * is settled in the first month of the record, not pending in it.
+   */
+  test('the settled vocabulary is not in the approval queue in January 2022', () => {
+    for (const id of ['gross-carrying-amount', 'counterparty-sector', 'days-past-due', 'obligor-rating-grade']) {
+      expect(availabilityBasis(id, '2022-01').reason).not.toBe('awaiting-approval')
+      expect(availabilityFor(id, '2022-01')).not.toBe('data-without-concept')
+    }
   })
 
   /**
@@ -252,11 +272,15 @@ describe('portfolioAvailability', () => {
 
   /**
    * The other half of the same claim: an approval, with no deviation and no
-   * delivery change involved. The SME indicator was requested in April 2022
-   * and approved in February 2023; in January 2023 it was still in the queue.
+   * delivery change involved. This was the SME indicator until the lexicon
+   * stopped starting from zero — a term a bank has had settled for decades
+   * cannot be the one demonstrating an approval landing mid-history. The
+   * impairment allowance is a term this record really did approve: pending in
+   * July 2024, in the lexicon from August. No entity onboards between the two
+   * months and nothing ramps.
    */
   test('an approval alone moves the answer', () => {
-    expect(availabilityBasis('sme-indicator', '2023-01').reason).toBe('awaiting-approval')
-    expect(availabilityBasis('sme-indicator', '2023-02').reason).not.toBe('awaiting-approval')
+    expect(availabilityBasis('impairment-allowance', '2024-07').reason).toBe('awaiting-approval')
+    expect(availabilityBasis('impairment-allowance', '2024-08').reason).not.toBe('awaiting-approval')
   })
 })

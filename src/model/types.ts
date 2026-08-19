@@ -1,4 +1,4 @@
-import type { Period } from './periods'
+import type { Period, RecordDate } from './periods'
 
 /** The four blocks of the ecosystem. */
 export type BlockId = 'requirements' | 'sourcing' | 'integration' | 'quality'
@@ -34,8 +34,11 @@ export interface DeliveringEntity {
 }
 
 export interface TermVersion {
-  /** The period from which this wording holds. */
-  from: Period
+  /**
+   * The period from which this wording holds, or IN_FORCE_AT_OPEN when it
+   * already held before the record began.
+   */
+  from: RecordDate
   definition: string
   /** Why it changed. Empty for the first version. */
   reason: string
@@ -48,10 +51,14 @@ export interface Term {
   /** The regulation, policy or contract the definition rests on. */
   basis: string
   versions: TermVersion[]
-  /** When the term entered the lexicon; null while it is still awaiting approval. */
-  approvedAt: Period | null
-  /** When approval was requested. */
-  requestedAt: Period
+  /**
+   * When the term entered the lexicon; null while it is still awaiting
+   * approval, and IN_FORCE_AT_OPEN for the vocabulary the bank already had
+   * when this record opened.
+   */
+  approvedAt: RecordDate | null
+  /** When approval was requested, or IN_FORCE_AT_OPEN if before the record. */
+  requestedAt: RecordDate
 }
 
 export interface Attribute {

@@ -1,8 +1,10 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { RequirementsView } from './RequirementsView'
+import { RequirementsView, TERM_STATUS_LABELS } from './RequirementsView'
 import { DEFAULT_VIEW } from '../routes'
 import { attributes, orphanAttributes } from '../model/attributes'
+import { settledInsideTheRecord, termById } from '../model/terms'
+import { periods, recordIndex } from '../model/periods'
 import {
   useCasesForAttribute,
   requirementsForUseCase,
@@ -258,14 +260,55 @@ describe('RequirementsView', () => {
    * column read the chosen period, so at January 2022 a row said "In lexicon"
    * beside an availability of "Have the data, not the concept" — two cells on
    * one row contradicting each other.
+   *
+   * The row this walks is chosen from the model rather than named here. It
+   * used to be the SME indicator, which was requested in April 2022 and
+   * approved in February 2023 — the lexicon starting from zero, which is the
+   * defect this run fixed. Terms the record itself approved are generated, so
+   * naming one would tie this test to a seed; what has to hold is that all
+   * three states appear on the same row as the period moves.
    */
   test('the term status is as at the period, like every other column', () => {
-    const { rerender } = render(<RequirementsView view={{ ...DEFAULT_VIEW, query: 'SME indicator' }} onChange={() => {}} />)
-    expect(screen.getByText('Conflict')).toBeInTheDocument()
+    const settled = settledInsideTheRecord()
+    const attribute = attributes.find(
+      (candidate) =>
+        !candidate.orphan &&
+        settled.some((term) => term.id === candidate.termId) &&
+        // A query that matched two rows would make each assertion below
+        // ambiguous, so walk an attribute whose name no other attribute
+        // contains.
+        attributes.filter((other) => other.name.includes(candidate.name)).length === 1,
+    )!
+    const term = termById(attribute.termId)
+    const requested = recordIndex(term.requestedAt)
+    const approved = recordIndex(term.approvedAt!)
+    const view = { ...DEFAULT_VIEW, query: attribute.name }
 
-    rerender(<RequirementsView view={{ ...DEFAULT_VIEW, query: 'SME indicator', period: '2022-06' }} onChange={() => {}} />)
+    const { rerender } = render(<RequirementsView view={{ ...view, period: periods[requested - 1]! }} onChange={() => {}} />)
+    expect(screen.getByText('No term yet')).toBeInTheDocument()
+
+    rerender(<RequirementsView view={{ ...view, period: periods[approved - 1]! }} onChange={() => {}} />)
     expect(screen.getByText('In approval')).toBeInTheDocument()
-    expect(screen.queryByText('In lexicon')).not.toBeInTheDocument()
+    expect(screen.queryByText('No term yet')).not.toBeInTheDocument()
+
+    rerender(<RequirementsView view={{ ...view, period: term.approvedAt! }} onChange={() => {}} />)
+    expect(screen.queryByText('In approval')).not.toBeInTheDocument()
+    expect(screen.getByText(TERM_STATUS_LABELS[term.status])).toBeInTheDocument()
+  })
+
+  /**
+   * The complement, and the finding this run is about: at January 2022 every
+   * row read "In approval" over a coverage column showing 80–90 per cent
+   * arriving — a bank with data that had agreed nothing. The terms the bank
+   * has always had are in force in the first month of the record.
+   */
+  test('the settled vocabulary is not in the approval queue in the first month', () => {
+    render(<RequirementsView view={{ ...DEFAULT_VIEW, period: '2022-01' }} onChange={() => {}} />)
+    const table = screen.getByRole('table')
+    const inApproval = within(table).queryAllByText('In approval')
+    const settledRows = within(table).getAllByText(/^(In lexicon|Derivation)$/)
+
+    expect(settledRows.length).toBeGreaterThan(inApproval.length * 10)
   })
 
   test('marks an attribute with no term at all', () => {

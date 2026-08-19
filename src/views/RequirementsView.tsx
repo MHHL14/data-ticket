@@ -61,7 +61,8 @@ const DOMAIN_LABELS: Record<DomainId, string> = {
   accounting: 'Accounting',
 }
 
-const TERM_STATUS_LABELS: Record<TermStatus, string> = {
+/** Exported so a test can name a status without re-typing its wording here. */
+export const TERM_STATUS_LABELS: Record<TermStatus, string> = {
   'in-lexicon': 'In lexicon',
   'needs-derivation': 'Derivation',
   'new-term': 'New term',
