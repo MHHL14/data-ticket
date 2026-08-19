@@ -127,7 +127,7 @@ function findCapability(capabilityId: string) {
   return capabilities.find((candidate) => candidate.id === capabilityId) ?? null
 }
 
-/** How many of the thirty-one are sized above this one. The comparison the bar draws, in words. */
+/** How many of the thirty are sized above this one. The comparison the bar draws, in words. */
 function biggerThan(size: Size, field: 'build' | 'materiality'): number {
   const rank = SIZE_SCALE.indexOf(size)
   return capabilitiesToBuild().filter((candidate) => SIZE_SCALE.indexOf(candidate[field]) > rank).length
@@ -200,7 +200,7 @@ export function CapabilityDrawer({
         </p>
 
         {/*
-          The kind is not decoration. A room that hears "thirty-one AI use
+          The kind is not decoration. A room that hears "thirty AI use
           cases" checks out; a room that hears "five of these are databases
           and three are plumbing" starts asking the right questions.
         */}
@@ -338,7 +338,7 @@ export function CapabilityDrawer({
         <h3 className="drawer__question">What it would cost, and what it would return</h3>
 
         <p className="drawer__answer">
-          {/* The other ones, so 30 rather than 31 — this capability is in that list too. */}
+          {/* The other ones, so 29 rather than 30 — this capability is in that list too. */}
           One person’s estimate, sized by eye against the other {capabilitiesToBuild().length - 1}. Nothing above this line
           rests on it, and somebody who disagrees is giving this session exactly what it came for.
         </p>

@@ -106,7 +106,7 @@ describe('ArchitectureView', () => {
     await user.selectOptions(screen.getByLabelText(/initiative/i), 'sourcing')
 
     const shown = screen.getByTestId('filtered').textContent ?? ''
-    expect(shown).toMatch(/\b4 of the 31\b/)
-    expect(shown).toMatch(/27/)
+    expect(shown).toMatch(/\b4 of the 30\b/)
+    expect(shown).toMatch(/26/)
   })
 })

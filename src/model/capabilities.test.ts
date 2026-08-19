@@ -163,6 +163,30 @@ describe('capabilities', () => {
   })
 
   /**
+   * The second fold, and the same shape as the one below it. The catalogue
+   * used to carry a separate `request-interpreter` — turning a loose question
+   * in a consumer's own words into checkable terms. The programme owner
+   * decided the two are one capability under Willem's name: the intake agent
+   * already turns a request into something answerable, and the interpreter's
+   * job was the first step of that same conversation, not a second agent
+   * beside it. Pinned on the reads and the purpose rather than on prose alone
+   * — every register the interpreter touched was already this agent's own,
+   * which is the evidence nothing had to be added to fold it in.
+   */
+  test('the intake agent carries the request interpreter itself, and nothing carries it beside', () => {
+    expect(capabilities.map((capability) => capability.id)).not.toContain('request-interpreter')
+
+    const intake = capabilityById('intake-agent')
+    expect(intake.purpose).toMatch(/loose question/i)
+    for (const registerId of ['dur', 'lexicon', 'structured-lexicon-index', 'policy-library']) {
+      expect(intake.reads).toContain(registerId)
+    }
+    expect(intake.writes).toContain('dur')
+    expect(intake.build).toBe('L')
+    expect(intake.materiality).toBe('XL')
+  })
+
+  /**
    * The domain scan is not a capability beside the availability agent, it is
    * the third place that agent asks its one question. Is the attribute
    * modelled here · is the data present here · and, only when neither, has

@@ -72,7 +72,7 @@
  * cannot answer at home**. An agent that asks them first is asking them for
  * something it already has, and the whole saving is in not asking.
  *
- * **Nothing here exists yet.** All thirty-one carry `to-build`. The bank runs
+ * **Nothing here exists yet.** All thirty carry `to-build`. The bank runs
  * quality rules and holds a lineage graph today, but it holds them in the
  * *registers* — and those registers are exactly where `registers.ts` marks
  * what does and does not exist. The capability is the thing that would read
@@ -113,34 +113,27 @@ import type { Capability } from './types'
 export const capabilities: readonly Capability[] = [
   // ── Agents ───────────────────────────────────────────────────────────────
   {
-    id: 'request-interpreter',
-    name: 'Request interpreter',
-    purpose:
-      'Turns a request written in a consumer’s own words into the terms, attributes and periods the bank already has names for, so the conversation starts from something that can be checked.',
-    kind: 'agent',
-    lever: 'ai',
-    status: 'to-build',
-    build: 'M',
-    materiality: 'M',
-    reads: ['dur', 'lexicon', 'structured-lexicon-index', 'policy-library'],
-    writes: ['dur', 'provenance-log'],
-    humanDecision:
-      'The requester confirms that the reading of their request is the request they meant, before anything is looked up against it.',
-    initiativeIds: ['translation'],
-    dependsOn: ['structured-lexicon-index'],
-    composedOf: [],
-  },
-  {
     id: 'intake-agent',
     name: 'Intake agent',
     purpose:
-      'Helps the requester state the use case properly: business requirements, CDEs, data quality requirements, entity scope, and the translation of policy and regulation into requirement definitions. It does not answer questions about a request — it helps someone write a request worth answering.',
+      'Helps the requester turn a loose question — arriving by mail or in a meeting, in whatever form it first took — into the use case stated properly: business requirements, CDEs, data quality requirements, entity scope, and the translation of policy and regulation into requirement definitions. It does not answer questions about a request — it helps someone write a request worth answering.',
     kind: 'agent',
     lever: 'ai',
     status: 'to-build',
     // A leaf agent, priced as one. It was carried at XL on the reasoning that
     // an orchestration is only as cheap as the four things underneath it —
     // sound reasoning about a different capability. This one runs nothing.
+    //
+    // The catalogue used to carry a separate `request-interpreter` beside
+    // this one, turning a loose question into the terms the bank already has
+    // names for. The programme owner decided the two are one capability under
+    // Willem's name: reading somebody's question and helping them write it up
+    // properly is the same conversation, not two agents handed off between.
+    // Folded in here rather than bolted on as a second sentence — the reads,
+    // the writes and the dependency below were already this agent's own, so
+    // nothing had to be added to absorb it. Do not re-add
+    // `request-interpreter` from the design spec; that document predates the
+    // fold.
     build: 'L',
     materiality: 'XL',
     reads: ['policy-library', 'lexicon', 'structured-lexicon-index', 'dur', 'cde-registration', 'dq-rule-catalogue'],

@@ -54,13 +54,16 @@ export const waves: readonly Wave[] = [
     why: 'The largest single saving is in "we already have it", because that is where the chain stops. The FRIM & BLDM agent carries maximum materiality against an effort anyone would call feasible. Conflict detection is cheap once the index exists and heads off the reconciliation problem at the source. The availability agent is the expensive one here, and the reason is the part of its question that reaches into another domain: access to another domain\'s models does not exist today and is real work rather than configuration.',
     capabilityIds: [
       // Every question in this wave is asked *of* something, and today that
-      // something is a sentence in somebody's own words. The interpreter is
+      // something is a loose question in somebody's own words. This agent is
       // the on-ramp: cheap, dependent only on the index below it, and the
       // difference between four agents that can be demonstrated and four
       // agents that can be reached. Placed here rather than in wave 1 because
       // it reads the index, and rather than later because leaving it out
       // means the wave that carries the biggest saving has no front door.
-      'request-interpreter',
+      // It used to share this wave with a separate `request-interpreter`
+      // entry doing that same on-ramping; the two are folded into one id now,
+      // so one line carries both jobs.
+      //
       // Moved out of the last wave, where it sat as an orchestration of four
       // agents that had to exist first. It is not one: it helps a person write
       // a request and runs nothing. Nothing holds it at the back of the
