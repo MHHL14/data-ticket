@@ -1,4 +1,206 @@
-/* Application shell styles. Filled in from Task 20 onwards. */
+/* ================================================================== SHELL
+   The frame every screen sits in. Two rows and two columns: a dark green bar
+   across the full width, the four blocks down a fixed left column, and the
+   main area taking the rest.
+
+   Only the main area scrolls. The bar and the block list are pinned, because
+   the period switch is the control this environment is most often asked to
+   demonstrate and it must never end up below a fold. That means the two
+   scrolling children need min-height: 0 — a grid item's default min-height of
+   auto refuses to shrink below its content, which would push the page scroll
+   back onto the body and take the bar with it.
+
+   Task 20 puts a detail drawer beside the list inside .shell__main. It gets
+   its own grid there rather than a third column here: the drawer belongs to
+   the list it opens from, only some blocks have one, and it must scroll
+   independently of the list rather than with the whole main area. Whatever
+   that grid is, its children need min-width: 0 for the same reason the rows
+   here need min-height: 0.
+
+   UI chrome sits at --fs-body-sm throughout: this frame is not the content
+   and should not compete with it. One accent colour, square corners, no
+   shadows.
+   ============================================================================ */
+.shell {
+  display: grid;
+  grid-template-columns: 232px 1fr;
+  grid-template-rows: 46px 1fr;
+  height: 100%;
+}
+
+/* -------------------------------------------------------------------- TOP */
+.shell__top {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  height: 46px;
+  padding: 0 var(--space-md);
+  background: var(--green-dark);
+}
+
+.shell__product {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-normal);
+  color: var(--text-on-dark);
+  white-space: nowrap;
+}
+
+.shell__field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+/* Search takes the slack, so the period switch stays hard right where it is
+   found without looking for it. */
+.shell__field--grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.shell__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.shell__search {
+  width: 100%;
+  max-width: 320px;
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  color: var(--text-on-dark);
+  background: transparent;
+  border: var(--border-default) solid var(--border-on-dark);
+  border-radius: var(--radius-card);
+  padding: var(--space-2xs) var(--space-xs);
+}
+
+.shell__search::placeholder {
+  color: var(--text-on-dark-muted);
+}
+
+.shell__period-label {
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-widest);
+  text-transform: uppercase;
+  color: var(--text-on-dark-muted);
+  white-space: nowrap;
+}
+
+.shell__period {
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-on-dark);
+  background: transparent;
+  border: var(--border-default) solid var(--border-on-dark);
+  border-radius: var(--radius-card);
+  padding: var(--space-2xs) var(--space-xs);
+}
+
+/* The option list is drawn by the platform on a light menu surface, so its
+   text has to be the body colour rather than the on-dark one. */
+.shell__period option {
+  color: var(--text-body);
+  background: var(--white);
+}
+
+.shell__search:focus-visible,
+.shell__period:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 1px;
+}
+
+/* ------------------------------------------------------------------- SIDE */
+.shell__side {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-md);
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-md) 0;
+  background: var(--white);
+  border-right: var(--border-default) solid var(--surface-border-light);
+}
+
+.shell__blocks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.shell__block {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  width: 100%;
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  text-align: left;
+  color: var(--text-body);
+  background: transparent;
+  border: 0;
+  border-left: var(--accent-bar-w) solid transparent;
+  border-radius: var(--radius-card);
+  padding: var(--space-xs) var(--space-sm);
+  cursor: pointer;
+}
+
+.shell__block:hover {
+  background: var(--green-vlight);
+}
+
+.shell__block:focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: -2px;
+}
+
+/* The current block — the one accent colour, on the left edge, so the marker
+   reads at the same glance as the label rather than after it. */
+.shell__block[aria-current='page'] {
+  background: var(--green-vlight);
+  border-left-color: var(--yellow);
+}
+
+.shell__block[aria-current='page'] .shell__block-label {
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+}
+
+.shell__block-count {
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-muted);
+}
+
+/* Said once, at the bottom of every screen in the environment rather than
+   only on the way in: a viewer who joins halfway through a demo has not read
+   the access screen. */
+.shell__note {
+  font-size: var(--fs-label-sm);
+  color: var(--text-muted);
+  padding: 0 var(--space-sm);
+}
+
+/* ------------------------------------------------------------------- MAIN */
+.shell__main {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-md);
+}
 
 /* ============================================================== ACCESS SCREEN
    The first thing anyone sees, so it does two jobs at once: it asks for the
