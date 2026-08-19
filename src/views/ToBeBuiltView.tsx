@@ -33,7 +33,7 @@ import { rankedToBuild, unblocked, waves } from '../derive/investment'
  * sentence, counted, and the wave column carries it row by row.
  *
  * **The count is young, and the screen says so in its own caption.** One block
- * of four has a screen, so twenty-four of the thirty-two count zero places and
+ * of four has a screen, so twenty-three of the thirty-one count zero places and
  * the top of the ranking is a 3. Nothing here rounds that up. A reader who is
  * told, in counted figures, how much of the environment has declared so far
  * can see that the ranking is early rather than weak — and a capability needed

@@ -86,6 +86,22 @@ describe('CapabilityDrawer', () => {
   })
 
   /**
+   * The domain scan was folded into the availability agent, and a fold that
+   * reads as two capabilities stitched together has not been done. The drawer
+   * has to show one agent asking one question in three places: it must name
+   * the domain scan in its own purpose, say where it stops and asks somebody
+   * else, and reach the other domain's own registers — not carry a second
+   * paragraph about a second thing.
+   */
+  test('the availability agent reads as one capability, domain scan included', () => {
+    render(<CapabilityDrawer capabilityId="availability-readiness" onClose={() => {}} onOpen={() => {}} />)
+
+    expect(screen.getByTestId('purpose')).toHaveTextContent(/domain/i)
+    expect(screen.getByTestId('human-decision')).toHaveTextContent(/domain/i)
+    expect(screen.getByText('BLDM')).toBeInTheDocument()
+  })
+
+  /**
    * Nobody owns it is a question for the room, in the drawer as in the list.
    * It is stated, not flagged.
    */

@@ -51,7 +51,28 @@
  * describes nothing, and `capabilities.test.ts` pins that as a statement
  * rather than leaving it to be discovered.
  *
- * **Nothing here exists yet.** All thirty-two carry `to-build`. The bank runs
+ * **The domain scan is not a capability, it is a third place one capability
+ * looks.** A *cross-domain term search* used to sit beside availability &
+ * readiness. It is the same question — *can this be delivered?* — asked in a
+ * third place: is the attribute modelled in the physical model · is the data
+ * present in the store · and, only when neither, has the customer or credit
+ * domain already done it. Two entries made it read as two things to fund, and
+ * hid the two facts that matter about it.
+ *
+ * The first is **the price**. Folding the scan in is what took this
+ * capability's build size up: reading this domain's own models is
+ * configuration, while access to another domain's models does not exist today
+ * and is real work before one question can be asked of it. Somebody comparing
+ * sizes deserves to know that the L is the scan.
+ *
+ * The second is **the conditionality**. Two entries in a list carried it by
+ * accident of order — the scan came after the availability answer, so it read
+ * as something you reach only if you got that far. One entry loses that, so it
+ * has to be said instead: the agent asks the other domains **only when it
+ * cannot answer at home**. An agent that asks them first is asking them for
+ * something it already has, and the whole saving is in not asking.
+ *
+ * **Nothing here exists yet.** All thirty-one carry `to-build`. The bank runs
  * quality rules and holds a lineage graph today, but it holds them in the
  * *registers* — and those registers are exactly where `registers.ts` marks
  * what does and does not exist. The capability is the thing that would read
@@ -208,24 +229,6 @@ export const capabilities: readonly Capability[] = [
     composedOf: [],
   },
   {
-    id: 'cross-domain-term-search',
-    name: 'Cross-domain term search',
-    purpose:
-      'Looks for a concept outside Finance & Risk — in the customer or credits domain — so the bank asks for it once instead of building it twice.',
-    kind: 'agent',
-    lever: 'ai',
-    status: 'to-build',
-    build: 'L',
-    materiality: 'M',
-    reads: ['lexicon', 'structured-lexicon-index', 'bldm', 'source-registrations'],
-    writes: ['provenance-log'],
-    humanDecision:
-      'A domain owner confirms that what was found is the same concept and that their domain can deliver it onward.',
-    initiativeIds: ['translation'],
-    dependsOn: ['structured-lexicon-index'],
-    composedOf: [],
-  },
-  {
     id: 'pdm-functional-mapping',
     name: 'PDM functional mapping',
     purpose:
@@ -251,6 +254,12 @@ export const capabilities: readonly Capability[] = [
     kind: 'agent',
     lever: 'ai',
     status: 'to-build',
+    // L rather than M, and the domain scan is the whole of the difference.
+    // Reading this domain's physical model and this domain's store is
+    // configuration; being able to see another domain's models at all does not
+    // exist today and is real work before a single question can be asked of
+    // it. The size is where that shows up, and it is why the fold made the
+    // capability more expensive rather than cheaper.
     build: 'L',
     materiality: 'XL',
     reads: [
@@ -260,15 +269,20 @@ export const capabilities: readonly Capability[] = [
       'standard-feed-definition',
       'data-sharing-agreement',
       'structured-delivery-agreements',
+      // The domain scan's own three, folded in with it. Without them the fold
+      // is a longer sentence on the same agent.
+      'lexicon',
+      'structured-lexicon-index',
+      'bldm',
     ],
     writes: ['provenance-log'],
     humanDecision:
-      'A sourcing analyst confirms the degree before the request is routed down the branch where there is nothing to do or the branch where there is months of it.',
+      'A sourcing analyst confirms the degree before the request is routed down the branch where there is nothing to do or the branch where there is months of it. Where the answer came from another domain, that domain’s owner confirms it is the same concept and that they can deliver it onward.',
     // The first crossing the environment exists to show: the question belongs
     // to the intake, so it belongs to Willem's initiative — but the answer
     // lives with sourcing, a block away from the person who owns it.
     initiativeIds: ['translation'],
-    dependsOn: [],
+    dependsOn: ['structured-lexicon-index'],
     composedOf: [],
   },
   {

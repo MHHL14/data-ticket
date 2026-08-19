@@ -128,6 +128,27 @@ describe('capabilities', () => {
     expect(crossing.map((capability) => capability.id)).toContain('impact-of-sourcing-change')
   })
 
+  /**
+   * The domain scan is not a capability beside the availability agent, it is
+   * the third place that agent asks its one question. Is the attribute
+   * modelled here · is the data present here · and, only when neither, has
+   * another domain already done it. The catalogue used to carry it as its own
+   * entry, which read as two things to fund and hid the conditionality: an
+   * agent that asks the other domains first is asking them for nothing.
+   *
+   * Pinned on the reads rather than on the prose, because the reads are what
+   * make the fold real — an availability agent that cannot see another
+   * domain's models is the old one with a longer sentence.
+   */
+  test('the availability agent carries the domain scan itself, and nothing carries it beside', () => {
+    expect(capabilities.map((capability) => capability.id)).not.toContain('cross-domain-term-search')
+
+    const availability = capabilityById('availability-readiness')
+    for (const registerId of ['lexicon', 'structured-lexicon-index', 'bldm']) {
+      expect(availability.reads).toContain(registerId)
+    }
+  })
+
   test('every agent names where the person decides', () => {
     for (const capability of capabilities.filter((candidate) => candidate.kind === 'agent')) {
       expect(capability.humanDecision.length).toBeGreaterThan(10)

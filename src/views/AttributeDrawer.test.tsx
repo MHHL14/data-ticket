@@ -167,15 +167,24 @@ describe('AttributeDrawer', () => {
     )
   })
 
-  test('the registers named are the ones that capability actually reads', () => {
+  /**
+   * The negative half of this test used to name the BLDM: the old hand-typed
+   * constant claimed the sourcing footer read it, and the catalogue said it
+   * did not. The catalogue now says it does — the cross-domain scan folded
+   * into the availability agent, and looking up another domain's attribute is
+   * exactly what reading the BLDM is for. A negative pinned to one register
+   * was only ever standing in for the real claim, which is that this footer is
+   * the catalogue and nothing else. Asserted as the whole list rather than one
+   * absence, which is stricter: a hand-typed extra fails it wherever it lands.
+   */
+  test('the registers named are exactly the ones that capability reads, in its order', () => {
     render(<AttributeDrawer attributeId="default-status" period="2026-06" onClose={() => {}} />)
     const sourcing = screen.getByTestId('produced-by-sourcing')
+    const named = within(sourcing)
+      .getAllByRole('listitem')
+      .map((item) => item.textContent?.replace('to build', ''))
 
-    for (const registerId of capabilityById('availability-readiness').reads) {
-      expect(within(sourcing).getByText(registerById(registerId).name)).toBeInTheDocument()
-    }
-    // The old constant claimed this section read the BLDM. It does not.
-    expect(sourcing).not.toHaveTextContent(registerById('bldm').name)
+    expect(named).toEqual(capabilityById('availability-readiness').reads.map((id) => registerById(id).name))
   })
 
   test('a register that does not exist is marked, and one that does is not', () => {
