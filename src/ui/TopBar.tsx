@@ -39,14 +39,22 @@ export function TopBar({ view, onChange }: { view: ViewState; onChange: (next: V
       <span className="shell__product">Finance &amp; Risk Data Ecosystem</span>
 
       <div className="shell__field shell__field--grow">
+        {/*
+          The label says what is searched, not what one day will be. It read
+          "search the ecosystem" while matching attribute names alone, so
+          typing the name of an entity the drawer prints in its own coverage
+          table produced "nothing in the estate carries this name". The claim
+          and the behaviour have to agree, and the cheaper half of making them
+          agree is the claim.
+        */}
         <label className="shell__sr-only" htmlFor="shell-search">
-          Search the ecosystem
+          Search attributes, terms and consumers
         </label>
         <input
           className="shell__search"
           id="shell-search"
           type="search"
-          placeholder="Search the ecosystem"
+          placeholder="Search attributes, terms and consumers"
           value={view.query}
           onChange={(event) => onChange({ ...view, query: event.target.value })}
         />

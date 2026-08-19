@@ -3,6 +3,8 @@ import type { ViewState } from '../routes'
 import { periodLabel, type Period } from '../model/periods'
 import { attributes, orphanAttributes, unsourcedAttributes } from '../model/attributes'
 import { termById } from '../model/terms'
+import { useCaseById } from '../model/useCases'
+import { entities } from '../model/entities'
 import { conflicts, conflictCount } from '../derive/conflicts'
 import { requirementTotal } from '../derive/counts'
 import { sortByDemand } from '../derive/attributeOrder'
@@ -18,15 +20,27 @@ import { availabilityFor, availabilityLabel } from '../derive/availability'
  * estate" before anyone has read a word of it; three paragraphs saying the
  * same thing says "this is a mock-up".
  *
- * The empty state is the part worth defending. "We do not have this" is not a
- * failure of the search — it is one of the most valuable answers this
- * environment can give, and the one people currently wait six weeks for.
- * Today someone asks for a datum, it goes into a queue, and a month and a
- * half later the answer comes back that nothing by that name exists. So a
- * query with no matches must not dead-end in an apologetic blank panel: it
- * says plainly that nothing in the estate carries this name, which is an
- * answer, and then offers the way on. Same situation as today, minus the six
- * weeks.
+ * The empty state is the part worth defending, and it was being defended for
+ * the wrong sentence. "We do not have this" is one of the most valuable
+ * answers this environment can give, and the one people currently wait six
+ * weeks for — but the environment was giving it about things it had never
+ * looked for. The box said "search the ecosystem" and matched attribute names
+ * alone, so typing "Mainbank", an entity whose name the drawer prints in its
+ * own coverage table, produced "nothing in the estate carries this name
+ * today". A false statement about the estate's own contents, in the one place
+ * the environment is trying hardest to be believed.
+ *
+ * The claim and the behaviour now agree from both ends. The search reaches
+ * the three things that resolve to a subset of these rows — the attribute,
+ * the lexicon term behind it, and the consumer asking for it — which is
+ * honest work rather than a widened label: searching a consumer really does
+ * return that consumer's demand, which is the reverse lookup the design asks
+ * for. Entities are deliberately not matched, because every entity delivers
+ * into every attribute and a query returning all two hundred rows is a
+ * non-filter wearing the costume of an answer. Instead the empty state
+ * recognises an entity name and says what it is and where it lives. An empty
+ * state may say what it did not find; it may not make a claim about the
+ * estate that the estate contradicts.
  *
  * Nothing here is stored. Every column is counted at the moment it is shown,
  * from the period the visitor has chosen, which is why the coverage figures
@@ -62,11 +76,26 @@ function termStatusFor(attribute: Attribute, conflicted: Set<string>): { label: 
   return { label: TERM_STATUS_LABELS[term.status], tone: term.status === 'in-lexicon' ? 'good' : 'warn' }
 }
 
+/**
+ * The three names a visitor will type that resolve to rows in this table.
+ * Anything else — a source, a data product, a rule — belongs to a block that
+ * is not built, and the empty state says so rather than pretending to have
+ * looked.
+ */
+function matchesQuery(attribute: Attribute, query: string): boolean {
+  if (attribute.name.toLowerCase().includes(query)) return true
+  if (!attribute.orphan && termById(attribute.termId).name.toLowerCase().includes(query)) return true
+  return useCasesForAttribute(attribute.id).some((useCaseId) =>
+    useCaseById(useCaseId).name.toLowerCase().includes(query),
+  )
+}
+
 export function RequirementsView({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
   const query = view.query.trim().toLowerCase()
-  const matched = query ? attributes.filter((attribute) => attribute.name.toLowerCase().includes(query)) : attributes
+  const matched = query ? attributes.filter((attribute) => matchesQuery(attribute, query)) : attributes
   const rows = sortByDemand(matched)
   const conflicted = conflictedTermIds(view.period)
+  const namedEntity = query ? (entities.find((entity) => entity.name.toLowerCase().includes(query)) ?? null) : null
 
   return (
     <section className="list">
@@ -120,18 +149,40 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
         </p>
         {query !== '' && rows.length > 0 && (
           <p className="list__filtered">
-            {rows.length} of {attributes.length} attributes shown.
+            {rows.length} of {attributes.length} attributes shown — matched on the attribute name, the lexicon term
+            behind it, or the consumer asking for it.
           </p>
         )}
       </header>
 
       {rows.length === 0 ? (
-        <div className="list__empty">
-          <p className="list__empty-line">No attribute matches “{view.query}”.</p>
-          <p className="list__empty-note">
-            That is an answer rather than a dead end: nothing in the estate carries this name today. Knowing that now is
-            the whole point — it is the same answer as today, minus the six weeks of waiting for someone to look.
-          </p>
+        <div className="list__empty" data-testid="empty">
+          {namedEntity !== null ? (
+            <>
+              <p className="list__empty-line">
+                “{view.query}” is not an attribute — it is one of the {entities.length} entities delivering into this
+                estate.
+              </p>
+              <p className="list__empty-note">
+                {namedEntity.name} has been delivering since {periodLabel(namedEntity.onboardedAt)}. What it sends, how
+                completely and how late belongs to Sourcing, which is not built yet — but every attribute in this table
+                carries {namedEntity.name} in its own coverage table, month by month. This box searches attribute
+                names, the lexicon terms behind them and the consumers asking for them; it does not search entities,
+                because every entity delivers into every attribute and the answer would be all{' '}
+                {attributes.length} rows.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="list__empty-line">Nothing matches “{view.query}”.</p>
+              <p className="list__empty-note">
+                No attribute, no lexicon term and no consumer carries this name as at {periodLabel(view.period)}. That
+                is an answer rather than a dead end — the same answer as today, minus the six weeks of waiting for
+                someone to look. What this box does not reach yet: sources, data products, transformation logic and
+                quality rules, each of which lives in a block that has no screen behind it.
+              </p>
+            </>
+          )}
           {/*
             The request flow itself arrives in a later plan. Until then this
             clears the selection and leaves the visitor on the list, which is

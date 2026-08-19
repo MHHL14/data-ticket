@@ -5,6 +5,7 @@ import { DEFAULT_VIEW } from '../routes'
 import { attributes, orphanAttributes } from '../model/attributes'
 import {
   useCasesForAttribute,
+  requirementsForUseCase,
   uniqueAttributeCount,
   requestedAttributeCount,
   unrequestedAttributeCount,
@@ -107,9 +108,48 @@ describe('RequirementsView', () => {
     expect(within(table).queryByText('Counterparty sector')).not.toBeInTheDocument()
   })
 
-  test('says so when nothing matches, and offers the way on', () => {
+  /**
+   * The search claimed to cover "the ecosystem" and matched attribute names
+   * only. Searching a consumer or a lexicon term — both printed on screen —
+   * found nothing. The three that resolve to a subset of these rows are
+   * searched; the claim now says so.
+   */
+  test('finds the attributes a named consumer asks for', () => {
+    render(<RequirementsView view={{ ...DEFAULT_VIEW, query: 'AnaCredit' }} onChange={() => {}} />)
+    const table = screen.getByRole('table')
+    const rows = within(table).getAllByRole('row').slice(1)
+    expect(rows).toHaveLength(requirementsForUseCase('anacredit').length)
+  })
+
+  test('finds an attribute through the lexicon term behind it', () => {
+    render(<RequirementsView view={{ ...DEFAULT_VIEW, query: 'Unlikely to pay' }} onChange={() => {}} />)
+    const table = screen.getByRole('table')
+    expect(within(table).getByText('Unlikely-to-pay flag')).toBeInTheDocument()
+  })
+
+  /**
+   * The finding this replaces: searching "Mainbank" — an entity whose name
+   * the drawer prints in its own coverage table — answered "nothing in the
+   * estate carries this name today". That is demonstrably false about the
+   * environment's own contents, and it was the sentence a ten-line comment
+   * defended as the most valuable answer the environment gives. An empty
+   * state may say what it did not find. It may not make a claim about the
+   * estate that the estate contradicts.
+   */
+  test('does not deny the existence of something the estate plainly holds', () => {
+    render(<RequirementsView view={{ ...DEFAULT_VIEW, query: 'Mainbank' }} onChange={() => {}} />)
+    const empty = screen.getByTestId('empty')
+    expect(empty).not.toHaveTextContent(/nothing in the estate carries this name/i)
+    expect(empty).toHaveTextContent(/Mainbank/)
+    expect(empty).toHaveTextContent(/entit/i)
+  })
+
+  test('says what it searched when a name really is absent, and offers the way on', () => {
     render(<RequirementsView view={{ ...DEFAULT_VIEW, query: 'zzzz-nothing' }} onChange={() => {}} />)
-    expect(screen.getByText(/No attribute matches/)).toBeInTheDocument()
+    const empty = screen.getByTestId('empty')
+    expect(empty).toHaveTextContent(/attribute/i)
+    expect(empty).toHaveTextContent(/term/i)
+    expect(empty).toHaveTextContent(/consumer/i)
     expect(screen.getByRole('button', { name: /Start a request/ })).toBeInTheDocument()
   })
 
