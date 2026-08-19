@@ -6,7 +6,7 @@ import { useCaseById } from '../model/useCases'
 import { useCasesForAttribute } from '../model/requirements'
 import { conflictForTerm } from '../derive/conflicts'
 import { coverageForAttribute } from '../derive/coverage'
-import { availabilityFor, availabilityLabel } from '../derive/availability'
+import { availabilityBasis, availabilityLabel } from '../derive/availability'
 
 /**
  * Four questions, always the same four, always in the same order: what it
@@ -116,6 +116,7 @@ export function AttributeDrawer({
   const conflict = term ? conflictForTerm(term.id) : null
   const consumers = useCasesForAttribute(attributeId)
   const coverage = coverageForAttribute(attributeId, period)
+  const basis = availabilityBasis(attributeId, period)
 
   return (
     <aside className="drawer" aria-label={attribute.name}>
@@ -187,7 +188,31 @@ export function AttributeDrawer({
       <section className="drawer__section">
         <h3 className="drawer__question">Where it comes from</h3>
 
-        <p className="drawer__answer">{availabilityLabel(availabilityFor(attributeId, period))}</p>
+        <p className="drawer__answer">{availabilityLabel(basis.degree)}</p>
+
+        {/*
+          The answer and the table it comes from sit one above the other, so
+          they have to survive being read together. They did not: "Have it"
+          used to appear over a row of percentages that plainly refuted it,
+          because the degree came from an average. It comes from the weakest
+          entity now, and this line names which entity that was — and which
+          entities were left out of the judgement and why. An answer that
+          quietly skipped two of six entities would be the same defect
+          wearing a different statistic.
+        */}
+        <p className="drawer__meta" data-testid="availability-basis">
+          {basis.weakest === null
+            ? 'No entity was delivering at this period, so there is nothing to judge this on.'
+            : `Decided on ${basis.weakest.entityName}, the weakest of the ${basis.judged.length} ${
+                basis.judged.length === 1 ? 'entity' : 'entities'
+              } past a full year of delivery, at ${Math.round(basis.weakest.fraction * 100)}%.`}
+          {basis.onboarding.length > 0 &&
+            ` ${basis.onboarding
+              .map((row) => `${row.entityName} (${row.historyMonths} months)`)
+              .join(' and ')} ${basis.onboarding.length === 1 ? 'is' : 'are'} still onboarding and ${
+              basis.onboarding.length === 1 ? 'is' : 'are'
+            } not judged on yet — their figures below are migration figures, not steady-state ones.`}
+        </p>
 
         {coverage.length === 0 ? (
           <p className="drawer__meta">No entity delivers anything at this period.</p>
@@ -205,13 +230,20 @@ export function AttributeDrawer({
               </tr>
             </thead>
             <tbody>
-              {coverage.map((row) => (
-                <tr key={row.entityId}>
-                  <td>{row.entityName}</td>
-                  <td className="table__num">{Math.round(row.fraction * 100)}%</td>
-                  <td className="table__num">{row.historyMonths} months</td>
-                </tr>
-              ))}
+              {coverage.map((row) => {
+                const onboarding = basis.onboarding.some((candidate) => candidate.entityId === row.entityId)
+
+                return (
+                  <tr key={row.entityId}>
+                    <td>
+                      {row.entityName}
+                      {onboarding && <span className="table__sub">onboarding</span>}
+                    </td>
+                    <td className="table__num">{Math.round(row.fraction * 100)}%</td>
+                    <td className="table__num">{row.historyMonths} months</td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         )}

@@ -30,6 +30,31 @@ describe('AttributeDrawer', () => {
     expect(screen.getByText('Clearing')).toBeInTheDocument()
   })
 
+  /**
+   * The availability answer sits directly above the table it is derived
+   * from, so the two must be readable together. It is decided on the weakest
+   * entity past its first year; the entities still onboarding are named
+   * rather than silently left out, because an answer that skips two of six
+   * entities without saying so is the same defect as one that averaged them
+   * away.
+   */
+  test('names the entity the availability answer rests on', () => {
+    render(<AttributeDrawer attributeId="forbearance-status" period="2026-06" onClose={() => {}} />)
+    expect(screen.getByTestId('availability-basis')).toHaveTextContent('Neuflize')
+  })
+
+  test('names the entities still onboarding rather than dropping them', () => {
+    render(<AttributeDrawer attributeId="forbearance-status" period="2026-06" onClose={() => {}} />)
+    const basis = screen.getByTestId('availability-basis')
+    expect(basis).toHaveTextContent('AAHG')
+    expect(basis).toHaveTextContent('Clearing')
+  })
+
+  test('marks an onboarding entity in the coverage table', () => {
+    render(<AttributeDrawer attributeId="forbearance-status" period="2026-06" onClose={() => {}} />)
+    expect(screen.getAllByText(/onboarding/i).length).toBeGreaterThanOrEqual(1)
+  })
+
   test('shows fewer entities as at an early period', () => {
     render(<AttributeDrawer attributeId="default-status" period="2022-01" onClose={() => {}} />)
     expect(screen.queryByText('Clearing')).not.toBeInTheDocument()
