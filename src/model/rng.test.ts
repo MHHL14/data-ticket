@@ -1,4 +1,4 @@
-import { createRng, hashSeed, pick, weightedIndex } from './rng'
+import { chance, createRng, hashSeed, int, pick } from './rng'
 
 describe('createRng', () => {
   test('the same seed produces the same sequence', () => {
@@ -69,16 +69,24 @@ describe('pick', () => {
   })
 })
 
-describe('weightedIndex', () => {
-  test('never returns an index whose weight is zero', () => {
-    const rng = createRng('weights')
-    for (let i = 0; i < 200; i += 1) {
-      expect(weightedIndex(rng, [3, 0, 1])).not.toBe(1)
+describe('int', () => {
+  test('stays within [0, maxExclusive)', () => {
+    const rng = createRng('int')
+    for (let i = 0; i < 500; i += 1) {
+      const value = int(rng, 7)
+      expect(value).toBeGreaterThanOrEqual(0)
+      expect(value).toBeLessThan(7)
+      expect(Number.isInteger(value)).toBe(true)
     }
   })
+})
 
-  test('returns the only non-zero index when there is one', () => {
-    const rng = createRng('single')
-    expect(weightedIndex(rng, [0, 5, 0])).toBe(1)
+describe('chance', () => {
+  test('is never true at probability 0 and always true at probability 1', () => {
+    const rng = createRng('chance')
+    for (let i = 0; i < 200; i += 1) {
+      expect(chance(rng, 0)).toBe(false)
+      expect(chance(rng, 1)).toBe(true)
+    }
   })
 })

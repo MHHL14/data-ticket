@@ -2,7 +2,7 @@ import type { Requirement } from './types'
 import { attributes } from './attributes'
 import { useCases } from './useCases'
 import { periods } from './periods'
-import { createRng } from './rng'
+import { createRng, int, pick } from './rng'
 
 /**
  * 558 requirements resolve to far fewer distinct attributes, and that gap is
@@ -46,7 +46,7 @@ function build(): Requirement[] {
   const taken = new Map<string, Set<string>>()
   for (const useCase of useCases) taken.set(useCase.id, new Set())
 
-  const raisedAt = (): string => periods[Math.floor(rng() * periods.length)]!
+  const raisedAt = (): string => pick(rng, periods)
 
   // First the spine, so the shared attributes really are shared.
   for (const [attributeId, useCaseIds] of Object.entries(SPINE_DEMAND)) {
@@ -71,7 +71,7 @@ function build(): Requirement[] {
     }
 
     const already = taken.get(useCase.id)!
-    let cursor = Math.floor(rng() * pool.length)
+    let cursor = int(rng, pool.length)
 
     while (already.size < useCase.requirementCount) {
       const attribute = pool[cursor % pool.length]!

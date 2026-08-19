@@ -33,15 +33,12 @@ export function pick<T>(rng: Rng, list: readonly T[]): T {
   return list[Math.floor(rng() * list.length)]!
 }
 
-/** Picks an index in proportion to its weight. A zero weight is never chosen. */
-export function weightedIndex(rng: Rng, weights: readonly number[]): number {
-  const total = weights.reduce((sum, weight) => sum + weight, 0)
-  if (total <= 0) throw new Error('weightedIndex: weights sum to zero')
+/** A whole number in [0, maxExclusive). */
+export function int(rng: Rng, maxExclusive: number): number {
+  return Math.floor(rng() * maxExclusive)
+}
 
-  let threshold = rng() * total
-  for (let index = 0; index < weights.length; index += 1) {
-    threshold -= weights[index]!
-    if (threshold < 0) return index
-  }
-  return weights.length - 1
+/** True with probability p. */
+export function chance(rng: Rng, probability: number): boolean {
+  return rng() < probability
 }

@@ -1,6 +1,6 @@
 import type { Term, TermStatus } from './types'
 import { periodIndex, type Period } from './periods'
-import { createRng } from './rng'
+import { chance, createRng, int } from './rng'
 
 /**
  * A term carries a history of versions, not a single definition, because two
@@ -236,9 +236,9 @@ function buildTail(): Term[] {
       const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
       const roll = rng()
       const status: TermStatus = roll < 0.5 ? 'in-lexicon' : roll < 0.8 ? 'needs-derivation' : 'new-term'
-      const requestedIndex = Math.floor(rng() * 40)
+      const requestedIndex = int(rng, 40)
       const requestedAt = `2022-${String(1 + (requestedIndex % 12)).padStart(2, '0')}`
-      const approvedAt = status === 'new-term' && rng() < 0.4 ? null : `2023-${String(1 + Math.floor(rng() * 12)).padStart(2, '0')}`
+      const approvedAt = status === 'new-term' && chance(rng, 0.4) ? null : `2023-${String(1 + int(rng, 12)).padStart(2, '0')}`
 
       result.push({
         id,

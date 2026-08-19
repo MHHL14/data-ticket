@@ -41,6 +41,7 @@ export function periodIndex(period: Period): number {
   return periods.indexOf(period)
 }
 
+/** No call sites yet: the reporting-period views in a later plan need this. */
 export function periodsUpTo(period: Period): Period[] {
   const index = periodIndex(period)
   return index === -1 ? [] : periods.slice(0, index + 1)
@@ -51,6 +52,7 @@ export function periodLabel(period: Period): string {
   return `${MONTH_NAMES[Number(month) - 1]} ${year}`
 }
 
+/** No call sites yet: the reporting-period views in a later plan need this. */
 export function isQuarterEnd(period: Period): boolean {
   return Number(period.split('-')[1]) % 3 === 0
 }

@@ -1,5 +1,5 @@
 import type { Attribute, DomainId } from './types'
-import { createRng } from './rng'
+import { chance, createRng, pick } from './rng'
 import { terms } from './terms'
 
 /**
@@ -51,10 +51,10 @@ function build(): Attribute[] {
     result.push({
       id: term.id,
       name: term.name,
-      domain: DOMAINS[Math.floor(rng() * DOMAINS.length)]!,
+      domain: pick(rng, DOMAINS),
       termId: term.id,
       derived: term.status === 'needs-derivation',
-      cde: rng() < 0.28,
+      cde: chance(rng, 0.28),
       orphan: false,
     })
   }
@@ -70,7 +70,7 @@ function build(): Attribute[] {
     result.push({
       id: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
       name,
-      domain: DOMAINS[Math.floor(rng() * DOMAINS.length)]!,
+      domain: pick(rng, DOMAINS),
       termId: '',
       derived: false,
       cde: false,
