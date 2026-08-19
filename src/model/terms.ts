@@ -279,11 +279,46 @@ export function termById(id: string): Term {
   return term
 }
 
-/** The wording that held at the given period — the basis of reproducibility. */
-export function definitionAt(term: Term, period: Period): string {
-  const now = periodIndex(period)
-  let current = term.versions[0]!
+/**
+ * Whether the term existed at all as at the period.
+ *
+ * A term is requested before it is anything else, so that is where it starts.
+ * Everything that reads a term has to ask this first: a lexicon that answers
+ * for periods before it had heard of the concept is not a lexicon, it is a
+ * spreadsheet with dates on it.
+ */
+export function existsAsAt(term: Term, period: Period): boolean {
+  return periodIndex(period) >= periodIndex(term.requestedAt)
+}
 
+/**
+ * Whether the term was approved as at the period — not whether it is
+ * approved today.
+ *
+ * Approval carries a date and the date is the point. A term approved in
+ * September 2022 was pending in March 2022, and every answer resting on it
+ * has to say so, or the period switch is a filter on percentages wearing the
+ * costume of a recomputation.
+ */
+export function approvedAsAt(term: Term, period: Period): boolean {
+  return term.approvedAt !== null && periodIndex(term.approvedAt) <= periodIndex(period)
+}
+
+/**
+ * The wording that held at the given period — the basis of reproducibility —
+ * or null for a period before the term existed.
+ *
+ * It used to fall back to versions[0] for any earlier period, which put the
+ * definition of a term first requested in January 2025 into the mouth of the
+ * estate as at January 2022. A term that did not exist has no definition, and
+ * a null the caller has to handle is the only way to stop that wording
+ * reaching a screen.
+ */
+export function definitionAt(term: Term, period: Period): string | null {
+  const now = periodIndex(period)
+  if (!existsAsAt(term, period)) return null
+
+  let current = term.versions[0]!
   for (const version of term.versions) {
     if (periodIndex(version.from) <= now) current = version
   }

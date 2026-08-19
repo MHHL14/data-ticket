@@ -7,14 +7,25 @@ import type { ViewState } from '../routes'
  * The period switch is the control that proves there is a system underneath
  * rather than a set of screens. Every figure in this environment is counted at
  * the moment it is shown, from a model that knows when each entity onboarded,
- * when each term was approved and what each delivery contained — so setting
- * this to an earlier month does not filter a table, it recomputes the whole
- * estate with the definitions that held at the time. A term approved in 2024
- * is unapproved in 2023, and the availability answer that depends on it
- * changes accordingly. That is the difference between an environment and a
- * mockup, and it is worth demonstrating in the first minute: pick a month,
- * watch every number move together, and the question stops being "did you
- * make these up?"
+ * when each term was requested and approved, when each consumer departed from
+ * a definition, and what each delivery contained — so setting this to an
+ * earlier month does not filter a table, it recomputes the estate with the
+ * definitions that held at the time. A term approved in 2023 is pending in
+ * 2022 and the availability answer that rests on it changes accordingly; a
+ * term first requested in 2025 has no definition at all in 2022 and says so;
+ * a deviation dated March 2023 is not yet a conflict in June 2022, so the
+ * conflict count in the nav and in the caption climbs across the history
+ * instead of standing at nine from the first month.
+ *
+ * All of that was claimed here before any of it was true: approval was tested
+ * against null rather than against the period, conflicts took no period at
+ * all, and the availability distribution was identical from mid-2022 onward
+ * while only the percentages moved. A comment describing behaviour the code
+ * does not have is worse than no comment, so this one is kept honest: what it
+ * says, the code does.
+ *
+ * It is worth demonstrating in the first minute: pick a month, watch every
+ * number move together, and the question stops being "did you make these up?"
  *
  * Newest first, because the month anyone actually wants is almost always the
  * latest one, and it should not require a scroll.

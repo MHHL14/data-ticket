@@ -1,5 +1,6 @@
 import type { Attribute, DomainId, TermStatus } from '../model/types'
 import type { ViewState } from '../routes'
+import { periodLabel, type Period } from '../model/periods'
 import { attributes } from '../model/attributes'
 import { termById } from '../model/terms'
 import { conflicts, conflictCount } from '../derive/conflicts'
@@ -50,8 +51,8 @@ const TERM_STATUS_LABELS: Record<TermStatus, string> = {
  * whole conflict set two hundred times over. It is derived once per render
  * and looked up per row — still counted, never stored.
  */
-function conflictedTermIds(): Set<string> {
-  return new Set(conflicts().map((conflict) => conflict.termId))
+function conflictedTermIds(period: Period): Set<string> {
+  return new Set(conflicts(period).map((conflict) => conflict.termId))
 }
 
 function termStatusFor(attribute: Attribute, conflicted: Set<string>): { label: string; tone: string } {
@@ -65,7 +66,7 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
   const query = view.query.trim().toLowerCase()
   const matched = query ? attributes.filter((attribute) => attribute.name.toLowerCase().includes(query)) : attributes
   const rows = sortByDemand(matched)
-  const conflicted = conflictedTermIds()
+  const conflicted = conflictedTermIds(view.period)
 
   return (
     <section className="list">
@@ -74,8 +75,12 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
         <hr className="list__rule" />
         <p className="list__caption">
           <strong>{requirementTotal()} requirements</strong> over {requestedAttributeCount()} unique attributes — most
-          of the work is the same datum asked for again. {conflictCount()} of those {requestedAttributeCount()} are
-          defined differently by more than one consumer; the rest agree.
+          of the work is the same datum asked for again.{' '}
+          <span data-testid="caption-conflicts">
+            {conflictCount(view.period)} of those {requestedAttributeCount()} are defined differently by more than one
+            consumer as at {periodLabel(view.period)}
+          </span>
+          ; the rest agree.
         </p>
         {/*
           Two different totals for "attributes" used to sit on this screen at

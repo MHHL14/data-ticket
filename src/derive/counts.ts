@@ -4,6 +4,7 @@ import { attributeById } from '../model/attributes'
 import { termById, terms } from '../model/terms'
 import { entities } from '../model/entities'
 import { conflictCount } from './conflicts'
+import type { Period } from '../model/periods'
 
 /**
  * Every figure below is counted, never stored. There are two splits here,
@@ -76,7 +77,7 @@ export function termTotal(): number {
  * screen behind it can account for: the requirements raised, the entities that
  * deliver, and the definition conflicts open at the chosen period.
  */
-export function blockCount(blockId: BlockId): number | null {
+export function blockCount(blockId: BlockId, period: Period): number | null {
   switch (blockId) {
     case 'requirements':
       return requirementTotal()
@@ -85,6 +86,6 @@ export function blockCount(blockId: BlockId): number | null {
     case 'integration':
       return null
     case 'quality':
-      return conflictCount()
+      return conflictCount(period)
   }
 }

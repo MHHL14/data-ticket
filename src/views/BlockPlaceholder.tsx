@@ -28,7 +28,7 @@ export function BlockPlaceholder({
   onChange: (next: ViewState) => void
 }) {
   const block = blockById(view.block)
-  const count = blockCount(block.id)
+  const count = blockCount(block.id, view.period)
 
   return (
     <section className="list">

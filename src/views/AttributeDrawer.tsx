@@ -1,12 +1,17 @@
 import type { DomainId } from '../model/types'
-import type { Period } from '../model/periods'
+import { periodLabel, type Period } from '../model/periods'
 import { attributeById } from '../model/attributes'
 import { termById, definitionAt } from '../model/terms'
 import { useCaseById } from '../model/useCases'
 import { useCasesForAttribute } from '../model/requirements'
 import { conflictForTerm } from '../derive/conflicts'
 import { coverageForAttribute } from '../derive/coverage'
-import { availabilityBasis, availabilityLabel } from '../derive/availability'
+import {
+  availabilityBasis,
+  availabilityLabel,
+  MEANINGFUL_PRESENCE,
+  type AvailabilityBasis,
+} from '../derive/availability'
 
 /**
  * Four questions, always the same four, always in the same order: what it
@@ -102,6 +107,37 @@ function ProducedBy({ producer }: { producer: Producer }) {
   )
 }
 
+/**
+ * What settled the answer, in one sentence, printed directly above the table
+ * the answer is derived from — so the two can be read together and checked
+ * against each other.
+ *
+ * It says what actually decided it, which is not always coverage. An answer
+ * settled on meaning must not quote a percentage: "Have nothing · decided on
+ * ICS at 77%" is two claims that cannot both be true, and one of those on
+ * screen costs the other two hundred figures their credibility. And before
+ * any entity has completed a first year there is no steady-state supplier to
+ * judge on, so the sentence must not claim there was one.
+ */
+function basisLine(basis: AvailabilityBasis): string {
+  const scope = basis.steadyState ? 'past a full year of delivery' : 'delivering at this period'
+
+  switch (basis.reason) {
+    case 'concept':
+      return 'Settled on the definition, before supply was asked about: what this is has to hold before how much of it arrived means anything.'
+    case 'nothing-delivered':
+      return basis.best === null
+        ? 'No entity was delivering at this period, so there is nothing anywhere to extend.'
+        : `No entity delivers it meaningfully. The strongest, ${basis.best.entityName}, is at ${Math.round(
+            basis.best.fraction * 100,
+          )}% — below the ${Math.round(MEANINGFUL_PRESENCE * 100)}% at which a feed is something you can build on.`
+    case 'weakest-entity':
+      return `Decided on ${basis.weakest!.entityName}, the weakest of the ${basis.judged.length} ${
+        basis.judged.length === 1 ? 'entity' : 'entities'
+      } ${scope}, at ${Math.round(basis.weakest!.fraction * 100)}%.`
+  }
+}
+
 export function AttributeDrawer({
   attributeId,
   period,
@@ -113,7 +149,8 @@ export function AttributeDrawer({
 }) {
   const attribute = attributeById(attributeId)
   const term = attribute.orphan ? null : termById(attribute.termId)
-  const conflict = term ? conflictForTerm(term.id) : null
+  const conflict = term ? conflictForTerm(term.id, period) : null
+  const definition = term ? definitionAt(term, period) : null
   const consumers = useCasesForAttribute(attributeId)
   const coverage = coverageForAttribute(attributeId, period)
   const basis = availabilityBasis(attributeId, period)
@@ -143,10 +180,23 @@ export function AttributeDrawer({
             It sits in the store with <strong>no lexicon term</strong> against it. Nobody has defined what it means, so
             there is nothing to check a report against and nothing to disagree with.
           </p>
+        ) : definition === null ? (
+          /*
+            The drawer used to fall back to the term's first version for any
+            earlier period, so at January 2022 it printed the definition of a
+            term first requested in 2025 as though it had held then. A period
+            switch that answers for a concept the estate had not heard of is
+            worse than one that does not move at all.
+          */
+          <p className="drawer__definition" data-testid="definition">
+            This term <strong>did not exist yet</strong> at {periodLabel(period)}. It was first requested in{' '}
+            {periodLabel(term.requestedAt)}, so as at this period there is no definition to state — and nothing
+            downstream of one either.
+          </p>
         ) : (
           <>
             <p className="drawer__definition" data-testid="definition">
-              {definitionAt(term, period)}
+              {definition}
             </p>
             <p className="drawer__meta">
               Basis · {term.basis}
@@ -164,7 +214,7 @@ export function AttributeDrawer({
         {conflict && (
           <div className="callout" data-testid="conflict">
             <p className="callout__lead">
-              {conflict.deviations.length + 1} definitions on one term, diverging since {conflict.since}.
+              {conflict.deviations.length + 1} definitions on one term, diverging since {periodLabel(conflict.since)}.
             </p>
             <ul className="callout__list">
               {conflict.deviations.map((deviation) => (
@@ -201,12 +251,9 @@ export function AttributeDrawer({
           wearing a different statistic.
         */}
         <p className="drawer__meta" data-testid="availability-basis">
-          {basis.weakest === null
-            ? 'No entity was delivering at this period, so there is nothing to judge this on.'
-            : `Decided on ${basis.weakest.entityName}, the weakest of the ${basis.judged.length} ${
-                basis.judged.length === 1 ? 'entity' : 'entities'
-              } past a full year of delivery, at ${Math.round(basis.weakest.fraction * 100)}%.`}
-          {basis.onboarding.length > 0 &&
+          {basisLine(basis)}
+          {basis.reason === 'weakest-entity' &&
+            basis.onboarding.length > 0 &&
             ` ${basis.onboarding
               .map((row) => `${row.entityName} (${row.historyMonths} months)`)
               .join(' and ')} ${basis.onboarding.length === 1 ? 'is' : 'are'} still onboarding and ${

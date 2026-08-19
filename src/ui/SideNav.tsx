@@ -6,9 +6,11 @@ import { blockCount } from '../derive/counts'
  * The four blocks of the estate, each carrying its own count.
  *
  * The counts are not decoration and they are not stored: they are counted from
- * the model on every render, so a block's number and the screen behind it can
- * never disagree. Where there is nothing to count the block shows a dash
- * rather than a figure someone wrote down — see blockCount.
+ * the model on every render, at the period the visitor has chosen, so a block's
+ * number and the screen behind it can never disagree and the Quality count
+ * moves as conflicts appear over the history. Where there is nothing to count
+ * the block shows a dash rather than a figure someone wrote down — see
+ * blockCount.
  *
  * Changing block clears the selection. A detail open in one block means
  * nothing in the next — carrying it across would either show an attribute
@@ -20,7 +22,7 @@ export function SideNav({ view, onChange }: { view: ViewState; onChange: (next: 
     <nav className="shell__side" aria-label="Blocks">
       <ul className="shell__blocks">
         {blocks.map((block) => {
-          const count = blockCount(block.id)
+          const count = blockCount(block.id, view.period)
 
           return (
             <li key={block.id}>

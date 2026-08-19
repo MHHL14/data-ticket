@@ -132,6 +132,31 @@ describe('portfolioAvailability', () => {
     expect(used.length).toBeGreaterThan(1)
   })
 
+  /**
+   * The period switch claimed to recompute the estate with the definitions
+   * that held at the time. Measured, the availability distribution was
+   * identical from mid-2022 onward and only the coverage percentages moved,
+   * which makes the control a filter dressed as a recomputation. Approval
+   * and deviation both have dates now, so the answer genuinely differs
+   * between periods that differ in more than delivery volume.
+   */
+  test('the distribution differs between every named period', () => {
+    const distributions = ['2022-01', '2022-06', '2023-06', '2024-06', '2026-06'].map((period) =>
+      JSON.stringify(portfolioAvailability('anacredit', period)),
+    )
+    expect(new Set(distributions).size).toBe(distributions.length)
+  })
+
+  test('a term approved in 2023 is not approved in 2022', () => {
+    expect(availabilityFor('sme-indicator', '2022-06')).toBe('concept-without-data')
+    expect(availabilityFor('sme-indicator', '2026-06')).toBe('have-it-differently')
+  })
+
+  test('an attribute whose term did not exist yet is have-nothing', () => {
+    expect(availabilityFor('pd-ifrs9-lifetime', '2024-06')).toBe('have-nothing')
+    expect(availabilityFor('pd-ifrs9-lifetime', '2026-06')).toBe('concept-without-data')
+  })
+
   test('the answer changes as at an earlier period', () => {
     const now = portfolioAvailability('anacredit', '2026-06')
     const then = portfolioAvailability('anacredit', '2022-06')

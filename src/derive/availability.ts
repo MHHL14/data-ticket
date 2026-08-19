@@ -1,6 +1,6 @@
 import type { AvailabilityDegree } from '../model/types'
 import { attributeById } from '../model/attributes'
-import { termById } from '../model/terms'
+import { termById, approvedAsAt, existsAsAt } from '../model/terms'
 import { requirementsForUseCase } from '../model/requirements'
 import { conflictForTerm } from './conflicts'
 import { coverageForAttribute, type CoverageRow } from './coverage'
@@ -91,14 +91,34 @@ export const FULL_PRESENCE = 0.82
 export const MEANINGFUL_PRESENCE = 0.35
 export const STEADY_STATE_MONTHS = 12
 
+/**
+ * What settled the degree. The screen prints the basis next to the answer,
+ * and a basis that names a coverage figure for an answer that never asked
+ * about coverage is its own small contradiction — the drawer briefly said
+ * "Have nothing · decided on ICS at 77%", which is two claims that cannot
+ * both be true.
+ */
+export type AvailabilityReason =
+  /** Settled on meaning: no term, no term yet, or one still awaiting approval. */
+  | 'concept'
+  /** Nobody delivers it meaningfully — the best entity is below the floor. */
+  | 'nothing-delivered'
+  /** Settled on the weakest entity in scope. */
+  | 'weakest-entity'
+
 export interface AvailabilityBasis {
   degree: AvailabilityDegree
+  reason: AvailabilityReason
   /** The entities the degree was decided on. */
   judged: CoverageRow[]
+  /** Whether those entities are past a full year, or the estate has none yet. */
+  steadyState: boolean
   /** Live entities still inside their first year, named rather than dropped. */
   onboarding: CoverageRow[]
-  /** The judged entity that decided it, or null when supply was never asked about. */
+  /** The weakest judged entity, or null when nothing was delivering. */
   weakest: CoverageRow | null
+  /** The strongest delivering entity — what "nobody delivers it" rests on. */
+  best: CoverageRow | null
 }
 
 /**
@@ -108,36 +128,70 @@ export interface AvailabilityBasis {
  * approval, is not a coverage question but a question about whether we
  * agree what the thing is. Only once the concept holds does it become worth
  * asking how much of it arrived.
+ *
+ * Every one of those questions is asked as at the period, not as at today.
+ * A term approved in September 2022 was pending in March 2022 and this
+ * answers accordingly; a deviation dated March 2023 is not a conflict in
+ * June 2022. Without that the period switch moves percentages and leaves
+ * every seven-degree answer where it was, which is a filter pretending to be
+ * a recomputation.
  */
 export function availabilityBasis(attributeId: string, period: Period): AvailabilityBasis {
   const attribute = attributeById(attributeId)
   const rows = coverageForAttribute(attributeId, period)
   const onboarding = rows.filter((row) => row.historyMonths < STEADY_STATE_MONTHS)
-  const settled = rows.filter((row) => row.historyMonths >= STEADY_STATE_MONTHS)
-  const judged = settled.length > 0 ? settled : rows
+  const steadyState = rows.filter((row) => row.historyMonths >= STEADY_STATE_MONTHS)
+  const judged = steadyState.length > 0 ? steadyState : rows
   const weakest = judged.reduce<CoverageRow | null>(
     (worst, row) => (worst === null || row.fraction < worst.fraction ? row : worst),
     null,
   )
+  const best = rows.reduce<CoverageRow | null>(
+    (most, row) => (most === null || row.fraction > most.fraction ? row : most),
+    null,
+  )
 
-  const basis = (degree: AvailabilityDegree): AvailabilityBasis => ({
+  const basis = (degree: AvailabilityDegree, reason: AvailabilityReason): AvailabilityBasis => ({
     degree,
+    reason,
     judged,
-    onboarding: settled.length > 0 ? onboarding : [],
+    steadyState: steadyState.length > 0,
+    onboarding: steadyState.length > 0 ? onboarding : [],
     weakest,
+    best,
   })
 
-  if (attribute.orphan) return basis('data-without-concept')
+  if (attribute.orphan) return basis('data-without-concept', 'concept')
 
   const term = termById(attribute.termId)
-  if (term.approvedAt === null) return basis('concept-without-data')
-  if (conflictForTerm(term.id) !== null) return basis('have-it-differently')
 
-  const best = rows.reduce((most, row) => Math.max(most, row.fraction), 0)
-  if (best < MEANINGFUL_PRESENCE) return basis('have-nothing')
+  // Nothing at all as at this period: no term, so no definition, no source
+  // and no delivery agreement either. That is degree 7, and it is what a term
+  // first requested in 2025 amounts to when the visitor is standing in 2022.
+  if (!existsAsAt(term, period)) return basis('have-nothing', 'concept')
 
-  if (weakest === null) return basis('have-nothing')
-  return basis(weakest.fraction >= FULL_PRESENCE ? 'have-it' : 'have-it-partially')
+  const settled = approvedAsAt(term, period)
+
+  /**
+   * Both remaining "we do not have the data" answers mean the same thing
+   * about supply and different things about cost, which is the distinction
+   * the seven degrees exist to draw. A settled definition with nothing behind
+   * it is a sourcing job: the concept is agreed, someone has to go and get
+   * it. An unsettled definition with nothing behind it is a project: a term
+   * to agree, a source to find, and a delivery agreement to negotiate, in
+   * that order, and the first of those is where the months go.
+   */
+  if (best === null || best.fraction < MEANINGFUL_PRESENCE) {
+    return basis(settled ? 'concept-without-data' : 'have-nothing', 'nothing-delivered')
+  }
+
+  // Meaning is settled before supply is asked about. A term still awaiting
+  // approval as at this period is not a coverage question.
+  if (!settled) return basis('concept-without-data', 'concept')
+  if (conflictForTerm(term.id, period) !== null) return basis('have-it-differently', 'concept')
+
+  if (weakest === null) return basis('have-nothing', 'nothing-delivered')
+  return basis(weakest.fraction >= FULL_PRESENCE ? 'have-it' : 'have-it-partially', 'weakest-entity')
 }
 
 export function availabilityFor(attributeId: string, period: Period): AvailabilityDegree {

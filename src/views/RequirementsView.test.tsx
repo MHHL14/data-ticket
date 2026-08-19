@@ -21,8 +21,21 @@ describe('RequirementsView', () => {
   test('the caption calibrates the conflict count against how many attributes are requested', () => {
     render(<RequirementsView view={DEFAULT_VIEW} onChange={() => {}} />)
     expect(
-      screen.getByText(new RegExp(`${conflictCount()} of those ${uniqueAttributeCount()}`)),
+      screen.getByText(new RegExp(`${conflictCount(DEFAULT_VIEW.period)} of those ${uniqueAttributeCount()}`)),
     ).toBeInTheDocument()
+  })
+
+  /**
+   * The caption counts the conflicts open at the chosen period, not the nine
+   * that are open today. In mid-2022 no consumer had yet departed from a
+   * lexicon definition, and the screen has to be able to say so.
+   */
+  test('the conflict figure in the caption moves with the period', () => {
+    const { rerender } = render(<RequirementsView view={DEFAULT_VIEW} onChange={() => {}} />)
+    const now = screen.getByTestId('caption-conflicts').textContent
+
+    rerender(<RequirementsView view={{ ...DEFAULT_VIEW, period: '2022-06' }} onChange={() => {}} />)
+    expect(screen.getByTestId('caption-conflicts').textContent).not.toBe(now)
   })
 
   /**

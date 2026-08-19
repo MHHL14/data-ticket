@@ -105,6 +105,13 @@ export interface DefinitionVariant {
   definition: string
   /** What differs from the lexicon definition. Empty when it matches. */
   deviation: string
+  /**
+   * The period from which this reading has been applied. A deviation without
+   * a date can only ever be reported as always having been true, which makes
+   * "since when have these two disagreed" — the question a management team
+   * actually asks — unanswerable.
+   */
+  since: Period
 }
 
 export interface Delivery {

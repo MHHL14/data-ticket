@@ -1,4 +1,4 @@
-import { terms, termById, definitionAt, pendingTerms, approvalLeadTimes } from './terms'
+import { terms, termById, definitionAt, approvedAsAt, existsAsAt, pendingTerms, approvalLeadTimes } from './terms'
 import { periodIndex } from './periods'
 
 describe('terms', () => {
@@ -37,6 +37,40 @@ describe('terms', () => {
   })
 })
 
+/**
+ * Approval has a date, and a date only means something against another one.
+ * "Is this term approved?" is not a question the estate can answer on its
+ * own; "was it approved as at March 2023?" is, and it is the question every
+ * answer that depends on it has to ask.
+ */
+describe('approvedAsAt', () => {
+  test('a term is not approved before its approval date', () => {
+    const term = termById('default-status')
+    expect(term.approvedAt).toBe('2022-03')
+    expect(approvedAsAt(term, '2022-01')).toBe(false)
+    expect(approvedAsAt(term, '2022-02')).toBe(false)
+  })
+
+  test('a term is approved from its approval date onwards', () => {
+    const term = termById('default-status')
+    expect(approvedAsAt(term, '2022-03')).toBe(true)
+    expect(approvedAsAt(term, '2026-06')).toBe(true)
+  })
+
+  test('a term still awaiting approval is never approved, at any period', () => {
+    const term = termById('pd-ifrs9-lifetime')
+    expect(approvedAsAt(term, '2026-06')).toBe(false)
+  })
+})
+
+describe('existsAsAt', () => {
+  test('a term requested in 2025 did not exist in 2022', () => {
+    const term = termById('pd-ifrs9-lifetime')
+    expect(existsAsAt(term, '2022-01')).toBe(false)
+    expect(existsAsAt(term, '2025-01')).toBe(true)
+  })
+})
+
 describe('definitionAt', () => {
   test('returns the wording that held at the given period', () => {
     const term = termById('unlikely-to-pay')
@@ -45,9 +79,20 @@ describe('definitionAt', () => {
     expect(before).not.toBe(after)
   })
 
-  test('returns the first version for a period before any change', () => {
+  test('returns the first version for a period at or after it', () => {
     const term = termById('unlikely-to-pay')
     expect(definitionAt(term, '2022-01')).toBe(term.versions[0]!.definition)
+  })
+
+  /**
+   * It used to fall back to versions[0] for any earlier period, so a term
+   * first requested in January 2025 printed its definition as though it had
+   * held in January 2022 — a wording put in the mouth of an estate that had
+   * never heard of it. A term that did not exist has no definition, and
+   * saying so is the only honest answer.
+   */
+  test('returns null for a period before the term existed', () => {
+    expect(definitionAt(termById('pd-ifrs9-lifetime'), '2022-01')).toBeNull()
   })
 })
 

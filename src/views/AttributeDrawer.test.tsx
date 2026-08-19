@@ -19,9 +19,31 @@ describe('AttributeDrawer', () => {
     expect(screen.getByTestId('definition').textContent).not.toBe(early)
   })
 
-  test('names the conflict and dates it', () => {
+  /**
+   * The date is the earliest deviation actually in force, so it names the
+   * change that caused the divergence rather than the month the term was
+   * first written down. It reads as a month a person would say out loud,
+   * like every other period on screen.
+   */
+  test('names the conflict and dates it to the change that caused it', () => {
     render(<AttributeDrawer attributeId="default-status" period="2026-06" onClose={() => {}} />)
-    expect(screen.getByTestId('conflict')).toHaveTextContent('2023-03')
+    expect(screen.getByTestId('conflict')).toHaveTextContent('Mar 2023')
+  })
+
+  /**
+   * Set the period to June 2022 and the drawer used to read "diverging since
+   * 2023-03" — dating a divergence nine months into the future of the period
+   * the visitor had chosen. A deviation that has not happened yet is not a
+   * conflict yet.
+   */
+  test('reports no conflict before the deviation happened', () => {
+    render(<AttributeDrawer attributeId="default-status" period="2022-06" onClose={() => {}} />)
+    expect(screen.queryByTestId('conflict')).not.toBeInTheDocument()
+  })
+
+  test('says so for a period before the term existed', () => {
+    render(<AttributeDrawer attributeId="pd-ifrs9-lifetime" period="2022-01" onClose={() => {}} />)
+    expect(screen.getByTestId('definition')).toHaveTextContent(/did not exist/i)
   })
 
   test('lists coverage per delivering entity', () => {
@@ -48,6 +70,27 @@ describe('AttributeDrawer', () => {
     const basis = screen.getByTestId('availability-basis')
     expect(basis).toHaveTextContent('AAHG')
     expect(basis).toHaveTextContent('Clearing')
+  })
+
+  /**
+   * An answer settled on meaning must not quote a coverage figure. It briefly
+   * read "Have nothing · Decided on ICS, the weakest of the 2 entities past a
+   * full year of delivery, at 77%" for a term that did not exist yet at that
+   * period — two claims on one line that cannot both be true, and in June
+   * 2022 no entity had completed a first year at all.
+   */
+  test('does not quote a coverage figure for an answer settled on the definition', () => {
+    render(<AttributeDrawer attributeId="pd-ifrs9-lifetime" period="2022-06" onClose={() => {}} />)
+    const basis = screen.getByTestId('availability-basis')
+    expect(basis).toHaveTextContent(/settled on the definition/i)
+    expect(basis).not.toHaveTextContent(/%/)
+  })
+
+  test('does not claim a full year of delivery before any entity has one', () => {
+    render(<AttributeDrawer attributeId="days-past-due" period="2022-06" onClose={() => {}} />)
+    const basis = screen.getByTestId('availability-basis')
+    expect(basis).toHaveTextContent(/delivering at this period/i)
+    expect(basis).not.toHaveTextContent(/full year/i)
   })
 
   test('marks an onboarding entity in the coverage table', () => {
