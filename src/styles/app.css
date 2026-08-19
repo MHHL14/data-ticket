@@ -1352,3 +1352,344 @@
   padding: var(--space-sm);
   margin: var(--space-md) var(--space-md) 0;
 }
+
+/* ============================================================== ARCHITECTURE
+   The bank's own drawing, with this programme laid over it.
+
+   Two visual languages, and they are not allowed to blur. What the bank has
+   today is solid, neutral and square: bands with borders, registers as boxes.
+   What this programme proposes is dashed and tinted — the same dashed language
+   the "to build" tag and the estimated bars already use for something that is
+   not settled — and the two added layers are additionally bordered and
+   captioned as additions, because their absence from the original drawing is
+   the finding rather than a gap to be tidied away.
+
+   Register and capability differ in SHAPE, not only in colour. A register is a
+   box with a solid left accent bar. A capability is a smaller chip inside that
+   box, carrying a rotated square no register carries. Both distinctions survive
+   a black-and-white print-out and a colour-blind reader, which is how this
+   screen is most likely to be met.
+   ============================================================================ */
+.arch {
+  padding: 0 var(--space-md) var(--space-xl);
+}
+
+.arch__controls {
+  padding: var(--space-sm) var(--space-md) 0;
+}
+
+/* The switch that makes the conversation. Full weight, on its own line, above
+   the filters rather than among them: it is not a filter, it is the argument. */
+.arch__switch {
+  font-size: var(--fs-body);
+  padding: var(--space-xs) var(--space-md);
+}
+
+.arch__switch[aria-pressed='true'] {
+  color: var(--green-dark);
+  background: var(--white);
+  border-color: var(--green-dark);
+}
+
+.arch__switch-note {
+  max-width: 86ch;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin-top: var(--space-xs);
+}
+
+.arch__switch-note strong {
+  color: var(--green-dark);
+}
+
+.arch__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-sm);
+  border-top: var(--border-default) solid var(--surface-border);
+  margin-top: var(--space-sm);
+  padding-top: var(--space-sm);
+}
+
+.arch__filter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-width: 0;
+}
+
+.arch__filter--check {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2xs);
+}
+
+.arch__filter-label {
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* The top bar's select is drawn for a dark surface; this one sits on white and
+   cannot borrow it. */
+.arch__select {
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  max-width: 30ch;
+  color: var(--text-body);
+  background: var(--white);
+  border: var(--border-default) solid var(--surface-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-2xs) var(--space-xs);
+}
+
+.arch__select:focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: 1px;
+}
+
+.arch__select:disabled {
+  color: var(--text-muted);
+  background: var(--surface-card);
+}
+
+/* ------------------------------------------------------------------- BANDS
+   Four columns, left to right, in the order of the drawing they came from.
+   minmax(0, 1fr) so a long system name cannot widen a column and push the
+   whole picture past the viewport. */
+.arch__bands {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--card-gap);
+  margin-top: var(--space-sm);
+}
+
+@media (max-width: 1180px) {
+  .arch__bands {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.arch__band {
+  min-width: 0;
+  background: var(--white);
+  border: var(--border-default) solid var(--surface-border);
+  border-top: var(--border-accent) solid var(--green-dark);
+  padding: var(--card-pad);
+}
+
+.arch__band-label {
+  font-size: var(--fs-body-sm);
+  letter-spacing: var(--ls-normal);
+  text-transform: uppercase;
+}
+
+.arch__systems {
+  list-style: none;
+  margin: var(--space-xs) 0 0;
+  padding: 0;
+}
+
+.arch__system {
+  font-size: var(--fs-label-sm);
+  color: var(--text-body);
+  border-bottom: var(--border-default) solid var(--surface-border-light);
+  padding: var(--space-2xs) 0;
+}
+
+/* The system name sits behind the functional one and never in front of it: it
+   reads for a visitor who does not know the estate, and is recognisable to one
+   who does. */
+.arch__system-name {
+  font-weight: var(--fw-bold);
+  color: var(--text-muted);
+}
+
+/* An empty band that says why is information; one that says nothing looks like
+   a bug in the drawing. */
+.arch__holds-none {
+  font-size: var(--fs-label-sm);
+  color: var(--text-body);
+  background: var(--surface-card);
+  border: var(--border-default) solid var(--surface-border);
+  padding: var(--space-xs);
+  margin-top: var(--space-xs);
+}
+
+.arch__holds-none strong {
+  color: var(--green-dark);
+}
+
+.arch__note {
+  font-size: var(--fs-label-sm);
+  color: var(--text-muted);
+  margin-top: var(--space-xs);
+}
+
+/* --------------------------------------------------------------- REGISTERS */
+.arch__register {
+  background: var(--white);
+  border: var(--border-default) solid var(--surface-border);
+  border-left: var(--accent-bar-w) solid var(--green);
+  padding: var(--space-xs);
+  margin-top: var(--space-xs);
+}
+
+/* Not built. Dashed all the way round, and the accent bar goes with it — a
+   solid bar on a dashed box would read as half-existing. */
+.arch__register--to-build {
+  background: var(--surface-card);
+  border: var(--border-default) dashed var(--medium-grey);
+  border-left: var(--border-strong) dashed var(--medium-grey);
+}
+
+.arch__register-name {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+}
+
+.arch__register-holds {
+  font-size: var(--fs-label-sm);
+  color: var(--text-muted);
+  margin-top: var(--space-2xs);
+}
+
+.arch__register-builds {
+  font-size: var(--fs-label-sm);
+  color: var(--text-body);
+  margin-top: var(--space-2xs);
+}
+
+.arch__register-count {
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-body);
+  border-top: var(--border-default) solid var(--surface-border-light);
+  margin-top: var(--space-xs);
+  padding-top: var(--space-2xs);
+}
+
+.arch__group {
+  margin-top: var(--space-xs);
+}
+
+.arch__group-label {
+  font-size: var(--fs-label-sm);
+  letter-spacing: var(--ls-normal);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.arch__caps {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: var(--space-2xs) 0 0;
+  padding: 0;
+}
+
+/* ------------------------------------------------------------ CAPABILITIES
+   A chip, not a box: smaller, dashed, and carrying a rotated square that no
+   register carries. Nothing here exists, so nothing here is drawn solid. */
+.arch__cap {
+  font: inherit;
+  font-size: var(--fs-label-sm);
+  display: block;
+  width: 100%;
+  text-align: left;
+  color: var(--text-body);
+  background: var(--white);
+  border: var(--border-default) dashed var(--medium-grey);
+  border-radius: var(--radius-card);
+  padding: 2px var(--space-2xs);
+  cursor: pointer;
+}
+
+.arch__cap:hover {
+  color: var(--green-dark);
+  border-color: var(--green-dark);
+}
+
+.arch__cap:focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: 1px;
+}
+
+.arch__cap--on {
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+  background: var(--green-lighter);
+  border-color: var(--green-dark);
+}
+
+/* The shape. A square turned forty-five degrees is a different silhouette from
+   every rectangle around it, and it stays one in greyscale. */
+.arch__cap-mark {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: var(--space-2xs);
+  background: var(--green);
+  transform: rotate(45deg);
+  vertical-align: middle;
+}
+
+/* -------------------------------------------------------------- THE LAYERS
+   Added to the picture, and drawn as additions. The tinted fill and the dashed
+   outer border are the same language the environment uses everywhere else for
+   something that is not there yet, and the caption says it in words as well —
+   because a reader who takes the tint for decoration would take the layer for
+   part of the bank's own drawing, which is the one misreading this screen
+   cannot afford. */
+.arch__layer {
+  background: var(--yellow-vlight);
+  border: var(--border-strong) dashed var(--yellow);
+  padding: var(--space-sm);
+  margin-top: var(--space-sm);
+}
+
+.arch__layer-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-xs);
+}
+
+.arch__layer-title {
+  font-size: var(--fs-subheading);
+}
+
+.arch__layer-added {
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+  color: var(--text-body);
+}
+
+.arch__layer-note {
+  max-width: 92ch;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin-top: var(--space-2xs);
+}
+
+.arch__layer-registers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--card-gap);
+  margin-top: var(--space-xs);
+}
+
+/* Neither band nor layer. Under the whole picture, and drawn under it. */
+.arch__infra {
+  border: var(--border-default) dashed var(--medium-grey);
+  padding: var(--space-sm);
+  margin-top: var(--space-sm);
+}
