@@ -1,5 +1,5 @@
 import { investmentFor, rankedToBuild, loadBearing, waveFor, waves, unblocked, blockedBy, inheritedPlaces } from './investment'
-import { capabilities, capabilityById } from '../model/capabilities'
+import { capabilities, capabilitiesToBuild, capabilityById } from '../model/capabilities'
 
 describe('investmentFor', () => {
   test('reports how many places need it, and across how many blocks and triggers', () => {
@@ -58,6 +58,21 @@ describe('rankedToBuild', () => {
     for (const summary of rankedToBuild()) {
       expect(capabilityById(summary.capabilityId).status).toBe('to-build')
     }
+  })
+
+  /**
+   * ONE FUNCTION, FOUR READERS. "What is still to build" was filtered in four
+   * separate places — here, in `unblocked`, in the nav's count and on the
+   * architecture drawing — and four expressions of one population agree right
+   * up until the day one of them does not. The nav's figure and this list are
+   * two clicks apart, so the day they disagree is the day a reader stops
+   * believing either.
+   */
+  test('is the same population the rest of the environment counts', () => {
+    expect(rankedToBuild().map((summary) => summary.capabilityId).sort()).toEqual(
+      capabilitiesToBuild().map((capability) => capability.id).sort(),
+    )
+    expect(unblocked().every((summary) => capabilitiesToBuild().some((c) => c.id === summary.capabilityId))).toBe(true)
   })
 
   test('ranks by places needed, most first', () => {

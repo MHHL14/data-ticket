@@ -1,5 +1,5 @@
 import type { BlockId, Capability, Size, TriggerId } from '../model/types'
-import { capabilities, capabilityById } from '../model/capabilities'
+import { capabilitiesToBuild, capabilityById } from '../model/capabilities'
 import { initiativeById } from '../model/initiatives'
 import { blocksFor, touchpointCount, triggersFor } from '../model/touchpoints'
 
@@ -236,8 +236,7 @@ export function investmentFor(capabilityId: string): InvestmentSummary {
  * currently composed.
  */
 export function rankedToBuild(): InvestmentSummary[] {
-  return capabilities
-    .filter((capability) => capability.status === 'to-build')
+  return capabilitiesToBuild()
     .map((capability) => investmentFor(capability.id))
     .sort((a, b) => {
       if (b.places !== a.places) return b.places - a.places
@@ -274,8 +273,7 @@ export function loadBearing(): InvestmentSummary[] {
  * can begin literally today is the head of this list, the entries in wave 1.
  */
 export function unblocked(): InvestmentSummary[] {
-  return capabilities
-    .filter((capability) => capability.status === 'to-build')
+  return capabilitiesToBuild()
     .map((capability) => investmentFor(capability.id))
     .filter((summary) => summary.blockedBy.length === 0)
     .sort((a, b) => a.wave - b.wave || a.capabilityId.localeCompare(b.capabilityId))
