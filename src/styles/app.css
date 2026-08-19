@@ -672,6 +672,76 @@
   white-space: nowrap;
 }
 
+/* ========================================================= COUNTED VS SIZED
+   The investment table carries two kinds of number and they must never look
+   alike: one is counted from what the screens declare, the other is one
+   person's t-shirt size. So the counted figure gets the weight of a figure —
+   dark, bold, tabular — and the two estimated columns are lifted into a
+   tinted band with a dashed rule down each side, the same dashed language
+   the "to build" marker uses for something that is not settled. A reader who
+   never gets past the first glance still sees which numbers to argue with.
+   ============================================================================ */
+.table__hint {
+  display: block;
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-regular);
+  letter-spacing: var(--ls-tight);
+  text-transform: none;
+  color: var(--text-muted);
+  margin-top: var(--space-2xs);
+}
+
+.count {
+  font-size: var(--fs-subheading);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A count of nothing is still a count and still gets its cell — hiding the
+   zeroes would make the list look fuller and mean less — but not the weight
+   of a figure that carries the ranking. */
+.count--none {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-regular);
+  color: var(--text-muted);
+}
+
+.table .table__est {
+  background: var(--surface-card);
+  border-left: var(--border-default) dashed var(--surface-border);
+}
+
+.table .table__est--last {
+  border-right: var(--border-default) dashed var(--surface-border);
+}
+
+/* The size itself: a letter with the dashed underline of something not
+   settled, so it reads as a judgement rather than a measurement even when the
+   column header is off the top of the screen. */
+.size {
+  display: inline-block;
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-body);
+  border-bottom: var(--border-default) dashed var(--medium-grey);
+}
+
+/* The lever runs alongside the kind and mostly agrees with it. Quieter,
+   because where the two disagree it is the kind a reader should trust. */
+.lever {
+  font-size: var(--fs-label-sm);
+  color: var(--text-muted);
+}
+
+/* What stands in the way, named rather than counted: a row that says "2" has
+   told a reader nothing they can act on. */
+.blocked {
+  display: inline-block;
+  font-size: var(--fs-label-sm);
+  color: var(--text-body);
+}
+
 /* ====================================================================== TAGS
    Status reads as a pill — the one rounded element this system allows. The
    "to build" marker is deliberately not one: square and dashed, because it

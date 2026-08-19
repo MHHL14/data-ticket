@@ -4,6 +4,7 @@ import { PasswordGate } from './gate/PasswordGate'
 import { Shell } from './ui/Shell'
 import { RequirementsView } from './views/RequirementsView'
 import { BlockPlaceholder } from './views/BlockPlaceholder'
+import { ToBeBuiltView } from './views/ToBeBuiltView'
 import { UnderneathPlaceholder } from './views/UnderneathPlaceholder'
 import { ProvenancePanel } from './views/ProvenancePanel'
 import { AttributeDrawer } from './views/AttributeDrawer'
@@ -122,7 +123,17 @@ export function App() {
             {view.about ? (
               <ProvenancePanel view={view} onChange={change} />
             ) : where.kind === 'underneath' ? (
-              <UnderneathPlaceholder destination={where.id} view={view} onChange={change} />
+              /*
+                One of the three underneath has a screen now. The other two
+                still say so themselves rather than borrowing this one, for the
+                same reason the unbuilt blocks do: a destination that quietly
+                renders something else is worse than an empty room.
+              */
+              where.id === 'to-be-built' ? (
+                <ToBeBuiltView view={view} onChange={change} />
+              ) : (
+                <UnderneathPlaceholder destination={where.id} view={view} onChange={change} />
+              )
             ) : built ? (
               <RequirementsView view={view} onChange={change} />
             ) : (
