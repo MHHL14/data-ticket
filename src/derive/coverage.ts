@@ -1,4 +1,4 @@
-import { entities, deliversIn, historyDepth } from '../model/entities'
+import { entities, deliversIn, historyDepth, stillOnboarding } from '../model/entities'
 import { deliveryFor } from '../model/deliveries'
 import { attributeById } from '../model/attributes'
 import { isSourced } from '../model/sources'
@@ -57,6 +57,14 @@ export interface CoverageRow {
   entityName: string
   fraction: number
   historyMonths: number
+  /**
+   * Whether this row is a migration figure rather than a steady-state one —
+   * `stillOnboarding`'s answer, carried on the row so that everything reading
+   * coverage reads the same one. Deriving it here from `historyMonths` is what
+   * put the availability answer and the sourcing screen at odds about the whole
+   * of 2022: the months alone cannot see the edge of the record.
+   */
+  onboarding: boolean
 }
 
 export function coverageForAttribute(attributeId: string, period: Period): CoverageRow[] {
@@ -83,6 +91,7 @@ export function coverageForAttribute(attributeId: string, period: Period): Cover
         entityName: entity.name,
         fraction,
         historyMonths: historyDepth(entity, period),
+        onboarding: stillOnboarding(entity, period),
       }
     })
 }

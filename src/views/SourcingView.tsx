@@ -3,15 +3,14 @@ import type { DomainId, Touchpoint } from '../model/types'
 import type { ViewState } from '../routes'
 import type { Source } from '../model/sources'
 import type { DeliveringEntity } from '../model/types'
-import { periodIndex, periodLabel, type Period } from '../model/periods'
+import { periodLabel, type Period } from '../model/periods'
 import { attributes } from '../model/attributes'
 import { blockById, tabsFor, defaultTab } from '../model/blocks'
 import { contestedAttributeIds, registrationsForSource, sourcesAsAt } from '../model/sources'
 import { agreements, agreementFor, agreementInForceAsAt, amendmentsAsAt, scopeAsAt } from '../model/agreements'
-import { entities, deliversIn, historyDepth } from '../model/entities'
+import { entities, deliversIn, historyDepth, stillOnboarding } from '../model/entities'
 import { contestedSources, dependencyOnSource, driftingAgreementCount, estateDrift, sourcingGapCount } from '../derive/sourcing'
 import { entitiesBelowStandard, estateLatenessPatterns, timelinessFor } from '../derive/timeliness'
-import { STEADY_STATE_MONTHS } from '../derive/availability'
 import { ObjectList } from '../ui/ObjectList'
 
 /**
@@ -124,28 +123,6 @@ function agreementsAuthorising(sourceId: string, period: Period): string[] {
   return agreements
     .filter((agreement) => agreementInForceAsAt(agreement, period) && agreement.authorisedSourceIds.includes(sourceId))
     .map((agreement) => agreement.id)
-}
-
-/**
- * STILL ONBOARDING, OR SIMPLY EARLY IN THE RECORD.
- *
- * Twelve months is `availability`'s own line and it is read from there rather
- * than restated, so the entities this screen calls onboarding are exactly the
- * ones the requirements drawer calls onboarding.
- *
- * The clause in front of it is the one the browser caught. Two entities were
- * already delivering when this record opened: it begins in January 2022, it
- * does not begin with them arriving. Judged on the twelve months alone this
- * screen said "0 in steady state, 2 still onboarding — migration figures
- * rather than steady-state ones" directly above deliveries of 96% and 93%,
- * which is the screen contradicting its own table. It is the same
- * edge-of-the-record mistake the delivery generator made when it ramped
- * entities that never onboarded, and it is corrected the same way: an entity
- * delivering from the first period is at steady state from the first period.
- */
-function stillOnboarding(entity: DeliveringEntity, period: Period): boolean {
-  if (periodIndex(entity.onboardedAt) <= 0) return false
-  return historyDepth(entity, period) < STEADY_STATE_MONTHS
 }
 
 function matchesSource(source: Source, query: string): boolean {
@@ -372,7 +349,13 @@ function EntitiesTab({ view, onChange, tabs, query }: TabProps) {
   const live = entities.filter((entity) => deliversIn(entity, view.period))
   const rows = query ? live.filter((entity) => entity.name.toLowerCase().includes(query)) : live
 
-  /* See `stillOnboarding`: twelve months, and not against the edge of the record. */
+  /*
+    `stillOnboarding` is the model's, not this screen's: twelve months, and not
+    against the edge of the record. Every attribute drawer prints the same word
+    from the same function, which is why the two screens cannot disagree about
+    who is onboarding — they did, for the whole of 2022, when each worked it out
+    for itself.
+  */
   const steady = live.filter((entity) => !stillOnboarding(entity, view.period))
   const onboarding = live.length - steady.length
   const below = entitiesBelowStandard(view.period)

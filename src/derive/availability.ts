@@ -55,9 +55,18 @@ export function availabilityLabel(degree: AvailabilityDegree): string {
  * returns both lists, and the drawer prints them. An answer that ignored two
  * entities without saying so would be the same defect in a new place.
  *
- * Before any entity has completed its first year — the estate's own first
- * twelve months — there is no steady-state supplier to judge on, so every
- * live entity is judged.
+ * WHO IS ONBOARDING IS NOT DECIDED HERE. It is `stillOnboarding` in
+ * `model/entities.ts`, because it is a property of an entity and a period and
+ * two screens print it. This file used to test the twelve months itself, which
+ * misses the edge of the record — the two entities delivering when it opened
+ * never onboarded at all — and so it named nobody as onboarding through the
+ * whole of 2022 while the sourcing screen, one click away, named two entities
+ * as steady state. One quantity, two answers, both on screen.
+ *
+ * Where no entity is past that line at all — which this record cannot produce,
+ * since it opens with two entities already delivering, but a differently dated
+ * one could — there is no steady-state supplier to judge on, so every live
+ * entity is judged and the answer says so rather than judging nobody.
  *
  * THE TWO THRESHOLDS.
  *
@@ -99,7 +108,6 @@ export function availabilityLabel(degree: AvailabilityDegree): string {
  */
 export const FULL_PRESENCE = 0.82
 export const MEANINGFUL_PRESENCE = 0.35
-export const STEADY_STATE_MONTHS = 12
 
 /**
  * What settled the degree. The screen prints the basis next to the answer,
@@ -168,8 +176,8 @@ export interface AvailabilityBasis {
 export function availabilityBasis(attributeId: string, period: Period): AvailabilityBasis {
   const attribute = attributeById(attributeId)
   const rows = coverageForAttribute(attributeId, period)
-  const onboarding = rows.filter((row) => row.historyMonths < STEADY_STATE_MONTHS)
-  const steadyState = rows.filter((row) => row.historyMonths >= STEADY_STATE_MONTHS)
+  const onboarding = rows.filter((row) => row.onboarding)
+  const steadyState = rows.filter((row) => !row.onboarding)
   const judged = steadyState.length > 0 ? steadyState : rows
   const weakest = judged.reduce<CoverageRow | null>(
     (worst, row) => (worst === null || row.fraction < worst.fraction ? row : worst),

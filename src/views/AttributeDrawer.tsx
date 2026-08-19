@@ -121,7 +121,17 @@ const DOMAIN_LABELS: Record<DomainId, string> = {
  * judge on, so the sentence must not claim there was one.
  */
 function basisLine(basis: AvailabilityBasis): string {
-  const scope = basis.steadyState ? 'past a full year of delivery' : 'delivering at this period'
+  /*
+    The same sentence the sourcing screen's caption makes about the same
+    entities, because a visitor can hold the two open side by side. "Past a full
+    year of delivery" alone was false of the two entities that were already
+    delivering when the record opened — they have never onboarded and never will
+    — and dropping them into the other branch was worse still: it called the
+    bank's own opening month a migration month.
+  */
+  const scope = basis.steadyState
+    ? 'past a full year of delivery or already delivering when this record opened'
+    : 'delivering at this period'
   const settledOnMeaning = 'Settled on the definition, before supply was asked about: '
 
   switch (basis.reason) {

@@ -7,8 +7,7 @@ import type { ViewState } from '../routes'
 import { attributes } from '../model/attributes'
 import { sourcesAsAt, contestedAttributeIds } from '../model/sources'
 import { sourcingGapCount, dependencyOnSource } from '../derive/sourcing'
-import { entities, deliversIn, historyDepth } from '../model/entities'
-import { STEADY_STATE_MONTHS } from '../derive/availability'
+import { entities, deliversIn, stillOnboarding } from '../model/entities'
 import { capabilityById } from '../model/capabilities'
 
 /**
@@ -195,7 +194,7 @@ describe('SourcingView', () => {
   test('the entities caption counts steady state against still onboarding', () => {
     render(<SourcingView view={ENTITIES_2026} onChange={() => {}} />)
     const live = entities.filter((entity) => deliversIn(entity, '2026-06'))
-    const steady = live.filter((entity) => historyDepth(entity, '2026-06') >= STEADY_STATE_MONTHS)
+    const steady = live.filter((entity) => !stillOnboarding(entity, '2026-06'))
     const caption = screen.getByTestId('caption-steady')
 
     expect(steady).toHaveLength(4)

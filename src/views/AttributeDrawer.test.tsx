@@ -110,11 +110,22 @@ describe('AttributeDrawer', () => {
     expect(basis).not.toHaveTextContent(/%/)
   })
 
-  test('does not claim a full year of delivery before any entity has one', () => {
+  /**
+   * This asserted the old fallback wording — "the weakest of the 2 entities
+   * delivering at this period" — which was the drawer saying it had no
+   * steady-state supplier to judge on in June 2022. That was the contradiction
+   * itself: the sourcing screen called those same two entities steady state,
+   * because they were delivering when the record opened and never onboarded at
+   * all. The claim being defended has not changed and is still defended: the
+   * drawer must not tell a reader that two entities have a full year behind
+   * them when they have six months. It now says why they are judged anyway, in
+   * the words the sourcing caption uses for the same two entities.
+   */
+  test('does not claim a bare full year of delivery before any entity has one', () => {
     render(<AttributeDrawer attributeId="days-past-due" period="2022-06" onClose={() => {}} />)
     const basis = screen.getByTestId('availability-basis')
-    expect(basis).toHaveTextContent(/delivering at this period/i)
-    expect(basis).not.toHaveTextContent(/full year/i)
+    expect(basis).toHaveTextContent(/already delivering when this record opened/i)
+    expect(basis).not.toHaveTextContent(/delivering at this period/i)
   })
 
   test('marks an onboarding entity in the coverage table', () => {
