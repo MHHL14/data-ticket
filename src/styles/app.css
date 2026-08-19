@@ -10,12 +10,16 @@
    auto refuses to shrink below its content, which would push the page scroll
    back onto the body and take the bar with it.
 
-   Task 20 puts a detail drawer beside the list inside .shell__main. It gets
-   its own grid there rather than a third column here: the drawer belongs to
-   the list it opens from, only some blocks have one, and it must scroll
-   independently of the list rather than with the whole main area. Whatever
-   that grid is, its children need min-width: 0 for the same reason the rows
-   here need min-height: 0.
+   The detail drawer sits beside the list inside .shell__main, in its own grid
+   there rather than as a third column here: the drawer belongs to the list it
+   opens from, only some blocks have one, and it must scroll independently of
+   the list rather than with the whole main area. That is why .shell__main
+   below neither scrolls nor pads — it hands both to .workspace, whose columns
+   scroll separately. Any view rendered inside the shell therefore brings its
+   own scroll container. Its children need min-width: 0 for the same reason
+   the rows here need min-height: 0: a grid item's automatic minimum size is
+   its content, so a wide table would refuse to shrink and push horizontal
+   scroll onto the body.
 
    UI chrome sits at --fs-body-sm throughout: this frame is not the content
    and should not compete with it. One accent colour, square corners, no
@@ -198,8 +202,7 @@
 .shell__main {
   min-width: 0;
   min-height: 0;
-  overflow: auto;
-  padding: var(--space-md);
+  overflow: hidden;
 }
 
 /* ============================================================== ACCESS SCREEN
@@ -326,4 +329,480 @@
 .gate__submit:focus-visible {
   outline: 2px solid var(--green-dark);
   outline-offset: 2px;
+}
+
+/* ================================================================= WORKSPACE
+   The list, and the drawer it opens. Two columns that scroll separately: a
+   drawer that scrolled with the list would drag the row you clicked out of
+   sight the moment you read past the first section, and the whole point of
+   opening one beside the other is to keep the row and its answer on screen
+   together.
+
+   minmax(0, 1fr) rather than 1fr on the list column is load-bearing. A grid
+   item's automatic minimum size is its content, so a table wide enough to
+   need horizontal scroll would refuse to shrink, widen the grid, and push the
+   scrollbar onto the body — taking the pinned top bar with it.
+   ============================================================================ */
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  height: 100%;
+}
+
+.workspace--split {
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
+}
+
+@media (max-width: 1080px) {
+  .workspace--split {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 340px);
+  }
+}
+
+/* No padding here: the table runs edge to edge so its sticky header can span
+   the full width of the scroll port without leaving unpainted gutters for
+   rows to show through. The gutter comes back on the first and last cells. */
+.workspace__list {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* ====================================================================== LIST
+   Title, the one yellow accent line, a caption that states the figure the
+   whole screen exists to make, and then the table.
+   ============================================================================ */
+.list__head {
+  padding: var(--space-md) var(--space-md) 0;
+}
+
+.list__title {
+  font-size: var(--fs-page-title);
+}
+
+.list__rule {
+  width: var(--accent-line-w);
+  height: var(--accent-line-h);
+  background: var(--yellow);
+  border: 0;
+  margin: var(--space-xs) 0 0;
+}
+
+.list__caption {
+  max-width: 76ch;
+  font-size: var(--fs-body);
+  color: var(--text-body);
+  margin-top: var(--space-sm);
+}
+
+.list__caption strong {
+  color: var(--green-dark);
+}
+
+/* A filtered table that does not say how much it is hiding is the oldest
+   spreadsheet trap there is. */
+.list__filtered {
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  margin-top: var(--space-2xs);
+}
+
+/* The empty state gets the tinted treatment rather than a grey shrug: it is
+   an answer, and one of the more valuable ones this environment gives. */
+.list__empty {
+  max-width: 64ch;
+  background: var(--yellow-vlight);
+  border: var(--border-default) solid var(--yellow-light);
+  border-left: var(--accent-bar-w) solid var(--yellow);
+  padding: var(--space-md);
+  margin: var(--space-md);
+}
+
+.list__empty-line {
+  font-size: var(--fs-subheading);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+}
+
+.list__empty-note {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin-top: var(--space-xs);
+}
+
+.list__empty .button {
+  margin-top: var(--space-md);
+}
+
+/* ===================================================================== TABLE
+   Square, 1px rules, no shadow, no zebra striping. The header sticks, because
+   two hundred rows with the column names off the top of the screen is a table
+   nobody trusts by row forty.
+   ============================================================================ */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-body-sm);
+  margin-top: var(--space-md);
+}
+
+.table th,
+.table td {
+  text-align: left;
+  vertical-align: top;
+  padding: var(--space-xs) var(--space-sm);
+}
+
+.table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-widest);
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+  background: var(--white);
+  border-bottom: var(--border-strong) solid var(--green-dark);
+  padding-bottom: var(--space-2xs);
+}
+
+.table tbody td {
+  border-bottom: var(--border-default) solid var(--surface-border-light);
+}
+
+/* The selected row's accent bar is reserved on every row as a transparent
+   border, so selecting one does not shift its text sideways. */
+.table th:first-child,
+.table td:first-child {
+  border-left: var(--accent-bar-w) solid transparent;
+  padding-left: calc(var(--space-md) - var(--accent-bar-w));
+}
+
+.table th:last-child,
+.table td:last-child {
+  padding-right: var(--space-md);
+}
+
+.table tbody tr:hover {
+  background: var(--green-vlight);
+}
+
+.table__row--on {
+  background: var(--green-lighter);
+}
+
+.table__row--on td:first-child {
+  border-left-color: var(--yellow);
+}
+
+.table .table__num,
+.minitable .table__num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.table__name {
+  display: block;
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  text-align: left;
+  color: var(--green-dark);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-card);
+  padding: 0;
+  cursor: pointer;
+}
+
+.table__name:hover {
+  text-decoration: underline;
+}
+
+.table__name:focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: 2px;
+}
+
+.table__sub {
+  display: block;
+  font-size: var(--fs-label-sm);
+  color: var(--text-muted);
+  margin-top: var(--space-2xs);
+}
+
+/* ====================================================================== TAGS
+   Status reads as a pill — the one rounded element this system allows. The
+   "to build" marker is deliberately not one: square and dashed, because it
+   marks something that does not exist yet rather than a state something is
+   in, and the two should never be mistaken for each other at a glance.
+   ============================================================================ */
+.tag {
+  display: inline-block;
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-normal);
+  white-space: nowrap;
+  border: var(--border-default) solid transparent;
+  border-radius: var(--radius-pill);
+  padding: 1px var(--space-xs);
+}
+
+.tag--good {
+  color: var(--green-dark);
+  background: var(--status-green-bg);
+  border-color: var(--green-light);
+}
+
+.tag--warn {
+  color: var(--text-body);
+  background: var(--status-amber-bg);
+  border-color: var(--yellow-light);
+}
+
+.tag--bad {
+  color: var(--status-blocked);
+  background: var(--status-blocked-bg);
+  border-color: var(--surface-border);
+}
+
+.tag--build {
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+  color: var(--text-body);
+  background: var(--white);
+  border: var(--border-default) dashed var(--surface-border);
+  border-radius: var(--radius-card);
+  padding: 0 var(--space-2xs);
+  margin-left: var(--space-2xs);
+}
+
+/* =================================================================== BUTTONS */
+.button {
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--white);
+  background: var(--green);
+  border: var(--border-default) solid var(--green);
+  border-radius: var(--radius-card);
+  padding: var(--space-xs) var(--space-md);
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--green-dark);
+  border-color: var(--green-dark);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: 2px;
+}
+
+.button--quiet {
+  color: var(--text-body);
+  background: transparent;
+  border-color: var(--surface-border);
+  padding: var(--space-2xs) var(--space-xs);
+}
+
+.button--quiet:hover {
+  color: var(--green-dark);
+  background: var(--white);
+  border-color: var(--green-dark);
+}
+
+/* ==================================================================== DRAWER
+   Four questions about one attribute, in a column that scrolls on its own.
+   Its header sticks to the top so Close stays reachable from the fourth
+   section without a scroll back up.
+
+   The padding sits on the head and on each section rather than on the drawer
+   itself. A padded scroll container puts its sticky child's origin below that
+   padding and narrows it to the content box, which leaves a strip of scrolled
+   content visible above the header and unpainted gutters either side of it —
+   which is precisely what a sticky header exists to prevent.
+   ============================================================================ */
+.drawer {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--surface-card);
+  border-left: var(--border-default) solid var(--surface-border);
+}
+
+.drawer__head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  background: var(--surface-card);
+  border-bottom: var(--border-strong) solid var(--green-dark);
+  padding: var(--space-md);
+}
+
+.drawer__ident {
+  min-width: 0;
+}
+
+.drawer__title {
+  font-size: var(--fs-heading);
+}
+
+.drawer__sub {
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-top: var(--space-2xs);
+}
+
+.drawer__section {
+  border-bottom: var(--border-default) solid var(--surface-border);
+  padding: var(--space-md);
+}
+
+.drawer__section:last-child {
+  border-bottom: 0;
+}
+
+.drawer__question {
+  font-size: var(--fs-subheading);
+}
+
+/* The definition is the one thing on this screen a reader may end up quoting
+   in a meeting, so it is lifted onto white and given the accent bar. */
+.drawer__definition {
+  font-size: var(--fs-body);
+  color: var(--text-body);
+  background: var(--white);
+  border: var(--border-default) solid var(--surface-border);
+  border-left: var(--accent-bar-w) solid var(--green);
+  padding: var(--space-sm);
+  margin-top: var(--space-xs);
+}
+
+.drawer__answer {
+  font-size: var(--fs-body);
+  color: var(--text-body);
+  margin-top: var(--space-xs);
+}
+
+.drawer__meta {
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  margin-top: var(--space-xs);
+}
+
+/* ================================================================== CALLOUT
+   A conflict. Tinted rather than set as a footnote, because it is the single
+   finding on this screen that costs money when it goes unnoticed.
+   ============================================================================ */
+.callout {
+  background: var(--yellow-vlight);
+  border: var(--border-default) solid var(--yellow-light);
+  border-left: var(--accent-bar-w) solid var(--yellow);
+  padding: var(--space-sm);
+  margin-top: var(--space-sm);
+}
+
+.callout__lead {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+}
+
+.callout__list {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin: var(--space-xs) 0 0;
+  padding-left: var(--space-md);
+}
+
+.callout__list li + li {
+  margin-top: var(--space-2xs);
+}
+
+.callout__note {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin-top: var(--space-xs);
+}
+
+.callout__requires {
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+  color: var(--text-body);
+  border-top: var(--border-default) solid var(--yellow-light);
+  margin-top: var(--space-xs);
+  padding-top: var(--space-xs);
+}
+
+/* ================================================================= MINITABLE
+   Coverage per delivering entity, inside the drawer. Same square rules as the
+   main table, one size down.
+   ============================================================================ */
+.minitable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-body-sm);
+  background: var(--white);
+  margin-top: var(--space-sm);
+}
+
+.minitable th,
+.minitable td {
+  text-align: left;
+  padding: var(--space-2xs) var(--space-xs);
+}
+
+.minitable th {
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+  color: var(--text-muted);
+  border-bottom: var(--border-default) solid var(--surface-border);
+}
+
+.minitable td {
+  border-bottom: var(--border-default) solid var(--surface-border-light);
+}
+
+/* ================================================================ PROVENANCE
+   What produced the answer above it, and what that thing reads. Dashed rule,
+   small, muted — it is a footer to an answer, not a second answer — but never
+   omitted, because an answer whose source is not named is an assertion.
+   ============================================================================ */
+.prov {
+  border-top: var(--border-default) dashed var(--surface-border);
+  margin-top: var(--space-sm);
+  padding-top: var(--space-xs);
+}
+
+.prov__line {
+  font-size: var(--fs-label-sm);
+  color: var(--text-muted);
+}
+
+.prov__line + .prov__line {
+  margin-top: var(--space-2xs);
+}
+
+.prov__label {
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+  color: var(--text-body);
 }

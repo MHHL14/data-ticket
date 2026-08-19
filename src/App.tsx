@@ -1,3 +1,78 @@
+import { useEffect, useState } from 'react'
+import { parseHash, toHash, type ViewState } from './routes'
+import { PasswordGate } from './gate/PasswordGate'
+import { Shell } from './ui/Shell'
+import { RequirementsView } from './views/RequirementsView'
+import { AttributeDrawer } from './views/AttributeDrawer'
+import { attributes } from './model/attributes'
+
+/**
+ * State flows one way. The view state lives here, in one place; every change
+ * goes through change(), which sets the state and then writes the hash. The
+ * hash is never read back except on load and on a hashchange the app did not
+ * cause — which is exactly what a back button is.
+ *
+ * That single direction is what keeps a shared link honest without pulling in
+ * a router. Two-way binding between a URL and a state object is where this
+ * normally goes wrong: the URL updates the state, which updates the URL, and
+ * within a week the address bar is showing something the screen is not. Here
+ * the state is the source and the URL is a projection of it, so a link a
+ * colleague opens reconstructs the same screen — the same period, the same
+ * block, the same attribute open — or the link is wrong, and there is exactly
+ * one place to look.
+ */
+
+/**
+ * A selection that names no attribute renders nothing rather than throwing.
+ * Selections arrive from the URL, and a URL is typed, truncated, forwarded and
+ * edited by hand; attributeById throws on an unknown id, and a blank screen
+ * with a stack trace is the one failure this environment cannot afford in
+ * front of the people it is being shown to.
+ */
+function selectedAttributeId(view: ViewState): string | null {
+  if (view.selected === null) return null
+  return attributes.some((attribute) => attribute.id === view.selected) ? view.selected : null
+}
+
 export function App() {
-  return <h1>Finance &amp; Risk Data Ecosystem</h1>
+  const [view, setView] = useState<ViewState>(() => parseHash(window.location.hash))
+
+  useEffect(() => {
+    function onHashChange() {
+      // Ignore the echo of our own write; adopt anything else, which is the
+      // browser's back and forward buttons and a hand-edited address bar.
+      setView((current) => (toHash(current) === window.location.hash ? current : parseHash(window.location.hash)))
+    }
+
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
+
+  function change(next: ViewState) {
+    setView(next)
+    const hash = toHash(next)
+    if (window.location.hash !== hash) window.location.hash = hash
+  }
+
+  const selected = selectedAttributeId(view)
+
+  return (
+    <PasswordGate>
+      <Shell view={view} onChange={change}>
+        <div className={selected ? 'workspace workspace--split' : 'workspace'}>
+          <div className="workspace__list">
+            <RequirementsView view={view} onChange={change} />
+          </div>
+
+          {selected !== null && (
+            <AttributeDrawer
+              attributeId={selected}
+              period={view.period}
+              onClose={() => change({ ...view, selected: null })}
+            />
+          )}
+        </div>
+      </Shell>
+    </PasswordGate>
+  )
 }
