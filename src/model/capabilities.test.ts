@@ -1,0 +1,215 @@
+import { capabilities, capabilityById, capabilitiesToBuild, unownedCapabilities } from './capabilities'
+import { registerById } from './registers'
+import { initiativeById } from './initiatives'
+
+describe('capabilities', () => {
+  test('ids are unique', () => {
+    expect(new Set(capabilities.map((capability) => capability.id)).size).toBe(capabilities.length)
+  })
+
+  test('every register it reads or writes exists', () => {
+    for (const capability of capabilities) {
+      for (const id of [...capability.reads, ...capability.writes]) {
+        expect(() => registerById(id)).not.toThrow()
+      }
+    }
+  })
+
+  test('every initiative it belongs to exists', () => {
+    for (const capability of capabilities) {
+      for (const id of capability.initiativeIds) {
+        expect(() => initiativeById(id)).not.toThrow()
+      }
+    }
+  })
+
+  test('every dependency and every part is a real capability', () => {
+    const known = new Set(capabilities.map((capability) => capability.id))
+    for (const capability of capabilities) {
+      for (const id of [...capability.dependsOn, ...capability.composedOf]) {
+        expect(known.has(id)).toBe(true)
+      }
+    }
+  })
+
+  test('nothing depends on itself, directly or through a chain', () => {
+    const byId = new Map(capabilities.map((capability) => [capability.id, capability]))
+    function reaches(from: string, target: string, seen = new Set<string>()): boolean {
+      if (seen.has(from)) return false
+      seen.add(from)
+      const node = byId.get(from)
+      if (!node) return false
+      return node.dependsOn.some((next) => next === target || reaches(next, target, seen))
+    }
+    for (const capability of capabilities) {
+      expect(reaches(capability.id, capability.id)).toBe(false)
+    }
+  })
+
+  test('most of the catalogue still has to be built', () => {
+    expect(capabilitiesToBuild().length).toBeGreaterThan(capabilities.length / 2)
+  })
+
+  /*
+    This slot used to hold `the intake scan is a composition, not an agent`,
+    and it pinned the wrong thing. The catalogue described an orchestration of
+    four agents that answered the seven intake questions in one pass; the
+    initiative owner's own five describe a leaf agent that helps a person
+    *write* a request — business requirements, CDEs, quality requirements,
+    entity scope, policy translated into requirement definitions — and runs no
+    other agent at all. The old test could only pass by keeping the wrong
+    thing, so it is replaced rather than relaxed.
+  */
+  test('the intake agent is a leaf agent — it helps somebody write a request, it does not run other agents', () => {
+    const intake = capabilityById('intake-agent')
+    expect(intake.kind).toBe('agent')
+    expect(intake.composedOf).toHaveLength(0)
+  })
+
+  /**
+   * Nothing in the catalogue is a composition today, and that is a statement
+   * rather than an oversight: the one entry that was is now known to have
+   * described something else, and the "seven answers at once" it stood for is
+   * an effect of the integrated workflow rather than a thing to build. The
+   * `composedOf` mechanism stays — it is the model's only way of saying a
+   * capability is nothing but its parts — but this pins the fact that no
+   * capability currently uses it, so the several universally-quantified tests
+   * about compositions elsewhere are known-empty on purpose instead of
+   * silently vacuous.
+   */
+  test('no capability in the catalogue is a composition today', () => {
+    expect(capabilities.filter((capability) => capability.composedOf.length > 0)).toHaveLength(0)
+  })
+
+  /*
+    This slot used to hold `a capability may belong to two initiatives`, and
+    it asked for the wrong thing. Nothing in the source material puts one
+    capability under two owners; the test could only be satisfied by inventing
+    an ownership, and an invented ownership on a model whose whole subject is
+    ownership is the wrong kind of invention. The three tests below pin what
+    the owner conversations actually recorded instead — the absence of joint
+    ownership, and the two crossings that do exist, which are of two different
+    kinds and neither of them shared ownership.
+  */
+
+  test('no capability is jointly owned — every one has exactly one owner or none', () => {
+    for (const capability of capabilities) {
+      expect(capability.initiativeIds.length).toBeLessThanOrEqual(1)
+    }
+  })
+
+  test('some capabilities belong to no initiative at all', () => {
+    expect(unownedCapabilities().length).toBeGreaterThan(0)
+  })
+
+  /**
+   * The second crossing: a capability whose owner cannot deliver it alone,
+   * because something it depends on is owned by somebody else. Christel's
+   * fourth use case leans on the lineage initiative's graph, and the
+   * dependency edge is where that shows up rather than the ownership field.
+   *
+   * The first crossing — a capability whose touchpoints land in a block its
+   * initiative does not own — cannot be asserted here, because a capability
+   * has no block until the views declare their touchpoints. It is pinned in
+   * `touchpoints.test.ts` as *a capability is needed in a block its own
+   * initiative does not own*.
+   */
+  test('a dependency crosses an initiative boundary, so its owner cannot deliver it alone', () => {
+    const crossing = capabilities.filter((capability) =>
+      capability.dependsOn.some((dependencyId) => {
+        const dependency = capabilityById(dependencyId)
+        return (
+          capability.initiativeIds.length > 0 &&
+          dependency.initiativeIds.length > 0 &&
+          !dependency.initiativeIds.some((id) => capability.initiativeIds.includes(id))
+        )
+      }),
+    )
+    expect(crossing.map((capability) => capability.id)).toContain('impact-of-sourcing-change')
+  })
+
+  /**
+   * The five of initiative 1, as their owner names them.
+   *
+   * The catalogue was authored from a design spec and named these five in the
+   * spec's own words. The owner has since supplied his — the names his
+   * organisation uses, the lever each one pulls and the size he puts on it —
+   * and where the two disagree the catalogue was wrong. An owner who does not
+   * recognise his own use case does not believe the rest of the list either,
+   * so the recognisable part is pinned rather than left to drift back.
+   *
+   * Sizes are in here with the names on purpose. They are one person's
+   * estimate everywhere else in this model and shown as one; these five are
+   * the estimate of the person whose programme it is, and that is a different
+   * claim from the same letter written by somebody else.
+   */
+  test('the five of initiative 1 carry the names, levers and sizes their owner gave them', () => {
+    const five = [
+      { id: 'one-integrated-workflow', name: 'One integrated workflow', lever: 'automation', build: 'L', materiality: 'L' },
+      { id: 'intake-agent', name: 'Intake agent', lever: 'ai', build: 'L', materiality: 'XL' },
+      { id: 'frim-bldm-proposal', name: 'FRIM & BLDM agent', lever: 'ai', build: 'L', materiality: 'XL' },
+      { id: 'availability-readiness', name: 'Availability & Readiness agent', lever: 'ai', build: 'L', materiality: 'XL' },
+      { id: 'pdm-functional-mapping', name: 'PDM functional mapping', lever: 'ai', build: 'L', materiality: 'L' },
+    ]
+
+    for (const expected of five) {
+      const capability = capabilityById(expected.id)
+      expect(capability.name).toBe(expected.name)
+      expect(capability.lever).toBe(expected.lever)
+      expect(capability.build).toBe(expected.build)
+      expect(capability.materiality).toBe(expected.materiality)
+      expect(capability.initiativeIds).toEqual(['translation'])
+    }
+  })
+
+  /**
+   * The second fold, and the same shape as the one below it. The catalogue
+   * used to carry a separate `request-interpreter` — turning a loose question
+   * in a consumer's own words into checkable terms. The programme owner
+   * decided the two are one capability under Willem's name: the intake agent
+   * already turns a request into something answerable, and the interpreter's
+   * job was the first step of that same conversation, not a second agent
+   * beside it. Pinned on the reads and the purpose rather than on prose alone
+   * — every register the interpreter touched was already this agent's own,
+   * which is the evidence nothing had to be added to fold it in.
+   */
+  test('the intake agent carries the request interpreter itself, and nothing carries it beside', () => {
+    expect(capabilities.map((capability) => capability.id)).not.toContain('request-interpreter')
+
+    const intake = capabilityById('intake-agent')
+    expect(intake.purpose).toMatch(/loose question/i)
+    for (const registerId of ['dur', 'lexicon', 'structured-lexicon-index', 'policy-library']) {
+      expect(intake.reads).toContain(registerId)
+    }
+    expect(intake.writes).toContain('dur')
+    expect(intake.build).toBe('L')
+    expect(intake.materiality).toBe('XL')
+  })
+
+  /**
+   * The domain scan is not a capability beside the availability agent, it is
+   * the third place that agent asks its one question. Is the attribute
+   * modelled here · is the data present here · and, only when neither, has
+   * another domain already done it. The catalogue used to carry it as its own
+   * entry, which read as two things to fund and hid the conditionality: an
+   * agent that asks the other domains first is asking them for nothing.
+   *
+   * Pinned on the reads rather than on the prose, because the reads are what
+   * make the fold real — an availability agent that cannot see another
+   * domain's models is the old one with a longer sentence.
+   */
+  test('the availability agent carries the domain scan itself, and nothing carries it beside', () => {
+    expect(capabilities.map((capability) => capability.id)).not.toContain('cross-domain-term-search')
+
+    const availability = capabilityById('availability-readiness')
+    for (const registerId of ['lexicon', 'structured-lexicon-index', 'bldm']) {
+      expect(availability.reads).toContain(registerId)
+    }
+  })
+
+  test('every agent names where the person decides', () => {
+    for (const capability of capabilities.filter((candidate) => candidate.kind === 'agent')) {
+      expect(capability.humanDecision.length).toBeGreaterThan(10)
+    }
+  })
+})

@@ -4,6 +4,8 @@ import { AttributeDrawer } from './AttributeDrawer'
 import { useCasesForAttribute } from '../model/requirements'
 import { useCaseById } from '../model/useCases'
 import { PROVENANCE_LABELS } from '../model/provenance'
+import { capabilityById } from '../model/capabilities'
+import { registerById } from '../model/registers'
 
 describe('AttributeDrawer', () => {
   test('answers all four block questions', () => {
@@ -146,6 +148,82 @@ describe('AttributeDrawer', () => {
       render(<AttributeDrawer attributeId="does-not-exist" period="2026-06" onClose={() => {}} />),
     ).not.toThrow()
     expect(screen.getByText(/No attribute carries this id/i)).toBeInTheDocument()
+  })
+
+  /**
+   * The four footers used to be module constants, byte-identical for all 204
+   * attributes down to which registers they claimed to read. The promise a
+   * footer makes is that it says something about *this* answer, and a constant
+   * cannot keep it. These four tests are the repair, and the third is the one
+   * that matters.
+   */
+  test('each section names the capability that produces it, from the catalogue', () => {
+    render(<AttributeDrawer attributeId="default-status" period="2026-06" onClose={() => {}} />)
+    expect(screen.getByTestId('produced-by-meaning')).toHaveTextContent(capabilityById('frim-bldm-proposal').name)
+    expect(screen.getByTestId('produced-by-sourcing')).toHaveTextContent(capabilityById('availability-readiness').name)
+    expect(screen.getByTestId('produced-by-build')).toHaveTextContent(capabilityById('semantic-bridge').name)
+    expect(screen.getByTestId('produced-by-assurance')).toHaveTextContent(
+      capabilityById('control-evidence-assembly').name,
+    )
+  })
+
+  /**
+   * The negative half of this test used to name the BLDM: the old hand-typed
+   * constant claimed the sourcing footer read it, and the catalogue said it
+   * did not. The catalogue now says it does — the cross-domain scan folded
+   * into the availability agent, and looking up another domain's attribute is
+   * exactly what reading the BLDM is for. A negative pinned to one register
+   * was only ever standing in for the real claim, which is that this footer is
+   * the catalogue and nothing else. Asserted as the whole list rather than one
+   * absence, which is stricter: a hand-typed extra fails it wherever it lands.
+   */
+  test('the registers named are exactly the ones that capability reads, in its order', () => {
+    render(<AttributeDrawer attributeId="default-status" period="2026-06" onClose={() => {}} />)
+    const sourcing = screen.getByTestId('produced-by-sourcing')
+    const named = within(sourcing)
+      .getAllByRole('listitem')
+      .map((item) => item.textContent?.replace('to build', ''))
+
+    expect(named).toEqual(capabilityById('availability-readiness').reads.map((id) => registerById(id).name))
+  })
+
+  test('a register that does not exist is marked, and one that does is not', () => {
+    render(<AttributeDrawer attributeId="default-status" period="2026-06" onClose={() => {}} />)
+    const meaning = screen.getByTestId('produced-by-meaning')
+
+    expect(
+      within(meaning).getByText(registerById('structured-lexicon-index').name).closest('li'),
+    ).toHaveTextContent('to build')
+    expect(within(meaning).getByText(registerById('lexicon').name).closest('li')).not.toHaveTextContent('to build')
+  })
+
+  /**
+   * The substantive one. Conflict detection is required where a conflict
+   * exists and nowhere else; an attribute with none must not claim it. A
+   * marker that appears on every attribute regardless is a constant with extra
+   * steps, which is what these four tests exist to prevent coming back.
+   */
+  test('an attribute with no conflict does not claim conflict detection is needed', () => {
+    const { rerender } = render(<AttributeDrawer attributeId="default-status" period="2026-06" onClose={() => {}} />)
+    expect(screen.getByText(new RegExp(capabilityById('cross-report-conflict-detection').name, 'i'))).toBeInTheDocument()
+
+    rerender(<AttributeDrawer attributeId="counterparty-sector" period="2026-06" onClose={() => {}} />)
+    expect(screen.queryByText(/cross-report conflict detection/i)).not.toBeInTheDocument()
+  })
+
+  test('the capability named is reachable', async () => {
+    const user = userEvent.setup()
+    const onOpenCapability = vi.fn()
+    render(
+      <AttributeDrawer
+        attributeId="default-status"
+        period="2026-06"
+        onClose={() => {}}
+        onOpenCapability={onOpenCapability}
+      />,
+    )
+    await user.click(screen.getByRole('button', { name: capabilityById('frim-bldm-proposal').name }))
+    expect(onOpenCapability).toHaveBeenCalledWith('frim-bldm-proposal')
   })
 
   test('closes', async () => {

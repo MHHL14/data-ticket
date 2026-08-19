@@ -1,5 +1,5 @@
 import type { ViewState } from '../routes'
-import { blockById } from '../model/blocks'
+import { destinationLabel } from '../model/destinations'
 import { useCaseById, useCases } from '../model/useCases'
 import { requirementsForUseCase } from '../model/requirements'
 import { attributes } from '../model/attributes'
@@ -23,7 +23,13 @@ import { PROVENANCE_CLAIMS, PROVENANCE_LABELS, PROVENANCE_TIERS, useCasesInTier 
  * down.
  */
 export function ProvenancePanel({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
-  const block = blockById(view.block)
+  /*
+    The way back is to wherever the visitor was, which since this environment
+    grew a second group in the nav is not necessarily a block. Naming it by
+    label rather than by looking a block up keeps a button that reads "Back to
+    Architecture" from being an exception somebody has to remember to add.
+  */
+  const back = destinationLabel(view.destination)
 
   return (
     <section className="list">
@@ -99,7 +105,7 @@ export function ProvenancePanel({ view, onChange }: { view: ViewState; onChange:
         </p>
 
         <button className="button" type="button" onClick={() => onChange({ ...view, about: false })}>
-          Back to {block.label}
+          Back to {back}
         </button>
       </div>
     </section>

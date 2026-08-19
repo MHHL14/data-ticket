@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { Attribute, DomainId, TermStatus } from '../model/types'
+import type { Attribute, DomainId, TermStatus, Touchpoint } from '../model/types'
 import type { ViewState } from '../routes'
 import { periodLabel, periods, type Period } from '../model/periods'
 import { attributes, orphanAttributes, unsourcedAttributes } from '../model/attributes'
@@ -53,6 +53,81 @@ import { availabilityFor, availabilityLabel } from '../derive/availability'
  * from the period the visitor has chosen, which is why the coverage figures
  * move when the period does.
  */
+
+/**
+ * What this screen cannot answer on its own.
+ *
+ * Declared here rather than annotated centrally, because the person who knows
+ * that a column is standing in for a capability is the person writing the
+ * column. Each entry names the place, the block whose question is being asked
+ * there — not the screen it is drawn on, which is why the availability column
+ * is a Sourcing touchpoint — and one sentence a reader can check against what
+ * is in front of them.
+ *
+ * Nothing here inflates. A figure counted straight out of a register the bank
+ * already keeps is not a touchpoint: the requirement totals, the coverage
+ * percentages and the consumer counts all come from registers that exist, and
+ * declaring them would buy a bigger number at the cost of the only thing that
+ * makes the number worth anything.
+ */
+export const touchpoints: Touchpoint[] = [
+  {
+    capabilityId: 'structured-lexicon-index',
+    blockId: 'requirements',
+    triggerId: 'explore',
+    place: 'requirements-view:search',
+    need: 'Whether the word somebody typed is already an agreed term — which today means reading documents rather than searching anything.',
+  },
+  {
+    capabilityId: 'frim-bldm-proposal',
+    blockId: 'requirements',
+    triggerId: 'explore',
+    place: 'requirements-view:term-status',
+    need: 'Which term a row without one should be carrying, and whether the one it has still fits what is being asked for.',
+  },
+  {
+    capabilityId: 'availability-readiness',
+    blockId: 'sourcing',
+    triggerId: 'explore',
+    place: 'requirements-view:availability',
+    need: 'Whether the bank already has this data, has part of it, or has none of it — the answer this column gives for every row, and the one people wait weeks for today.',
+  },
+  {
+    capabilityId: 'cross-report-conflict-detection',
+    blockId: 'requirements',
+    triggerId: 'explore',
+    place: 'requirements-view:conflicts-figure',
+    need: 'Which settled terms a consumer is quietly reading its own way, and from which month.',
+  },
+  {
+    capabilityId: 'coverage-analysis',
+    blockId: 'requirements',
+    triggerId: 'prove',
+    place: 'requirements-view:orphans-figure',
+    need: 'How many attributes sit in the store with no lexicon term against them at all.',
+  },
+  {
+    capabilityId: 'coverage-analysis',
+    blockId: 'sourcing',
+    triggerId: 'prove',
+    place: 'requirements-view:unsourced-figure',
+    need: 'How many attributes are modelled and agreed with no source registered behind them.',
+  },
+  {
+    capabilityId: 'coverage-analysis',
+    blockId: 'requirements',
+    triggerId: 'prove',
+    place: 'requirements-view:unrequested-figure',
+    need: 'How many attributes are still sourced, stored and rebuilt every month although nobody has asked for them in any of the 54 months — the line in the table saying nothing today notices that.',
+  },
+  {
+    capabilityId: 'provenance-log',
+    blockId: 'requirements',
+    triggerId: 'change',
+    place: 'requirements-view:handover',
+    need: 'What was searched, what was found missing and what the person decided to do about it, kept where the next person asking the same question can find it instead of starting over.',
+  },
+]
 
 const DOMAIN_LABELS: Record<DomainId, string> = {
   credits: 'Credits',

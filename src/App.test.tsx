@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { App } from './App'
 import { clearUnlock } from './gate/PasswordGate'
+import { capabilityById } from './model/capabilities'
 
 /**
  * Two tables share the requirements screen — the estate itself, and the
@@ -153,6 +154,50 @@ describe('App', () => {
     expect(window.history.length - before).toBeLessThanOrEqual(1)
   })
 
+  /**
+   * The nav offers seven destinations and three of them are not blocks. A
+   * destination the nav can reach and the app cannot render is a stack trace in
+   * front of the people this is being shown to, which is the one failure
+   * nothing else here can survive.
+   */
+  test('the three destinations underneath are reachable and land in the URL', async () => {
+    const user = await enter()
+
+    await user.click(screen.getByRole('button', { name: /To be built/ }))
+    expect(screen.getByRole('heading', { level: 1, name: 'To be built' })).toBeInTheDocument()
+    expect(window.location.hash).toContain('to-be-built')
+
+    await user.click(screen.getByRole('button', { name: /Architecture/ }))
+    expect(screen.getByRole('heading', { level: 1, name: 'Architecture' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /Initiatives/ }))
+    expect(screen.getByRole('heading', { level: 1, name: 'Initiatives' })).toBeInTheDocument()
+  })
+
+  test('a link straight to one of them opens it', async () => {
+    window.location.hash = '#/architecture'
+    const user = userEvent.setup()
+    render(<App />)
+    await user.type(screen.getByLabelText('Password'), 'abn')
+    await user.click(screen.getByRole('button', { name: 'Enter' }))
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Architecture' })).toBeInTheDocument()
+  })
+
+  /**
+   * A selection is an attribute on one side of that boundary and a capability
+   * on the other. Carrying one across would open a drawer about something the
+   * screen underneath has never heard of.
+   */
+  test('going underneath drops a selected attribute rather than carrying it across', async () => {
+    const user = await enter()
+    await user.click(screen.getByRole('button', { name: /Default status of the instrument/ }))
+    await user.click(screen.getByRole('button', { name: /To be built/ }))
+
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+    expect(window.location.hash).not.toContain('sel=')
+  })
+
   test('closing the drawer clears it from the URL', async () => {
     const user = await enter()
     await user.click(screen.getByRole('button', { name: /Default status of the instrument/ }))
@@ -160,5 +205,88 @@ describe('App', () => {
 
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
     expect(window.location.hash).not.toContain('sel=')
+  })
+
+  /**
+   * The investment list has rows to select too, and what a row opens there is
+   * a capability rather than an attribute. Both drawers are the same column of
+   * the same grid, so the one that opens has to be decided by where the
+   * visitor is — a list that reported a selection nothing rendered would be
+   * the nav disagreeing with the screen all over again.
+   */
+  test('selecting a capability underneath opens its drawer and writes it to the URL', async () => {
+    const user = await enter()
+    await user.click(screen.getByRole('button', { name: /To be built/ }))
+    await user.click(screen.getAllByRole('button', { name: /needed in/i })[0]!)
+
+    expect(window.location.hash).toContain('sel=coverage-analysis')
+    expect(screen.getByRole('complementary', { name: 'Coverage analysis' })).toBeInTheDocument()
+  })
+
+  /**
+   * All three of the destinations underneath have screens now, and each has to
+   * render its own rather than borrow another's. The heading test above proves
+   * the title; this proves there is something behind it.
+   */
+  test('the underneath destinations each render their own screen', async () => {
+    const user = await enter()
+
+    await user.click(screen.getByRole('button', { name: /To be built/ }))
+    expect(screen.getByRole('table', { name: 'Capabilities still to be built' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /Architecture/ }))
+    expect(screen.getAllByTestId('band-label')).toHaveLength(4)
+
+    await user.click(screen.getByRole('button', { name: /Initiatives/ }))
+    expect(screen.getByTestId('crossings')).toBeInTheDocument()
+  })
+
+  /**
+   * A capability is a capability wherever it is selected. The drawer used to be
+   * mounted only for the investment list, so a chip clicked on the architecture
+   * drawing wrote an id into the URL that nothing on the page rendered — the
+   * nav disagreeing with the screen, one layer down.
+   */
+  test('a capability selected on the drawing opens the same drawer', async () => {
+    const user = await enter()
+    await user.click(screen.getByRole('button', { name: /Architecture/ }))
+    await user.click(screen.getAllByTestId('capability-node')[0]!)
+
+    expect(window.location.hash).toContain('sel=')
+    expect(screen.getByRole('complementary')).toBeInTheDocument()
+  })
+
+  /**
+   * The walk this whole layer was built for: an answer on a screen, the
+   * capability that would produce it, and the investment case for building it.
+   * Three screens that each know their own job and nothing about each other,
+   * joined by one id in the URL.
+   */
+  test('an attribute answer leads to the capability behind it', async () => {
+    const user = await enter()
+    await user.click(screen.getByRole('button', { name: /Default status of the instrument/ }))
+    await user.click(screen.getByRole('button', { name: capabilityById('frim-bldm-proposal').name }))
+
+    expect(window.location.hash).toContain('to-be-built')
+    expect(window.location.hash).toContain('sel=frim-bldm-proposal')
+    expect(screen.getByRole('complementary', { name: capabilityById('frim-bldm-proposal').name })).toBeInTheDocument()
+  })
+
+  /**
+   * The graph is only walkable if a dependency opens the next drawer, and the
+   * next drawer has to be the one the URL then names — otherwise the link a
+   * visitor forwards reconstructs the screen they started from.
+   */
+  test('a dependency in the capability drawer opens the capability it names', async () => {
+    window.location.hash = '#/to-be-built?sel=cross-report-conflict-detection'
+    const user = userEvent.setup()
+    render(<App />)
+    await user.type(screen.getByLabelText('Password'), 'abn')
+    await user.click(screen.getByRole('button', { name: 'Enter' }))
+
+    await user.click(screen.getByRole('button', { name: 'Structured lexicon index' }))
+
+    expect(window.location.hash).toContain('sel=structured-lexicon-index')
+    expect(screen.getByRole('complementary', { name: 'Structured lexicon index' })).toBeInTheDocument()
   })
 })

@@ -47,7 +47,7 @@ describe('Shell', () => {
     render(<Shell view={{ ...DEFAULT_VIEW, selected: 'default-status' }} onChange={onChange}><p>body</p></Shell>)
 
     await user.click(screen.getByRole('button', { name: /Sourcing/ }))
-    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ block: 'sourcing', selected: null }))
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ destination: 'sourcing', selected: null }))
   })
 
   test('reports a period change', async () => {

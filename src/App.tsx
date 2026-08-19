@@ -4,10 +4,16 @@ import { PasswordGate } from './gate/PasswordGate'
 import { Shell } from './ui/Shell'
 import { RequirementsView } from './views/RequirementsView'
 import { BlockPlaceholder } from './views/BlockPlaceholder'
+import { ToBeBuiltView } from './views/ToBeBuiltView'
+import { ArchitectureView } from './views/ArchitectureView'
+import { InitiativeView } from './views/InitiativeView'
 import { ProvenancePanel } from './views/ProvenancePanel'
 import { AttributeDrawer } from './views/AttributeDrawer'
+import { CapabilityDrawer } from './views/CapabilityDrawer'
 import { findAttribute } from './model/attributes'
+import { capabilities } from './model/capabilities'
 import { blockById } from './model/blocks'
+import { isUnderneath } from './model/destinations'
 
 /**
  * State flows one way. The view state lives here, in one place; every change
@@ -35,6 +41,17 @@ import { blockById } from './model/blocks'
 function selectedAttributeId(view: ViewState): string | null {
   if (view.selected === null) return null
   return findAttribute(view.selected) === null ? null : view.selected
+}
+
+/**
+ * The same, for the other kind of selection. A selection is an attribute
+ * inside a block and a capability underneath one, and the two never mean the
+ * same thing — which is why they are narrowed separately here rather than
+ * resolved by trying one and falling back to the other.
+ */
+function selectedCapabilityId(view: ViewState): string | null {
+  if (view.selected === null) return null
+  return capabilities.some((candidate) => candidate.id === view.selected) ? view.selected : null
 }
 
 export function App() {
@@ -76,17 +93,40 @@ export function App() {
   }
 
   /**
-   * The block decides the screen. Rendering one view whatever the nav said
-   * left three of the four blocks marked current above a heading naming a
+   * The destination decides the screen. Rendering one view whatever the nav
+   * said left three of the four blocks marked current above a heading naming a
    * fourth, which is the one contradiction this environment cannot survive:
    * a visitor who catches the nav disagreeing with the screen has no reason
    * to believe the two hundred numbers below it either.
    *
+   * A destination is not always a block — three of the seven sit underneath the
+   * environment rather than inside it — so the narrowing happens here, once,
+   * and the two kinds of screen are told apart by whether there is a block to
+   * name rather than by a list of exceptions.
+   *
    * A selection only means something in a block that has rows to select, so
    * the drawer belongs to the built block alone.
    */
-  const built = blockById(view.block).built
+  const where = isUnderneath(view.destination)
+    ? ({ kind: 'underneath', id: view.destination } as const)
+    : ({ kind: 'block', id: view.destination } as const)
+  const built = where.kind === 'block' && blockById(where.id).built
   const selected = built && !view.about ? selectedAttributeId(view) : null
+
+  /**
+   * All three screens underneath have things to select, and every one of them
+   * is a capability rather than an attribute. Both drawers are the same column
+   * of the same grid, so the split is decided by whether either of them
+   * resolved.
+   *
+   * This was the investment list alone, which was true when the investment list
+   * was the only screen down here. It is not any more: a chip clicked on the
+   * architecture drawing wrote an id into the URL that nothing on the page then
+   * rendered, which is the nav disagreeing with the screen one layer down —
+   * exactly the failure this app has already paid for once.
+   */
+  const selectedCapability = where.kind === 'underneath' && !view.about ? selectedCapabilityId(view) : null
+  const drawerOpen = selected !== null || selectedCapability !== null
 
   /**
    * The URL named something and the environment is showing something else, so
@@ -100,7 +140,7 @@ export function App() {
   return (
     <PasswordGate>
       <Shell view={view} onChange={change}>
-        <div className={selected ? 'workspace workspace--split' : 'workspace'}>
+        <div className={drawerOpen ? 'workspace workspace--split' : 'workspace'}>
           <div className="workspace__list">
             {unknownSelection !== null && (
               <p className="notice" data-testid="unknown-selection">
@@ -111,10 +151,24 @@ export function App() {
             )}
             {view.about ? (
               <ProvenancePanel view={view} onChange={change} />
+            ) : where.kind === 'underneath' ? (
+              /*
+                All three underneath have their own screen now, and each renders
+                it rather than borrowing another's. The placeholder that stood
+                here is gone: a destination with nothing behind it had to say so,
+                and none of them is that any more.
+              */
+              where.id === 'to-be-built' ? (
+                <ToBeBuiltView view={view} onChange={change} />
+              ) : where.id === 'architecture' ? (
+                <ArchitectureView view={view} onChange={change} />
+              ) : (
+                <InitiativeView view={view} onChange={change} />
+              )
             ) : built ? (
               <RequirementsView view={view} onChange={change} />
             ) : (
-              <BlockPlaceholder view={view} onChange={change} />
+              <BlockPlaceholder blockId={where.id} view={view} onChange={change} />
             )}
           </div>
 
@@ -123,6 +177,39 @@ export function App() {
               attributeId={selected}
               period={view.period}
               onClose={() => change({ ...view, selected: null })}
+              /*
+                The walk this whole layer exists for: an answer on a screen, and
+                the thing that would produce it. Without this the capability
+                names in the drawer's footers render as plain text — the
+                architecture proposal is stated at the bottom of every answer
+                and cannot be followed from any of them.
+
+                It crosses a boundary, so it carries the selection across rather
+                than keeping it: the destination changes to the investment list
+                and the selection becomes the capability, in one move, because
+                two moves would leave an attribute id selected on a screen that
+                has never heard of attributes.
+              */
+              onOpenCapability={(capabilityId) =>
+                change({ ...view, destination: 'to-be-built', selected: capabilityId })
+              }
+            />
+          )}
+
+          {selectedCapability !== null && (
+            <CapabilityDrawer
+              /*
+                Keyed on the capability so walking the graph remounts the panel
+                rather than reusing it. Without this the scroll position
+                survives the change: you click a dependency from the bottom of
+                one drawer and land three sections into the next one, on a
+                heading that has nothing to do with what you clicked.
+              */
+              key={selectedCapability}
+              capabilityId={selectedCapability}
+              onClose={() => change({ ...view, selected: null })}
+              /* The graph is only walkable if a dependency opens the next drawer. */
+              onOpen={(capabilityId) => change({ ...view, selected: capabilityId })}
             />
           )}
         </div>

@@ -1,4 +1,4 @@
-import type { BlockId } from './model/types'
+import { isDestination, type Destination } from './model/destinations'
 import { CURRENT_PERIOD, isPeriod, type Period } from './model/periods'
 
 /**
@@ -10,7 +10,12 @@ import { CURRENT_PERIOD, isPeriod, type Period } from './model/periods'
  */
 
 export interface ViewState {
-  block: BlockId
+  /**
+   * Where the visitor is. One of the four blocks, or one of the three
+   * destinations underneath them — see `model/destinations.ts` for why those
+   * three are not blocks and are not typed as ones.
+   */
+  destination: Destination
   selected: string | null
   period: Period
   query: string
@@ -23,10 +28,8 @@ export interface ViewState {
   about: boolean
 }
 
-const BLOCKS: BlockId[] = ['requirements', 'sourcing', 'integration', 'quality']
-
 export const DEFAULT_VIEW: ViewState = {
-  block: 'requirements',
+  destination: 'requirements',
   selected: null,
   period: CURRENT_PERIOD,
   query: '',
@@ -38,12 +41,12 @@ export function parseHash(hash: string): ViewState {
   const [path = '', search = ''] = cleaned.split('?')
   const params = new URLSearchParams(search)
 
-  const block = BLOCKS.includes(path as BlockId) ? (path as BlockId) : DEFAULT_VIEW.block
+  const destination = isDestination(path) ? path : DEFAULT_VIEW.destination
   const period = params.get('period')
   const selected = params.get('sel')
 
   return {
-    block,
+    destination,
     selected: selected && selected.length > 0 ? selected : null,
     period: period && isPeriod(period) ? period : DEFAULT_VIEW.period,
     query: params.get('q') ?? '',
@@ -59,5 +62,5 @@ export function toHash(view: ViewState): string {
   if (view.about) params.set('about', '1')
 
   const search = params.toString()
-  return search ? `#/${view.block}?${search}` : `#/${view.block}`
+  return search ? `#/${view.destination}?${search}` : `#/${view.destination}`
 }

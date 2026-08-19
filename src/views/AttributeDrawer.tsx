@@ -1,6 +1,8 @@
-import type { DomainId } from '../model/types'
+import type { DomainId, Touchpoint } from '../model/types'
 import { periodLabel, recordDateLabel, type Period } from '../model/periods'
 import { findAttribute } from '../model/attributes'
+import { capabilityById } from '../model/capabilities'
+import { registerById } from '../model/registers'
 import { termById, definitionAt } from '../model/terms'
 import { useCaseById } from '../model/useCases'
 import { PROVENANCE_LABELS } from '../model/provenance'
@@ -24,14 +26,91 @@ import {
  * a well-covered plain one get the same four headings and read completely
  * differently, because the estate underneath them differs.
  *
- * Every section ends by naming what produced it: the agent, and the registers
- * that agent reads. That line is what turns a demo into an architecture
- * proposal. The agents do not stand on their own — an agent is only as good as
- * what it can read, and some of what it needs to read does not exist yet. So
- * the registers that would have to be built are marked as such, in the same
- * breath as the answer they would have produced. A management team can then
- * see, per answer, exactly what the prerequisite is.
+ * Every section ends by naming what produced it: the capability, the registers
+ * that capability reads, and where the person decides. That footer is what
+ * turns a demo into an architecture proposal. A capability does not stand on
+ * its own — it is only as good as what it can read, and some of what it needs
+ * to read does not exist yet. So the registers that would have to be built are
+ * marked as such, in the same breath as the answer they would have produced. A
+ * management team can then see, per answer, exactly what the prerequisite is.
+ *
+ * All of it is looked up in the catalogue from this file's own touchpoint
+ * declarations. It used to be four hand-written constants, identical on every
+ * one of the 204 attributes, and that is the one way this footer can be worse
+ * than no footer at all: a claim about *this* answer that is really a claim
+ * about nothing.
  */
+
+/**
+ * What this drawer cannot answer on its own — one per section, which is the
+ * same set the `Produced by` footers name at the bottom of each, plus the two
+ * places inside the meaning section that stand on something of their own: the
+ * definition as it held in the month being looked at, and the conflict callout
+ * that already says in so many words what it requires. Both are surfaced in
+ * the section they sit in rather than given a footer each — the index appears
+ * as a marked register in the meaning footer, the conflict detection beside
+ * the conflict it would have found — because a section with three footers
+ * stops being an answer with a source and becomes a bibliography.
+ *
+ * The four sections ask the four blocks' four questions, so their touchpoints
+ * carry the four blocks — even though every one of them is drawn inside the
+ * Requirements screen. That is the whole reason a capability has no home: the
+ * sourcing section belongs to Sourcing whatever screen it is painted on.
+ *
+ * The build section is declared against the **semantic bridge**, not the
+ * transformation proposal, and the difference is not pedantry. This drawer
+ * describes a transformation that already exists and cannot say what it does;
+ * reading an existing transformation and saying what it means is the semantic
+ * bridge, and the spec puts the semantic bridge in this block for exactly
+ * that reason. The transformation proposal proposes a *new* transformation for
+ * a requirement nothing has been built for yet, and there is nowhere in the
+ * environment today where that happens — so it is declared nowhere, and its
+ * count of zero is a true statement about how far the environment has got.
+ */
+export const touchpoints: Touchpoint[] = [
+  {
+    capabilityId: 'frim-bldm-proposal',
+    blockId: 'requirements',
+    triggerId: 'explore',
+    place: 'attribute-drawer:meaning',
+    need: 'Which existing term and which existing attribute a request for this should resolve to, and whether neither of them fits.',
+  },
+  {
+    capabilityId: 'structured-lexicon-index',
+    blockId: 'requirements',
+    triggerId: 'explore',
+    place: 'attribute-drawer:definition',
+    need: 'The definition that was in force in the month being looked at, and the policy it rests on, without anybody opening a document.',
+  },
+  {
+    capabilityId: 'cross-report-conflict-detection',
+    blockId: 'requirements',
+    triggerId: 'explore',
+    place: 'attribute-drawer:conflict',
+    need: 'That two consumers are reading this term differently at all — nothing says so today until somebody tries to tie two reports out.',
+  },
+  {
+    capabilityId: 'availability-readiness',
+    blockId: 'sourcing',
+    triggerId: 'explore',
+    place: 'attribute-drawer:sourcing',
+    need: 'Whether what arrives is enough to build on, and which entity that verdict was decided on.',
+  },
+  {
+    capabilityId: 'semantic-bridge',
+    blockId: 'integration',
+    triggerId: 'explore',
+    place: 'attribute-drawer:build',
+    need: 'What the calculation behind a computed figure actually does, in words somebody who does not read transformation code can check.',
+  },
+  {
+    capabilityId: 'control-evidence-assembly',
+    blockId: 'quality',
+    triggerId: 'prove',
+    place: 'attribute-drawer:assurance',
+    need: 'The evidence that the controls over this element ran, and on what data — put together by hand today, one report at a time.',
+  },
+]
 
 const DOMAIN_LABELS: Record<DomainId, string> = {
   credits: 'Credits',
@@ -40,70 +119,116 @@ const DOMAIN_LABELS: Record<DomainId, string> = {
   accounting: 'Accounting',
 }
 
-interface Register {
-  name: string
-  toBuild?: boolean
-}
-
-interface Producer {
-  agent: string
-  agentToBuild?: boolean
-  registers: Register[]
-}
-
-const MEANING: Producer = {
-  agent: 'Term & attribute proposal',
-  registers: [
-    { name: 'FRIM Lexicon' },
-    { name: 'BLDM' },
-    { name: 'policy and regulation library' },
-    { name: 'structured lexicon index', toBuild: true },
-  ],
-}
-
-const SOURCING: Producer = {
-  agent: 'Availability & readiness',
-  registers: [{ name: 'source registrations' }, { name: 'the store' }, { name: 'delivery agreements' }],
-}
-
-const BUILD: Producer = {
-  agent: 'Transformation proposal',
-  registers: [{ name: 'BLDM' }, { name: 'existing transformation logic' }],
-}
-
-const CONTROL: Producer = {
-  agent: 'Control evidence assembly',
-  agentToBuild: true,
-  registers: [{ name: 'control framework' }, { name: 'CDE registration' }, { name: 'lineage graph' }],
-}
-
 function ToBuild() {
   return <span className="tag tag--build">to build</span>
 }
 
 /**
- * The provenance footer. 'Produced by' sits in its own element rather than
- * running into the agent name, so the claim and the thing claimed stay
- * separable — on screen and to anything reading the page.
+ * The capability declared at one place in this drawer.
+ *
+ * The footers used to be four module constants — one agent name and a
+ * hand-typed register list each, byte-identical for all 204 attributes, and
+ * wrong in the details as hand-typed lists always eventually are: the build
+ * section named the transformation proposal rather than the semantic bridge,
+ * the sourcing section listed three registers where its capability reads six
+ * and called one of them by a name no register carries, and the "to build"
+ * markers were set on one of the four by hand and left off the other three. A
+ * footer that says the same thing everywhere is a decoration; a footer that
+ * says what this answer actually rests on is an architecture proposal, and the
+ * difference is the whole reason the footers exist.
+ *
+ * So the rendering reads the same declarations the counter counts. A marker on
+ * screen and a declared touchpoint cannot drift apart, because there is only
+ * one of them: change the declaration at the top of this file and the footer
+ * moves with it, and a place that is drawn but never declared throws here
+ * rather than quietly failing to be counted anywhere.
  */
-function ProducedBy({ producer }: { producer: Producer }) {
+function capabilityAt(place: string) {
+  const touchpoint = touchpoints.find((candidate) => candidate.place === place)
+  if (!touchpoint) throw new Error(`Nothing declared at ${place}`)
+  return capabilityById(touchpoint.capabilityId)
+}
+
+/**
+ * The capability's name, and a way through to it.
+ *
+ * A button only when somebody is listening. A visitor who can go from an answer
+ * to the thing that would produce it is the point of naming it at all — but a
+ * control that looks pressable and does nothing costs more than plain text
+ * would have, in a drawer whose whole argument is that what it says can be
+ * checked.
+ */
+function CapabilityName({
+  capabilityId,
+  name,
+  onOpenCapability,
+}: {
+  capabilityId: string
+  name: string
+  onOpenCapability?: (capabilityId: string) => void
+}) {
+  if (!onOpenCapability) return <span className="prov__capability">{name}</span>
+
   return (
-    <footer className="prov">
+    <button
+      className="prov__capability prov__capability--link"
+      type="button"
+      onClick={() => onOpenCapability(capabilityId)}
+    >
+      {name}
+    </button>
+  )
+}
+
+/**
+ * The provenance footer. 'Produced by' sits in its own element rather than
+ * running into the capability name, so the claim and the thing claimed stay
+ * separable — on screen and to anything reading the page.
+ *
+ * The registers are a list rather than a comma-separated run, because the "to
+ * build" marker has to sit beside the register it qualifies; in a wrapped
+ * inline run it lands beside whichever name the line break left it next to,
+ * which turns a statement about a prerequisite into a statement about the
+ * wrong prerequisite.
+ */
+function ProducedBy({
+  place,
+  onOpenCapability,
+}: {
+  place: string
+  onOpenCapability?: (capabilityId: string) => void
+}) {
+  const capability = capabilityAt(place)
+  const section = place.split(':')[1]
+
+  return (
+    <footer className="prov" data-testid={`produced-by-${section}`}>
       <p className="prov__line">
         <span className="prov__label">Produced by · </span>
-        {producer.agent}
-        {producer.agentToBuild && <ToBuild />}
+        <CapabilityName capabilityId={capability.id} name={capability.name} onOpenCapability={onOpenCapability} />
+        {capability.status === 'to-build' && <ToBuild />}
       </p>
       <p className="prov__line">
-        <span className="prov__label">Reads from · </span>
-        {producer.registers.map((register, index) => (
-          <span key={register.name} className="prov__register">
-            {index > 0 && ', '}
-            {register.name}
-            {register.toBuild && <ToBuild />}
-          </span>
-        ))}
+        <span className="prov__label">Reads from</span>
       </p>
+      <ul className="prov__registers">
+        {capability.reads.map((registerId) => {
+          const register = registerById(registerId)
+
+          return (
+            <li key={registerId}>
+              {register.name}
+              {register.status === 'to-build' && <ToBuild />}
+            </li>
+          )
+        })}
+      </ul>
+      {capability.humanDecision.length > 0 && (
+        <p className="prov__line">
+          <span className="prov__label">Where the person decides · </span>
+          {capability.humanDecision}
+        </p>
+      )}
     </footer>
   )
 }
@@ -152,10 +277,17 @@ export function AttributeDrawer({
   attributeId,
   period,
   onClose,
+  onOpenCapability,
 }: {
   attributeId: string
   period: Period
   onClose: () => void
+  /**
+   * Optional, because a caller that has nowhere to send a visitor should not
+   * pretend otherwise: without it the capability names render as text rather
+   * than as controls that do nothing.
+   */
+  onOpenCapability?: (capabilityId: string) => void
 }) {
   /**
    * The drawer carries its own guard rather than trusting the one in App. It
@@ -192,6 +324,16 @@ export function AttributeDrawer({
   const consumers = useCasesForAttribute(attributeId, period)
   const coverage = coverageForAttribute(attributeId, period)
   const basis = availabilityBasis(attributeId, period)
+
+  /*
+    Named only where the conflict is. Conflict detection is required at the
+    place where two consumers turn out to read one term differently, and at no
+    other place — an attribute nobody disagrees about that still carried the
+    marker would be claiming a capability it has no use for, which is the
+    failure the four constants used to make four times over on every attribute
+    in the estate.
+  */
+  const conflictDetection = capabilityAt('attribute-drawer:conflict')
 
   return (
     <aside className="drawer" aria-label={attribute.name}>
@@ -289,11 +431,18 @@ export function AttributeDrawer({
               Each of these is defensible on its own. Together, the two reports will not reconcile — and nothing today
               says so until someone tries to tie the figures out.
             </p>
-            <p className="callout__requires">Requires · cross-report conflict detection</p>
+            <p className="callout__requires">
+              <span>Requires · </span>
+              <CapabilityName
+                capabilityId={conflictDetection.id}
+                name={conflictDetection.name}
+                onOpenCapability={onOpenCapability}
+              />
+            </p>
           </div>
         )}
 
-        <ProducedBy producer={MEANING} />
+        <ProducedBy place="attribute-drawer:meaning" onOpenCapability={onOpenCapability} />
       </section>
 
       {/* ------------------------------------------------ WHERE IT COMES FROM */}
@@ -359,7 +508,7 @@ export function AttributeDrawer({
           </table>
         )}
 
-        <ProducedBy producer={SOURCING} />
+        <ProducedBy place="attribute-drawer:sourcing" onOpenCapability={onOpenCapability} />
       </section>
 
       {/* --------------------------------------------------- HOW IT IS BUILT */}
@@ -372,7 +521,7 @@ export function AttributeDrawer({
             : 'Delivered through the standard source feed and written to the data product without transformation.'}
         </p>
 
-        <ProducedBy producer={BUILD} />
+        <ProducedBy place="attribute-drawer:build" onOpenCapability={onOpenCapability} />
       </section>
 
       {/* -------------------------------------------- TRUST AND PROVABILITY */}
@@ -385,7 +534,7 @@ export function AttributeDrawer({
             : 'Not a critical data element, so no control regime applies and there is no evidence to assemble.'}
         </p>
 
-        <ProducedBy producer={CONTROL} />
+        <ProducedBy place="attribute-drawer:assurance" onOpenCapability={onOpenCapability} />
       </section>
     </aside>
   )
