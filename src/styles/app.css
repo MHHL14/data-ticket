@@ -957,6 +957,59 @@
   color: var(--text-body);
 }
 
+/*
+  A list rather than a comma-separated run: the "to build" marker has to sit
+  beside the register it qualifies, and in a wrapped inline run it lands
+  beside whichever name the line break left it next to — which turns a
+  statement about a prerequisite into a statement about the wrong one.
+*/
+.prov__registers {
+  list-style: none;
+  margin: var(--space-2xs) 0 0;
+  padding: 0;
+  font-size: var(--fs-label-sm);
+  color: var(--text-muted);
+}
+
+.prov__registers li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2xs);
+  padding-left: var(--space-xs);
+  border-left: var(--border-default) solid var(--surface-border-light);
+}
+
+.prov__registers li + li {
+  margin-top: var(--space-2xs);
+}
+
+/*
+  The way from an answer to the thing that would produce it. Styled as the
+  quiet link it is — this is a footer to an answer, not a call to action — but
+  unmistakably pressable, because a name nobody realises they can follow is
+  the same as no route at all.
+*/
+.prov__capability--link {
+  font: inherit;
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+  background: none;
+  border: 0;
+  border-bottom: var(--border-default) solid var(--surface-border);
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.prov__capability--link:hover {
+  border-bottom-color: var(--green);
+}
+
+.prov__capability--link:focus-visible {
+  outline: var(--border-strong) solid var(--green);
+  outline-offset: 2px;
+}
+
 /* ==================================================== CONSUMERS, IN A DRAWER
    The consumers asking for one attribute, each with its provenance tier. A
    list rather than a comma-separated run, because the tier has to sit beside
