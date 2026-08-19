@@ -1,0 +1,138 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { CapabilityDrawer } from './CapabilityDrawer'
+import { capabilityById } from '../model/capabilities'
+import { investmentFor } from '../derive/investment'
+
+describe('CapabilityDrawer', () => {
+  test('says what it does in one sentence', () => {
+    render(<CapabilityDrawer capabilityId="cross-report-conflict-detection" onClose={() => {}} onOpen={() => {}} />)
+    expect(screen.getByTestId('purpose')).toHaveTextContent(capabilityById('cross-report-conflict-detection').purpose)
+  })
+
+  test('shows effort and benefit relative to the others, not as a bare letter', () => {
+    render(<CapabilityDrawer capabilityId="cross-report-conflict-detection" onClose={() => {}} onOpen={() => {}} />)
+    expect(screen.getByTestId('build-bar')).toHaveAttribute('aria-valuenow')
+    expect(screen.getByTestId('materiality-bar')).toHaveAttribute('aria-valuenow')
+  })
+
+  test('the count is presented as counted and the sizes as estimated', () => {
+    render(<CapabilityDrawer capabilityId="cross-report-conflict-detection" onClose={() => {}} onOpen={() => {}} />)
+    expect(screen.getByTestId('places')).toHaveTextContent(/counted/i)
+    expect(screen.getByTestId('estimates')).toHaveTextContent(/estimate/i)
+  })
+
+  test('lists what it reads, with the registers that do not exist marked', () => {
+    render(<CapabilityDrawer capabilityId="cross-report-conflict-detection" onClose={() => {}} onOpen={() => {}} />)
+    expect(screen.getAllByText('to build').length).toBeGreaterThan(0)
+  })
+
+  test('names where the person decides', () => {
+    render(<CapabilityDrawer capabilityId="term-attribute-proposal" onClose={() => {}} onOpen={() => {}} />)
+    expect(screen.getByTestId('human-decision')).toBeInTheDocument()
+  })
+
+  test('a dependency is reachable', async () => {
+    const user = userEvent.setup()
+    const onOpen = vi.fn()
+    render(<CapabilityDrawer capabilityId="cross-report-conflict-detection" onClose={() => {}} onOpen={onOpen} />)
+    await user.click(screen.getByRole('button', { name: capabilityById('structured-lexicon-index').name }))
+    expect(onOpen).toHaveBeenCalledWith('structured-lexicon-index')
+  })
+
+  test('a composition says it cannot exist before its parts do', () => {
+    render(<CapabilityDrawer capabilityId="intake-scan" onClose={() => {}} onOpen={() => {}} />)
+    expect(screen.getByTestId('composed-of')).toBeInTheDocument()
+  })
+
+  /**
+   * A bar without a value is a decorative rectangle, and worse than the
+   * letter it replaced: a reader who cannot see it is left with nothing at
+   * all. The comparison is the whole point of drawing it, so the scale it is
+   * drawn against has to travel with the value.
+   */
+  test('every bar carries the scale it is drawn against, not only its value', () => {
+    render(<CapabilityDrawer capabilityId="cross-report-conflict-detection" onClose={() => {}} onOpen={() => {}} />)
+
+    for (const testId of ['places-bar', 'build-bar', 'materiality-bar']) {
+      const bar = screen.getByTestId(testId)
+      expect(bar).toHaveAttribute('aria-valuemin')
+      expect(bar).toHaveAttribute('aria-valuemax')
+      expect(bar).toHaveAccessibleName()
+    }
+  })
+
+  /**
+   * The count is only worth anything if a reader can see what it is made of.
+   * Three places in two blocks and three places in one are different claims,
+   * and the ranking's own tie-break already knows that.
+   */
+  test('splits the count across the blocks and the triggers it serves', () => {
+    render(<CapabilityDrawer capabilityId="coverage-analysis" onClose={() => {}} onOpen={() => {}} />)
+    const summary = investmentFor('coverage-analysis')
+    const places = screen.getByTestId('places')
+
+    expect(within(places).getAllByTestId('block-bar')).toHaveLength(summary.blocks.length)
+    expect(within(places).getAllByTestId('trigger-bar')).toHaveLength(summary.triggers.length)
+  })
+
+  /**
+   * Nobody owns it is a question for the room, in the drawer as in the list.
+   * It is stated, not flagged.
+   */
+  test('says plainly when nobody has been made responsible', () => {
+    render(<CapabilityDrawer capabilityId="provenance-log" onClose={() => {}} onOpen={() => {}} />)
+    expect(screen.getByTestId('owner')).toHaveTextContent(/nobody/i)
+  })
+
+  /**
+   * A capability no screen has declared yet must say zero here too, and say
+   * why it is zero. Rounding it up in the drawer would undo the honesty the
+   * list is built on.
+   */
+  test('a count of zero says so, and says what the zero is', () => {
+    render(<CapabilityDrawer capabilityId="snapshot-store" onClose={() => {}} onOpen={() => {}} />)
+    const places = screen.getByTestId('places')
+
+    expect(places).toHaveTextContent('0')
+    expect(screen.getByTestId('places-bar')).toHaveAttribute('aria-valuenow', '0')
+  })
+
+  test('what depends on it is reachable as well', async () => {
+    const user = userEvent.setup()
+    const onOpen = vi.fn()
+    render(<CapabilityDrawer capabilityId="structured-lexicon-index" onClose={() => {}} onOpen={onOpen} />)
+    await user.click(screen.getByRole('button', { name: capabilityById('semantic-bridge').name }))
+    expect(onOpen).toHaveBeenCalledWith('semantic-bridge')
+  })
+
+  test('the parts of a composition are reachable', async () => {
+    const user = userEvent.setup()
+    const onOpen = vi.fn()
+    render(<CapabilityDrawer capabilityId="intake-scan" onClose={() => {}} onOpen={onOpen} />)
+    await user.click(
+      within(screen.getByTestId('composed-of')).getByRole('button', {
+        name: capabilityById('availability-readiness').name,
+      }),
+    )
+    expect(onOpen).toHaveBeenCalledWith('availability-readiness')
+  })
+
+  /**
+   * An id can arrive from a hand-edited URL, and capabilityById throws on one
+   * it does not know. A stack trace in front of the people this is being
+   * shown to is the one failure nothing else here survives.
+   */
+  test('an unknown capability is a sentence rather than a crash', () => {
+    render(<CapabilityDrawer capabilityId="not-a-capability" onClose={() => {}} onOpen={() => {}} />)
+    expect(screen.getByText(/not-a-capability/)).toBeInTheDocument()
+  })
+
+  test('closing reports it', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    render(<CapabilityDrawer capabilityId="intake-scan" onClose={onClose} onOpen={() => {}} />)
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(onClose).toHaveBeenCalled()
+  })
+})

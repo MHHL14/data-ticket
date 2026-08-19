@@ -130,12 +130,29 @@ export function ToBeBuiltView({ view, onChange }: { view: ViewState; onChange: (
         </p>
       </header>
 
-      <table className="table" aria-label="Capabilities still to be built">
+      {/*
+        A floor under the table rather than a table that squeezes. Eight
+        columns in the 890px the list keeps when a drawer is open compressed
+        the owner cell to about ninety pixels, and an initiative name wrapped
+        over six lines — rows four inches tall, in a list whose whole job is to
+        be scanned. Below the floor the list scrolls sideways inside its own
+        column, which is exactly what minmax(0, 1fr) on the workspace grid was
+        put there to allow: the body never scrolls, and the pinned top bar
+        stays where it is.
+      */}
+      <table className="table table--wide" aria-label="Capabilities still to be built">
         <thead>
           <tr>
             <th scope="col">Capability</th>
+            {/*
+              Kind and lever share a column because they are one reading: what
+              gets built, and where the value comes from. They were two, and
+              with the drawer open the ninth column pushed "blocked by" off the
+              edge of a 1440 laptop — the one column a management team is
+              looking for when it asks what can start. Where the two disagree
+              the divergence is still visible, one under the other.
+            */}
             <th scope="col">Kind</th>
-            <th scope="col">Lever</th>
             <th scope="col" className="table__num">
               Needed in
               <span className="table__hint">counted from the screens</span>
@@ -189,9 +206,7 @@ export function ToBeBuiltView({ view, onChange }: { view: ViewState; onChange: (
                 </td>
                 <td>
                   <span>{KIND_LABELS[capability.kind]}</span>
-                </td>
-                <td>
-                  <span className="lever">{LEVER_LABELS[capability.lever]}</span>
+                  <span className="table__sub">{LEVER_LABELS[capability.lever]}</span>
                 </td>
                 {/*
                   The counted column. A figure with weight, and the block

@@ -205,4 +205,38 @@ describe('App', () => {
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
     expect(window.location.hash).not.toContain('sel=')
   })
+
+  /**
+   * The investment list has rows to select too, and what a row opens there is
+   * a capability rather than an attribute. Both drawers are the same column of
+   * the same grid, so the one that opens has to be decided by where the
+   * visitor is — a list that reported a selection nothing rendered would be
+   * the nav disagreeing with the screen all over again.
+   */
+  test('selecting a capability underneath opens its drawer and writes it to the URL', async () => {
+    const user = await enter()
+    await user.click(screen.getByRole('button', { name: /To be built/ }))
+    await user.click(screen.getAllByRole('button', { name: /needed in/i })[0]!)
+
+    expect(window.location.hash).toContain('sel=coverage-analysis')
+    expect(screen.getByRole('complementary', { name: 'Coverage analysis' })).toBeInTheDocument()
+  })
+
+  /**
+   * The graph is only walkable if a dependency opens the next drawer, and the
+   * next drawer has to be the one the URL then names — otherwise the link a
+   * visitor forwards reconstructs the screen they started from.
+   */
+  test('a dependency in the capability drawer opens the capability it names', async () => {
+    window.location.hash = '#/to-be-built?sel=cross-report-conflict-detection'
+    const user = userEvent.setup()
+    render(<App />)
+    await user.type(screen.getByLabelText('Password'), 'abn')
+    await user.click(screen.getByRole('button', { name: 'Enter' }))
+
+    await user.click(screen.getByRole('button', { name: 'Structured lexicon index' }))
+
+    expect(window.location.hash).toContain('sel=structured-lexicon-index')
+    expect(screen.getByRole('complementary', { name: 'Structured lexicon index' })).toBeInTheDocument()
+  })
 })

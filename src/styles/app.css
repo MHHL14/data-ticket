@@ -583,6 +583,14 @@
   padding: var(--space-xs) var(--space-sm);
 }
 
+/* A table with more columns than a split workspace has room for. It scrolls
+   sideways inside the list column rather than compressing its cells into
+   six-line paragraphs — the list column is an overflow container for exactly
+   this, and the body still never scrolls. */
+.table--wide {
+  min-width: 980px;
+}
+
 .table thead th {
   position: sticky;
   top: 0;
@@ -987,6 +995,117 @@
   border-top: var(--border-default) solid var(--yellow-light);
   margin-top: var(--space-xs);
   padding-top: var(--space-xs);
+}
+
+/* ====================================================================== BARS
+   Three things in the capability drawer are drawn rather than written, because
+   a letter cannot carry a comparison: an M says nothing about where it sits
+   among the other thirty-one, and a bar against the same scale says it without
+   a sentence.
+
+   The counted bar and the estimated ones are deliberately different shapes.
+   Counted is solid and filled in the brand green; sized is a dashed track with
+   a pale fill, the same dashed language the "to build" marker uses for
+   something that is not settled. A reader who takes in nothing but the shapes
+   still knows which of the two numbers is available to argue with — which is
+   the one distinction this whole screen exists to protect.
+   ============================================================================ */
+.bar {
+  display: block;
+  height: 10px;
+  width: 100%;
+  max-width: 220px;
+  background: var(--white);
+  border: var(--border-default) solid var(--surface-border);
+  margin-top: var(--space-2xs);
+}
+
+.bar__fill {
+  display: block;
+  height: 100%;
+  background: var(--green-dark);
+}
+
+.bar--sized {
+  border-style: dashed;
+  border-color: var(--medium-grey);
+}
+
+.bar--sized .bar__fill {
+  background: var(--green-light);
+}
+
+.bar--split {
+  height: 6px;
+  max-width: none;
+  margin-top: 2px;
+}
+
+.bar--split .bar__fill {
+  background: var(--green);
+}
+
+/* The split: which blocks and which triggers the count is made of. Needed
+   twice in one block and needed twice in two are different claims, and the
+   ranking's own tie-break already knows that. */
+.split {
+  list-style: none;
+  margin: var(--space-2xs) 0 var(--space-xs);
+  padding: 0;
+  font-size: var(--fs-label-sm);
+  color: var(--text-body);
+}
+
+/* The name and its figure on one line, the bar underneath spanning both. A
+   bar parked in a right-hand column sits inches from the thing it measures in
+   a 400px drawer, and a reader has to carry the label across the gap. */
+.split li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3ch;
+  align-items: baseline;
+  column-gap: var(--space-xs);
+  padding: var(--space-2xs) 0;
+}
+
+.split li .bar {
+  grid-column: 1 / -1;
+}
+
+.split__name {
+  min-width: 0;
+}
+
+.split__count {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+/* The two estimates, each a letter, a bar and the count of how many of the
+   thirty-two sit above it — the comparison in words beside the comparison in
+   shape, because one of the two survives being printed in black and white and
+   the other survives being read aloud. */
+.sized {
+  margin: var(--space-sm) 0 0;
+}
+
+.sized dt {
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+  color: var(--text-body);
+}
+
+.sized dd {
+  margin: var(--space-2xs) 0 var(--space-sm);
+}
+
+.sized__note {
+  display: block;
+  font-size: var(--fs-label-sm);
+  color: var(--text-muted);
+  margin-top: var(--space-2xs);
 }
 
 /* ================================================================= MINITABLE

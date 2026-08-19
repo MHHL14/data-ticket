@@ -8,7 +8,9 @@ import { ToBeBuiltView } from './views/ToBeBuiltView'
 import { UnderneathPlaceholder } from './views/UnderneathPlaceholder'
 import { ProvenancePanel } from './views/ProvenancePanel'
 import { AttributeDrawer } from './views/AttributeDrawer'
+import { CapabilityDrawer } from './views/CapabilityDrawer'
 import { findAttribute } from './model/attributes'
+import { capabilities } from './model/capabilities'
 import { blockById } from './model/blocks'
 import { isUnderneath } from './model/destinations'
 
@@ -38,6 +40,17 @@ import { isUnderneath } from './model/destinations'
 function selectedAttributeId(view: ViewState): string | null {
   if (view.selected === null) return null
   return findAttribute(view.selected) === null ? null : view.selected
+}
+
+/**
+ * The same, for the other kind of selection. A selection is an attribute
+ * inside a block and a capability underneath one, and the two never mean the
+ * same thing — which is why they are narrowed separately here rather than
+ * resolved by trying one and falling back to the other.
+ */
+function selectedCapabilityId(view: ViewState): string | null {
+  if (view.selected === null) return null
+  return capabilities.some((candidate) => candidate.id === view.selected) ? view.selected : null
 }
 
 export function App() {
@@ -100,6 +113,15 @@ export function App() {
   const selected = built && !view.about ? selectedAttributeId(view) : null
 
   /**
+   * The investment list has rows to select too, and what a row opens there is
+   * a capability rather than an attribute. Both drawers are the same column of
+   * the same grid, so the split is decided by whether either of them resolved.
+   */
+  const onInvestmentList = where.kind === 'underneath' && where.id === 'to-be-built'
+  const selectedCapability = onInvestmentList && !view.about ? selectedCapabilityId(view) : null
+  const drawerOpen = selected !== null || selectedCapability !== null
+
+  /**
    * The URL named something and the environment is showing something else, so
    * it says why. Rendering the list alone is not a crash, but it is a silent
    * substitution: the visitor followed a link to one attribute and landed on
@@ -111,7 +133,7 @@ export function App() {
   return (
     <PasswordGate>
       <Shell view={view} onChange={change}>
-        <div className={selected ? 'workspace workspace--split' : 'workspace'}>
+        <div className={drawerOpen ? 'workspace workspace--split' : 'workspace'}>
           <div className="workspace__list">
             {unknownSelection !== null && (
               <p className="notice" data-testid="unknown-selection">
@@ -146,6 +168,23 @@ export function App() {
               attributeId={selected}
               period={view.period}
               onClose={() => change({ ...view, selected: null })}
+            />
+          )}
+
+          {selectedCapability !== null && (
+            <CapabilityDrawer
+              /*
+                Keyed on the capability so walking the graph remounts the panel
+                rather than reusing it. Without this the scroll position
+                survives the change: you click a dependency from the bottom of
+                one drawer and land three sections into the next one, on a
+                heading that has nothing to do with what you clicked.
+              */
+              key={selectedCapability}
+              capabilityId={selectedCapability}
+              onClose={() => change({ ...view, selected: null })}
+              /* The graph is only walkable if a dependency opens the next drawer. */
+              onOpen={(capabilityId) => change({ ...view, selected: capabilityId })}
             />
           )}
         </div>

@@ -1,0 +1,562 @@
+import type { CapabilityKind, Lever, Size, TriggerId } from '../model/types'
+import { capabilities, capabilitiesToBuild } from '../model/capabilities'
+import { blockById } from '../model/blocks'
+import { registerById } from '../model/registers'
+import { initiativeById } from '../model/initiatives'
+import { touchpointsFor } from '../model/touchpoints'
+import { investmentFor, waves } from '../derive/investment'
+
+/**
+ * One capability up close, and the one place in the environment where the
+ * whole investment argument has to survive being read slowly.
+ *
+ * **Three things are drawn rather than written, and they are the three a
+ * letter cannot carry.** An M against an XL says nothing about where either
+ * sits among the other thirty-one; a bar against the same scale says it
+ * without a sentence. The same for materiality, and the same for the count of
+ * places — whose split across blocks and triggers is the difference between
+ * "needed twice" and "needed in two different blocks by two different kinds of
+ * question", which is a different argument entirely. Everything else is a
+ * labelled line, because everything else is a fact rather than a comparison.
+ *
+ * **The bars carry their own scale.** A bar with no accessible value is a
+ * decorative rectangle and worse than the letter it replaced: the reader who
+ * cannot see it is left with nothing at all, on the screen making the largest
+ * claim. So each one is a meter with a value, a minimum and a maximum, and a
+ * name that says what it is being compared against.
+ *
+ * **The counted bar and the estimated bars are drawn differently on purpose.**
+ * The count is solid and filled; the two sizes are dashed and lighter, the same
+ * language the "to build" marker uses for something not settled. A reader who
+ * takes in nothing but the shapes still knows which number to argue with.
+ */
+
+const SIZE_SCALE: Size[] = ['S', 'M', 'L', 'XL']
+
+const KIND_LABELS: Record<CapabilityKind, string> = {
+  agent: 'Agent',
+  register: 'Register',
+  coupling: 'Coupling',
+}
+
+const KIND_NOTES: Record<CapabilityKind, string> = {
+  agent: 'It reasons over content — the part that needs a model.',
+  register: 'It holds structured data. No intelligence at all, and the precondition for intelligence.',
+  coupling: 'It connects what already exists. No model gets smarter; nothing gets retyped.',
+}
+
+const LEVER_LABELS: Record<Lever, string> = {
+  ai: 'AI',
+  automation: 'Automation',
+  both: 'Both',
+}
+
+/** The four ways somebody arrives at a question. Named here because a split by trigger is unreadable as four ids. */
+const TRIGGER_LABELS: Record<TriggerId, string> = {
+  explore: 'Exploring',
+  change: 'Changing something',
+  run: 'Running the month',
+  prove: 'Proving it',
+}
+
+function ToBuild() {
+  return <span className="tag tag--build">to build</span>
+}
+
+/**
+ * A bar with its scale attached.
+ *
+ * `meter` rather than a div, because that is exactly what this is: a value
+ * inside a known range, read out as "3 of a possible 3" rather than as an
+ * image somebody has to be told about. The fill is a fraction of the maximum
+ * rather than of the range — an S is a quarter of an XL, not nothing at all,
+ * and a bar that renders the cheapest thing in the catalogue as an empty
+ * track says something the estimate does not.
+ */
+function Bar({
+  testId,
+  label,
+  value,
+  min,
+  max,
+  variant,
+}: {
+  testId: string
+  label: string
+  value: number
+  min: number
+  max: number
+  /** `counted` is solid; `sized` is dashed, like everything else here that is one person's judgement. */
+  variant: 'counted' | 'sized' | 'split'
+}) {
+  const fraction = max === 0 ? 0 : Math.max(0, Math.min(1, value / max))
+
+  return (
+    <div
+      className={`bar bar--${variant}`}
+      data-testid={testId}
+      role="meter"
+      aria-label={label}
+      aria-valuenow={value}
+      aria-valuemin={min}
+      aria-valuemax={max}
+    >
+      <span className="bar__fill" style={{ width: `${Math.round(fraction * 100)}%` }} />
+    </div>
+  )
+}
+
+/** A capability's name, and the way through to it. The graph is only walkable if every edge is a control. */
+function Reach({
+  capabilityId,
+  name,
+  onOpen,
+}: {
+  capabilityId: string
+  name: string
+  onOpen: (capabilityId: string) => void
+}) {
+  return (
+    <button className="prov__capability prov__capability--link" type="button" onClick={() => onOpen(capabilityId)}>
+      {name}
+    </button>
+  )
+}
+
+function findCapability(capabilityId: string) {
+  return capabilities.find((candidate) => candidate.id === capabilityId) ?? null
+}
+
+/** How many of the thirty-two are sized above this one. The comparison the bar draws, in words. */
+function biggerThan(size: Size, field: 'build' | 'materiality'): number {
+  const rank = SIZE_SCALE.indexOf(size)
+  return capabilitiesToBuild().filter((candidate) => SIZE_SCALE.indexOf(candidate[field]) > rank).length
+}
+
+export function CapabilityDrawer({
+  capabilityId,
+  onClose,
+  onOpen,
+}: {
+  capabilityId: string
+  onClose: () => void
+  onOpen: (capabilityId: string) => void
+}) {
+  /**
+   * The same guard the attribute drawer carries, for the same reason: the id
+   * originates in a URL, and a URL is typed, truncated, forwarded and edited
+   * by hand. `capabilityById` throws, and a stack trace in front of a
+   * management team costs more than an honest sentence.
+   */
+  const capability = findCapability(capabilityId)
+  if (capability === null) {
+    return (
+      <aside className="drawer" aria-label="Unknown capability">
+        <header className="drawer__head">
+          <div className="drawer__ident">
+            <h2 className="drawer__title">Not in the catalogue</h2>
+            <p className="drawer__sub">{capabilityId}</p>
+          </div>
+          <button className="button button--quiet" type="button" onClick={onClose}>
+            Close
+          </button>
+        </header>
+        <section className="drawer__section">
+          <p className="drawer__answer">
+            Nothing to be built carries this id. The list beside this panel holds every capability there is.
+          </p>
+        </section>
+      </aside>
+    )
+  }
+
+  const summary = investmentFor(capabilityId)
+  const wave = waves.find((candidate) => candidate.number === summary.wave)!
+  const maxPlaces = Math.max(...capabilitiesToBuild().map((candidate) => investmentFor(candidate.id).places))
+  const dependents = capabilities.filter((candidate) => candidate.dependsOn.includes(capabilityId))
+  const partOf = capabilities.filter((candidate) => candidate.composedOf.includes(capabilityId))
+  const places = touchpointsFor(capabilityId)
+
+  return (
+    <aside className="drawer" aria-label={capability.name}>
+      <header className="drawer__head">
+        <div className="drawer__ident">
+          <h2 className="drawer__title">{capability.name}</h2>
+          <p className="drawer__sub">
+            {KIND_LABELS[capability.kind]} · {LEVER_LABELS[capability.lever]}
+          </p>
+        </div>
+        <button className="button button--quiet" type="button" onClick={onClose}>
+          Close
+        </button>
+      </header>
+
+      {/* ------------------------------------------------------- WHAT IT DOES */}
+      <section className="drawer__section">
+        <h3 className="drawer__question">What it does</h3>
+
+        <p className="drawer__definition" data-testid="purpose">
+          {capability.purpose}
+        </p>
+
+        {/*
+          The kind is not decoration. A room that hears "thirty-two AI use
+          cases" checks out; a room that hears "five of these are databases
+          and three are plumbing" starts asking the right questions.
+        */}
+        <p className="drawer__meta">
+          {KIND_NOTES[capability.kind]}
+          {capability.status === 'to-build' && (
+            <>
+              {' '}
+              None of it exists today
+              <ToBuild />
+            </>
+          )}
+        </p>
+
+        {capability.humanDecision.length > 0 && (
+          <p className="drawer__meta" data-testid="human-decision">
+            <span className="prov__label">Where the person decides · </span>
+            {capability.humanDecision}
+          </p>
+        )}
+      </section>
+
+      {/* -------------------------------------------------- WHERE IT IS NEEDED */}
+      <section className="drawer__section" data-testid="places">
+        <h3 className="drawer__question">Where it is needed</h3>
+
+        <p className="drawer__answer">
+          {summary.places === 0 ? (
+            <>
+              Needed in <strong>0 places</strong>, counted rather than assumed. One block of four has a screen, and
+              nothing on it has said it cannot answer without this — so the zero is how far the environment has got, not
+              a verdict on the capability.
+            </>
+          ) : (
+            <>
+              Needed in{' '}
+              <strong>
+                {summary.places} {summary.places === 1 ? 'place' : 'places'}
+              </strong>
+              , counted from what the screens declare they cannot answer on their own.
+            </>
+          )}
+        </p>
+
+        <Bar
+          testId="places-bar"
+          label={`Needed in ${summary.places} of a possible ${maxPlaces} places, the most any capability is needed in today`}
+          value={summary.places}
+          min={0}
+          max={maxPlaces}
+          variant="counted"
+        />
+
+        {summary.places > 0 && (
+          <>
+            <p className="drawer__meta">
+              <span className="prov__label">By block</span>
+            </p>
+            <ul className="split">
+              {summary.blocks.map((blockId) => {
+                const count = places.filter((touchpoint) => touchpoint.blockId === blockId).length
+
+                return (
+                  <li key={blockId}>
+                    {/*
+                      Name and figure on one line, bar spanning underneath —
+                      so the order in the markup is name, figure, bar. Put the
+                      bar second and it takes the row to itself, which drops
+                      the figure to a third line and leaves a number floating
+                      under a bar it no longer looks attached to.
+                    */}
+                    <span className="split__name">{blockById(blockId).label}</span>
+                    <span className="split__count">{count}</span>
+                    <Bar
+                      testId="block-bar"
+                      label={`${blockById(blockId).label}: ${count} of its ${summary.places} places`}
+                      value={count}
+                      min={0}
+                      max={summary.places}
+                      variant="split"
+                    />
+                  </li>
+                )
+              })}
+            </ul>
+
+            <p className="drawer__meta">
+              <span className="prov__label">By trigger</span>
+            </p>
+            <ul className="split">
+              {summary.triggers.map((triggerId) => {
+                const count = places.filter((touchpoint) => touchpoint.triggerId === triggerId).length
+
+                return (
+                  <li key={triggerId}>
+                    <span className="split__name">{TRIGGER_LABELS[triggerId]}</span>
+                    <span className="split__count">{count}</span>
+                    <Bar
+                      testId="trigger-bar"
+                      label={`${TRIGGER_LABELS[triggerId]}: ${count} of its ${summary.places} places`}
+                      value={count}
+                      min={0}
+                      max={summary.places}
+                      variant="split"
+                    />
+                  </li>
+                )
+              })}
+            </ul>
+
+            <ul className="prov__registers">
+              {places.map((touchpoint) => (
+                <li key={touchpoint.place}>{touchpoint.need}</li>
+              ))}
+            </ul>
+          </>
+        )}
+
+        {/*
+          A composition's places are its parts', and they are reported apart
+          rather than added. Adding them would make the glue outrank the four
+          things it glues, which is exactly how a programme talks itself into
+          starting with the most impressive screen.
+        */}
+        {summary.inheritedPlaces > 0 && (
+          <p className="drawer__meta">
+            Its parts are needed in {summary.inheritedPlaces} places between them. That is their count, not this one’s —
+            adding it here would have the glue outrank what it glues.
+          </p>
+        )}
+      </section>
+
+      {/* ------------------------------------------ WHAT IT COSTS AND RETURNS */}
+      <section className="drawer__section" data-testid="estimates">
+        <h3 className="drawer__question">What it would cost, and what it would return</h3>
+
+        <p className="drawer__answer">
+          {/* The other ones, so 31 rather than 32 — this capability is in that list too. */}
+          One person’s estimate, sized by eye against the other {capabilitiesToBuild().length - 1}. Nothing above this line
+          rests on it, and somebody who disagrees is giving this session exactly what it came for.
+        </p>
+
+        <dl className="sized">
+          <dt>
+            Build <span className="size">{capability.build}</span>
+          </dt>
+          <dd>
+            <Bar
+              testId="build-bar"
+              label={`Build effort ${capability.build}, on a scale from S to XL; ${biggerThan(
+                capability.build,
+                'build',
+              )} of the ${capabilitiesToBuild().length} are estimated larger`}
+              value={SIZE_SCALE.indexOf(capability.build) + 1}
+              min={1}
+              max={SIZE_SCALE.length}
+              variant="sized"
+            />
+            <span className="sized__note">
+              {biggerThan(capability.build, 'build')} of the {capabilitiesToBuild().length} are sized larger
+            </span>
+          </dd>
+
+          <dt>
+            Materiality <span className="size">{capability.materiality}</span>
+          </dt>
+          <dd>
+            <Bar
+              testId="materiality-bar"
+              label={`Materiality ${capability.materiality}, on a scale from S to XL; ${biggerThan(
+                capability.materiality,
+                'materiality',
+              )} of the ${capabilitiesToBuild().length} are estimated higher`}
+              value={SIZE_SCALE.indexOf(capability.materiality) + 1}
+              min={1}
+              max={SIZE_SCALE.length}
+              variant="sized"
+            />
+            <span className="sized__note">
+              {biggerThan(capability.materiality, 'materiality')} of the {capabilitiesToBuild().length} are sized higher
+            </span>
+          </dd>
+        </dl>
+      </section>
+
+      {/* --------------------------------------------- WHAT IT READS AND WRITES */}
+      <section className="drawer__section">
+        <h3 className="drawer__question">What it reads, and what it writes back</h3>
+
+        {capability.reads.length === 0 && capability.writes.length === 0 ? (
+          <p className="drawer__answer">
+            It reads and writes nothing of its own. It is {capability.composedOf.length} agents orchestrated, and each of
+            them reads and writes its own registers — which is why it cannot be cheaper than they are.
+          </p>
+        ) : (
+          <>
+            <p className="drawer__meta">
+              <span className="prov__label">Reads from</span>
+            </p>
+            <ul className="prov__registers">
+              {capability.reads.map((registerId) => {
+                const register = registerById(registerId)
+
+                return (
+                  <li key={registerId}>
+                    {register.name}
+                    {register.status === 'to-build' && <ToBuild />}
+                  </li>
+                )
+              })}
+            </ul>
+
+            <p className="drawer__meta">
+              <span className="prov__label">Writes back to</span>
+            </p>
+            <ul className="prov__registers">
+              {capability.writes.map((registerId) => {
+                const register = registerById(registerId)
+
+                return (
+                  <li key={registerId}>
+                    {register.name}
+                    {register.status === 'to-build' && <ToBuild />}
+                  </li>
+                )
+              })}
+            </ul>
+          </>
+        )}
+      </section>
+
+      {/* ---------------------------------------------------------- WHO OWNS IT */}
+      <section className="drawer__section">
+        <h3 className="drawer__question">Who owns it</h3>
+
+        <p className="drawer__answer" data-testid="owner">
+          {capability.initiativeIds.length === 0 ? (
+            <>
+              <strong>Nobody has been made responsible for it.</strong> That is a project organisation question rather
+              than a technical one, and it is left standing as one.
+            </>
+          ) : (
+            capability.initiativeIds.map((initiativeId) => {
+              const initiative = initiativeById(initiativeId)
+
+              return (
+                <span key={initiativeId}>
+                  <strong>{initiative.owner}</strong> — {initiative.name}
+                </span>
+              )
+            })
+          )}
+        </p>
+      </section>
+
+      {/* -------------------------------------------------- WHAT IT RESTS ON */}
+      <section className="drawer__section">
+        <h3 className="drawer__question">What has to come first</h3>
+
+        {capability.composedOf.length > 0 && (
+          <div className="callout" data-testid="composed-of">
+            <p className="callout__lead">
+              It is {capability.composedOf.length} agents orchestrated, and it cannot exist before they do.
+            </p>
+            <ul className="callout__list">
+              {capability.composedOf.map((partId) => {
+                const part = findCapability(partId)!
+
+                return (
+                  <li key={partId}>
+                    <Reach capabilityId={partId} name={part.name} onOpen={onOpen} />
+                    {part.status === 'to-build' && <ToBuild />}
+                    <span className="table__sub">wave {investmentFor(partId).wave}</span>
+                  </li>
+                )
+              })}
+            </ul>
+            <p className="callout__note">
+              A composition is nothing but its parts, so starting this one means starting those{' '}
+              {capability.composedOf.length} — which is the four-things-half-built trap rather than a plan. A dependency
+              you can begin alongside; a part you cannot.
+            </p>
+          </div>
+        )}
+
+        {capability.dependsOn.length === 0 ? (
+          <p className="drawer__answer">
+            {capability.composedOf.length > 0
+              ? 'Nothing beyond its own parts.'
+              : 'Nothing. It rests on no other capability, which is why it can be started before the ones that do.'}
+          </p>
+        ) : (
+          <ul className="prov__registers">
+            {capability.dependsOn.map((dependencyId) => {
+              const dependency = findCapability(dependencyId)!
+              const inTheWay = summary.blockedBy.includes(dependencyId)
+
+              return (
+                <li key={dependencyId}>
+                  <Reach capabilityId={dependencyId} name={dependency.name} onOpen={onOpen} />
+                  {dependency.status === 'to-build' && <ToBuild />}
+                  <span className="table__sub">
+                    {inTheWay
+                      ? `still in the way — wave ${investmentFor(dependencyId).wave}, not ahead of this one`
+                      : `wave ${investmentFor(dependencyId).wave}, scheduled ahead of it`}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+
+        {partOf.length > 0 && (
+          <p className="drawer__meta">
+            It is one of the parts of{' '}
+            {partOf.map((parent) => (
+              <Reach key={parent.id} capabilityId={parent.id} name={parent.name} onOpen={onOpen} />
+            ))}
+            , whose own count of places is none: this one’s places belong here.
+          </p>
+        )}
+
+        {dependents.length > 0 && (
+          <>
+            <p className="drawer__meta">
+              <span className="prov__label">
+                {dependents.length} {dependents.length === 1 ? 'capability waits' : 'capabilities wait'} on it
+              </span>
+            </p>
+            <ul className="prov__registers">
+              {dependents.map((dependent) => (
+                <li key={dependent.id}>
+                  <Reach capabilityId={dependent.id} name={dependent.name} onOpen={onOpen} />
+                  <span className="table__sub">wave {investmentFor(dependent.id).wave}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
+
+      {/* ----------------------------------------------------------- THE WAVE */}
+      <section className="drawer__section">
+        <h3 className="drawer__question">When it would be built</h3>
+
+        <p className="drawer__answer">
+          <strong>
+            Wave {wave.number} · {wave.name}
+          </strong>
+        </p>
+        <p className="drawer__meta">{wave.why}</p>
+        <p className="drawer__meta">
+          The waves are authored rather than counted — registers before the agents that read them, questions that stop
+          work before questions that do work, broad and cheap before deep and expensive, compositions last.
+        </p>
+      </section>
+    </aside>
+  )
+}
