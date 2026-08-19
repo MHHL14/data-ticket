@@ -22,6 +22,13 @@ import { blocksFor, touchpointCount, triggersFor } from '../model/touchpoints'
  * last. They are authored, not computed — but the dependency graph proves them
  * consistent, and where the two disagree it is the wave assignment that is
  * wrong.
+ *
+ * The fourth rule currently orders nothing, and that is worth saying rather
+ * than quietly dropping: the only entry that was ever a composition turned out
+ * to be a leaf agent, and it moved from the last wave to the second when it
+ * stopped being glue. The rule stays because it is the one that stops a
+ * programme starting with its most impressive screen, and that temptation is
+ * not a thing that gets fixed once.
  */
 
 const SIZE_ORDER: Record<Size, number> = { S: 1, M: 2, L: 3, XL: 4 }
@@ -44,7 +51,7 @@ export const waves: readonly Wave[] = [
   {
     number: 2,
     name: 'The questions that stop the chain',
-    why: 'The largest single saving is in "we already have it", because that is where the chain stops. Term & attribute is the only capability carrying maximum materiality against an effort anyone would call feasible. Conflict detection is cheap once the index exists and heads off the reconciliation problem at the source.',
+    why: 'The largest single saving is in "we already have it", because that is where the chain stops. Term & attribute carries maximum materiality against an effort anyone would call feasible. Conflict detection is cheap once the index exists and heads off the reconciliation problem at the source.',
     capabilityIds: [
       // Every question in this wave is asked *of* something, and today that
       // something is a sentence in somebody's own words. The interpreter is
@@ -54,6 +61,13 @@ export const waves: readonly Wave[] = [
       // it reads the index, and rather than later because leaving it out
       // means the wave that carries the biggest saving has no front door.
       'request-interpreter',
+      // Moved out of the last wave, where it sat as an orchestration of four
+      // agents that had to exist first. It is not one: it helps a person write
+      // a request and runs nothing. Nothing holds it at the back of the
+      // schedule any more, and the questions in this wave are asked of what it
+      // produces — leaving it in wave 6 would schedule the answers years ahead
+      // of anything worth asking them about.
+      'intake-agent',
       'availability-readiness',
       'definition-policy',
       'term-attribute-proposal',
@@ -109,10 +123,9 @@ export const waves: readonly Wave[] = [
   },
   {
     number: 6,
-    name: 'Compositions and ambition',
-    why: 'The intake scan can only work once four agents exist. Regulatory lineage is the highest ambition and the longest path — a direction of travel rather than a plan. The transformation proposal is the most expensive thing here with the lowest relative return, and it is precisely where human expertise is strongest today.',
+    name: 'Ambition',
+    why: 'The integrated workspace is what everything above it comes to live in, and its whole saving — retyping and handovers removed — only arrives once there is something to remove it between. Regulatory lineage is the highest ambition and the longest path, a direction of travel rather than a plan. The transformation proposal is the most expensive thing here with the lowest relative return, and it is precisely where human expertise is strongest today.',
     capabilityIds: [
-      'intake-scan',
       'integrated-workspace',
       'agent-orchestration',
       'reconciliation-explanation',
@@ -159,16 +172,22 @@ export function waveFor(capabilityId: string): number {
  * in an earlier wave. Same wave is not earlier — the spec is explicit that
  * inside wave 3 the agreements come before the things that run on them.
  *
- * A **part** is judged more strictly, and the difference is the whole argument
- * about the intake scan. You can begin work on something whose dependency is
- * merely scheduled ahead of it: there is design, there is interface, there is
- * real work to do in parallel. A composition is nothing but its parts, so
- * until those parts exist there is no work to begin — "starting the intake
- * scan" means starting the four agents underneath it, which is precisely the
- * four-things-half-built trap the spec names as the one thing not to do. So a
- * part counts as out of the way only when it actually exists.
+ * A **part** is judged more strictly. You can begin work on something whose
+ * dependency is merely scheduled ahead of it: there is design, there is
+ * interface, there is real work to do in parallel. A composition is nothing
+ * but its parts, so until those parts exist there is no work to begin —
+ * starting it means starting all of them, which is the four-things-half-built
+ * trap rather than a plan. So a part counts as out of the way only when it
+ * actually exists.
+ *
+ * No capability in the catalogue is composed of others today; the one that
+ * claimed to be turned out to describe a leaf agent. This rule is therefore
+ * dormant rather than dead, and it is exported so it can stay under test
+ * against a composition the test builds — an unenforced `composedOf` would let
+ * the next real one report itself startable when there is nothing in it to
+ * start.
  */
-function blockedBy(capability: Capability): string[] {
+export function blockedBy(capability: Capability): string[] {
   const dependencies = capability.dependsOn.filter((dependencyId) => {
     if (capabilityById(dependencyId).status === 'exists') return false
     return waveFor(dependencyId) >= waveFor(capability.id)
@@ -178,8 +197,8 @@ function blockedBy(capability: Capability): string[] {
   return [...dependencies, ...parts]
 }
 
-/** A composition's places are its parts', all the way down. */
-function inheritedPlaces(capability: Capability): number {
+/** A composition's places are its parts', all the way down. Dormant, exported, and tested — see `blockedBy`. */
+export function inheritedPlaces(capability: Capability): number {
   return capability.composedOf.reduce((total, partId) => {
     const part = capabilityById(partId)
     return total + touchpointCount(partId) + inheritedPlaces(part)
@@ -208,10 +227,11 @@ export function investmentFor(capabilityId: string): InvestmentSummary {
  *
  * Ties are broken on how many blocks it carries, then on materiality, then on
  * the cheaper build — broad and cheap before deep and expensive, which is the
- * third of the four ordering rules. A composition ranks on its own places,
- * which are none, so the most impressive screen in the environment sits at the
- * bottom of the list that says what to fund. That is the argument, not an
- * accident of sorting.
+ * third of the four ordering rules. Everything ranks on its own places and
+ * never on its parts', so a composition would sit at the bottom of the list
+ * that says what to fund however impressive its screen. That is the argument,
+ * not an accident of sorting — and it holds whether or not anything is
+ * currently composed.
  */
 export function rankedToBuild(): InvestmentSummary[] {
   return capabilities

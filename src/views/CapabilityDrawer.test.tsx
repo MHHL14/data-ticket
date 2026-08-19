@@ -40,9 +40,18 @@ describe('CapabilityDrawer', () => {
     expect(onOpen).toHaveBeenCalledWith('structured-lexicon-index')
   })
 
-  test('a composition says it cannot exist before its parts do', () => {
-    render(<CapabilityDrawer capabilityId="intake-scan" onClose={() => {}} onOpen={() => {}} />)
-    expect(screen.getByTestId('composed-of')).toBeInTheDocument()
+  /**
+   * This slot used to read `a composition says it cannot exist before its
+   * parts do`, rendered against the intake scan. The intake agent runs no
+   * other agent, so there is no callout to find and the old test could only
+   * pass by keeping a composition the owner's own words rule out. What is
+   * worth pinning instead is the absence: the drawer must read as one leaf
+   * agent with its own registers, not as glue over four others.
+   */
+  test('the intake agent reads as a leaf agent — its own registers, and no parts callout', () => {
+    render(<CapabilityDrawer capabilityId="intake-agent" onClose={() => {}} onOpen={() => {}} />)
+    expect(screen.queryByTestId('composed-of')).not.toBeInTheDocument()
+    expect(screen.getByText(/Reads from/)).toBeInTheDocument()
   })
 
   /**
@@ -106,16 +115,21 @@ describe('CapabilityDrawer', () => {
     expect(onOpen).toHaveBeenCalledWith('semantic-bridge')
   })
 
-  test('the parts of a composition are reachable', async () => {
+  /**
+   * This slot used to read `the parts of a composition are reachable`, walking
+   * from the intake scan into the availability agent underneath it. There is
+   * no such edge any more. The reachability it was really protecting — that
+   * every named capability in this drawer is a control and the graph can be
+   * walked — is already covered by the dependency and dependent tests either
+   * side of it, so what replaces it is the edge the correction created: the
+   * intake agent reaches the index it reads.
+   */
+  test('the intake agent reaches what it rests on', async () => {
     const user = userEvent.setup()
     const onOpen = vi.fn()
-    render(<CapabilityDrawer capabilityId="intake-scan" onClose={() => {}} onOpen={onOpen} />)
-    await user.click(
-      within(screen.getByTestId('composed-of')).getByRole('button', {
-        name: capabilityById('availability-readiness').name,
-      }),
-    )
-    expect(onOpen).toHaveBeenCalledWith('availability-readiness')
+    render(<CapabilityDrawer capabilityId="intake-agent" onClose={() => {}} onOpen={onOpen} />)
+    await user.click(screen.getByRole('button', { name: capabilityById('structured-lexicon-index').name }))
+    expect(onOpen).toHaveBeenCalledWith('structured-lexicon-index')
   })
 
   /**
@@ -131,7 +145,7 @@ describe('CapabilityDrawer', () => {
   test('closing reports it', async () => {
     const user = userEvent.setup()
     const onClose = vi.fn()
-    render(<CapabilityDrawer capabilityId="intake-scan" onClose={onClose} onOpen={() => {}} />)
+    render(<CapabilityDrawer capabilityId="intake-agent" onClose={onClose} onOpen={() => {}} />)
     await user.click(screen.getByRole('button', { name: 'Close' }))
     expect(onClose).toHaveBeenCalled()
   })

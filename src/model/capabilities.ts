@@ -30,6 +30,27 @@
  * reason Willem gave — writing a change through every place it is recorded is
  * automation, noticing that two of those places already disagree is not.
  *
+ * **Nothing here is a composition, and the one that was described something
+ * else.** The catalogue carried an *intake scan*: an orchestration of four
+ * agents answering the seven intake questions in one pass, priced at XL
+ * because an orchestration costs what its parts cost. The reasoning was right
+ * and the subject was wrong. The initiative owner's own second use case is an
+ * **intake agent** — a leaf agent that helps a person *write* a request:
+ * business requirements, CDEs, quality requirements, entity scope, policy
+ * translated into requirement definitions. It answers no questions about a
+ * request and it runs no other agent, so it is priced as what it is.
+ *
+ * **The seven answers at once are not a sixth thing to build.** They are what
+ * you get when the intake agent, the term-and-attribute agent and the
+ * availability agent run inside the integrated workspace — an *effect* of it,
+ * not a capability beside it. There is nothing here to add for it, and adding
+ * one back would be pricing the same four agents twice and calling the total
+ * a fifth. The composition machinery stays, because `composedOf` is the
+ * model's only way of saying a capability is nothing but its parts and the
+ * next real one should not arrive to an unguarded field — but it currently
+ * describes nothing, and `capabilities.test.ts` pins that as a statement
+ * rather than leaving it to be discovered.
+ *
  * **Nothing here exists yet.** All thirty-two carry `to-build`. The bank runs
  * quality rules and holds a lineage graph today, but it holds them in the
  * *registers* — and those registers are exactly where `registers.ts` marks
@@ -89,30 +110,25 @@ export const capabilities: readonly Capability[] = [
     composedOf: [],
   },
   {
-    id: 'intake-scan',
-    name: 'Intake scan',
+    id: 'intake-agent',
+    name: 'Intake agent',
     purpose:
-      'Answers the seven intake questions in one pass — what the request means, whether the term exists, whether the data is already there, and what it will have to be controlled for — instead of spreading them over weeks.',
+      'Helps the requester state the use case properly: business requirements, CDEs, data quality requirements, entity scope, and the translation of policy and regulation into requirement definitions. It does not answer questions about a request — it helps someone write a request worth answering.',
     kind: 'agent',
     lever: 'ai',
     status: 'to-build',
-    // Priced at what it really costs. An orchestration is only as cheap as
-    // the four things underneath it, and pricing it at the cost of the glue
-    // is precisely how a programme talks itself into starting here.
-    build: 'XL',
+    // A leaf agent, priced as one. It was carried at XL on the reasoning that
+    // an orchestration is only as cheap as the four things underneath it —
+    // sound reasoning about a different capability. This one runs nothing.
+    build: 'L',
     materiality: 'XL',
-    reads: [],
-    writes: [],
+    reads: ['policy-library', 'lexicon', 'structured-lexicon-index', 'dur', 'cde-registration', 'dq-rule-catalogue'],
+    writes: ['dur', 'provenance-log'],
     humanDecision:
-      'The requester and the F&R analyst read the whole scan together and decide whether the request goes forward as written, comes back for rework, or stops here.',
+      'The requester writes the request and owns every word of it. The agent asks for what is missing and offers wording; nothing goes forward until the requester says it asks for what they meant.',
     initiativeIds: ['translation'],
-    dependsOn: [],
-    composedOf: [
-      'definition-policy',
-      'term-attribute-proposal',
-      'availability-readiness',
-      'control-quality-requirements',
-    ],
+    dependsOn: ['structured-lexicon-index'],
+    composedOf: [],
   },
   {
     id: 'definition-policy',

@@ -21,6 +21,7 @@ describe('touchpoints', () => {
     }
   })
 
+  /** Known-empty today — see `no capability in the catalogue is a composition today` in `capabilities.test.ts`. */
   test('a composition has no touchpoints of its own', () => {
     for (const capability of capabilities.filter((candidate) => candidate.composedOf.length > 0)) {
       expect(touchpointsFor(capability.id)).toHaveLength(0)

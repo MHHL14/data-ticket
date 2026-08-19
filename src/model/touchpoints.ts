@@ -28,9 +28,11 @@ import { declaredTouchpoints } from '../views/touchpointDeclarations'
  * needed only in Sourcing, and how the environment can show that crossing
  * instead of flattening it.
  *
- * **A composition carries none of its own.** The intake scan is four agents
- * orchestrated; its places belong to those four, and counting them twice would
- * make the most expensive thing in the catalogue look like the most needed.
+ * **A composition carries none of its own.** Its places belong to its parts,
+ * and counting them twice would make glue look like the most needed thing in
+ * the catalogue. Nothing is composed today — the entry that was turned out to
+ * describe a leaf agent — so this rule orders nothing at the moment and is
+ * kept for the next one rather than for the last one.
  */
 
 export const touchpoints: readonly Touchpoint[] = declaredTouchpoints

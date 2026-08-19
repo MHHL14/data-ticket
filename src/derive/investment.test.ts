@@ -1,4 +1,4 @@
-import { investmentFor, rankedToBuild, loadBearing, waveFor, waves, unblocked } from './investment'
+import { investmentFor, rankedToBuild, loadBearing, waveFor, waves, unblocked, blockedBy, inheritedPlaces } from './investment'
 import { capabilities, capabilityById } from '../model/capabilities'
 
 describe('investmentFor', () => {
@@ -9,15 +9,47 @@ describe('investmentFor', () => {
     expect(summary.triggers.length).toBeGreaterThan(0)
   })
 
-  test('a composition reports the places its parts are needed, marked as inherited', () => {
-    const summary = investmentFor('intake-scan')
-    expect(summary.places).toBe(0)
-    expect(summary.inheritedPlaces).toBeGreaterThan(0)
-  })
-
   test('names the initiative and owner, or says plainly that nobody owns it', () => {
     expect(investmentFor('agent-orchestration').owners).toHaveLength(0)
     expect(investmentFor('term-attribute-proposal').owners.length).toBeGreaterThan(0)
+  })
+})
+
+/**
+ * The composition mechanism, exercised against a composition built here.
+ *
+ * These two tests used to run against the intake scan, which the catalogue
+ * described as an orchestration of four agents. It is not one — the owner's
+ * own words make it a leaf agent that helps somebody write a request — so no
+ * capability in the catalogue is composed of others today, and every test that
+ * named one had to be replaced rather than relaxed.
+ *
+ * The mechanism itself stays, because `composedOf` stays: it is the model's
+ * only way of saying a capability is nothing but its parts, and a field with
+ * no enforcement behind it is worse than one with dormant enforcement — the
+ * next person to add a composition would get something that reports itself
+ * startable when there is no work in it to start. Kept, it has to stay under
+ * test, and the only honest way to test it without a composition in the
+ * catalogue is to hand it one. Both take a real capability and override its
+ * parts, because `waveFor` needs an id the waves know.
+ */
+describe('the composition mechanism, with no composition left in the catalogue', () => {
+  const asComposition = (id: string, parts: string[]) => ({ ...capabilityById(id), composedOf: parts })
+
+  test('a composition inherits the places its parts are needed, and never adds them to its own', () => {
+    const parts = ['availability-readiness', 'cross-report-conflict-detection']
+    const composed = asComposition('agent-orchestration', parts)
+
+    expect(inheritedPlaces(composed)).toBe(
+      parts.reduce((total, partId) => total + investmentFor(partId).places, 0),
+    )
+    expect(investmentFor('agent-orchestration').places).toBe(0)
+  })
+
+  test('an unbuilt part stands in the way even when it is scheduled earlier, because a composition is nothing but its parts', () => {
+    const part = 'structured-lexicon-index'
+    expect(waveFor(part)).toBeLessThan(waveFor('agent-orchestration'))
+    expect(blockedBy(asComposition('agent-orchestration', [part]))).toContain(part)
   })
 })
 
@@ -65,6 +97,7 @@ describe('waves', () => {
     }
   })
 
+  /** Known-empty today, and deliberately so — see `no capability in the catalogue is a composition today`. */
   test('a composition never sits in an earlier wave than any of its parts', () => {
     for (const capability of capabilities) {
       for (const partId of capability.composedOf) {
@@ -78,8 +111,17 @@ describe('waves', () => {
     expect(waveFor('provenance-log')).toBe(1)
   })
 
-  test('the intake scan is in the last wave, because it needs four others first', () => {
-    expect(waveFor('intake-scan')).toBe(6)
+  /**
+   * This slot used to read `the intake scan is in the last wave, because it
+   * needs four others first`. The reason was sound and the thing it was said
+   * about was wrong: the intake agent runs no other agent, so nothing holds it
+   * at the back of the schedule. It sits with the questions that stop the
+   * chain, one wave behind the index it reads, and the last wave is now
+   * ambition alone.
+   */
+  test('the intake agent sits with the questions that stop the chain, not at the back of the schedule', () => {
+    expect(waveFor('intake-agent')).toBe(2)
+    expect(waveFor('intake-agent')).toBeGreaterThan(waveFor('structured-lexicon-index'))
   })
 })
 
@@ -112,8 +154,17 @@ describe('unblocked', () => {
     expect(startable.length).toBeLessThan(waves.flatMap((wave) => wave.capabilityIds).length)
   })
 
-  test('does not include the intake scan, however much anyone would like it to', () => {
-    expect(unblocked().map((summary) => summary.capabilityId)).not.toContain('intake-scan')
-    expect(investmentFor('intake-scan').blockedBy).toHaveLength(4)
+  /**
+   * This slot used to read `does not include the intake scan, however much
+   * anyone would like it to`, and it asserted four parts standing in its way.
+   * There are no parts: the intake agent reads registers and helps a person
+   * write a request. It is startable once the lexicon index is scheduled ahead
+   * of it, and saying otherwise would be scheduling around a constraint that
+   * does not exist. The stricter treatment of parts is still tested — against
+   * a composition the test builds, since the catalogue has none.
+   */
+  test('includes the intake agent, which waits on nothing but the index scheduled ahead of it', () => {
+    expect(unblocked().map((summary) => summary.capabilityId)).toContain('intake-agent')
+    expect(investmentFor('intake-agent').blockedBy).toHaveLength(0)
   })
 })

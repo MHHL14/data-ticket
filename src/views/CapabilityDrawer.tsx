@@ -390,10 +390,19 @@ export function CapabilityDrawer({
       <section className="drawer__section">
         <h3 className="drawer__question">What it reads, and what it writes back</h3>
 
+        {/*
+          The empty case used to be read as "then it must be a composition",
+          which was true of the only entry it ever ran for and is not a fact
+          about emptiness. A leaf agent that happens to touch no register would
+          have been told it was N agents orchestrated, with N printed as zero.
+          The composition is now what the branch asks about, and a leaf with no
+          registers gets a sentence that is true of it.
+        */}
         {capability.reads.length === 0 && capability.writes.length === 0 ? (
           <p className="drawer__answer">
-            It reads and writes nothing of its own. It is {capability.composedOf.length} agents orchestrated, and each of
-            them reads and writes its own registers — which is why it cannot be cheaper than they are.
+            {capability.composedOf.length > 0
+              ? `It reads and writes nothing of its own. It is ${capability.composedOf.length} agents orchestrated, and each of them reads and writes its own registers — which is why it cannot be cheaper than they are.`
+              : 'It reads and writes no register. Nothing it produces is written back anywhere, which is worth knowing before anybody relies on it twice.'}
           </p>
         ) : (
           <>

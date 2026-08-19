@@ -50,9 +50,35 @@ describe('capabilities', () => {
     expect(capabilitiesToBuild().length).toBeGreaterThan(capabilities.length / 2)
   })
 
-  test('the intake scan is a composition, not an agent', () => {
-    const scan = capabilityById('intake-scan')
-    expect(scan.composedOf.length).toBeGreaterThanOrEqual(4)
+  /*
+    This slot used to hold `the intake scan is a composition, not an agent`,
+    and it pinned the wrong thing. The catalogue described an orchestration of
+    four agents that answered the seven intake questions in one pass; the
+    initiative owner's own five describe a leaf agent that helps a person
+    *write* a request — business requirements, CDEs, quality requirements,
+    entity scope, policy translated into requirement definitions — and runs no
+    other agent at all. The old test could only pass by keeping the wrong
+    thing, so it is replaced rather than relaxed.
+  */
+  test('the intake agent is a leaf agent — it helps somebody write a request, it does not run other agents', () => {
+    const intake = capabilityById('intake-agent')
+    expect(intake.kind).toBe('agent')
+    expect(intake.composedOf).toHaveLength(0)
+  })
+
+  /**
+   * Nothing in the catalogue is a composition today, and that is a statement
+   * rather than an oversight: the one entry that was is now known to have
+   * described something else, and the "seven answers at once" it stood for is
+   * an effect of the integrated workflow rather than a thing to build. The
+   * `composedOf` mechanism stays — it is the model's only way of saying a
+   * capability is nothing but its parts — but this pins the fact that no
+   * capability currently uses it, so the several universally-quantified tests
+   * about compositions elsewhere are known-empty on purpose instead of
+   * silently vacuous.
+   */
+  test('no capability in the catalogue is a composition today', () => {
+    expect(capabilities.filter((capability) => capability.composedOf.length > 0)).toHaveLength(0)
   })
 
   /*
