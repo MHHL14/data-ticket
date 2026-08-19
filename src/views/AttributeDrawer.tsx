@@ -3,6 +3,7 @@ import { periodLabel, type Period } from '../model/periods'
 import { attributeById } from '../model/attributes'
 import { termById, definitionAt } from '../model/terms'
 import { useCaseById } from '../model/useCases'
+import { PROVENANCE_LABELS } from '../model/provenance'
 import { useCasesForAttribute } from '../model/requirements'
 import { conflictForTerm } from '../derive/conflicts'
 import { coverageForAttribute } from '../derive/coverage'
@@ -211,11 +212,35 @@ export function AttributeDrawer({
           </>
         )}
 
+        {/*
+          The tier travels with the consumer. A reader who meets AnaCredit
+          here and sees it marked established, next to eight neighbours marked
+          assumed, has been handed the one figure they can go and check for
+          themselves — and told, in the same breath, which of the others are
+          estimates. A blanket line elsewhere saying everything is invented
+          flattens exactly that distinction and spends the anchor for nothing.
+        */}
         {consumers.length > 0 && (
-          <p className="drawer__meta">
-            Asked for by {consumers.length} consumer{consumers.length === 1 ? '' : 's'} ·{' '}
-            {consumers.map((useCaseId) => useCaseById(useCaseId).name).join(', ')}
-          </p>
+          <div className="drawer__meta" data-testid="consumers">
+            <p>
+              Asked for by {consumers.length} consumer{consumers.length === 1 ? '' : 's'}, each carrying the provenance
+              of its own figures
+            </p>
+            <ul className="consumers">
+              {consumers.map((useCaseId) => {
+                const useCase = useCaseById(useCaseId)
+
+                return (
+                  <li key={useCaseId}>
+                    {useCase.name}{' '}
+                    <span className={`tag tag--tier tag--tier-${useCase.provenance}`} data-testid="consumer-tier">
+                      {PROVENANCE_LABELS[useCase.provenance]}
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
         )}
 
         {conflict && (

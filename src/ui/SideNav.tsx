@@ -42,10 +42,26 @@ export function SideNav({ view, onChange }: { view: ViewState; onChange: (next: 
         })}
       </ul>
 
-      <p className="shell__note">
-        Synthetic environment — every figure here is invented, and internally consistent. Nothing is stored: the numbers
-        are counted at the moment they are shown.
-      </p>
+      {/*
+        This used to read "every figure here is invented". That is the
+        opposite of the design's argument rather than a short form of it: it
+        flattens the one publicly verifiable anchor into the same bucket as
+        the eight assumptions, and spends the anchor for nothing. The note now
+        points at the tiers, which are printed next to every consumer, and at
+        the page that spells them out.
+      */}
+      <div className="shell__note">
+        <p>
+          Synthetic environment. Nothing is stored: every figure is counted at the moment it is shown.
+        </p>
+        <p>
+          Each consumer's figures carry a tier — established, derived or assumed — printed wherever that consumer is
+          named.
+        </p>
+        <button className="shell__note-link" type="button" onClick={() => onChange({ ...view, about: true })}>
+          Where these numbers come from
+        </button>
+      </div>
     </nav>
   )
 }

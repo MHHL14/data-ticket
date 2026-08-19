@@ -1,6 +1,9 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { AttributeDrawer } from './AttributeDrawer'
+import { useCasesForAttribute } from '../model/requirements'
+import { useCaseById } from '../model/useCases'
+import { PROVENANCE_LABELS } from '../model/provenance'
 
 describe('AttributeDrawer', () => {
   test('answers all four block questions', () => {
@@ -44,6 +47,24 @@ describe('AttributeDrawer', () => {
   test('says so for a period before the term existed', () => {
     render(<AttributeDrawer attributeId="pd-ifrs9-lifetime" period="2022-01" onClose={() => {}} />)
     expect(screen.getByTestId('definition')).toHaveTextContent(/did not exist/i)
+  })
+
+  /**
+   * The design requires the provenance tier to be visible per figure, with
+   * the label always present. It was a field on the model and appeared on no
+   * screen, while the nav said "every figure here is invented" — which
+   * flattens the one publicly verifiable anchor into the same bucket as the
+   * eight assumptions and spends it for nothing.
+   */
+  test('marks each named consumer with the provenance of its figures', () => {
+    render(<AttributeDrawer attributeId="default-status" period="2026-06" onClose={() => {}} />)
+    const consumers = screen.getByTestId('consumers')
+    const named = useCasesForAttribute('default-status')
+
+    expect(within(consumers).getAllByTestId('consumer-tier')).toHaveLength(named.length)
+    for (const useCaseId of named) {
+      expect(consumers).toHaveTextContent(PROVENANCE_LABELS[useCaseById(useCaseId).provenance])
+    }
   })
 
   test('lists coverage per delivering entity', () => {

@@ -89,6 +89,25 @@ describe('App', () => {
     expect(window.location.hash).toContain('requirements')
   })
 
+  /**
+   * The provenance page exists so that it can be found. It has to be
+   * reachable from wherever the visitor already is, and it has to be
+   * forwardable — the answer to "did you make these up?" is the most likely
+   * thing in this environment for somebody to send on to somebody else.
+   */
+  test('the provenance page is reachable from the shell and survives a copied link', async () => {
+    const user = await enter()
+    await user.click(screen.getByRole('button', { name: /Where these numbers come from/ }))
+
+    expect(screen.getByRole('heading', { name: /Where these numbers come from/i, level: 1 })).toBeInTheDocument()
+    expect(window.location.hash).toContain('about=1')
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /Back to/ }))
+    expect(screen.getByRole('table')).toBeInTheDocument()
+    expect(window.location.hash).not.toContain('about=1')
+  })
+
   test('closing the drawer clears it from the URL', async () => {
     const user = await enter()
     await user.click(screen.getByRole('button', { name: /Default status of the instrument/ }))

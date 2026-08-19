@@ -21,6 +21,11 @@ describe('parseHash', () => {
     expect(parseHash('#/requirements?q=default').query).toBe('default')
   })
 
+  test('reads the provenance panel flag', () => {
+    expect(parseHash('#/requirements?about=1').about).toBe(true)
+    expect(parseHash('#/requirements').about).toBe(false)
+  })
+
   test('ignores a period outside the range', () => {
     expect(parseHash('#/requirements?period=1999-01').period).toBe(DEFAULT_VIEW.period)
   })
@@ -36,8 +41,12 @@ describe('parseHash', () => {
 
 describe('toHash', () => {
   test('round-trips a full view state', () => {
-    const view = { block: 'quality' as const, selected: 'sme-indicator', period: '2025-03', query: 'sme' }
+    const view = { block: 'quality' as const, selected: 'sme-indicator', period: '2025-03', query: 'sme', about: false }
     expect(parseHash(toHash(view))).toEqual(view)
+  })
+
+  test('round-trips the provenance panel', () => {
+    expect(parseHash(toHash({ ...DEFAULT_VIEW, about: true })).about).toBe(true)
   })
 
   test('omits empty parts', () => {

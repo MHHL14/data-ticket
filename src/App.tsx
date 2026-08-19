@@ -4,6 +4,7 @@ import { PasswordGate } from './gate/PasswordGate'
 import { Shell } from './ui/Shell'
 import { RequirementsView } from './views/RequirementsView'
 import { BlockPlaceholder } from './views/BlockPlaceholder'
+import { ProvenancePanel } from './views/ProvenancePanel'
 import { AttributeDrawer } from './views/AttributeDrawer'
 import { attributes } from './model/attributes'
 import { blockById } from './model/blocks'
@@ -67,14 +68,16 @@ export function App() {
    * the drawer belongs to the built block alone.
    */
   const built = blockById(view.block).built
-  const selected = built ? selectedAttributeId(view) : null
+  const selected = built && !view.about ? selectedAttributeId(view) : null
 
   return (
     <PasswordGate>
       <Shell view={view} onChange={change}>
         <div className={selected ? 'workspace workspace--split' : 'workspace'}>
           <div className="workspace__list">
-            {built ? (
+            {view.about ? (
+              <ProvenancePanel view={view} onChange={change} />
+            ) : built ? (
               <RequirementsView view={view} onChange={change} />
             ) : (
               <BlockPlaceholder view={view} onChange={change} />
