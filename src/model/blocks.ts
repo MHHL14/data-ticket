@@ -43,7 +43,7 @@ export interface Block {
   label: string
   question: string
   holds: string
-  /** Whether there is a screen behind it. Two of the four today. */
+  /** Whether there is a screen behind it. Three of the four today. */
   built: boolean
   /**
    * The tabs inside it, first one being the default. Empty where the block is
@@ -77,8 +77,11 @@ export const blocks: readonly Block[] = [
     label: 'Integration & Products',
     question: 'how it gets built and delivered',
     holds: 'the data products, the consumer data sets drawn from them, the transformation steps between — documented or not — and the monthly rebuilds',
-    built: false,
-    tabs: [],
+    built: true,
+    tabs: [
+      { id: 'products', label: 'Products' },
+      { id: 'period', label: 'This period' },
+    ],
   },
   {
     id: 'quality',

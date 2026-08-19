@@ -171,3 +171,35 @@ export function chainsNotDocumented(period: Period): DataProduct[] {
 export function attributesPublishedBy(productId: string): number {
   return attributesIn(productId).length
 }
+
+/**
+ * The consumers this product ultimately serves, counted through the data sets
+ * drawn from it — never through the attributes.
+ *
+ * Counted through the attributes it comes out at nine or ten for every product
+ * in the estate, because the ten consumers between them ask for nearly
+ * everything: truthful, and a column whose every row says the same thing. The
+ * sourcing block learned that lesson on its consumer count and dropped the
+ * column; here the same figure counted the other way is the most interesting
+ * one on the screen, because it is mostly zero. Only three of the ten
+ * consumers have a data set built for them at all, and one product feeds no
+ * set whatsoever — which is why nobody noticed the month it was not rebuilt.
+ */
+export function consumersServed(productId: string, period: Period): string[] {
+  const product = dataProducts.find((candidate) => candidate.id === productId)
+  if (product === undefined || !existsAsAt(product, period)) return []
+
+  if (product.kind === 'consumer-data-set') return [...product.useCaseIds]
+
+  return [...new Set(dataSetsDrawingOn(productId, period).flatMap((set) => set.useCaseIds))]
+}
+
+/** The consumers with a data set built for them at all. The other seven take extracts. */
+export function consumersWithADataSet(period: Period): string[] {
+  return [...new Set(consumerDataSets().filter((set) => existsAsAt(set, period)).flatMap((set) => set.useCaseIds))]
+}
+
+/** The products no consumer data set draws from, as at the period. */
+export function productsFeedingNoDataSet(period: Period): DataProduct[] {
+  return products().filter((product) => existsAsAt(product, period) && dataSetsDrawingOn(product.id, period).length === 0)
+}

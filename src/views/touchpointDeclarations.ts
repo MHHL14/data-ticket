@@ -4,6 +4,14 @@ import { touchpoints as attributeDrawer } from './AttributeDrawer'
 import { touchpoints as sourcingView } from './SourcingView'
 import { touchpoints as sourceDrawer } from './SourceDrawer'
 import { touchpoints as entityDrawer } from './EntityDrawer'
+/*
+  Gathered from a file beside the view rather than from the view itself. The
+  integration screen is the first that both declares what it cannot answer and
+  counts the total, and importing it here while it imported the count from here
+  is a cycle that resolves differently depending on which module loaded first.
+  See `integrationTouchpoints.ts`.
+*/
+import { integrationTouchpoints as integrationView } from './integrationTouchpoints'
 
 /**
  * Every view's declarations, gathered in one file on purpose.
@@ -18,4 +26,11 @@ import { touchpoints as entityDrawer } from './EntityDrawer'
  * count of places a capability is needed is not maintained anywhere, it is the
  * sum of what the screens have said about themselves.
  */
-export const declaredTouchpoints: readonly Touchpoint[] = [...requirementsView, ...attributeDrawer, ...sourcingView, ...sourceDrawer, ...entityDrawer]
+export const declaredTouchpoints: readonly Touchpoint[] = [
+  ...requirementsView,
+  ...attributeDrawer,
+  ...sourcingView,
+  ...sourceDrawer,
+  ...entityDrawer,
+  ...integrationView,
+]

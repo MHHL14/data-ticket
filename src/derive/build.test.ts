@@ -2,14 +2,18 @@ import {
   attributesInNoProduct,
   buildFor,
   chainsNotDocumented,
+  consumersServed,
+  consumersWithADataSet,
   dataSetsDrawingOn,
   productHolding,
+  productsFeedingNoDataSet,
   sourcesFeeding,
 } from './build'
 import { goldenSourceAsAt } from './sourcing'
 import { attributes } from '../model/attributes'
 import { dataProducts, existsAsAt, products } from '../model/dataProducts'
 import { unsourcedAttributes } from '../model/sources'
+import { useCases } from '../model/useCases'
 
 const SPINE = [
   'days-past-due',
@@ -137,6 +141,28 @@ describe('build derivations', () => {
     expect(now.length).toBeLessThan(dataProducts.length)
     expect(now.map((product) => product.id)).toContain('collateral-and-security')
     expect(early.map((product) => product.id)).not.toContain('collateral-and-security')
+  })
+
+  /**
+   * Counted through the data sets rather than through the attributes. Through
+   * the attributes every product serves nine or ten consumers and the column
+   * is dead width; through the sets it is mostly zero, and the zeroes are the
+   * information.
+   */
+  test('the consumers a product serves are counted through the sets drawn from it', () => {
+    expect(consumersServed('group-and-connections', '2026-06')).toEqual(['anacredit'])
+    expect(consumersServed('exposure-and-arrears', '2026-06').sort()).toEqual(['anacredit', 'credit-risk-mi', 'ifrs9-ecl'])
+    expect(consumersServed('anacredit-delivery', '2026-06')).toEqual(['anacredit'])
+
+    // The one no set draws on, which is why nobody noticed the month it went
+    // unbuilt.
+    expect(consumersServed('instrument-and-market', '2026-06')).toEqual([])
+    expect(productsFeedingNoDataSet('2026-06').map((product) => product.id)).toEqual(['instrument-and-market'])
+  })
+
+  test('only three of the ten consumers have a data set built for them', () => {
+    expect(consumersWithADataSet('2026-06')).toHaveLength(3)
+    expect(consumersWithADataSet('2026-06').length).toBeLessThan(useCases.length)
   })
 
   test('a chain is documented only when every step in it is', () => {

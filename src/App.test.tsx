@@ -80,18 +80,35 @@ describe('App', () => {
   })
 
   /**
-   * This used to click Sourcing, which was the unbuilt block when it was
-   * written. Sourcing has a screen now, so the assertion moved to a block that
-   * still has none rather than being softened: what it pins is that a block
-   * with nothing behind it draws no table and says so, and two of the four are
-   * still in that state.
+   * This has now moved twice, and both times for the same reason rather than
+   * to make it pass: it clicked Sourcing until Sourcing had a screen, then
+   * Integration until Integration had one. What it pins has not changed — a
+   * block with nothing behind it draws no table and says so — and exactly one
+   * of the four is still in that state.
    */
   test('the built block still renders the table; an unbuilt one does not', async () => {
     const user = await enter()
     expect(estateTable()).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: /^Integration & Products/ }))
+    await user.click(screen.getByRole('button', { name: /^Quality, Controls & Lineage/ }))
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+
+  /**
+   * The third block with a screen, and the second with two places inside it.
+   * Both tabs have to be reachable and the tab has to reach the URL, or a
+   * period's close found in a session cannot be sent to anybody.
+   */
+  test('the integration block renders its own screen, and the tab lands in the URL', async () => {
+    const user = await enter()
+    await user.click(screen.getByRole('button', { name: /^Integration & Products/ }))
+
+    expect(screen.getByRole('table', { name: 'Data products and the sets drawn from them' })).toBeInTheDocument()
+    expect(window.location.hash).toContain('#/integration')
+
+    await user.click(screen.getByRole('button', { name: 'This period' }))
+    expect(screen.getByRole('table', { name: 'Rebuilds of this period' })).toBeInTheDocument()
+    expect(window.location.hash).toContain('tab=period')
   })
 
   /**
@@ -170,7 +187,7 @@ describe('App', () => {
   })
 
   test('a placeholder block offers a route back to the block that is built', async () => {
-    window.location.hash = '#/integration'
+    window.location.hash = '#/quality'
     const user = userEvent.setup()
     render(<App />)
     await user.type(screen.getByLabelText('Password'), 'abn')

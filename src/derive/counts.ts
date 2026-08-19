@@ -6,6 +6,7 @@ import { requirementsAsAt } from '../model/requirements'
 import { attributeById } from '../model/attributes'
 import { approvedAsAt, termById, terms } from '../model/terms'
 import { entities } from '../model/entities'
+import { dataProductsAsAt } from '../model/dataProducts'
 import { conflictCount } from './conflicts'
 import type { Period } from '../model/periods'
 
@@ -88,18 +89,24 @@ export function termTotalAsAt(period: Period): number {
  * The number the nav shows beside a block, or null when there is nothing to
  * count yet.
  *
- * Integration & Products carried a hardcoded 14 here, flagged in a comment as
- * stated rather than counted. On a block with no screen behind it that is the
- * worst of both: a figure a visitor cannot check, on a page that cannot
- * account for it, in an environment whose entire claim is that every number is
- * counted at the moment it is shown. One figure someone wrote down costs the
- * other two hundred their credibility, so it is gone. Null means the nav shows
- * a dash and the placeholder says why — and it becomes a count the moment
- * there is a data-product model to count.
+ * Integration & Products carried a hardcoded 14 here once, flagged in a
+ * comment as stated rather than counted, and then a null while the block had
+ * no model behind it — because a figure a visitor cannot check, on a page that
+ * cannot account for it, is exactly what costs the other two hundred their
+ * credibility. It is a count again now, and it is the same fourteen: eleven
+ * data products and three consumer data sets. The difference is that this one
+ * moves with the period and the screen behind it lists every row it counts.
  *
- * The other three are counted from the model, and each one is a figure the
- * screen behind it can account for: the requirements raised, the entities that
- * deliver, and the definition conflicts open at the chosen period.
+ * All four are counted from the model, and each one is a figure the screen
+ * behind it can account for: the requirements raised, the entities that
+ * deliver, the products standing, and the definition conflicts open at the
+ * chosen period.
+ *
+ * The return type keeps its null. Nothing answers null today, and the moment a
+ * block does the nav has to show a dash rather than a zero — a block with
+ * nothing to count and a block whose count happens to be nought are different
+ * statements, and this environment has already paid for confusing that pair
+ * once at the delivery level.
  */
 export function blockCount(blockId: BlockId, period: Period): number | null {
   switch (blockId) {
@@ -108,7 +115,7 @@ export function blockCount(blockId: BlockId, period: Period): number | null {
     case 'sourcing':
       return entities.length
     case 'integration':
-      return null
+      return dataProductsAsAt(period).length
     case 'quality':
       return conflictCount(period)
   }

@@ -10,8 +10,8 @@ describe('BlockPlaceholder', () => {
   })
 
   test('states the question the block answers', () => {
-    render(<BlockPlaceholder blockId="integration" view={DEFAULT_VIEW} onChange={() => {}} />)
-    expect(screen.getByText(/how it gets built and delivered/i)).toBeInTheDocument()
+    render(<BlockPlaceholder blockId="quality" view={DEFAULT_VIEW} onChange={() => {}} />)
+    expect(screen.getByText(/can we trust it, and can we prove it/i)).toBeInTheDocument()
   })
 
   test('says plainly that it is not built yet', () => {
@@ -38,8 +38,17 @@ describe('BlockPlaceholder', () => {
     expect(screen.getByTestId('placeholder-count')).toHaveTextContent('6')
   })
 
-  test('says there is nothing to count where the nav shows no number', () => {
-    render(<BlockPlaceholder blockId="integration" view={DEFAULT_VIEW} onChange={() => {}} />)
-    expect(screen.getByTestId('placeholder-count')).toHaveTextContent(/nothing to count/i)
+  /**
+   * This asserted that Integration showed no number, which was true while the
+   * block had no model behind it. It has one now — eleven data products and
+   * three consumer data sets, counted at the period — so the assertion is
+   * replaced rather than softened: the one block still without a screen
+   * accounts for its own figure, which is the rule that was always being
+   * tested.
+   */
+  test('the one block still without a screen accounts for the number the nav shows', () => {
+    render(<BlockPlaceholder blockId="quality" view={DEFAULT_VIEW} onChange={() => {}} />)
+    expect(screen.getByTestId('placeholder-count')).toHaveTextContent(/counted from the model/i)
+    expect(screen.getByTestId('placeholder-count')).toHaveTextContent(/more than one consumer defines differently/i)
   })
 })
