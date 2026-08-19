@@ -20,7 +20,7 @@ import {
 import { BOOKS_CLOSE_DAY, lastRebuild, rebuildsIn } from '../model/rebuilds'
 import { entities, entityById, joinedDuringTheRecord } from '../model/entities'
 import { useCaseById, useCases } from '../model/useCases'
-import { capabilities } from '../model/capabilities'
+import { capabilities, capabilityById, unownedCapabilities } from '../model/capabilities'
 import { blocksFor } from '../model/touchpoints'
 import { initiatives } from '../model/initiatives'
 import { DOMAIN_LABELS } from '../model/domains'
@@ -196,7 +196,12 @@ function ProductsTab({ view, onChange, tabs, query }: TabProps) {
   /* Counted from the initiative model and the declarations, never typed. */
   const uncovered = blocksNoInitiativeCovers()
   const needed = capabilitiesNeededHere()
-  const unowned = needed.filter((id) => capabilities.find((candidate) => candidate.id === id)!.initiativeIds.length === 0)
+  /*
+    "Owned by nobody" is one predicate with one home, and this wrote it out
+    again for its own subset. unownedCapabilities takes the list to look in for
+    exactly this.
+  */
+  const unowned = unownedCapabilities(needed.map((id) => capabilityById(id)))
   const coveredBlocks = blocks.length - uncovered.length
 
   return (
