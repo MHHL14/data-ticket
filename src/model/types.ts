@@ -136,3 +136,36 @@ export interface Delivery {
   /** Days late; zero when on time. */
   daysLate: number
 }
+
+/** What kind of thing has to be built. Conflating these is how a management team stops believing. */
+export type CapabilityKind = 'agent' | 'register' | 'coupling'
+
+/** Where the value comes from. An agent is usually `ai`, a register or coupling usually `automation` — but not always, and where they differ that is information. */
+export type Lever = 'ai' | 'automation' | 'both'
+
+/** T-shirt sizes. Marco's estimate, shown as such: an owner who disagrees is giving you exactly what you came for. */
+export type Size = 'S' | 'M' | 'L' | 'XL'
+
+export interface Capability {
+  id: string
+  name: string
+  /** One sentence, in plain words, about what it does. */
+  purpose: string
+  kind: CapabilityKind
+  lever: Lever
+  status: 'exists' | 'to-build'
+  build: Size
+  materiality: Size
+  /** Register ids it reads. */
+  reads: string[]
+  /** Register ids it writes back to. */
+  writes: string[]
+  /** Where the person decides. Empty only for a capability that decides nothing. */
+  humanDecision: string
+  /** Initiative ids. Zero, one or more — zero means nobody has been made responsible. */
+  initiativeIds: string[]
+  /** Capability ids that must exist first. */
+  dependsOn: string[]
+  /** Capability ids this one orchestrates. A composition's touchpoints count against its parts. */
+  composedOf: string[]
+}
