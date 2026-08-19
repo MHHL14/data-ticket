@@ -369,7 +369,8 @@ export function ArchitectureView({ view, onChange }: { view: ViewState; onChange
           shorter.
         */}
         <p className="list__caption">
-          <strong>The four bands below are the bank’s own drawing</strong>, in its order and under its own names —
+          <strong>The {bands.length} bands below are the bank’s own drawing</strong>, in its order and under its own
+          names —
           so that anybody who knows this estate recognises it before being shown anything new on it.
         </p>
 
@@ -433,7 +434,7 @@ export function ArchitectureView({ view, onChange }: { view: ViewState; onChange
               disabled={existingOnly}
               onChange={(event) => setInitiative(event.target.value)}
             >
-              <option value="all">All four, and the work nobody owns</option>
+              <option value="all">All {initiatives.length}, and the work nobody owns</option>
               {initiatives.map((entry) => (
                 <option key={entry.id} value={entry.id}>
                   {entry.name}

@@ -18,7 +18,7 @@ import {
   undocumentedTransformations,
 } from '../model/transformations'
 import { BOOKS_CLOSE_DAY, lastRebuild, rebuildsIn } from '../model/rebuilds'
-import { entityById } from '../model/entities'
+import { entities, entityById, joinedDuringTheRecord } from '../model/entities'
 import { useCaseById, useCases } from '../model/useCases'
 import { capabilities } from '../model/capabilities'
 import { blocksFor } from '../model/touchpoints'
@@ -445,7 +445,9 @@ function PeriodTab({ view, onChange, tabs, query }: TabProps) {
           id: 'finding-duration',
           what: 'Machine time the period cost',
           figure: `${minutes} minutes`,
-          note: 'The sum of what every run took, which is what a serial batch actually costs. It has grown by roughly two thirds across this record as the book grew and four more entities onboarded — and nothing in the investment agenda makes it any shorter.',
+          note: `The sum of what every run took, which is what a serial batch actually costs. It has grown by roughly two thirds across this record as the book grew and ${
+            entities.filter(joinedDuringTheRecord).length
+          } more entities onboarded — and nothing in the investment agenda makes it any shorter.`,
         },
       ]}
       tableLabel="Rebuilds of this period"

@@ -8,6 +8,7 @@ import { attributes } from '../model/attributes'
 import { sourcesAsAt, contestedAttributeIds } from '../model/sources'
 import { sourcingGapCount, dependencyOnSource } from '../derive/sourcing'
 import { entities, deliversIn, stillOnboarding } from '../model/entities'
+import { domains } from '../model/domains'
 import { capabilityById } from '../model/capabilities'
 
 /**
@@ -252,6 +253,11 @@ describe('SourcingView', () => {
 
     expect(empty).toHaveTextContent(`${entities.length} entities deliver into this estate`)
     expect(empty).not.toHaveTextContent(/six entities/i)
+  })
+
+  test('the sources caption counts the domains rather than stating them', () => {
+    render(<SourcingView view={AT_2026} onChange={() => {}} />)
+    expect(screen.getByTestId('caption-sources')).toHaveTextContent(`across the ${domains.length} domains`)
   })
 
   test('a query that matches filters rather than empties', () => {

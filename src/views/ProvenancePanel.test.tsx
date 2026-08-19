@@ -7,6 +7,7 @@ import { requirementsForUseCase } from '../model/requirements'
 import { requirementTotal } from '../derive/counts'
 import { CURRENT_PERIOD } from '../model/periods'
 import type { Provenance } from '../model/types'
+import { PROVENANCE_TIERS } from '../model/provenance'
 
 function countIn(tier: Provenance): number {
   return useCases.filter((useCase) => useCase.provenance === tier).length
@@ -26,6 +27,15 @@ describe('ProvenancePanel', () => {
    * about the model. A page arguing that nothing here is written down must
    * not itself write anything down.
    */
+  test('counts the consumers and the tiers in its own prose too', () => {
+    render(<ProvenancePanel view={DEFAULT_VIEW} onChange={() => {}} />)
+    const header = screen.getByRole('heading', { level: 1 }).parentElement!
+
+    expect(header).toHaveTextContent(`the ${useCases.length} of them add up to`)
+    expect(header).not.toHaveTextContent(/the ten of them/i)
+    expect(header).toHaveTextContent(`one of ${PROVENANCE_TIERS.length} provenance tiers`)
+  })
+
   test('counts the consumers in each tier rather than stating them', () => {
     render(<ProvenancePanel view={DEFAULT_VIEW} onChange={() => {}} />)
     for (const tier of ['established', 'derived', 'assumed'] as const) {

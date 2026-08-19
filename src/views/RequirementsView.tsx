@@ -121,7 +121,7 @@ export const touchpoints: Touchpoint[] = [
     blockId: 'requirements',
     triggerId: 'prove',
     place: 'requirements-view:unrequested-figure',
-    need: 'How many attributes are still sourced, stored and rebuilt every month although nobody has asked for them in any of the 54 months — the line in the table saying nothing today notices that.',
+    need: `How many attributes are still sourced, stored and rebuilt every month although nobody has asked for them in any of the ${periods.length} months — the line in the table saying nothing today notices that.`,
   },
   {
     capabilityId: 'provenance-log',

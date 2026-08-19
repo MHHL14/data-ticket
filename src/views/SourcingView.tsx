@@ -3,13 +3,13 @@ import type { Touchpoint } from '../model/types'
 import type { ViewState } from '../routes'
 import type { Source } from '../model/sources'
 import type { DeliveringEntity } from '../model/types'
-import { periodLabel, type Period } from '../model/periods'
+import { periodLabel, periods, type Period } from '../model/periods'
 import { attributes } from '../model/attributes'
 import { blockById, tabsFor, defaultTab } from '../model/blocks'
 import { contestedAttributeIds, registrationsForSource, sourcesAsAt } from '../model/sources'
 import { agreements, agreementFor, agreementInForceAsAt, amendmentsAsAt, scopeAsAt } from '../model/agreements'
 import { entities, deliversIn, historyDepth, stillOnboarding } from '../model/entities'
-import { DOMAIN_LABELS } from '../model/domains'
+import { DOMAIN_LABELS, domains } from '../model/domains'
 import { contestedSources, dependencyOnSource, driftingAgreementCount, estateDrift, sourcingGapCount } from '../derive/sourcing'
 import { entitiesBelowStandard, estateLatenessPatterns, timelinessFor } from '../derive/timeliness'
 import { ObjectList } from '../ui/ObjectList'
@@ -188,7 +188,7 @@ function SourcesTab({ view, onChange, tabs, query }: TabProps) {
           body: (
             <>
               <strong>{registersOfRecord.length} registers of record</strong> stood as at {periodLabel(view.period)},
-              across the four domains — the places these data were established, as opposed to the dozen each of them is
+              across the {domains.length} domains — the places these data were established, as opposed to the dozen each of them is
               also stored in.
               {copies > 0 && (
                 <>
@@ -500,8 +500,9 @@ function EntitiesTab({ view, onChange, tabs, query }: TabProps) {
           </>
         ) : (
           <p className="list__empty-line">
-            No entity had onboarded as at {periodLabel(view.period)}. The record opens with two of them already
-            delivering, so this is not a month the estate can reach.
+            No entity had onboarded as at {periodLabel(view.period)}. The record opens with{' '}
+            {entities.filter((entity) => deliversIn(entity, periods[0]!)).length} of them already delivering, so this is
+            not a month the estate can reach.
           </p>
         )
       }

@@ -1,5 +1,5 @@
 import type { Delivery } from './types'
-import { entities, deliversIn } from './entities'
+import { entities, deliversIn, joinedDuringTheRecord } from './entities'
 import { periods, periodIndex, type Period } from './periods'
 import type { DeliveringEntity } from './types'
 import { createRng } from './rng'
@@ -79,7 +79,7 @@ const SCARS: { entityId: string; period: Period; daysLate: number }[] = [
 export const ONBOARDING_RAMP_MONTHS = 6
 
 function rampAt(entity: DeliveringEntity, period: Period): number {
-  if (periodIndex(entity.onboardedAt) <= 0) return 1
+  if (!joinedDuringTheRecord(entity)) return 1
 
   const monthsLive = periodIndex(period) - periodIndex(entity.onboardedAt)
   return Math.min(1, (monthsLive + 1) / ONBOARDING_RAMP_MONTHS)

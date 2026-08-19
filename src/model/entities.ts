@@ -44,6 +44,19 @@ export function historyDepth(entity: DeliveringEntity, period: Period): number {
 export const STEADY_STATE_MONTHS = 12
 
 /**
+ * Whether this entity onboarded inside the record at all.
+ *
+ * The record opens in its first period with two entities already delivering:
+ * they did not onboard into it, they were there when it began. Every rule that
+ * has to tell the two apart — the onboarding ramp in the deliveries, who counts
+ * as still onboarding, how many entities joined across the history — asks this
+ * one question, and it was written out separately in each of those places.
+ */
+export function joinedDuringTheRecord(entity: DeliveringEntity): boolean {
+  return periodIndex(entity.onboardedAt) > 0
+}
+
+/**
  * STILL ONBOARDING, OR SIMPLY EARLY IN THE RECORD.
  *
  * THIS IS A PROPERTY OF AN ENTITY AND A PERIOD, WHICH IS WHY IT LIVES HERE AND
@@ -74,6 +87,6 @@ export const STEADY_STATE_MONTHS = 12
  */
 export function stillOnboarding(entity: DeliveringEntity, period: Period): boolean {
   if (!deliversIn(entity, period)) return false
-  if (periodIndex(entity.onboardedAt) <= 0) return false
+  if (!joinedDuringTheRecord(entity)) return false
   return historyDepth(entity, period) < STEADY_STATE_MONTHS
 }

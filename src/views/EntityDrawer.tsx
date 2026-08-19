@@ -1,6 +1,6 @@
 import type { Touchpoint } from '../model/types'
-import { periodIndex, periodLabel, periods, recordDateLabel, type Period } from '../model/periods'
-import { entities } from '../model/entities'
+import { periodLabel, periods, recordDateLabel, type Period } from '../model/periods'
+import { entities, joinedDuringTheRecord } from '../model/entities'
 import { historyDepth } from '../model/entities'
 import { agreementFor, amendmentsAsAt, scopeAsAt, standardAsAt } from '../model/agreements'
 import { sourceById } from '../model/sources'
@@ -312,7 +312,7 @@ export function EntityDrawer({
                 scope above.
               </p>
               <p className="drawer__meta">
-                {periodIndex(entity.onboardedAt) <= 0
+                {!joinedDuringTheRecord(entity)
                   ? 'It was already delivering when this record opened, so there is no onboarding ramp to see: the record begins in January 2022, it does not begin with this entity arriving.'
                   : `It joined during the record, in ${periodLabel(
                       entity.onboardedAt,

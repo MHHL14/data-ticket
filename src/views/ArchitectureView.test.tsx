@@ -4,6 +4,8 @@ import { ArchitectureView } from './ArchitectureView'
 import { DEFAULT_VIEW } from '../routes'
 import { bandsHoldingNoRegister } from '../model/registers'
 import { capabilitiesToBuild } from '../model/capabilities'
+import { bands } from '../model/bands'
+import { initiatives } from '../model/initiatives'
 
 const view = { ...DEFAULT_VIEW, destination: 'architecture' as const }
 
@@ -13,6 +15,17 @@ describe('ArchitectureView', () => {
     const headings = screen.getAllByTestId('band-label').map((element) => element.textContent)
     expect(headings).toHaveLength(4)
     expect(headings[0]).toMatch(/Upstream/)
+  })
+
+  /**
+   * Counted, like every other figure. The caption said "the four bands" and the
+   * filter offered "All four" in a screen whose whole argument is that nothing
+   * here is written down by hand.
+   */
+  test('the caption and the filter count the bands and the initiatives', () => {
+    render(<ArchitectureView view={view} onChange={() => {}} />)
+    expect(screen.getByText(/bands below are the bank/i)).toHaveTextContent(`The ${bands.length} bands below`)
+    expect(screen.getByRole('option', { name: new RegExp(`All ${initiatives.length},`) })).toBeInTheDocument()
   })
 
   test('a system name sits behind its functional name', () => {

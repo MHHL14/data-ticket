@@ -45,7 +45,7 @@ export function ProvenancePanel({ view, onChange }: { view: ViewState; onChange:
         </p>
         <p className="list__caption">
           That makes the figures consistent. It does not make them true. So each of the {useCases.length} consumers
-          carries one of three provenance tiers, and the tier is printed next to its name wherever the consumer appears
+          carries one of {PROVENANCE_TIERS.length} provenance tiers, and the tier is printed next to its name wherever the consumer appears
           — in a drawer, in a conflict, in a list. The label is always there, which is the point of it.
         </p>
         {/*
@@ -57,7 +57,7 @@ export function ProvenancePanel({ view, onChange }: { view: ViewState; onChange:
         */}
         <p className="list__caption">
           The figure beside each consumer below is what that consumer had raised as at {periodLabel(view.period)}, so
-          the ten of them add up to the {requirementTotal(view.period)} above.
+          the {useCases.length} of them add up to the {requirementTotal(view.period)} above.
         </p>
       </header>
 
