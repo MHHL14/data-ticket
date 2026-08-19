@@ -7,6 +7,8 @@ import {
   contestedAttributeIds,
   isSourced,
   unsourcedAttributes,
+  sourcesAsAt,
+  registrationsForSource,
 } from './sources'
 import { attributes, attributeById } from './attributes'
 import { bands } from './bands'
@@ -199,5 +201,32 @@ describe('the attributes no source is registered for', () => {
     for (const attribute of attributes.filter((candidate) => candidate.orphan)) {
       expect(isSourced(attribute.id)).toBe(true)
     }
+  })
+})
+
+describe('a register that was retired', () => {
+  test('it stood before it was retired and does not after', () => {
+    const before = sourcesAsAt('2024-04').map((source) => source.id)
+    const after = sourcesAsAt('2024-05').map((source) => source.id)
+
+    expect(before).toContain('legacy-collateral-register')
+    expect(after).not.toContain('legacy-collateral-register')
+  })
+
+  /**
+   * The generator may not put a decommissioned register back on the drawing.
+   * A retired source holding a dozen attributes today would be a golden source
+   * answer nobody could act on, and the kind of thing an estate discovers
+   * eighteen months later.
+   */
+  test('nothing is registered against a retired register after it was retired', () => {
+    for (const source of sources.filter((candidate) => candidate.retiredAt !== null)) {
+      expect(registrationsForSource(source.id, '2026-06')).toHaveLength(0)
+    }
+  })
+
+  test('the register that replaced it was not standing before it did', () => {
+    expect(sourcesAsAt('2024-04').map((source) => source.id)).not.toContain('collateral-valuation-register')
+    expect(sourcesAsAt('2024-05').map((source) => source.id)).toContain('collateral-valuation-register')
   })
 })

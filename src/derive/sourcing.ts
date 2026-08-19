@@ -5,10 +5,19 @@ import {
   scopeAsAt,
   standardAsAt,
 } from '../model/agreements'
-import { attributeById } from '../model/attributes'
+import { attributes, attributeById } from '../model/attributes'
+import type { Attribute } from '../model/types'
 import { deliveryFor } from '../model/deliveries'
-import { periodLabel, periodIndex, recordIndex, type Period } from '../model/periods'
-import { registrationsForSource, sourceById, sourceRegistrations } from '../model/sources'
+import { useCasesForAttribute } from '../model/requirements'
+import { periodLabel, periodIndex, recordIndex, type Period, type RecordDate } from '../model/periods'
+import {
+  registrationsAsAt,
+  registrationsForSource,
+  sourceById,
+  sourceRegistrations,
+  unsourcedAttributes,
+  type Source,
+} from '../model/sources'
 
 /**
  * THREE ARTEFACTS DESCRIBE ONE DELIVERY, AND NOTHING READS THEM TOGETHER.
@@ -174,4 +183,121 @@ export function estateDrift(period: Period): Drift[] {
 /** How many of the agreements disagree with something, as at the period. Counted, never stored. */
 export function driftingAgreementCount(period: Period): number {
   return new Set(estateDrift(period).map((drift) => drift.agreementId)).size
+}
+
+/**
+ * WHERE DOES THIS COME FROM — ASKED AS AT A PERIOD, AND ANSWERED WITHOUT
+ * DECIDING ANYTHING.
+ *
+ * Three answers are possible and all three are real. One register is
+ * registered for it: that is the golden source. Two are, each with its own
+ * claim: that is a contest, and it is reported rather than resolved, because
+ * choosing between two registered sources is a decision a person takes and an
+ * environment that quietly picked one would be asserting an answer the bank
+ * has never agreed. None is: that is a gap, and it is the same population the
+ * requirements block has been counting since plan 1.
+ *
+ * Where a datum is *also* held is kept separate from all three. A consolidated
+ * store that is the record of nothing is still where half the estate reads it
+ * from, and collapsing the two questions is how a copy comes to be treated as
+ * a source.
+ */
+export type GoldenSourceStatus = 'registered' | 'contested' | 'none'
+
+export interface SourceClaim {
+  source: Source
+  /** What this source claims to be the record for, in its own terms. */
+  claim: string
+  /** From when it has been registered for this attribute. */
+  from: RecordDate
+}
+
+export interface GoldenSourceAnswer {
+  attributeId: string
+  period: Period
+  status: GoldenSourceStatus
+  /** The single register of record, or null when there is none or more than one. */
+  source: Source | null
+  /** Every authoritative candidate in force. Two or more is a contest. */
+  candidates: SourceClaim[]
+  /** Registered stores that are the record of nothing — where it is also held. */
+  alsoHeldIn: SourceClaim[]
+}
+
+export function goldenSourceAsAt(attributeId: string, period: Period): GoldenSourceAnswer {
+  const inForce = registrationsAsAt(attributeId, period).map((registration) => ({
+    source: sourceById(registration.sourceId),
+    claim: registration.claim,
+    from: registration.from,
+  }))
+
+  const candidates = inForce.filter((held) => held.source.authoritative)
+  const alsoHeldIn = inForce.filter((held) => !held.source.authoritative)
+
+  return {
+    attributeId,
+    period,
+    status: candidates.length === 0 ? 'none' : candidates.length === 1 ? 'registered' : 'contested',
+    source: candidates.length === 1 ? candidates[0]!.source : null,
+    candidates,
+    alsoHeldIn,
+  }
+}
+
+/** Every attribute two registers both claim, as at the period, with what each claims. */
+export function contestedSources(period: Period): GoldenSourceAnswer[] {
+  return attributes
+    .map((attribute) => goldenSourceAsAt(attribute.id, period))
+    .filter((answer) => answer.status === 'contested')
+}
+
+/**
+ * The attributes no source is registered for.
+ *
+ * ONE FUNCTION, TWO READERS. This is `unsourcedAttributes` under the name the
+ * sourcing block uses for it, and it delegates rather than recomputing. The
+ * requirements block prints the count beside the orphans and the sourcing
+ * block reports the same attributes as its gaps; two functions counting one
+ * population is the contradiction this project has already found three times,
+ * and the second one always looks harmless when it is written.
+ */
+export function sourcingGaps(): Attribute[] {
+  return unsourcedAttributes()
+}
+
+export function sourcingGapCount(): number {
+  return sourcingGaps().length
+}
+
+export interface SourceDependency {
+  sourceId: string
+  /** The attributes it is the registered record for, as at the period. */
+  attributeIds: string[]
+  attributeCount: number
+  /** The consumers that ultimately depend on it, counted through those attributes. */
+  consumerIds: string[]
+  consumerCount: number
+}
+
+/**
+ * What would break if this register stopped answering.
+ *
+ * Counted through the attributes, never recorded against the source. A
+ * consumer depends on a register because it asked for something that register
+ * is the record for — that is the only sense in which the dependency exists,
+ * and it is the sense that moves when demand moves. A dependency list
+ * maintained beside the source would be one more hand-kept artefact to drift
+ * out of date, which is the failure the rest of this file is about.
+ */
+export function dependencyOnSource(sourceId: string, period: Period): SourceDependency {
+  const attributeIds = registrationsForSource(sourceId, period).map((registration) => registration.attributeId)
+  const consumerIds = [...new Set(attributeIds.flatMap((attributeId) => useCasesForAttribute(attributeId, period)))]
+
+  return {
+    sourceId,
+    attributeIds,
+    attributeCount: attributeIds.length,
+    consumerIds,
+    consumerCount: consumerIds.length,
+  }
 }

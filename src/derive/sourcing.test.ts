@@ -1,6 +1,17 @@
-import { agreementDrift, estateDrift, driftingAgreementCount } from './sourcing'
+import {
+  agreementDrift,
+  estateDrift,
+  driftingAgreementCount,
+  goldenSourceAsAt,
+  contestedSources,
+  sourcingGaps,
+  sourcingGapCount,
+  dependencyOnSource,
+} from './sourcing'
 import { agreements } from '../model/agreements'
 import { registerById } from '../model/registers'
+import { unsourcedAttributes, sources } from '../model/sources'
+import { useCasesForAttribute } from '../model/requirements'
 
 const ARTEFACTS = ['data-sharing-agreement', 'standard-feed-definition', 'source-registrations']
 
@@ -160,5 +171,138 @@ describe('agreement drift', () => {
     expect(drifting).toBe(new Set(estateDrift('2026-06').map((drift) => drift.agreementId)).size)
     expect(drifting).toBeGreaterThan(0)
     expect(drifting).toBeLessThan(agreements.length)
+  })
+})
+
+describe('the golden source as at a period', () => {
+  /**
+   * The whole reason this answer takes a period. The collateral register was
+   * replaced in May 2024, so an estate read at June 2023 has to answer with the
+   * register that held it then — not with today's answer wearing a date.
+   */
+  test('an early period answers with the register that held it then', () => {
+    const then = goldenSourceAsAt('collateral-value', '2023-06')
+    const now = goldenSourceAsAt('collateral-value', '2026-06')
+
+    expect(then.status).toBe('registered')
+    expect(now.status).toBe('registered')
+    expect(then.source!.id).toBe('legacy-collateral-register')
+    expect(now.source!.id).toBe('collateral-valuation-register')
+    expect(then.source!.id).not.toBe(now.source!.id)
+  })
+
+  /**
+   * Reported, not resolved. Deciding which of two registered sources wins is a
+   * decision a person takes; an environment that quietly picked one would be
+   * asserting an answer the bank has never actually agreed.
+   */
+  test('a contested attribute reports both candidates and picks neither', () => {
+    const answer = goldenSourceAsAt('default-status', '2026-06')
+
+    expect(answer.status).toBe('contested')
+    expect(answer.source).toBeNull()
+    expect(answer.candidates).toHaveLength(2)
+    expect(answer.candidates[0]!.claim).not.toBe(answer.candidates[1]!.claim)
+    expect(new Set(answer.candidates.map((candidate) => candidate.source.id))).toEqual(
+      new Set(['arrears-register', 'collections-register']),
+    )
+  })
+
+  test('the same attribute was not contested before the second register was registered', () => {
+    expect(goldenSourceAsAt('default-status', '2023-06').status).toBe('registered')
+  })
+
+  /**
+   * Where it also sits is a different question from where it comes from, and
+   * keeping them apart is the point of the block. The datamart holds days past
+   * due and is the record of nothing.
+   */
+  test('a store that is not a register of record is reported separately from the candidates', () => {
+    const answer = goldenSourceAsAt('days-past-due', '2026-06')
+
+    expect(answer.alsoHeldIn.map((held) => held.source.id)).toContain('credit-risk-datamart')
+    expect(answer.candidates.map((candidate) => candidate.source.id)).not.toContain('credit-risk-datamart')
+  })
+
+  test('an attribute nobody registered a source for answers plainly that there is none', () => {
+    const answer = goldenSourceAsAt(unsourcedAttributes()[0]!.id, '2026-06')
+
+    expect(answer.status).toBe('none')
+    expect(answer.source).toBeNull()
+    expect(answer.candidates).toHaveLength(0)
+  })
+
+  test('contested sources are listed for the estate, and there are at least two', () => {
+    const contested = contestedSources('2026-06')
+
+    expect(contested.length).toBeGreaterThanOrEqual(2)
+    expect(contested.map((answer) => answer.attributeId)).toContain('default-status')
+    for (const answer of contested) {
+      expect(answer.status).toBe('contested')
+    }
+  })
+})
+
+describe('the gaps', () => {
+  /**
+   * ONE FUNCTION, TWO READERS.
+   *
+   * The requirements block reports the count of attributes with no source
+   * behind them, and the sourcing block reports its gaps. The same number in
+   * two places computed two ways is the contradiction this project has already
+   * found three times, so there is one function and both read it.
+   */
+  test('the gaps are exactly the unsourced attributes the requirements block counts', () => {
+    expect(sourcingGaps().map((attribute) => attribute.id)).toEqual(
+      unsourcedAttributes().map((attribute) => attribute.id),
+    )
+    expect(sourcingGapCount()).toBe(unsourcedAttributes().length)
+  })
+
+  test('a gap has no registration and no golden source in any period', () => {
+    for (const attribute of sourcingGaps()) {
+      expect(goldenSourceAsAt(attribute.id, '2026-06').status).toBe('none')
+      expect(goldenSourceAsAt(attribute.id, '2022-01').status).toBe('none')
+    }
+  })
+})
+
+describe('what depends on a source', () => {
+  test('a source reports how many attributes it is the registered record for', () => {
+    const dependency = dependencyOnSource('arrears-register', '2026-06')
+
+    expect(dependency.attributeIds.length).toBeGreaterThan(0)
+    expect(dependency.attributeIds).toContain('days-past-due')
+    expect(dependency.attributeCount).toBe(dependency.attributeIds.length)
+  })
+
+  /**
+   * Consumers are counted through the attributes, never stored against the
+   * source. A consumer depends on a register because it asked for something
+   * that register is the record for — that is the only sense in which the
+   * dependency exists, and it is the sense that moves when demand does.
+   */
+  test('consumers are counted through the attributes', () => {
+    const dependency = dependencyOnSource('arrears-register', '2026-06')
+    const expected = new Set(
+      dependency.attributeIds.flatMap((attributeId) => useCasesForAttribute(attributeId, '2026-06')),
+    )
+
+    expect(new Set(dependency.consumerIds)).toEqual(expected)
+    expect(dependency.consumerCount).toBe(expected.size)
+  })
+
+  test('the dependency is smaller at a period when less had been asked for', () => {
+    expect(dependencyOnSource('arrears-register', '2022-01').consumerCount).toBeLessThan(
+      dependencyOnSource('arrears-register', '2026-06').consumerCount,
+    )
+  })
+
+  test('every source can be asked, and one nobody depends on answers zero rather than throwing', () => {
+    for (const source of sources) {
+      const dependency = dependencyOnSource(source.id, '2026-06')
+      expect(dependency.attributeCount).toBeGreaterThanOrEqual(0)
+      expect(dependency.consumerCount).toBeGreaterThanOrEqual(0)
+    }
   })
 })

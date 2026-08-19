@@ -62,6 +62,17 @@ export interface Source {
   authoritative: boolean
   /** From when it has been registered, or the marker for the ones that predate this record. */
   registeredAt: RecordDate
+  /**
+   * The period it was retired in, or null while it is still standing.
+   *
+   * A register has a life, and a retired one is not simply a register with no
+   * registrations left. Without this the generator would happily make the
+   * retired collateral register the record for a dozen attributes it has not
+   * held since May 2024 — a decommissioned system quietly reappearing as the
+   * golden source for half a domain, which is the kind of thing an estate
+   * discovers eighteen months later.
+   */
+  retiredAt: Period | null
 }
 
 export interface SourceRegistration {
@@ -91,6 +102,7 @@ export const sources: readonly Source[] = [
     bandId: 'upstream',
     authoritative: true,
     registeredAt: IN_FORCE_AT_OPEN,
+    retiredAt: null,
   },
   {
     id: 'collections-register',
@@ -100,6 +112,7 @@ export const sources: readonly Source[] = [
     bandId: 'upstream',
     authoritative: true,
     registeredAt: '2024-05',
+    retiredAt: null,
   },
   {
     id: 'lending-register',
@@ -109,6 +122,7 @@ export const sources: readonly Source[] = [
     bandId: 'upstream',
     authoritative: true,
     registeredAt: IN_FORCE_AT_OPEN,
+    retiredAt: null,
   },
   {
     id: 'collateral-valuation-register',
@@ -118,6 +132,7 @@ export const sources: readonly Source[] = [
     bandId: 'upstream',
     authoritative: true,
     registeredAt: '2024-05',
+    retiredAt: null,
   },
   {
     id: 'legacy-collateral-register',
@@ -127,6 +142,13 @@ export const sources: readonly Source[] = [
     bandId: 'upstream',
     authoritative: true,
     registeredAt: IN_FORCE_AT_OPEN,
+    /**
+     * Retired, and still named in one entity's authorised source list two
+     * years later. That is not an oversight in the model — it is the finding,
+     * and it only becomes visible when the list is read against these
+     * registrations, which is the reading nobody does.
+     */
+    retiredAt: '2024-05',
   },
   {
     id: 'rating-store',
@@ -136,6 +158,7 @@ export const sources: readonly Source[] = [
     bandId: 'upstream',
     authoritative: true,
     registeredAt: IN_FORCE_AT_OPEN,
+    retiredAt: null,
   },
 
   // ── Consumer ─────────────────────────────────────────────────────────────
@@ -147,6 +170,7 @@ export const sources: readonly Source[] = [
     bandId: 'upstream',
     authoritative: true,
     registeredAt: IN_FORCE_AT_OPEN,
+    retiredAt: null,
   },
   {
     id: 'group-structure-register',
@@ -156,6 +180,7 @@ export const sources: readonly Source[] = [
     bandId: 'upstream',
     authoritative: true,
     registeredAt: IN_FORCE_AT_OPEN,
+    retiredAt: null,
   },
   {
     id: 'onboarding-record',
@@ -165,6 +190,7 @@ export const sources: readonly Source[] = [
     bandId: 'upstream',
     authoritative: true,
     registeredAt: IN_FORCE_AT_OPEN,
+    retiredAt: null,
   },
 
   // ── Markets ──────────────────────────────────────────────────────────────
@@ -176,6 +202,7 @@ export const sources: readonly Source[] = [
     bandId: 'upstream',
     authoritative: true,
     registeredAt: IN_FORCE_AT_OPEN,
+    retiredAt: null,
   },
   {
     id: 'market-data-store',
@@ -185,6 +212,7 @@ export const sources: readonly Source[] = [
     bandId: 'upstream',
     authoritative: true,
     registeredAt: IN_FORCE_AT_OPEN,
+    retiredAt: null,
   },
 
   // ── Accounting ───────────────────────────────────────────────────────────
@@ -196,6 +224,7 @@ export const sources: readonly Source[] = [
     bandId: 'upstream',
     authoritative: true,
     registeredAt: IN_FORCE_AT_OPEN,
+    retiredAt: null,
   },
   {
     id: 'payments-register',
@@ -205,6 +234,7 @@ export const sources: readonly Source[] = [
     bandId: 'upstream',
     authoritative: true,
     registeredAt: IN_FORCE_AT_OPEN,
+    retiredAt: null,
   },
   {
     /**
@@ -220,6 +250,7 @@ export const sources: readonly Source[] = [
     bandId: 'creation',
     authoritative: true,
     registeredAt: IN_FORCE_AT_OPEN,
+    retiredAt: null,
   },
 
   /**
@@ -237,6 +268,7 @@ export const sources: readonly Source[] = [
     bandId: 'creation',
     authoritative: false,
     registeredAt: IN_FORCE_AT_OPEN,
+    retiredAt: null,
   },
 ]
 
@@ -462,13 +494,17 @@ function build(): SourceRegistration[] {
   const handAuthoredIds = new Set(HAND_AUTHORED.map((registration) => registration.attributeId))
   /**
    * The pool a generated registration may land in: registers of record that
-   * were already in place when this record opened. The two registered in May
-   * 2024 and the register they replaced are deliberately outside it — those
-   * three carry dated, hand-authored claims, and letting the generator drop a
-   * hundred attributes into them would bury the one movement the estate is
-   * trying to show.
+   * were already in place when this record opened and are still standing. The
+   * two registered in May 2024 and the register they replaced are deliberately
+   * outside it — those three carry dated, hand-authored claims, and letting the
+   * generator drop a hundred attributes into them would bury the one movement
+   * the estate is trying to show. The retired one would be worse than buried:
+   * a decommissioned register reported as the golden source for a dozen
+   * attributes it has not held since May 2024.
    */
-  const assignable = sources.filter((source) => source.authoritative && source.registeredAt === IN_FORCE_AT_OPEN)
+  const assignable = sources.filter(
+    (source) => source.authoritative && source.registeredAt === IN_FORCE_AT_OPEN && source.retiredAt === null,
+  )
 
   const result: SourceRegistration[] = [...HAND_AUTHORED]
 
@@ -582,10 +618,16 @@ export function unsourcedAttributes(): Attribute[] {
 }
 
 /**
- * Whether the source itself was registered as at the period. A register stood
- * up in May 2024 has no business appearing on a list drawn as at 2023, and the
- * sources tab in a later plan is where that matters.
+ * Whether the source itself stood as at the period. A register stood up in May
+ * 2024 has no business appearing on a list drawn as at 2023, and one retired
+ * in May 2024 has no business appearing on a list drawn as at today.
  */
 export function sourceInForceAsAt(source: Source, period: Period): boolean {
-  return recordIndex(source.registeredAt) <= periodIndex(period)
+  if (recordIndex(source.registeredAt) > periodIndex(period)) return false
+  return source.retiredAt === null || periodIndex(source.retiredAt) > periodIndex(period)
+}
+
+/** The registers of record standing as at the period — what a sources list should show. */
+export function sourcesAsAt(period: Period): Source[] {
+  return sources.filter((source) => sourceInForceAsAt(source, period))
 }

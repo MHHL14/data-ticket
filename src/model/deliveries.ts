@@ -17,7 +17,44 @@ import { createRng } from './rng'
  * a synthetic estate earns the benefit of the doubt.
  */
 
+/**
+ * LATENESS HAS A SHAPE, AND THE SHAPE IS THE FINDING.
+ *
+ * The estate's stand at June 2026 says one delivery is late, and it still
+ * does: Clearing, two days, and nothing else in that month. What that single
+ * figure could never show is the thing anybody running a reporting calendar
+ * actually knows — that lateness is not random. It clusters, on the same close
+ * every year, for reasons nobody has written down.
+ *
+ * So the record carries two of those, hand-authored here and reported nowhere.
+ *
+ * ICS is late on every January delivery it has ever made. The year-end close
+ * runs into it, every year, and the delivery goes out behind the deadline. Five
+ * occurrences, same month, no explanation attached to any of them.
+ *
+ * New10 slips in the fourth quarter, in a different month each year — October,
+ * then December, then November, then December. Nothing at month level would
+ * ever see it. What recurs is the quarter, because what causes it is the
+ * collateral revaluation that runs at each year end and holds the feed until
+ * it clears.
+ *
+ * Neither is labelled. `derive/timeliness` finds them by reading the runs, and
+ * that is the only honest way to have them: a pattern written down beside the
+ * data is an assertion, and an assertion is exactly what a management team has
+ * no reason to believe.
+ */
 const SCARS: { entityId: string; period: Period; daysLate: number }[] = [
+  { entityId: 'ics', period: '2022-01', daysLate: 1 },
+  { entityId: 'ics', period: '2023-01', daysLate: 2 },
+  { entityId: 'ics', period: '2024-01', daysLate: 1 },
+  { entityId: 'ics', period: '2025-01', daysLate: 3 },
+  { entityId: 'ics', period: '2026-01', daysLate: 1 },
+
+  { entityId: 'new10', period: '2022-10', daysLate: 1 },
+  { entityId: 'new10', period: '2023-12', daysLate: 2 },
+  { entityId: 'new10', period: '2024-11', daysLate: 1 },
+  { entityId: 'new10', period: '2025-12', daysLate: 3 },
+
   { entityId: 'clearing', period: '2026-06', daysLate: 2 },
 ]
 
