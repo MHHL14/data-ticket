@@ -1,4 +1,5 @@
-import { capabilities, capabilityById, capabilitiesToBuild, unownedCapabilities } from './capabilities'
+import { capabilities, capabilityById, capabilitiesToBuild, ownedCapabilities, unownedCapabilities } from './capabilities'
+import type { Capability } from './types'
 import { registerById } from './registers'
 import { initiativeById } from './initiatives'
 
@@ -100,6 +101,37 @@ describe('capabilities', () => {
 
   test('some capabilities belong to no initiative at all', () => {
     expect(unownedCapabilities().length).toBeGreaterThan(0)
+  })
+
+  /**
+   * A REDUCE AND ITS COMPLEMENT AGREE ONLY WHILE NOBODY SHARES.
+   *
+   * The initiatives screen says "25 of the 30 capabilities" and then "the other
+   * 5 belong to nobody". The 25 was a sum of each initiative's own count — one
+   * addend per initiative that carries it — and the 5 was counted the other way
+   * round, off the capabilities with no initiative at all. Those two are the
+   * same partition only while no capability has two owners. The catalogue has
+   * none today and the test above pins that; the *model* permits two, and the
+   * day one appeared the screen would have read "26 of the 30 … the other 5"
+   * and gone on saying it without anything failing.
+   *
+   * Both sides come off one partition now, and both are tested here against a
+   * catalogue that does have a shared capability, because the real one cannot
+   * produce the case that broke it.
+   */
+  test('a capability two initiatives both carry is counted once, not once per owner', () => {
+    const catalogue: Capability[] = [
+      { ...capabilities[0]!, id: 'shared', initiativeIds: ['translation', 'sourcing'] },
+      { ...capabilities[1]!, id: 'sole', initiativeIds: ['lineage'] },
+      { ...capabilities[2]!, id: 'nobodys', initiativeIds: [] },
+    ]
+
+    expect(ownedCapabilities(catalogue).map((capability) => capability.id)).toEqual(['shared', 'sole'])
+    expect(unownedCapabilities(catalogue).map((capability) => capability.id)).toEqual(['nobodys'])
+    expect(ownedCapabilities(catalogue).length + unownedCapabilities(catalogue).length).toBe(catalogue.length)
+
+    // What summing each initiative's own count would have printed instead.
+    expect(catalogue.reduce((total, capability) => total + capability.initiativeIds.length, 0)).toBe(3)
   })
 
   /**

@@ -1,7 +1,7 @@
 import type { BlockId } from '../model/types'
 import type { ViewState } from '../routes'
 import { blockById, blocks } from '../model/blocks'
-import { capabilities, capabilityById, unownedCapabilities } from '../model/capabilities'
+import { capabilities, capabilityById, ownedCapabilities, unownedCapabilities } from '../model/capabilities'
 import { initiativeById, initiatives } from '../model/initiatives'
 import { touchpointCount } from '../model/touchpoints'
 import {
@@ -89,6 +89,7 @@ function Reach({
 export function InitiativeView({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
   const summaries = initiativeSummaries()
   const uncovered = blocksNoInitiativeCovers()
+  const owned = ownedCapabilities()
   const unowned = unownedCapabilities()
   const place = crossingsOfPlace()
   const sequence = crossingsOfSequence()
@@ -116,9 +117,18 @@ export function InitiativeView({ view, onChange }: { view: ViewState; onChange: 
         <p className="list__caption">
           The same work read along the project organisation rather than along the ecosystem.{' '}
           <strong>{initiatives.length} initiatives</strong>, each with an owner, carrying{' '}
+          {/*
+            ONE PARTITION, READ FROM BOTH ENDS. This half was a sum of each
+            initiative's own count — one addend per initiative that carries a
+            capability — and the half after it counts the capabilities nobody
+            carries. Two capabilities with one owner each and one capability
+            with two owners give the same sum, so the sentence agreed with
+            itself only while nothing was jointly owned. Nothing is today; the
+            model has always allowed it, and the day it happened this sentence
+            would have started contradicting its own second half in silence.
+          */}
           <strong>
-            {summaries.reduce((total, summary) => total + summary.capabilities, 0)} of the {capabilities.length}{' '}
-            capabilities
+            {owned.length} of the {capabilities.length} capabilities
           </strong>{' '}
           between them. The other {unowned.length} belong to nobody.
         </p>
