@@ -1,48 +1,164 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { App } from './App'
-import { content } from './content'
+import { clearUnlock } from './gate/PasswordGate'
 
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\&]/g, '\\$&')
+/**
+ * Two tables share the requirements screen — the estate itself, and the
+ * counted figures in the disclosure above it — so a query by role alone is
+ * ambiguous. Both carry a name; this asks for the one that is the screen.
+ */
+function estateTable() {
+  return screen.getByRole('table', { name: 'Attributes in the estate' })
 }
 
-test('opens on the start screen, which is three tiles and nothing else', () => {
+async function enter() {
+  const user = userEvent.setup()
   render(<App />)
-  expect(screen.getByRole('heading', { name: /big ticket data/i })).toBeInTheDocument()
-  expect(screen.getAllByRole('button')).toHaveLength(2)
-})
+  await user.type(screen.getByLabelText('Password'), 'abn')
+  await user.click(screen.getByRole('button', { name: 'Enter' }))
+  return user
+}
 
-test('the owner sessions and the overview sit one click in, behind brainstorming', async () => {
-  render(<App />)
-  await userEvent.click(screen.getByRole('button', { name: /brainstorming/i }))
-  for (const initiative of content.initiatives) {
-    expect(screen.getByRole('button', { name: new RegExp(escapeRegExp(initiative.title), 'i') })).toBeInTheDocument()
-  }
-  expect(screen.getByRole('button', { name: /overview/i })).toBeInTheDocument()
-})
+describe('App', () => {
+  beforeEach(() => {
+    clearUnlock()
+    window.location.hash = ''
+  })
 
-test('selecting an entry point shows a placeholder with a way back', async () => {
-  render(<App />)
-  await userEvent.click(screen.getByRole('button', { name: /brainstorming/i }))
-  await userEvent.click(screen.getByRole('button', { name: /overview/i }))
-  expect(screen.getByText(/overview/i)).toBeInTheDocument()
+  test('the gate stands in front of the environment', () => {
+    render(<App />)
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Password')).toBeInTheDocument()
+  })
 
-  await userEvent.click(screen.getByRole('button', { name: /back to start/i }))
-  expect(screen.getByRole('heading', { name: /big ticket data/i })).toBeInTheDocument()
-})
+  test('the requirements list is the landing view', async () => {
+    await enter()
+    expect(screen.getByRole('heading', { name: 'Requirements & Definitions', level: 1 })).toBeInTheDocument()
+  })
 
-test('the start screen offers three ways in, one of them not yet built', () => {
-  render(<App />)
-  expect(screen.getByRole('heading', { name: /^brainstorming$/i })).toBeInTheDocument()
-  expect(screen.getByRole('heading', { name: /^mt storyline$/i })).toBeInTheDocument()
-  expect(screen.getByRole('heading', { name: /^demo$/i })).toBeInTheDocument()
-  expect(screen.getByText(/not built yet/i)).toBeInTheDocument()
-})
+  test('selecting an attribute opens the drawer and writes it to the URL', async () => {
+    const user = await enter()
+    await user.click(screen.getByRole('button', { name: /Default status of the instrument/ }))
 
-test('the demo tile opens the role picker — you choose who you are before anything else', async () => {
-  render(<App />)
-  await userEvent.click(screen.getByRole('button', { name: /demo/i }))
-  expect(screen.getByRole('heading', { name: /who are you today/i })).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: /back to start/i })).toBeInTheDocument()
+    expect(screen.getByRole('complementary', { name: 'Default status of the instrument' })).toBeInTheDocument()
+    expect(window.location.hash).toContain('sel=default-status')
+  })
+
+  test('an opened URL restores the same view', async () => {
+    window.location.hash = '#/requirements?sel=sme-indicator&period=2024-06'
+    const user = userEvent.setup()
+    render(<App />)
+    await user.type(screen.getByLabelText('Password'), 'abn')
+    await user.click(screen.getByRole('button', { name: 'Enter' }))
+
+    expect(screen.getByRole('complementary', { name: 'SME indicator' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Reporting period')).toHaveValue('2024-06')
+  })
+
+  /**
+   * The nav puts a count beside every block, which is an invitation to click.
+   * Three of the four have nothing behind them yet, and the failure that
+   * costs the most is not an empty screen but a screen that contradicts the
+   * nav: Sourcing marked current while the heading says Requirements. Every
+   * block must own its heading.
+   */
+  test.each([
+    ['requirements', 'Requirements & Definitions'],
+    ['sourcing', 'Sourcing'],
+    ['integration', 'Integration & Products'],
+    ['quality', 'Quality, Controls & Lineage'],
+  ])('the %s block renders a heading matching its nav label', async (block, label) => {
+    window.location.hash = `#/${block}`
+    const user = userEvent.setup()
+    render(<App />)
+    await user.type(screen.getByLabelText('Password'), 'abn')
+    await user.click(screen.getByRole('button', { name: 'Enter' }))
+
+    expect(screen.getByRole('heading', { name: label, level: 1 })).toBeInTheDocument()
+  })
+
+  test('the built block still renders the table; an unbuilt one does not', async () => {
+    const user = await enter()
+    expect(estateTable()).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /^Sourcing/ }))
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+
+  test('a placeholder block offers a route back to the block that is built', async () => {
+    window.location.hash = '#/integration'
+    const user = userEvent.setup()
+    render(<App />)
+    await user.type(screen.getByLabelText('Password'), 'abn')
+    await user.click(screen.getByRole('button', { name: 'Enter' }))
+
+    await user.click(screen.getByRole('button', { name: /^Open Requirements & Definitions/ }))
+    expect(estateTable()).toBeInTheDocument()
+    expect(window.location.hash).toContain('requirements')
+  })
+
+  /**
+   * The provenance page exists so that it can be found. It has to be
+   * reachable from wherever the visitor already is, and it has to be
+   * forwardable — the answer to "did you make these up?" is the most likely
+   * thing in this environment for somebody to send on to somebody else.
+   */
+  test('the provenance page is reachable from the shell and survives a copied link', async () => {
+    const user = await enter()
+    await user.click(screen.getByRole('button', { name: /Where these numbers come from/ }))
+
+    expect(screen.getByRole('heading', { name: /Where these numbers come from/i, level: 1 })).toBeInTheDocument()
+    expect(window.location.hash).toContain('about=1')
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /Back to/ }))
+    expect(estateTable()).toBeInTheDocument()
+    expect(window.location.hash).not.toContain('about=1')
+  })
+
+  /**
+   * A URL is typed, truncated, forwarded and hand-edited, and attributeById
+   * throws on an unknown id. The environment must not fall through the floor,
+   * and it must not silently ignore the request either: the visitor asked for
+   * something specific and is owed an explanation of why they are looking at
+   * the list instead.
+   */
+  test('a link naming an attribute the estate does not hold explains itself', async () => {
+    window.location.hash = '#/requirements?sel=does-not-exist'
+    const user = userEvent.setup()
+    expect(() => render(<App />)).not.toThrow()
+    await user.type(screen.getByLabelText('Password'), 'abn')
+    await user.click(screen.getByRole('button', { name: 'Enter' }))
+
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+    expect(estateTable()).toBeInTheDocument()
+    expect(screen.getByTestId('unknown-selection')).toHaveTextContent('does-not-exist')
+  })
+
+  /**
+   * Typing is not navigating. Every keystroke went through change(), and
+   * assigning to location.hash pushes a history entry, so a ten-character
+   * query cost ten entries and back became one press per character. The first
+   * keystroke still pushes — starting a search is a move — and the rest
+   * replace.
+   */
+  test('a search occupies one history entry however long the query gets', async () => {
+    const user = await enter()
+    const before = window.history.length
+
+    await user.type(screen.getByRole('searchbox'), 'collateral')
+
+    expect(window.location.hash).toContain('q=collateral')
+    expect(window.history.length - before).toBeLessThanOrEqual(1)
+  })
+
+  test('closing the drawer clears it from the URL', async () => {
+    const user = await enter()
+    await user.click(screen.getByRole('button', { name: /Default status of the instrument/ }))
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+    expect(window.location.hash).not.toContain('sel=')
+  })
 })

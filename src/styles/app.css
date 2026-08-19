@@ -1,0 +1,1092 @@
+/* ================================================================== SHELL
+   The frame every screen sits in. Two rows and two columns: a dark green bar
+   across the full width, the four blocks down a fixed left column, and the
+   main area taking the rest.
+
+   Only the main area scrolls. The bar and the block list are pinned, because
+   the period switch is the control this environment is most often asked to
+   demonstrate and it must never end up below a fold. That means the two
+   scrolling children need min-height: 0 — a grid item's default min-height of
+   auto refuses to shrink below its content, which would push the page scroll
+   back onto the body and take the bar with it.
+
+   The detail drawer sits beside the list inside .shell__main, in its own grid
+   there rather than as a third column here: the drawer belongs to the list it
+   opens from, only some blocks have one, and it must scroll independently of
+   the list rather than with the whole main area. That is why .shell__main
+   below neither scrolls nor pads — it hands both to .workspace, whose columns
+   scroll separately. Any view rendered inside the shell therefore brings its
+   own scroll container. Its children need min-width: 0 for the same reason
+   the rows here need min-height: 0: a grid item's automatic minimum size is
+   its content, so a wide table would refuse to shrink and push horizontal
+   scroll onto the body.
+
+   UI chrome sits at --fs-body-sm throughout: this frame is not the content
+   and should not compete with it. One accent colour, square corners, no
+   shadows.
+   ============================================================================ */
+.shell {
+  display: grid;
+  grid-template-columns: 232px 1fr;
+  grid-template-rows: 46px 1fr;
+  height: 100%;
+}
+
+/* -------------------------------------------------------------------- TOP */
+.shell__top {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  height: 46px;
+  padding: 0 var(--space-md);
+  background: var(--green-dark);
+}
+
+.shell__product {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-normal);
+  color: var(--text-on-dark);
+  white-space: nowrap;
+}
+
+.shell__field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+/* Search takes the slack, so the period switch stays hard right where it is
+   found without looking for it. */
+.shell__field--grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.shell__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.shell__search {
+  width: 100%;
+  max-width: 320px;
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  color: var(--text-on-dark);
+  background: transparent;
+  border: var(--border-default) solid var(--border-on-dark);
+  border-radius: var(--radius-card);
+  padding: var(--space-2xs) var(--space-xs);
+}
+
+.shell__search::placeholder {
+  color: var(--text-on-dark-muted);
+}
+
+.shell__period-label {
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-widest);
+  text-transform: uppercase;
+  color: var(--text-on-dark-muted);
+  white-space: nowrap;
+}
+
+.shell__period {
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-on-dark);
+  background: transparent;
+  border: var(--border-default) solid var(--border-on-dark);
+  border-radius: var(--radius-card);
+  padding: var(--space-2xs) var(--space-xs);
+}
+
+/* The option list is drawn by the platform on a light menu surface, so its
+   text has to be the body colour rather than the on-dark one. */
+.shell__period option {
+  color: var(--text-body);
+  background: var(--white);
+}
+
+.shell__search:focus-visible,
+.shell__period:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 1px;
+}
+
+/* ------------------------------------------------------------------- SIDE */
+.shell__side {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-md);
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-md) 0;
+  background: var(--white);
+  border-right: var(--border-default) solid var(--surface-border-light);
+}
+
+.shell__blocks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.shell__block {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  width: 100%;
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  text-align: left;
+  color: var(--text-body);
+  background: transparent;
+  border: 0;
+  border-left: var(--accent-bar-w) solid transparent;
+  border-radius: var(--radius-card);
+  padding: var(--space-xs) var(--space-sm);
+  cursor: pointer;
+}
+
+.shell__block:hover {
+  background: var(--green-vlight);
+}
+
+.shell__block:focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: -2px;
+}
+
+/* The current block — the one accent colour, on the left edge, so the marker
+   reads at the same glance as the label rather than after it. */
+.shell__block[aria-current='page'] {
+  background: var(--green-vlight);
+  border-left-color: var(--yellow);
+}
+
+.shell__block[aria-current='page'] .shell__block-label {
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+}
+
+.shell__block-count {
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-muted);
+}
+
+/* Said once, at the bottom of every screen in the environment rather than
+   only on the way in: a viewer who joins halfway through a demo has not read
+   the access screen. */
+.shell__note {
+  font-size: var(--fs-label-sm);
+  color: var(--text-muted);
+  padding: 0 var(--space-sm) var(--space-sm);
+}
+
+.shell__note p + p {
+  margin-top: var(--space-2xs);
+}
+
+/* The way to the provenance page, from every screen. It reads as a link
+   rather than a button because it is a route, not an action, and the one
+   green button per screen is spoken for by whatever that screen does. */
+.shell__note-link {
+  font: inherit;
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+  background: none;
+  border: 0;
+  border-bottom: var(--border-default) solid var(--surface-border);
+  padding: 0;
+  margin-top: var(--space-xs);
+  cursor: pointer;
+  text-align: left;
+}
+
+.shell__note-link:hover {
+  border-bottom-color: var(--green);
+}
+
+.shell__note-link:focus-visible {
+  outline: var(--border-strong) solid var(--green);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------- MAIN */
+.shell__main {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* ============================================================== ACCESS SCREEN
+   The first thing anyone sees, so it does two jobs at once: it asks for the
+   password, and it says in the same breath that everything behind it is
+   invented. Full-bleed dark green, one white card, square corners, and the
+   single yellow accent rule this system allows under a title — the same
+   treatment the rest of the app gives a heading, so the environment behind
+   the door does not arrive as a different product.
+   ============================================================================ */
+.gate {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  padding: var(--space-lg);
+  background: var(--green-dark);
+}
+
+.gate__card {
+  width: 100%;
+  max-width: 460px;
+  background: var(--white);
+  border-radius: var(--radius-card);
+  padding: var(--space-xl) var(--space-lg);
+}
+
+.gate__kicker {
+  display: block;
+  font-size: var(--fs-label);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-widest);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.gate__title {
+  font-size: var(--fs-page-title);
+  margin-top: var(--space-2xs);
+}
+
+.gate__rule {
+  width: var(--accent-line-w);
+  height: var(--accent-line-h);
+  background: var(--yellow);
+  border: 0;
+  margin: var(--space-xs) 0 0;
+}
+
+.gate__lead {
+  font-size: var(--fs-body);
+  color: var(--text-body);
+  margin-top: var(--space-md);
+}
+
+/* The synthetic-data statement. Tinted and bordered rather than set as small
+   print, because it is a claim about the whole environment and not a caveat
+   at the bottom of it. */
+.gate__note {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  background: var(--yellow-vlight);
+  border: var(--border-default) solid var(--yellow-light);
+  border-left: var(--accent-bar-w) solid var(--yellow);
+  padding: var(--space-sm);
+  margin-top: var(--space-sm);
+}
+
+.gate__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin-top: var(--space-md);
+}
+
+.gate__label {
+  font-size: var(--fs-label);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-widest);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.gate__input {
+  width: 100%;
+  font: inherit;
+  font-size: var(--fs-body);
+  color: var(--text-body);
+  background: var(--surface-card);
+  border: var(--border-default) solid var(--surface-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-xs);
+}
+
+.gate__input:focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: 2px;
+}
+
+.gate__error {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-body);
+}
+
+.gate__submit {
+  align-self: flex-start;
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  background: var(--green);
+  border: var(--border-default) solid var(--green);
+  border-radius: var(--radius-card);
+  color: var(--white);
+  padding: var(--space-xs) var(--space-md);
+  cursor: pointer;
+}
+
+.gate__submit:hover {
+  background: var(--green-dark);
+  border-color: var(--green-dark);
+}
+
+.gate__submit:focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: 2px;
+}
+
+/* ================================================================= WORKSPACE
+   The list, and the drawer it opens. Two columns that scroll separately: a
+   drawer that scrolled with the list would drag the row you clicked out of
+   sight the moment you read past the first section, and the whole point of
+   opening one beside the other is to keep the row and its answer on screen
+   together.
+
+   minmax(0, 1fr) rather than 1fr on the list column is load-bearing. A grid
+   item's automatic minimum size is its content, so a table wide enough to
+   need horizontal scroll would refuse to shrink, widen the grid, and push the
+   scrollbar onto the body — taking the pinned top bar with it.
+   ============================================================================ */
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  height: 100%;
+}
+
+.workspace--split {
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
+}
+
+@media (max-width: 1080px) {
+  .workspace--split {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 340px);
+  }
+}
+
+/* No padding here: the table runs edge to edge so its sticky header can span
+   the full width of the scroll port without leaving unpainted gutters for
+   rows to show through. The gutter comes back on the first and last cells. */
+.workspace__list {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* ====================================================================== LIST
+   Title, the one yellow accent line, a caption that states the figure the
+   whole screen exists to make, and then the table.
+   ============================================================================ */
+.list__head {
+  padding: var(--space-md) var(--space-md) 0;
+}
+
+.list__title {
+  font-size: var(--fs-page-title);
+}
+
+.list__rule {
+  width: var(--accent-line-w);
+  height: var(--accent-line-h);
+  background: var(--yellow);
+  border: 0;
+  margin: var(--space-xs) 0 0;
+}
+
+.list__caption {
+  max-width: 76ch;
+  font-size: var(--fs-body);
+  color: var(--text-body);
+  margin-top: var(--space-sm);
+}
+
+.list__caption strong {
+  color: var(--green-dark);
+}
+
+/* A filtered table that does not say how much it is hiding is the oldest
+   spreadsheet trap there is. */
+.list__filtered {
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  margin-top: var(--space-2xs);
+}
+
+/* ================================================================= FINDINGS
+   The four figures that used to be four paragraphs above the table. One
+   closed line by default, because the table is what this screen is for and
+   the header had grown to fill half a laptop viewport before a single row
+   was visible. Nothing here is hidden from a reader who wants it — it is
+   one click, and it is beside the rows it counts rather than in front of
+   them.
+   ============================================================================ */
+.findings {
+  margin: var(--space-sm) var(--space-md) 0;
+  border-top: var(--border-default) solid var(--surface-border);
+  padding-top: var(--space-xs);
+}
+
+.findings__summary {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+  cursor: pointer;
+  list-style-position: outside;
+}
+
+.findings__summary:focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: 2px;
+}
+
+.findings__table {
+  max-width: 110ch;
+  margin-bottom: var(--space-xs);
+}
+
+/* The figure and the thing it counts belong in adjacent cells, not in the
+   middle of a sentence — which is the whole reason this is a table now. */
+.findings__figure {
+  white-space: nowrap;
+  color: var(--green-dark);
+}
+
+.findings__note {
+  color: var(--text-muted);
+}
+
+/* The empty state gets the tinted treatment rather than a grey shrug: it is
+   an answer, and one of the more valuable ones this environment gives. */
+.list__empty {
+  max-width: 64ch;
+  background: var(--yellow-vlight);
+  border: var(--border-default) solid var(--yellow-light);
+  border-left: var(--accent-bar-w) solid var(--yellow);
+  padding: var(--space-md);
+  margin: var(--space-md);
+}
+
+.list__empty-line {
+  font-size: var(--fs-subheading);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+}
+
+.list__empty-note {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin-top: var(--space-xs);
+}
+
+.list__empty .button {
+  margin-top: var(--space-md);
+}
+
+/* =============================================================== PLACEHOLDER
+   What a block shows before it has a screen. Deliberately not styled as a
+   warning: an unbuilt block is a statement of where the work is, not a fault,
+   and painting it in the same yellow as an empty search result would read as
+   something having gone wrong. Neutral surface, one accent bar, the way out
+   at the bottom where the eye already is.
+   ============================================================================ */
+.placeholder {
+  max-width: 64ch;
+  background: var(--surface-card);
+  border: var(--border-default) solid var(--surface-border);
+  border-left: var(--accent-bar-w) solid var(--green);
+  padding: var(--space-md);
+  margin: var(--space-md);
+}
+
+.placeholder__line {
+  font-size: var(--fs-body);
+  color: var(--text-body);
+}
+
+.placeholder__line + .placeholder__line {
+  margin-top: var(--space-sm);
+}
+
+.placeholder__count {
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  margin-top: var(--space-sm);
+  padding-top: var(--space-sm);
+  border-top: var(--border-default) solid var(--surface-border);
+}
+
+.placeholder .button {
+  margin-top: var(--space-md);
+}
+
+/* ===================================================================== TABLE
+   Square, 1px rules, no shadow, no zebra striping. The header sticks, because
+   two hundred rows with the column names off the top of the screen is a table
+   nobody trusts by row forty.
+   ============================================================================ */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-body-sm);
+  margin-top: var(--space-md);
+}
+
+.table th,
+.table td {
+  text-align: left;
+  vertical-align: top;
+  padding: var(--space-xs) var(--space-sm);
+}
+
+.table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-widest);
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+  background: var(--white);
+  border-bottom: var(--border-strong) solid var(--green-dark);
+  padding-bottom: var(--space-2xs);
+}
+
+.table tbody td {
+  border-bottom: var(--border-default) solid var(--surface-border-light);
+}
+
+/* The selected row's accent bar is reserved on every row as a transparent
+   border, so selecting one does not shift its text sideways. */
+.table th:first-child,
+.table td:first-child {
+  border-left: var(--accent-bar-w) solid transparent;
+  padding-left: calc(var(--space-md) - var(--accent-bar-w));
+}
+
+.table th:last-child,
+.table td:last-child {
+  padding-right: var(--space-md);
+}
+
+.table tbody tr:hover {
+  background: var(--green-vlight);
+}
+
+.table__row--on {
+  background: var(--green-lighter);
+}
+
+.table__row--on td:first-child {
+  border-left-color: var(--yellow);
+}
+
+.table .table__num,
+.minitable .table__num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.table__name {
+  display: block;
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  text-align: left;
+  color: var(--green-dark);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-card);
+  padding: 0;
+  cursor: pointer;
+}
+
+.table__name:hover {
+  text-decoration: underline;
+}
+
+.table__name:focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: 2px;
+}
+
+.table__sub {
+  display: block;
+  font-size: var(--fs-label-sm);
+  color: var(--text-muted);
+  margin-top: var(--space-2xs);
+}
+
+/* A zero that is an answer rather than a gap: quieter than a figure, but
+   legible, and wide enough that it does not read as a truncated number. */
+.table__none {
+  display: inline-block;
+  font-size: var(--fs-label-sm);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* ====================================================================== TAGS
+   Status reads as a pill — the one rounded element this system allows. The
+   "to build" marker is deliberately not one: square and dashed, because it
+   marks something that does not exist yet rather than a state something is
+   in, and the two should never be mistaken for each other at a glance.
+   ============================================================================ */
+.tag {
+  display: inline-block;
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-normal);
+  white-space: nowrap;
+  border: var(--border-default) solid transparent;
+  border-radius: var(--radius-pill);
+  padding: 1px var(--space-xs);
+}
+
+.tag--good {
+  color: var(--green-dark);
+  background: var(--status-green-bg);
+  border-color: var(--green-light);
+}
+
+.tag--warn {
+  color: var(--text-body);
+  background: var(--status-amber-bg);
+  border-color: var(--yellow-light);
+}
+
+.tag--bad {
+  color: var(--status-blocked);
+  background: var(--status-blocked-bg);
+  border-color: var(--surface-border);
+}
+
+.tag--build {
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+  color: var(--text-body);
+  background: var(--white);
+  border: var(--border-default) dashed var(--surface-border);
+  border-radius: var(--radius-card);
+  padding: 0 var(--space-2xs);
+  margin-left: var(--space-2xs);
+}
+
+/* A provenance tier. Three weights of the same shape rather than three
+   colours from the status palette: this is not a red/amber/green judgement
+   about the estate, it is a statement about where a figure came from, and
+   borrowing the status colours would have a reader believe "assumed" means
+   "bad". Established carries the one filled treatment, because it is the only
+   claim in the environment a reader can go and check. */
+.tag--tier {
+  border-radius: var(--radius-card);
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+}
+
+.tag--tier-established {
+  color: var(--white);
+  background: var(--green-dark);
+  border-color: var(--green-dark);
+}
+
+.tag--tier-derived {
+  color: var(--green-dark);
+  background: var(--green-lighter);
+  border-color: var(--green-light);
+}
+
+.tag--tier-assumed {
+  color: var(--text-body);
+  background: var(--white);
+  border-color: var(--surface-border);
+  border-style: dashed;
+}
+
+/* =================================================================== BUTTONS */
+.button {
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--white);
+  background: var(--green);
+  border: var(--border-default) solid var(--green);
+  border-radius: var(--radius-card);
+  padding: var(--space-xs) var(--space-md);
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--green-dark);
+  border-color: var(--green-dark);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: 2px;
+}
+
+.button--quiet {
+  color: var(--text-body);
+  background: transparent;
+  border-color: var(--surface-border);
+  padding: var(--space-2xs) var(--space-xs);
+}
+
+.button--quiet:hover {
+  color: var(--green-dark);
+  background: var(--white);
+  border-color: var(--green-dark);
+}
+
+/* ==================================================================== DRAWER
+   Four questions about one attribute, in a column that scrolls on its own.
+   Its header sticks to the top so Close stays reachable from the fourth
+   section without a scroll back up.
+
+   The padding sits on the head and on each section rather than on the drawer
+   itself. A padded scroll container puts its sticky child's origin below that
+   padding and narrows it to the content box, which leaves a strip of scrolled
+   content visible above the header and unpainted gutters either side of it —
+   which is precisely what a sticky header exists to prevent.
+   ============================================================================ */
+.drawer {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--surface-card);
+  border-left: var(--border-default) solid var(--surface-border);
+}
+
+.drawer__head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  background: var(--surface-card);
+  border-bottom: var(--border-strong) solid var(--green-dark);
+  padding: var(--space-md);
+}
+
+.drawer__ident {
+  min-width: 0;
+}
+
+.drawer__title {
+  font-size: var(--fs-heading);
+}
+
+.drawer__sub {
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-top: var(--space-2xs);
+}
+
+.drawer__section {
+  border-bottom: var(--border-default) solid var(--surface-border);
+  padding: var(--space-md);
+}
+
+.drawer__section:last-child {
+  border-bottom: 0;
+}
+
+.drawer__question {
+  font-size: var(--fs-subheading);
+}
+
+/* The definition is the one thing on this screen a reader may end up quoting
+   in a meeting, so it is lifted onto white and given the accent bar. */
+.drawer__definition {
+  font-size: var(--fs-body);
+  color: var(--text-body);
+  background: var(--white);
+  border: var(--border-default) solid var(--surface-border);
+  border-left: var(--accent-bar-w) solid var(--green);
+  padding: var(--space-sm);
+  margin-top: var(--space-xs);
+}
+
+.drawer__answer {
+  font-size: var(--fs-body);
+  color: var(--text-body);
+  margin-top: var(--space-xs);
+}
+
+.drawer__meta {
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  margin-top: var(--space-xs);
+}
+
+/* ================================================================== CALLOUT
+   A conflict. Tinted rather than set as a footnote, because it is the single
+   finding on this screen that costs money when it goes unnoticed.
+   ============================================================================ */
+.callout {
+  background: var(--yellow-vlight);
+  border: var(--border-default) solid var(--yellow-light);
+  border-left: var(--accent-bar-w) solid var(--yellow);
+  padding: var(--space-sm);
+  margin-top: var(--space-sm);
+}
+
+.callout__lead {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+}
+
+.callout__list {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin: var(--space-xs) 0 0;
+  padding-left: var(--space-md);
+}
+
+.callout__list li + li {
+  margin-top: var(--space-2xs);
+}
+
+.callout__note {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin-top: var(--space-xs);
+}
+
+.callout__requires {
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+  color: var(--text-body);
+  border-top: var(--border-default) solid var(--yellow-light);
+  margin-top: var(--space-xs);
+  padding-top: var(--space-xs);
+}
+
+/* ================================================================= MINITABLE
+   Coverage per delivering entity, inside the drawer. Same square rules as the
+   main table, one size down.
+   ============================================================================ */
+.minitable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-body-sm);
+  background: var(--white);
+  margin-top: var(--space-sm);
+}
+
+.minitable th,
+.minitable td {
+  text-align: left;
+  padding: var(--space-2xs) var(--space-xs);
+}
+
+.minitable th {
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+  color: var(--text-muted);
+  border-bottom: var(--border-default) solid var(--surface-border);
+}
+
+.minitable td {
+  border-bottom: var(--border-default) solid var(--surface-border-light);
+}
+
+/* ================================================================ PROVENANCE
+   What produced the answer above it, and what that thing reads. Dashed rule,
+   small, muted — it is a footer to an answer, not a second answer — but never
+   omitted, because an answer whose source is not named is an assertion.
+   ============================================================================ */
+.prov {
+  border-top: var(--border-default) dashed var(--surface-border);
+  margin-top: var(--space-sm);
+  padding-top: var(--space-xs);
+}
+
+.prov__line {
+  font-size: var(--fs-label-sm);
+  color: var(--text-muted);
+}
+
+.prov__line + .prov__line {
+  margin-top: var(--space-2xs);
+}
+
+.prov__label {
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+  color: var(--text-body);
+}
+
+/* ==================================================== CONSUMERS, IN A DRAWER
+   The consumers asking for one attribute, each with its provenance tier. A
+   list rather than a comma-separated run, because the tier has to sit beside
+   the name it qualifies and a wrapped inline run puts it beside whichever
+   name the line break happened to leave it next to.
+   ============================================================================ */
+.consumers {
+  list-style: none;
+  margin-top: var(--space-2xs);
+  padding: 0;
+}
+
+.consumers li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  padding: var(--space-2xs) 0;
+  border-bottom: var(--border-default) solid var(--surface-border-light);
+}
+
+.consumers li:last-child {
+  border-bottom: 0;
+}
+
+/* ============================================================ PROVENANCE PAGE
+   Three tiers, strongest claim first. Same square card as everywhere else, one
+   accent bar, and the tier pill doing the work the colour would otherwise do.
+   ============================================================================ */
+.tiers {
+  display: grid;
+  gap: var(--card-gap);
+  max-width: 72ch;
+  margin: var(--space-md);
+}
+
+.tier {
+  background: var(--surface-card);
+  border: var(--border-default) solid var(--surface-border);
+  border-left: var(--accent-bar-w) solid var(--green);
+  padding: var(--space-sm) var(--space-md);
+}
+
+.tier__name {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-xs);
+  font-size: var(--fs-subheading);
+  color: var(--text-heading);
+}
+
+.tier__count {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-regular);
+  color: var(--text-muted);
+}
+
+.tier__claim {
+  font-size: var(--fs-body);
+  color: var(--text-body);
+  margin-top: var(--space-xs);
+}
+
+.tier__list {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin: var(--space-xs) 0 0;
+  padding-left: var(--space-md);
+}
+
+.tier__list li + li {
+  margin-top: var(--space-2xs);
+}
+
+.tier__note {
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  border-top: var(--border-default) solid var(--surface-border);
+  margin-top: var(--space-xs);
+  padding-top: var(--space-xs);
+}
+
+/* ================================================================== HANDOVER
+   What a request would carry, on the one screen that has nowhere else to go.
+   Same square card as everywhere else; white rather than the empty state's
+   yellow, so it reads as the answer inside the warning rather than more
+   warning.
+   ============================================================================ */
+.handover {
+  background: var(--white);
+  border: var(--border-default) solid var(--yellow-light);
+  padding: var(--space-sm);
+  margin-top: var(--space-md);
+}
+
+.handover__lead {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+}
+
+.handover__list {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin: var(--space-xs) 0 0;
+  padding-left: var(--space-md);
+}
+
+.handover__list li + li {
+  margin-top: var(--space-2xs);
+}
+
+.handover__note {
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  margin-top: var(--space-xs);
+}
+
+/* ==================================================================== NOTICE
+   Something the environment has to say about the request itself rather than
+   about the estate — a link naming an attribute that is not there. Above the
+   content it is explaining, in the neutral surface, because it is not a
+   warning about the data.
+   ============================================================================ */
+.notice {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  background: var(--surface-card);
+  border: var(--border-default) solid var(--surface-border);
+  border-left: var(--accent-bar-w) solid var(--green);
+  padding: var(--space-sm);
+  margin: var(--space-md) var(--space-md) 0;
+}

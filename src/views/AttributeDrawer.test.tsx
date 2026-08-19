@@ -1,0 +1,158 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { AttributeDrawer } from './AttributeDrawer'
+import { useCasesForAttribute } from '../model/requirements'
+import { useCaseById } from '../model/useCases'
+import { PROVENANCE_LABELS } from '../model/provenance'
+
+describe('AttributeDrawer', () => {
+  test('answers all four block questions', () => {
+    render(<AttributeDrawer attributeId="default-status" period="2026-06" onClose={() => {}} />)
+    expect(screen.getByRole('heading', { name: 'What it means' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Where it comes from' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'How it gets built' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Can we trust it, and can we prove it' })).toBeInTheDocument()
+  })
+
+  test('shows the definition that held at the chosen period', () => {
+    const { rerender } = render(<AttributeDrawer attributeId="default-status" period="2022-06" onClose={() => {}} />)
+    const early = screen.getByTestId('definition').textContent
+
+    rerender(<AttributeDrawer attributeId="default-status" period="2024-06" onClose={() => {}} />)
+    expect(screen.getByTestId('definition').textContent).not.toBe(early)
+  })
+
+  /**
+   * The date is the earliest deviation actually in force, so it names the
+   * change that caused the divergence rather than the month the term was
+   * first written down. It reads as a month a person would say out loud,
+   * like every other period on screen.
+   */
+  test('names the conflict and dates it to the change that caused it', () => {
+    render(<AttributeDrawer attributeId="default-status" period="2026-06" onClose={() => {}} />)
+    expect(screen.getByTestId('conflict')).toHaveTextContent('Mar 2023')
+  })
+
+  /**
+   * Set the period to June 2022 and the drawer used to read "diverging since
+   * 2023-03" — dating a divergence nine months into the future of the period
+   * the visitor had chosen. A deviation that has not happened yet is not a
+   * conflict yet.
+   */
+  test('reports no conflict before the deviation happened', () => {
+    render(<AttributeDrawer attributeId="default-status" period="2022-06" onClose={() => {}} />)
+    expect(screen.queryByTestId('conflict')).not.toBeInTheDocument()
+  })
+
+  test('says so for a period before the term existed', () => {
+    render(<AttributeDrawer attributeId="pd-ifrs9-lifetime" period="2022-01" onClose={() => {}} />)
+    expect(screen.getByTestId('definition')).toHaveTextContent(/did not exist/i)
+  })
+
+  /**
+   * The design requires the provenance tier to be visible per figure, with
+   * the label always present. It was a field on the model and appeared on no
+   * screen, while the nav said "every figure here is invented" — which
+   * flattens the one publicly verifiable anchor into the same bucket as the
+   * eight assumptions and spends it for nothing.
+   */
+  test('marks each named consumer with the provenance of its figures', () => {
+    render(<AttributeDrawer attributeId="default-status" period="2026-06" onClose={() => {}} />)
+    const consumers = screen.getByTestId('consumers')
+    const named = useCasesForAttribute('default-status', '2026-06')
+
+    expect(within(consumers).getAllByTestId('consumer-tier')).toHaveLength(named.length)
+    for (const useCaseId of named) {
+      expect(consumers).toHaveTextContent(PROVENANCE_LABELS[useCaseById(useCaseId).provenance])
+    }
+  })
+
+  test('lists coverage per delivering entity', () => {
+    render(<AttributeDrawer attributeId="default-status" period="2026-06" onClose={() => {}} />)
+    expect(screen.getByText('Mainbank')).toBeInTheDocument()
+    expect(screen.getByText('Clearing')).toBeInTheDocument()
+  })
+
+  /**
+   * The availability answer sits directly above the table it is derived
+   * from, so the two must be readable together. It is decided on the weakest
+   * entity past its first year; the entities still onboarding are named
+   * rather than silently left out, because an answer that skips two of six
+   * entities without saying so is the same defect as one that averaged them
+   * away.
+   */
+  test('names the entity the availability answer rests on', () => {
+    render(<AttributeDrawer attributeId="forbearance-status" period="2026-06" onClose={() => {}} />)
+    expect(screen.getByTestId('availability-basis')).toHaveTextContent('Neuflize')
+  })
+
+  test('names the entities still onboarding rather than dropping them', () => {
+    render(<AttributeDrawer attributeId="forbearance-status" period="2026-06" onClose={() => {}} />)
+    const basis = screen.getByTestId('availability-basis')
+    expect(basis).toHaveTextContent('AAHG')
+    expect(basis).toHaveTextContent('Clearing')
+  })
+
+  /**
+   * An answer settled on meaning must not quote a coverage figure. It briefly
+   * read "Have nothing · Decided on ICS, the weakest of the 2 entities past a
+   * full year of delivery, at 77%" for a term that did not exist yet at that
+   * period — two claims on one line that cannot both be true, and in June
+   * 2022 no entity had completed a first year at all.
+   */
+  test('does not quote a coverage figure for an answer settled on the definition', () => {
+    render(<AttributeDrawer attributeId="pd-ifrs9-lifetime" period="2022-06" onClose={() => {}} />)
+    const basis = screen.getByTestId('availability-basis')
+    expect(basis).toHaveTextContent(/settled on the definition/i)
+    expect(basis).not.toHaveTextContent(/%/)
+  })
+
+  test('does not claim a full year of delivery before any entity has one', () => {
+    render(<AttributeDrawer attributeId="days-past-due" period="2022-06" onClose={() => {}} />)
+    const basis = screen.getByTestId('availability-basis')
+    expect(basis).toHaveTextContent(/delivering at this period/i)
+    expect(basis).not.toHaveTextContent(/full year/i)
+  })
+
+  test('marks an onboarding entity in the coverage table', () => {
+    render(<AttributeDrawer attributeId="forbearance-status" period="2026-06" onClose={() => {}} />)
+    expect(screen.getAllByText(/onboarding/i).length).toBeGreaterThanOrEqual(1)
+  })
+
+  test('shows fewer entities as at an early period', () => {
+    render(<AttributeDrawer attributeId="default-status" period="2022-01" onClose={() => {}} />)
+    expect(screen.queryByText('Clearing')).not.toBeInTheDocument()
+  })
+
+  test('names what produced each answer and which registers do not exist yet', () => {
+    render(<AttributeDrawer attributeId="default-status" period="2026-06" onClose={() => {}} />)
+    expect(screen.getAllByText(/Produced by/).length).toBeGreaterThanOrEqual(4)
+    expect(screen.getAllByText('to build').length).toBeGreaterThanOrEqual(1)
+  })
+
+  test('handles an attribute with no term at all', () => {
+    render(<AttributeDrawer attributeId="legacy-risk-indicator" period="2026-06" onClose={() => {}} />)
+    expect(screen.getByTestId('definition')).toHaveTextContent(/no lexicon term/i)
+  })
+
+  /**
+   * The drawer is rendered from an id that originates in a URL, and it called
+   * attributeById, which throws. The only guard was in App — so the component
+   * carried a precondition invisible from the outside, and any future caller
+   * that forgot it would take the whole screen down.
+   */
+  test('renders an explanation rather than throwing for an id the estate does not hold', () => {
+    expect(() =>
+      render(<AttributeDrawer attributeId="does-not-exist" period="2026-06" onClose={() => {}} />),
+    ).not.toThrow()
+    expect(screen.getByText(/No attribute carries this id/i)).toBeInTheDocument()
+  })
+
+  test('closes', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    render(<AttributeDrawer attributeId="default-status" period="2026-06" onClose={onClose} />)
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(onClose).toHaveBeenCalled()
+  })
+})
