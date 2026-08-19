@@ -13,6 +13,8 @@ import { ProvenancePanel } from './views/ProvenancePanel'
 import { AttributeDrawer } from './views/AttributeDrawer'
 import { SourceDrawer } from './views/SourceDrawer'
 import { EntityDrawer } from './views/EntityDrawer'
+import { DataProductDrawer } from './views/DataProductDrawer'
+import { TransformationDrawer } from './views/TransformationDrawer'
 import { CapabilityDrawer } from './views/CapabilityDrawer'
 import { findAttribute } from './model/attributes'
 import { findSource } from './model/sources'
@@ -287,6 +289,37 @@ export function App() {
               entityId={selectedEntity}
               period={view.period}
               onClose={() => change({ ...view, selected: null })}
+              onOpenCapability={(capabilityId) =>
+                change({ ...view, destination: 'to-be-built', selected: capabilityId })
+              }
+            />
+          )}
+
+          {selectedProduct !== null && (
+            <DataProductDrawer
+              key={selectedProduct}
+              dataProductId={selectedProduct}
+              period={view.period}
+              onClose={() => change({ ...view, selected: null })}
+              /*
+                The chain is walkable in both directions: a step opens from the
+                product that publishes it, and the product opens again from the
+                step. Both stay inside this block, so only the selection moves.
+              */
+              onOpenStep={(transformationId) => change({ ...view, selected: transformationId })}
+              onOpenCapability={(capabilityId) =>
+                change({ ...view, destination: 'to-be-built', selected: capabilityId })
+              }
+            />
+          )}
+
+          {selectedStep !== null && (
+            <TransformationDrawer
+              key={selectedStep}
+              transformationId={selectedStep}
+              period={view.period}
+              onClose={() => change({ ...view, selected: null })}
+              onOpenProduct={(dataProductId) => change({ ...view, selected: dataProductId })}
               onOpenCapability={(capabilityId) =>
                 change({ ...view, destination: 'to-be-built', selected: capabilityId })
               }

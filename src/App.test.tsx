@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { App } from './App'
 import { clearUnlock } from './gate/PasswordGate'
@@ -59,10 +59,10 @@ describe('App', () => {
 
   /**
    * The nav puts a count beside every block, which is an invitation to click.
-   * Three of the four have nothing behind them yet, and the failure that
-   * costs the most is not an empty screen but a screen that contradicts the
-   * nav: Sourcing marked current while the heading says Requirements. Every
-   * block must own its heading.
+   * One of the four still has nothing behind it, and the failure that costs
+   * the most is not an empty screen but a screen that contradicts the nav:
+   * Sourcing marked current while the heading says Requirements. Every block
+   * must own its heading.
    */
   test.each([
     ['requirements', 'Requirements & Definitions'],
@@ -109,6 +109,33 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'This period' }))
     expect(screen.getByRole('table', { name: 'Rebuilds of this period' })).toBeInTheDocument()
     expect(window.location.hash).toContain('tab=period')
+  })
+
+  /**
+   * The chain has to be walkable, not merely readable. A visitor who reaches a
+   * product and finds a step marked as undocumented has to be able to open
+   * that step and be told what nobody wrote down — and to get back to the
+   * product from it. One `sel=` parameter now names five kinds of object, so
+   * this pins that the two the integration block holds resolve to their own
+   * drawers rather than to each other's.
+   */
+  test('a product opens its drawer, a step in its chain opens that step, and the step leads back', async () => {
+    window.location.hash = '#/integration'
+    const user = await enter()
+
+    await user.click(screen.getByRole('button', { name: 'the collateral and security product' }))
+    expect(screen.getByRole('complementary', { name: 'the collateral and security product' })).toBeInTheDocument()
+    expect(window.location.hash).toContain('sel=collateral-and-security')
+
+    await user.click(screen.getByRole('button', { name: 'Realign the pledge identifiers' }))
+    expect(screen.getByRole('complementary', { name: 'Realign the pledge identifiers' })).toBeInTheDocument()
+    expect(screen.getByTestId('undocumented')).toHaveTextContent(/nobody has written down/i)
+
+    /* Scoped to the drawer: the row behind it carries a button of the same
+       name, which is the point — the panel and the table name one object. */
+    const step = screen.getByRole('complementary', { name: 'Realign the pledge identifiers' })
+    await user.click(within(step).getByRole('button', { name: 'the collateral and security product' }))
+    expect(screen.getByRole('complementary', { name: 'the collateral and security product' })).toBeInTheDocument()
   })
 
   /**

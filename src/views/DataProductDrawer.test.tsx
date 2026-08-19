@@ -1,0 +1,132 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { DataProductDrawer, touchpoints } from './DataProductDrawer'
+import { attributesIn } from '../model/dataProducts'
+import { lastRebuild } from '../model/rebuilds'
+import { chainTo } from '../model/transformations'
+import { DRAWER_QUESTIONS } from '../ui/ObjectDrawer'
+
+function section(name: string) {
+  return screen.getByRole('heading', { name, level: 3 }).parentElement as HTMLElement
+}
+
+describe('DataProductDrawer', () => {
+  test('asks the same four questions in the same order as every other object', () => {
+    render(<DataProductDrawer dataProductId="ledger-position" period="2026-06" onClose={() => {}} />)
+    const asked = screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)
+
+    expect(asked).toEqual(DRAWER_QUESTIONS.map((entry) => entry.question))
+  })
+
+  test('an id that names nothing says so rather than throwing', () => {
+    render(<DataProductDrawer dataProductId="nothing-of-the-sort" period="2026-06" onClose={() => {}} />)
+    expect(screen.getByRole('complementary', { name: /Unknown data product/i })).toBeInTheDocument()
+  })
+
+  test('what it means says what it holds and who owns it', () => {
+    render(<DataProductDrawer dataProductId="ledger-position" period="2026-06" onClose={() => {}} />)
+    const meaning = section('What it means')
+
+    expect(meaning).toHaveTextContent(/booked position/i)
+    expect(meaning).toHaveTextContent(/Accounting/)
+    expect(meaning).toHaveTextContent(String(attributesIn('ledger-position').length))
+  })
+
+  /**
+   * Each product behind a crossing set has an owner; the thing that leaves the
+   * building does not. The drawer states that rather than printing one domain
+   * as though the question were settled.
+   */
+  test('a data set drawn across domains says nobody owns the result', () => {
+    render(<DataProductDrawer dataProductId="anacredit-delivery" period="2026-06" onClose={() => {}} />)
+
+    expect(screen.getByTestId('ownership')).toHaveTextContent(/Credits/)
+    expect(screen.getByTestId('ownership')).toHaveTextContent(/Consumer/)
+    expect(screen.getByTestId('ownership')).toHaveTextContent(/who owns the result/i)
+  })
+
+  test('a set drawn from one domain does not raise the ownership question', () => {
+    render(<DataProductDrawer dataProductId="credit-portfolio-mi" period="2026-06" onClose={() => {}} />)
+    expect(screen.queryByTestId('ownership')).not.toBeInTheDocument()
+  })
+
+  test('where it comes from names the registers the chain reads, and the entities behind them', () => {
+    render(<DataProductDrawer dataProductId="ledger-position" period="2026-06" onClose={() => {}} />)
+    const sourcing = section('Where it comes from')
+
+    expect(sourcing).toHaveTextContent('the general ledger')
+    expect(sourcing).toHaveTextContent('the payments register')
+    expect(sourcing).toHaveTextContent('Mainbank')
+  })
+
+  test('how it gets built lists the chain in order, marking the steps nobody wrote down', () => {
+    render(<DataProductDrawer dataProductId="collateral-and-security" period="2026-06" onClose={() => {}} />)
+    const build = section('How it gets built')
+    const steps = within(build).getAllByRole('listitem')
+
+    expect(steps.map((step) => step.textContent)).toHaveLength(chainTo('collateral-and-security', '2026-06').steps.length)
+    expect(build).toHaveTextContent(/Realign the pledge identifiers/)
+    expect(within(build).getAllByTestId('undocumented-step').length).toBe(
+      chainTo('collateral-and-security', '2026-06').undocumented.length,
+    )
+  })
+
+  test('the chain moves with the period', () => {
+    const { rerender } = render(
+      <DataProductDrawer dataProductId="collateral-and-security" period="2026-06" onClose={() => {}} />,
+    )
+    expect(section('How it gets built')).toHaveTextContent(/Realign the pledge identifiers/)
+
+    rerender(<DataProductDrawer dataProductId="collateral-and-security" period="2023-06" onClose={() => {}} />)
+    expect(section('How it gets built')).not.toHaveTextContent(/Realign the pledge identifiers/)
+    expect(section('How it gets built')).toHaveTextContent(/legacy collateral values/i)
+  })
+
+  test('a step in the chain opens it, so the chain can be walked rather than only read', async () => {
+    const user = userEvent.setup()
+    const onOpenStep = vi.fn()
+    render(
+      <DataProductDrawer
+        dataProductId="collateral-and-security"
+        period="2026-06"
+        onClose={() => {}}
+        onOpenStep={onOpenStep}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: /Realign the pledge identifiers/ }))
+    expect(onOpenStep).toHaveBeenCalledWith('align-legacy-collateral-keys')
+  })
+
+  test('can we trust it names the last rebuild and whether it published', () => {
+    render(<DataProductDrawer dataProductId="ecl-calculation-set" period="2026-06" onClose={() => {}} />)
+    const assurance = section('Can we trust it, and can we prove it')
+    const rebuild = lastRebuild('ecl-calculation-set', '2026-06')!
+
+    expect(rebuild.status).toBe('failed')
+    expect(assurance).toHaveTextContent(/failed/i)
+    expect(assurance).toHaveTextContent(/Clearing/)
+    expect(assurance).toHaveTextContent(/Jun 2026/)
+  })
+
+  test('can we trust it counts the critical elements and says the rules are a later block', () => {
+    render(<DataProductDrawer dataProductId="exposure-and-arrears" period="2026-06" onClose={() => {}} />)
+    const assurance = section('Can we trust it, and can we prove it')
+
+    expect(assurance).toHaveTextContent(/critical data element/i)
+    expect(assurance).toHaveTextContent(/no quality rule is modelled/i)
+  })
+
+  /**
+   * DECLARING NOTHING IS A DECISION, AND IT IS THE RIGHT ONE HERE.
+   *
+   * Every figure this drawer prints — what a product holds, which registers
+   * feed it, what its chain is, when it last rebuilt — is either modelled here
+   * or already declared somewhere the question genuinely has no answer. The
+   * count of places is the only part of the investment case nobody can argue
+   * with, and it stays that way by not being padded.
+   */
+  test('this drawer declares nothing, on purpose', () => {
+    expect(touchpoints).toEqual([])
+  })
+})

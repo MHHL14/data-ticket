@@ -1402,6 +1402,44 @@
   border-bottom: 0;
 }
 
+/* ==================================================================== CHAIN
+   The ordered steps between a register and a published product. Numbered
+   because the order is the answer — a chain drawn as an unordered list is a
+   set, and a set cannot say which step runs second. Each step carries its own
+   markers on the line with its name, so "nobody wrote it down" sits beside the
+   step it is about rather than beside whichever one a wrapped line left it
+   next to.
+   ============================================================================ */
+.chain {
+  margin: var(--space-xs) 0 0;
+  padding-left: var(--space-md);
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+}
+
+.chain li {
+  padding: var(--space-2xs) 0;
+  border-bottom: var(--border-default) solid var(--surface-border-light);
+}
+
+.chain li:last-child {
+  border-bottom: 0;
+}
+
+.chain__name {
+  display: block;
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+}
+
+/* The step's own description, or the statement that it has none. Quieter than
+   the name, because a reader scanning a chain is reading the order first. */
+.chain__what {
+  display: block;
+  margin-top: var(--space-2xs);
+  color: var(--text-muted);
+}
+
 /* ============================================================ PROVENANCE PAGE
    Three tiers, strongest claim first. Same square card as everywhere else, one
    accent bar, and the tier pill doing the work the colour would otherwise do.

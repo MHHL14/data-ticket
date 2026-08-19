@@ -12,6 +12,14 @@ import { touchpoints as entityDrawer } from './EntityDrawer'
   See `integrationTouchpoints.ts`.
 */
 import { integrationTouchpoints as integrationView } from './integrationTouchpoints'
+import { touchpoints as transformationDrawer } from './TransformationDrawer'
+/*
+  The data product drawer declares nothing and is listed all the same. An
+  absent import and a deliberate empty list read identically in a diff, and one
+  of them is a screen that forgot — which is the whole reason this file exists
+  as a list somebody can look at rather than as a scan.
+*/
+import { touchpoints as dataProductDrawer } from './DataProductDrawer'
 
 /**
  * Every view's declarations, gathered in one file on purpose.
@@ -33,4 +41,6 @@ export const declaredTouchpoints: readonly Touchpoint[] = [
   ...sourceDrawer,
   ...entityDrawer,
   ...integrationView,
+  ...dataProductDrawer,
+  ...transformationDrawer,
 ]
