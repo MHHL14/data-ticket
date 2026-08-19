@@ -1,8 +1,11 @@
-import { requirementCountsByStatus, requirementTotal, termCountsByStatus, termTotal, termTotalAsAt } from './counts'
+import { blockCount, requirementCountsByStatus, requirementTotal, termCountsByStatus, termTotal, termTotalAsAt } from './counts'
 import { CURRENT_PERIOD, periods } from '../model/periods'
 import { requirementsAsAt } from '../model/requirements'
 import { conflicts } from './conflicts'
 import { approvedAsAt, termById } from '../model/terms'
+import { blocks } from '../model/blocks'
+import { deliversIn, entities } from '../model/entities'
+import { dataProductsAsAt } from '../model/dataProducts'
 
 describe('requirementCountsByStatus', () => {
   test('the three buckets add up to the total', () => {
@@ -78,6 +81,37 @@ describe('termTotalAsAt', () => {
       for (const conflict of conflicts(period)) {
         expect(approvedAsAt(termById(conflict.termId), period)).toBe(true)
       }
+    }
+  })
+})
+
+/**
+ * THE NAV'S FIGURE IS A PROMISE ABOUT THE SCREEN BEHIND IT.
+ *
+ * Sourcing's count returned the six entities in the file at every one of the 54
+ * periods, while the screen it leads to shows two rows in January 2022 and says
+ * so in its own caption — "2 of the 6 entities were delivering". A nav count
+ * that disagrees with its own screen is the same defect as two blocks counting
+ * one population, one level up, and it is the first figure a visitor sees.
+ */
+describe('blockCount', () => {
+  test('the sourcing count is the entities delivering at the period, not the six in the file', () => {
+    expect(blockCount('sourcing', '2022-01')).toBe(2)
+    expect(blockCount('sourcing', '2026-06')).toBe(entities.length)
+  })
+
+  test('every block count is exactly what its own screen lists at that period', () => {
+    for (const period of ['2022-01', '2023-06', CURRENT_PERIOD] as const) {
+      expect(blockCount('requirements', period)).toBe(requirementsAsAt(period).length)
+      expect(blockCount('sourcing', period)).toBe(entities.filter((entity) => deliversIn(entity, period)).length)
+      expect(blockCount('integration', period)).toBe(dataProductsAsAt(period).length)
+      expect(blockCount('quality', period)).toBe(conflicts(period).length)
+    }
+  })
+
+  test('no block count stands still across the history', () => {
+    for (const block of blocks) {
+      expect(blockCount(block.id, '2022-01')).not.toBe(blockCount(block.id, CURRENT_PERIOD))
     }
   })
 })
