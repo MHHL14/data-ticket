@@ -2,6 +2,7 @@ import type { AvailabilityDegree } from '../model/types'
 import { attributeById } from '../model/attributes'
 import { termById, approvedAsAt, existsAsAt } from '../model/terms'
 import { requirementsForUseCase } from '../model/requirements'
+import { isSourced } from '../model/sources'
 import { conflictForTerm } from './conflicts'
 import { coverageForAttribute, type CoverageRow } from './coverage'
 import type { Period } from '../model/periods'
@@ -204,7 +205,7 @@ export function availabilityBasis(attributeId: string, period: Period): Availabi
    * order, and the first of those is where the months go.
    */
   if (!delivered) {
-    return basis(settled ? 'concept-without-data' : 'have-nothing', attribute.sourced ? 'nothing-delivered' : 'not-sourced')
+    return basis(settled ? 'concept-without-data' : 'have-nothing', isSourced(attribute.id) ? 'nothing-delivered' : 'not-sourced')
   }
 
   // The data is arriving. Meaning is still settled first: an unsettled concept

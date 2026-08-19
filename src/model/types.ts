@@ -73,12 +73,16 @@ export interface Attribute {
   /** Present in the store but carrying no lexicon term: the orphan case. */
   orphan: boolean
   /**
-   * Whether a source has been registered and the attribute arrives in the
-   * feed. False for a concept that is modelled and agreed with nothing behind
-   * it — the mirror image of the orphan, and the whole of the fifth
-   * availability degree.
+   * WHERE `sourced` WENT.
+   *
+   * An attribute used to carry a boolean saying a source had been registered
+   * for it. It is now counted from the registrations in `sources.ts` —
+   * `isSourced(id)` — because a boolean can say that something arrives and
+   * nothing else: not from where, not since when, not on whose authority, and
+   * not that two registers both claim it. The estate's own story needs all
+   * four, and the count of attributes with no source behind them comes out
+   * identical either way, which is the condition the replacement had to meet.
    */
-  sourced: boolean
 }
 
 export type UseCaseKind =

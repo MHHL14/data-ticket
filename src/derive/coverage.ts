@@ -1,6 +1,7 @@
 import { entities, deliversIn, historyDepth } from '../model/entities'
 import { deliveryFor } from '../model/deliveries'
 import { attributeById } from '../model/attributes'
+import { isSourced } from '../model/sources'
 import { createRng } from '../model/rng'
 import type { Period } from '../model/periods'
 
@@ -61,6 +62,7 @@ export interface CoverageRow {
 export function coverageForAttribute(attributeId: string, period: Period): CoverageRow[] {
   const attribute = attributeById(attributeId)
   const derivedPenalty = attribute.derived ? DERIVED_PENALTY : 1
+  const sourced = isSourced(attributeId)
 
   return entities
     .filter((entity) => deliversIn(entity, period))
@@ -72,7 +74,7 @@ export function coverageForAttribute(attributeId: string, period: Period): Cover
        * is this field that is absent from what it sends, and dropping the
        * rows would say the opposite — that nobody was delivering at all.
        */
-      const fraction = attribute.sourced
+      const fraction = sourced
         ? (delivery?.completeness ?? 0) * coverageFactor(attributeId, entity.id) * derivedPenalty
         : 0
 

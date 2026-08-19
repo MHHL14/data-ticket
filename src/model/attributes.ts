@@ -23,9 +23,15 @@ import { terms } from './terms'
  * never answer "we have the concept, someone has to source it", the answer
  * that separates a fortnight's work from a delivery agreement. An estate that
  * cannot say that understates what it costs to answer a new question.
+ *
+ * That case is still here and it is no longer a property of the attribute.
+ * Where a datum originates is a relation, not a flag, so it lives in
+ * `sources.ts` and is counted from there — see `isSourced` and
+ * `unsourcedAttributes`. This file no longer knows anything about sourcing,
+ * which is why `sources.ts` may import it and not the other way round.
  */
 
-const SPINE: Omit<Attribute, 'orphan' | 'sourced'>[] = [
+const SPINE: Omit<Attribute, 'orphan'>[] = [
   { id: 'days-past-due', name: 'Days past due', domain: 'credits', termId: 'days-past-due', derived: false, cde: true },
   { id: 'default-status', name: 'Default status of the instrument', domain: 'credits', termId: 'default-status', derived: true, cde: true },
   { id: 'unlikely-to-pay', name: 'Unlikely-to-pay flag', domain: 'credits', termId: 'unlikely-to-pay', derived: true, cde: true },
@@ -49,20 +55,10 @@ const DOMAINS: DomainId[] = ['credits', 'consumer', 'markets', 'accounting']
 
 function build(): Attribute[] {
   const rng = createRng('attributes')
-  /**
-   * Sourcing draws from its own generator rather than from the one above.
-   * Adding a draw to that loop would shift every later draw in it, which
-   * silently re-rolls the domain and criticality of two hundred attributes —
-   * a change to the estate nobody asked for, hidden inside a change to one
-   * property of it.
-   */
-  const sourcingRng = createRng('attribute-sourcing')
   const spineTermIds = new Set(SPINE.map((attribute) => attribute.termId))
   const tailTerms = terms.filter((term) => !spineTermIds.has(term.id))
 
-  // The spine is what every consumer asks for, so all of it is sourced: an
-  // estate whose most-requested attribute had no feed would have noticed.
-  const result: Attribute[] = SPINE.map((attribute) => ({ ...attribute, orphan: false, sourced: true }))
+  const result: Attribute[] = SPINE.map((attribute) => ({ ...attribute, orphan: false }))
 
   // One attribute per remaining term, up to a realistic estate size.
   for (const term of tailTerms.slice(0, 185)) {
@@ -74,7 +70,6 @@ function build(): Attribute[] {
       derived: term.status === 'needs-derivation',
       cde: chance(rng, 0.28),
       orphan: false,
-      sourced: !chance(sourcingRng, 0.07),
     })
   }
 
@@ -94,7 +89,6 @@ function build(): Attribute[] {
       derived: false,
       cde: false,
       orphan: true,
-      sourced: true,
     })
   }
 
@@ -120,9 +114,4 @@ export function findAttribute(id: string): Attribute | null {
 
 export function orphanAttributes(): Attribute[] {
   return attributes.filter((attribute) => attribute.orphan)
-}
-
-/** Modelled, agreed, and nobody ever registered a source for it. */
-export function unsourcedAttributes(): Attribute[] {
-  return attributes.filter((attribute) => !attribute.sourced)
 }

@@ -1,4 +1,4 @@
-import { attributes, attributeById, orphanAttributes, unsourcedAttributes } from './attributes'
+import { attributes, attributeById, orphanAttributes } from './attributes'
 import { terms } from './terms'
 
 describe('attributes', () => {
@@ -36,26 +36,10 @@ describe('orphanAttributes', () => {
   })
 })
 
-describe('unsourcedAttributes', () => {
-  test('some concepts are modelled with nothing behind them', () => {
-    const unsourced = unsourcedAttributes()
-    expect(unsourced.length).toBeGreaterThan(0)
-    expect(unsourced.length).toBeLessThan(attributes.length * 0.15)
-  })
-
-  /**
-   * The two exceptional cases are opposites and must not overlap: an orphan
-   * is data with no concept, an unsourced attribute is a concept with no
-   * data. One row claiming both would be claiming nothing.
-   */
-  test('no attribute is both an orphan and unsourced', () => {
-    for (const attribute of unsourcedAttributes()) {
-      expect(attribute.orphan).toBe(false)
-    }
-  })
-
-  test('the spine every consumer asks for is all sourced', () => {
-    expect(attributeById('days-past-due').sourced).toBe(true)
-    expect(attributeById('gross-carrying-amount').sourced).toBe(true)
-  })
-})
+/**
+ * The unsourced attributes used to be tested here, against a boolean this file
+ * drew onto every attribute. Where a datum originates is a relation rather
+ * than a flag, so the three assertions moved with it to `sources.test.ts`,
+ * unchanged and joined there by the one that matters most: that replacing the
+ * boolean left the same nine attributes with no source behind them.
+ */
