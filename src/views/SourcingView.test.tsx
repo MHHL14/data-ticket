@@ -241,6 +241,19 @@ describe('SourcingView', () => {
     expect(screen.queryByRole('table', { name: 'Entities delivering into the estate' })).not.toBeInTheDocument()
   })
 
+  /**
+   * The one sentence on this screen nobody could check. Every other figure here
+   * is counted at the period; this one was typed out as a word, and it reads
+   * exactly like the counted ones — which is how a written figure survives.
+   */
+  test('the entities empty state counts the estate rather than spelling it out', () => {
+    render(<SourcingView view={{ ...ENTITIES_2026, query: 'zzzz' }} onChange={() => {}} />)
+    const empty = screen.getByTestId('empty')
+
+    expect(empty).toHaveTextContent(`${entities.length} entities deliver into this estate`)
+    expect(empty).not.toHaveTextContent(/six entities/i)
+  })
+
   test('a query that matches filters rather than empties', () => {
     render(<SourcingView view={{ ...AT_2026, query: 'arrears' }} onChange={() => {}} />)
     const rows = bodyRows(sourcesTable())

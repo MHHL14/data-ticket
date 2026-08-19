@@ -493,9 +493,15 @@ function EntitiesTab({ view, onChange, tabs, query }: TabProps) {
               No entity delivering as at {periodLabel(view.period)} carries the name “{view.query}”.
             </p>
             <p className="list__empty-note">
-              Six entities deliver into this estate and this tab searches their names. An entity that had not onboarded
-              as at this period is absent rather than empty — try a later month, or the registers tab for where a datum
-              originates rather than who sends it.
+              {/*
+                Counted, like every other figure on this screen. It was written
+                out as a word, which is the one sentence here a reader could not
+                check and the one that would still say six after a seventh
+                entity arrived.
+              */}
+              {entities.length} entities deliver into this estate and this tab searches their names. An entity that had
+              not onboarded as at this period is absent rather than empty — try a later month, or the registers tab for
+              where a datum originates rather than who sends it.
             </p>
           </>
         ) : (

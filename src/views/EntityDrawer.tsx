@@ -167,8 +167,8 @@ export function EntityDrawer({
         <DrawerHead title="Not in this estate" sub={entityId} onClose={onClose} />
         <section className="drawer__section">
           <p className="drawer__answer">
-            No delivering entity carries this id. Six entities deliver into this estate, and the list beside this panel
-            holds the ones that had onboarded by the month you are looking at.
+            No delivering entity carries this id. {entities.length} entities deliver into this estate, and the list
+            beside this panel holds the ones that had onboarded by the month you are looking at.
           </p>
         </section>
       </aside>

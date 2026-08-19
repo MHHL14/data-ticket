@@ -3,7 +3,7 @@ import { EntityDrawer, touchpoints } from './EntityDrawer'
 import { declaredTouchpoints } from './touchpointDeclarations'
 import { DRAWER_QUESTIONS } from '../ui/ObjectDrawer'
 import { capabilityById } from '../model/capabilities'
-import { entityById, historyDepth } from '../model/entities'
+import { entities, entityById, historyDepth } from '../model/entities'
 import { agreementFor, amendmentsAsAt, scopeAsAt } from '../model/agreements'
 import { MODEL_MINIMUM_MONTHS, entitiesShortOfModelHistory } from '../derive/timeliness'
 
@@ -168,6 +168,20 @@ describe('EntityDrawer', () => {
   test('an id naming no entity explains itself rather than throwing', () => {
     expect(() => drawer('not-an-entity')).not.toThrow()
     expect(screen.getByRole('complementary', { name: /unknown/i })).toHaveTextContent('not-an-entity')
+  })
+
+  /**
+   * Every figure in this environment is counted, and this one was typed out as
+   * a word. It reads exactly like the counted ones and it is the only sentence
+   * here nobody could check — a seventh entity would leave it saying six, in
+   * the panel whose whole job is to explain that an id does not exist.
+   */
+  test('the estate is counted here too, not spelled out', () => {
+    drawer('not-an-entity')
+    const panel = screen.getByRole('complementary', { name: /unknown/i })
+
+    expect(panel).toHaveTextContent(`${entities.length} entities deliver into this estate`)
+    expect(panel).not.toHaveTextContent(/six entities/i)
   })
 
   test('what this drawer cannot answer on its own is declared and collected', () => {
