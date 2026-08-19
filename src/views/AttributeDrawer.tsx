@@ -1,4 +1,4 @@
-import type { DomainId } from '../model/types'
+import type { DomainId, Touchpoint } from '../model/types'
 import { periodLabel, recordDateLabel, type Period } from '../model/periods'
 import { findAttribute } from '../model/attributes'
 import { termById, definitionAt } from '../model/terms'
@@ -32,6 +32,71 @@ import {
  * breath as the answer they would have produced. A management team can then
  * see, per answer, exactly what the prerequisite is.
  */
+
+/**
+ * What this drawer cannot answer on its own — one per section, which is the
+ * same set the `Produced by` footers name at the bottom of each, plus the
+ * conflict callout that already says in so many words what it requires.
+ *
+ * The four sections ask the four blocks' four questions, so their touchpoints
+ * carry the four blocks — even though every one of them is drawn inside the
+ * Requirements screen. That is the whole reason a capability has no home: the
+ * sourcing section belongs to Sourcing whatever screen it is painted on.
+ *
+ * The build section is declared against the **semantic bridge**, not the
+ * transformation proposal, and the difference is not pedantry. This drawer
+ * describes a transformation that already exists and cannot say what it does;
+ * reading an existing transformation and saying what it means is the semantic
+ * bridge, and the spec puts the semantic bridge in this block for exactly
+ * that reason. The transformation proposal proposes a *new* transformation for
+ * a requirement nothing has been built for yet, and there is nowhere in the
+ * environment today where that happens — so it is declared nowhere, and its
+ * count of zero is a true statement about how far the environment has got.
+ */
+export const touchpoints: Touchpoint[] = [
+  {
+    capabilityId: 'term-attribute-proposal',
+    blockId: 'requirements',
+    triggerId: 'explore',
+    place: 'attribute-drawer:meaning',
+    need: 'Which existing term and which existing attribute a request for this should resolve to, and whether neither of them fits.',
+  },
+  {
+    capabilityId: 'structured-lexicon-index',
+    blockId: 'requirements',
+    triggerId: 'explore',
+    place: 'attribute-drawer:definition',
+    need: 'The definition that was in force in the month being looked at, and the policy it rests on, without anybody opening a document.',
+  },
+  {
+    capabilityId: 'cross-report-conflict-detection',
+    blockId: 'requirements',
+    triggerId: 'explore',
+    place: 'attribute-drawer:conflict',
+    need: 'That two consumers are reading this term differently at all — nothing says so today until somebody tries to tie two reports out.',
+  },
+  {
+    capabilityId: 'availability-readiness',
+    blockId: 'sourcing',
+    triggerId: 'explore',
+    place: 'attribute-drawer:sourcing',
+    need: 'Whether what arrives is enough to build on, and which entity that verdict was decided on.',
+  },
+  {
+    capabilityId: 'semantic-bridge',
+    blockId: 'integration',
+    triggerId: 'explore',
+    place: 'attribute-drawer:build',
+    need: 'What the calculation behind a computed figure actually does, in words somebody who does not read transformation code can check.',
+  },
+  {
+    capabilityId: 'control-evidence-assembly',
+    blockId: 'quality',
+    triggerId: 'prove',
+    place: 'attribute-drawer:assurance',
+    need: 'The evidence that the controls over this element ran, and on what data — put together by hand today, one report at a time.',
+  },
+]
 
 const DOMAIN_LABELS: Record<DomainId, string> = {
   credits: 'Credits',

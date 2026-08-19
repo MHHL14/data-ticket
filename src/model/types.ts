@@ -169,3 +169,23 @@ export interface Capability {
   /** Capability ids this one orchestrates. A composition's touchpoints count against its parts. */
   composedOf: string[]
 }
+
+/**
+ * One concrete place in the environment where a question cannot be answered
+ * without a capability.
+ *
+ * `blockId` and `triggerId` are properties of the *question*, not of the
+ * screen it happens to be drawn on. The drawer's sourcing section sits inside
+ * a Requirements screen and asks a Sourcing question, and recording it as
+ * `requirements` because of where the pixels are would erase the crossing the
+ * environment exists to show.
+ */
+export interface Touchpoint {
+  capabilityId: string
+  blockId: BlockId
+  triggerId: TriggerId
+  /** Stable identifier for the spot, e.g. 'attribute-drawer:meaning'. Unique across the environment. */
+  place: string
+  /** What cannot be answered here without it. One sentence. */
+  need: string
+}
