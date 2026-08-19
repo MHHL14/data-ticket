@@ -6,7 +6,7 @@ import { RequirementsView } from './views/RequirementsView'
 import { BlockPlaceholder } from './views/BlockPlaceholder'
 import { ProvenancePanel } from './views/ProvenancePanel'
 import { AttributeDrawer } from './views/AttributeDrawer'
-import { attributes } from './model/attributes'
+import { findAttribute } from './model/attributes'
 import { blockById } from './model/blocks'
 
 /**
@@ -34,7 +34,7 @@ import { blockById } from './model/blocks'
  */
 function selectedAttributeId(view: ViewState): string | null {
   if (view.selected === null) return null
-  return attributes.some((attribute) => attribute.id === view.selected) ? view.selected : null
+  return findAttribute(view.selected) === null ? null : view.selected
 }
 
 export function App() {
@@ -51,10 +51,28 @@ export function App() {
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [])
 
+  /**
+   * Typing is not navigating. Every keystroke in the search box went through
+   * change(), and assigning to location.hash pushes a history entry, so a
+   * ten-character query cost ten entries and leaving the screen took ten
+   * presses of back. The first keystroke still pushes — starting a search is
+   * a move, and back should return to the unfiltered list — and every edit
+   * after it replaces, so the whole search occupies one entry however long
+   * the query gets.
+   */
+  function isQueryEdit(current: ViewState, next: ViewState): boolean {
+    if (current.query === '' || next.query === '') return false
+    return toHash({ ...current, query: '' }) === toHash({ ...next, query: '' })
+  }
+
   function change(next: ViewState) {
+    const editing = isQueryEdit(view, next)
     setView(next)
+
     const hash = toHash(next)
-    if (window.location.hash !== hash) window.location.hash = hash
+    if (window.location.hash === hash) return
+    if (editing) window.history.replaceState(null, '', hash)
+    else window.location.hash = hash
   }
 
   /**

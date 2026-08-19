@@ -97,6 +97,17 @@ describe('definitionAt', () => {
 })
 
 describe('approvalLeadTimes', () => {
+  /**
+   * It used to filter negative lead times away. A term approved before it was
+   * requested is not a small number to be dropped: it is a broken term, and
+   * filtering it hid exactly the class of defect this function is best placed
+   * to catch, leaving the lead time computed from whichever terms happened to
+   * be coherent.
+   */
+  test('accounts for every approved term rather than dropping the incoherent ones', () => {
+    expect(approvalLeadTimes()).toHaveLength(terms.filter((term) => term.approvedAt !== null).length)
+  })
+
   test('reports the months between request and approval for approved terms', () => {
     const leadTimes = approvalLeadTimes()
     expect(leadTimes.length).toBeGreaterThan(0)

@@ -127,6 +127,23 @@ describe('App', () => {
     expect(screen.getByTestId('unknown-selection')).toHaveTextContent('does-not-exist')
   })
 
+  /**
+   * Typing is not navigating. Every keystroke went through change(), and
+   * assigning to location.hash pushes a history entry, so a ten-character
+   * query cost ten entries and back became one press per character. The first
+   * keystroke still pushes — starting a search is a move — and the rest
+   * replace.
+   */
+  test('a search occupies one history entry however long the query gets', async () => {
+    const user = await enter()
+    const before = window.history.length
+
+    await user.type(screen.getByRole('searchbox'), 'collateral')
+
+    expect(window.location.hash).toContain('q=collateral')
+    expect(window.history.length - before).toBeLessThanOrEqual(1)
+  })
+
   test('closing the drawer clears it from the URL', async () => {
     const user = await enter()
     await user.click(screen.getByRole('button', { name: /Default status of the instrument/ }))

@@ -104,9 +104,18 @@ function build(): Attribute[] {
 export const attributes: readonly Attribute[] = build()
 
 export function attributeById(id: string): Attribute {
-  const attribute = attributes.find((candidate) => candidate.id === id)
+  const attribute = findAttribute(id)
   if (!attribute) throw new Error(`Unknown attribute: ${id}`)
   return attribute
+}
+
+/**
+ * The same lookup for callers that are handed an id from outside the model —
+ * a URL, in practice, which is typed, truncated, forwarded and hand-edited.
+ * Those callers need a null they can render around, not a throw.
+ */
+export function findAttribute(id: string): Attribute | null {
+  return attributes.find((candidate) => candidate.id === id) ?? null
 }
 
 export function orphanAttributes(): Attribute[] {

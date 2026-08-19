@@ -135,6 +135,19 @@ describe('AttributeDrawer', () => {
     expect(screen.getByTestId('definition')).toHaveTextContent(/no lexicon term/i)
   })
 
+  /**
+   * The drawer is rendered from an id that originates in a URL, and it called
+   * attributeById, which throws. The only guard was in App — so the component
+   * carried a precondition invisible from the outside, and any future caller
+   * that forgot it would take the whole screen down.
+   */
+  test('renders an explanation rather than throwing for an id the estate does not hold', () => {
+    expect(() =>
+      render(<AttributeDrawer attributeId="does-not-exist" period="2026-06" onClose={() => {}} />),
+    ).not.toThrow()
+    expect(screen.getByText(/No attribute carries this id/i)).toBeInTheDocument()
+  })
+
   test('closes', async () => {
     const user = userEvent.setup()
     const onClose = vi.fn()

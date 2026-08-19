@@ -1,6 +1,6 @@
 import type { DomainId } from '../model/types'
 import { periodLabel, type Period } from '../model/periods'
-import { attributeById } from '../model/attributes'
+import { findAttribute } from '../model/attributes'
 import { termById, definitionAt } from '../model/terms'
 import { useCaseById } from '../model/useCases'
 import { PROVENANCE_LABELS } from '../model/provenance'
@@ -157,7 +157,35 @@ export function AttributeDrawer({
   period: Period
   onClose: () => void
 }) {
-  const attribute = attributeById(attributeId)
+  /**
+   * The drawer carries its own guard rather than trusting the one in App. It
+   * is exported, it is rendered from an id that originates in a URL, and a
+   * component that throws when its only prop is wrong is a component with a
+   * precondition nobody can see from the outside. The caller filtering the id
+   * first is belt; this is braces.
+   */
+  const attribute = findAttribute(attributeId)
+  if (attribute === null) {
+    return (
+      <aside className="drawer" aria-label="Unknown attribute">
+        <header className="drawer__head">
+          <div className="drawer__ident">
+            <h2 className="drawer__title">Not in this estate</h2>
+            <p className="drawer__sub">{attributeId}</p>
+          </div>
+          <button className="button button--quiet" type="button" onClick={onClose}>
+            Close
+          </button>
+        </header>
+        <section className="drawer__section">
+          <p className="drawer__answer">
+            No attribute carries this id. The list beside this panel holds every attribute the estate does have.
+          </p>
+        </section>
+      </aside>
+    )
+  }
+
   const term = attribute.orphan ? null : termById(attribute.termId)
   const conflict = term ? conflictForTerm(term.id, period) : null
   const definition = term ? definitionAt(term, period) : null

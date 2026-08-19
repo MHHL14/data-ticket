@@ -330,10 +330,24 @@ export function pendingTerms(): Term[] {
   return terms.filter((term) => term.approvedAt === null)
 }
 
-/** Months between request and approval, for every term that was approved. */
+/**
+ * Months between request and approval, for every term that was approved.
+ *
+ * A negative lead time is a term approved before anybody asked for it, which
+ * is not a small number to be dropped — it is a broken term, and every figure
+ * resting on it is wrong in ways nothing else would surface. This used to
+ * filter those out, which hid the class of defect it was best placed to
+ * catch: the lead time would simply have been computed from the terms that
+ * happened to be coherent. It refuses instead, and names the term.
+ */
 export function approvalLeadTimes(): number[] {
   return terms
     .filter((term) => term.approvedAt !== null)
-    .map((term) => periodIndex(term.approvedAt!) - periodIndex(term.requestedAt))
-    .filter((months) => months >= 0)
+    .map((term) => {
+      const months = periodIndex(term.approvedAt!) - periodIndex(term.requestedAt)
+      if (months < 0) {
+        throw new Error(`${term.id} was approved in ${term.approvedAt} but not requested until ${term.requestedAt}`)
+      }
+      return months
+    })
 }
