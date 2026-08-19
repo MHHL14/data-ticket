@@ -96,7 +96,20 @@ describe('overallCoverage', () => {
     expect(value).toBeLessThan(1)
   })
 
-  test('is zero for a period before anything was delivered', () => {
-    expect(overallCoverage('default-status', '2022-01')).toBeGreaterThan(0)
+  /**
+   * This was named "is zero for a period before anything was delivered" and
+   * asserted toBeGreaterThan(0). The name and the assertion contradicted each
+   * other, and no such period exists inside the range anyway — two entities
+   * deliver from the first month. Split into the two claims that are actually
+   * true, one of them outside the range where "before anything was
+   * delivered" genuinely holds.
+   */
+  test('is zero outside the modelled history, where nothing was delivered', () => {
+    expect(coverageForAttribute('default-status', '2021-12')).toHaveLength(0)
+    expect(overallCoverage('default-status', '2021-12')).toBe(0)
+  })
+
+  test('is substantial in the estate’s first month, because two entities were already delivering', () => {
+    expect(overallCoverage('default-status', '2022-01')).toBeGreaterThan(0.5)
   })
 })

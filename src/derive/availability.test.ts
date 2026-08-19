@@ -229,9 +229,34 @@ describe('portfolioAvailability', () => {
     expect(availabilityBasis('pd-ifrs9-lifetime', '2024-06').reason).toBe('term-not-yet-requested')
   })
 
-  test('the answer changes as at an earlier period', () => {
-    const now = portfolioAvailability('anacredit', '2026-06')
-    const then = portfolioAvailability('anacredit', '2022-06')
-    expect(now).not.toEqual(then)
+  /**
+   * This compared June 2026 with June 2022 and asserted only not.toEqual,
+   * which the delivery ramp alone would satisfy — the two periods differ in
+   * how much arrived, so the test could pass without any of the period-aware
+   * approval or conflict logic existing at all. December 2024 against
+   * January 2025 is a month apart, no entity onboards between them and
+   * nothing ramps; what changes is the IFRS 9 model recalibration, which
+   * re-cuts two definitions. The test names the cause rather than asserting
+   * that something, somewhere, moved.
+   */
+  test('a definition change alone moves the answer, with no change in what was delivered', () => {
+    expect(availabilityFor('pd-regulatory', '2024-12')).toBe('have-it-partially')
+    expect(availabilityFor('pd-regulatory', '2025-01')).toBe('have-it-differently')
+    expect(availabilityFor('lgd-downturn', '2024-12')).toBe('have-it-partially')
+    expect(availabilityFor('lgd-downturn', '2025-01')).toBe('have-it-differently')
+
+    const before = portfolioAvailability('ifrs9-ecl', '2024-12')
+    const after = portfolioAvailability('ifrs9-ecl', '2025-01')
+    expect(after['have-it-differently']).toBeGreaterThan(before['have-it-differently'])
+  })
+
+  /**
+   * The other half of the same claim: an approval, with no deviation and no
+   * delivery change involved. The SME indicator was requested in April 2022
+   * and approved in February 2023; in January 2023 it was still in the queue.
+   */
+  test('an approval alone moves the answer', () => {
+    expect(availabilityBasis('sme-indicator', '2023-01').reason).toBe('awaiting-approval')
+    expect(availabilityBasis('sme-indicator', '2023-02').reason).not.toBe('awaiting-approval')
   })
 })

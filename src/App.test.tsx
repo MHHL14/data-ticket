@@ -108,6 +108,25 @@ describe('App', () => {
     expect(window.location.hash).not.toContain('about=1')
   })
 
+  /**
+   * A URL is typed, truncated, forwarded and hand-edited, and attributeById
+   * throws on an unknown id. The environment must not fall through the floor,
+   * and it must not silently ignore the request either: the visitor asked for
+   * something specific and is owed an explanation of why they are looking at
+   * the list instead.
+   */
+  test('a link naming an attribute the estate does not hold explains itself', async () => {
+    window.location.hash = '#/requirements?sel=does-not-exist'
+    const user = userEvent.setup()
+    expect(() => render(<App />)).not.toThrow()
+    await user.type(screen.getByLabelText('Password'), 'abn')
+    await user.click(screen.getByRole('button', { name: 'Enter' }))
+
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+    expect(screen.getByRole('table')).toBeInTheDocument()
+    expect(screen.getByTestId('unknown-selection')).toHaveTextContent('does-not-exist')
+  })
+
   test('closing the drawer clears it from the URL', async () => {
     const user = await enter()
     await user.click(screen.getByRole('button', { name: /Default status of the instrument/ }))

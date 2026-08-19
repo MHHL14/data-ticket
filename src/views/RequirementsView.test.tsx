@@ -33,6 +33,27 @@ describe('RequirementsView', () => {
   })
 
   /**
+   * The caption test above builds its expectation from the same two functions
+   * the component calls, so it would pass if both of them returned zero. What
+   * catches that — and what would have caught the caption saying 179 above a
+   * table of 204 rows — is tying the caption's figure to what is actually
+   * rendered underneath it. The count of rows carrying a consumer is the
+   * caption's "distinct attributes", by definition, so the two must agree in
+   * the DOM and not merely in the module.
+   */
+  test('the caption’s distinct-attribute figure is the number of rows with a consumer', () => {
+    render(<RequirementsView view={DEFAULT_VIEW} onChange={() => {}} />)
+    const table = screen.getByRole('table')
+    const rows = within(table).getAllByRole('row').slice(1)
+    const withConsumer = rows.filter((row) => !within(row).queryByText(/asked for by nobody/i))
+
+    expect(withConsumer.length).toBeGreaterThan(0)
+    expect(withConsumer).toHaveLength(requestedAttributeCount(DEFAULT_VIEW.period))
+    expect(screen.getByTestId('caption-demand')).toHaveTextContent(String(withConsumer.length))
+    expect(rows).toHaveLength(attributes.length)
+  })
+
+  /**
    * raisedAt was generated and read by nothing, so the requirement total
    * stood at 558 in all 54 periods while the coverage column beside it moved.
    */

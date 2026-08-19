@@ -70,11 +70,27 @@ export function App() {
   const built = blockById(view.block).built
   const selected = built && !view.about ? selectedAttributeId(view) : null
 
+  /**
+   * The URL named something and the environment is showing something else, so
+   * it says why. Rendering the list alone is not a crash, but it is a silent
+   * substitution: the visitor followed a link to one attribute and landed on
+   * two hundred, with nothing to tell them whether the link was wrong or the
+   * environment was.
+   */
+  const unknownSelection = built && !view.about && view.selected !== null && selected === null ? view.selected : null
+
   return (
     <PasswordGate>
       <Shell view={view} onChange={change}>
         <div className={selected ? 'workspace workspace--split' : 'workspace'}>
           <div className="workspace__list">
+            {unknownSelection !== null && (
+              <p className="notice" data-testid="unknown-selection">
+                The link named <strong>{unknownSelection}</strong>, and this estate holds no attribute by that id — so
+                the full list is below rather than a detail panel. Nothing has gone wrong: an address can outlive the
+                thing it pointed at, and saying so is better than opening the wrong drawer.
+              </p>
+            )}
             {view.about ? (
               <ProvenancePanel view={view} onChange={change} />
             ) : built ? (
