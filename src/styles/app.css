@@ -945,6 +945,13 @@
   margin-top: var(--space-xs);
 }
 
+/* One of the four questions this object cannot be answered on. Quieter than an
+   answer, because it is not one — and still a sentence, because a blank space
+   under a heading makes the same statement while looking like a bug. */
+.drawer__answer--unknown {
+  color: var(--text-muted);
+}
+
 .drawer__meta {
   font-size: var(--fs-body-sm);
   color: var(--text-muted);
