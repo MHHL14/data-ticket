@@ -65,6 +65,13 @@ export interface Attribute {
   cde: boolean
   /** Present in the store but carrying no lexicon term: the orphan case. */
   orphan: boolean
+  /**
+   * Whether a source has been registered and the attribute arrives in the
+   * feed. False for a concept that is modelled and agreed with nothing behind
+   * it — the mirror image of the orphan, and the whole of the fifth
+   * availability degree.
+   */
+  sourced: boolean
 }
 
 export type UseCaseKind =

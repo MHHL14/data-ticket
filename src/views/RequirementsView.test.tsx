@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { RequirementsView } from './RequirementsView'
 import { DEFAULT_VIEW } from '../routes'
-import { attributes } from '../model/attributes'
+import { attributes, orphanAttributes } from '../model/attributes'
 import {
   useCasesForAttribute,
   uniqueAttributeCount,
@@ -54,6 +54,25 @@ describe('RequirementsView', () => {
     expect(screen.getByTestId('caption-total')).toHaveTextContent(String(rows.length))
     expect(screen.getByTestId('caption-total')).toHaveTextContent(String(requestedAttributeCount()))
     expect(screen.getByTestId('caption-total')).toHaveTextContent(String(unrequestedAttributeCount()))
+  })
+
+  /**
+   * requirements.ts excludes orphans from the pool it draws from, correctly:
+   * a consumer cannot request an attribute that carries no definition. The
+   * consequence is that portfolioAvailability — the view the design puts at
+   * the top — can structurally never report degree 6, the one it calls the
+   * most dangerous of the seven. The orphans were in the table, but their
+   * presence was only inferable from counting "No term" markers by eye. It is
+   * stated, and counted, where a visitor meets it.
+   */
+  test('counts the attributes carrying no term at all, rather than leaving them to be inferred', () => {
+    render(<RequirementsView view={DEFAULT_VIEW} onChange={() => {}} />)
+    const orphans = screen.getByTestId('caption-orphans')
+    const table = screen.getByRole('table')
+
+    expect(orphanAttributes().length).toBeGreaterThan(0)
+    expect(orphans).toHaveTextContent(String(orphanAttributes().length))
+    expect(within(table).getAllByText('No term')).toHaveLength(orphanAttributes().length)
   })
 
   test('keeps the attributes nobody asks for in the list, marked as such', () => {

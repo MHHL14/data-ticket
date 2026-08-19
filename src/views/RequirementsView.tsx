@@ -1,7 +1,7 @@
 import type { Attribute, DomainId, TermStatus } from '../model/types'
 import type { ViewState } from '../routes'
 import { periodLabel, type Period } from '../model/periods'
-import { attributes } from '../model/attributes'
+import { attributes, orphanAttributes, unsourcedAttributes } from '../model/attributes'
 import { termById } from '../model/terms'
 import { conflicts, conflictCount } from '../derive/conflicts'
 import { requirementTotal } from '../derive/counts'
@@ -94,6 +94,29 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
           the {requestedAttributeCount()} above, plus {unrequestedAttributeCount()} that no consumer asks for at all.
           Those are still sourced, still stored and still rebuilt every month. Nothing today notices that nobody wants
           them.
+        </p>
+        {/*
+          The orphans were visible only as a "No term" marker on a row, which
+          made their number something a visitor could work out by counting
+          rather than something the screen said. They matter more than that:
+          a consumer cannot request an attribute that carries no definition,
+          so no requirement points at one, so a consumer's portfolio picture —
+          the view the design puts above everything else — can structurally
+          never report this degree. That is correct per consumer and it means
+          the estate's most dangerous category is invisible in exactly the
+          place people will look. It is counted here instead.
+        */}
+        <p className="list__caption" data-testid="caption-orphans">
+          <strong>
+            {orphanAttributes().length} of those {attributes.length} carry no lexicon term at all.
+          </strong>{' '}
+          They sit in the store, defined by nobody — <em>have the data, not the concept</em>, which is the degree that
+          costs the most to discover, because the other six turn up when somebody goes looking for a definition and
+          this one only turns up if somebody goes looking for the data. No consumer can ask for them, so they appear in
+          no consumer's portfolio view; this is where they are counted. Their mirror image is in the table too:{' '}
+          <strong>{unsourcedAttributes().length}</strong> attributes are modelled and agreed with no source registered
+          against them, which is why those rows read 0% rather than low — there is no feed there to be incomplete
+          about.
         </p>
         {query !== '' && rows.length > 0 && (
           <p className="list__filtered">

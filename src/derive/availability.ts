@@ -85,18 +85,16 @@ export function availabilityLabel(degree: AvailabilityDegree): string {
  * today and is not built until a later plan. Returning it from a guess would
  * claim a capability the environment does not have.
  *
- * 'have-nothing' needs an attribute that no entity delivers meaningfully.
- * Every attribute in this store is delivered by the two entities that were
- * already there when the record opens, so the floor above is never breached
- * and degree 7 does not occur. It briefly did, at January 2022 — but only
- * because the delivery generator applied an onboarding ramp to entities that
- * never onboarded, which put the whole estate at 13% in its first month and
- * had the screen state that the bank held no data in January 2022. That was
- * an artefact, not a finding, and a degree that only appears through an
- * artefact is worse than one that does not appear: it is a made-up number in
- * the most expensive category on the page. The check stays, because it is the
- * correct rule and the moment an attribute nobody sources enters the model it
- * will fire.
+ * 'have-nothing' needs an attribute that no entity delivers meaningfully and
+ * whose meaning is not settled either. It reaches that through the unsourced
+ * attributes — modelled, nobody ever registered a feed — whose term is also
+ * still in the approval queue. It briefly reached it a different way, at
+ * January 2022, and that way was wrong: the delivery generator applied an
+ * onboarding ramp to entities that never onboarded, which put the whole
+ * estate at 13% in its first month and had the screen state that the bank
+ * held no data in January 2022. A degree that only appears through an
+ * artefact is worse than one that does not appear — it is a made-up number
+ * in the most expensive category on the page.
  */
 export const FULL_PRESENCE = 0.82
 export const MEANINGFUL_PRESENCE = 0.35
@@ -118,6 +116,8 @@ export type AvailabilityReason =
   | 'awaiting-approval'
   /** The definition is agreed, and consumers read it differently anyway. */
   | 'conflict'
+  /** No source is registered for it, so nothing arrives from anybody. */
+  | 'not-sourced'
   /** Nobody delivers it meaningfully — the best entity is below the floor. */
   | 'nothing-delivered'
   /** Settled on the weakest entity in scope. */
@@ -203,13 +203,39 @@ export function availabilityBasis(attributeId: string, period: Period): Availabi
    * agree, a source to find, and a delivery agreement to negotiate, in that
    * order, and the first of those is where the months go.
    */
-  if (!delivered) return basis(settled ? 'concept-without-data' : 'have-nothing', 'nothing-delivered')
+  if (!delivered) {
+    return basis(settled ? 'concept-without-data' : 'have-nothing', attribute.sourced ? 'nothing-delivered' : 'not-sourced')
+  }
 
   // The data is arriving. Meaning is still settled first: an unsettled concept
   // over a full store is degree 6, whatever the coverage column says.
   if (term === null) return basis('data-without-concept', 'no-term')
   if (!exists) return basis('data-without-concept', 'term-not-yet-requested')
-  if (!settled) return basis('concept-without-data', 'awaiting-approval')
+
+  /**
+   * A TERM IN THE APPROVAL QUEUE IS NOT A SETTLED CONCEPT.
+   *
+   * This used to answer degree 5, "have the concept, not the data" — and
+   * degree 5 is defined as the concept being settled and the store being
+   * empty. A term awaiting approval is the exact inverse: the store has the
+   * data, and what has not been settled is the meaning. Printing "have the
+   * concept, not the data" above a coverage table reading 64% states the
+   * opposite of the case twice over.
+   *
+   * Degree 6 is the closest of the seven and it is truthful about the two
+   * things that decide what this costs: the data is arriving, and nobody has
+   * agreed what it means. It is not an exact fit, and forcing it silently
+   * would be the same error in the other direction — degree 6 is written as
+   * "defined and modelled nowhere", whereas a term in the queue does have a
+   * proposed wording, just not one anybody is bound by. That difference is
+   * real and it is where the lead time lives, so it is not swallowed by the
+   * degree: availabilityBasis returns 'awaiting-approval' as the reason and
+   * the drawer prints it in words, next to the answer. An eighth degree
+   * would be the wrong fix — the seven are the design's, they are what the
+   * portfolio view counts against, and a private eighth would put this
+   * environment's own taxonomy out of step with the one it is arguing for.
+   */
+  if (!settled) return basis('data-without-concept', 'awaiting-approval')
   if (conflictForTerm(term.id, period) !== null) return basis('have-it-differently', 'conflict')
 
   if (weakest === null) return basis('have-nothing', 'nothing-delivered')

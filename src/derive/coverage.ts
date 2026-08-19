@@ -66,10 +66,20 @@ export function coverageForAttribute(attributeId: string, period: Period): Cover
     .filter((entity) => deliversIn(entity, period))
     .map((entity) => {
       const delivery = deliveryFor(entity.id, period)
+      /**
+       * An attribute with no source registered is at zero everywhere, and the
+       * entity rows still appear. They have to: the entity is delivering, it
+       * is this field that is absent from what it sends, and dropping the
+       * rows would say the opposite — that nobody was delivering at all.
+       */
+      const fraction = attribute.sourced
+        ? (delivery?.completeness ?? 0) * coverageFactor(attributeId, entity.id) * derivedPenalty
+        : 0
+
       return {
         entityId: entity.id,
         entityName: entity.name,
-        fraction: (delivery?.completeness ?? 0) * coverageFactor(attributeId, entity.id) * derivedPenalty,
+        fraction,
         historyMonths: historyDepth(entity, period),
       }
     })

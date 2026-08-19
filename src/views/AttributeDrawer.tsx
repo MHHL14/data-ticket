@@ -133,6 +133,8 @@ function basisLine(basis: AvailabilityBasis): string {
       return `${settledOnMeaning}the term sat in the approval queue at this period, so what this is had not been agreed.`
     case 'conflict':
       return `${settledOnMeaning}the definition is agreed, and more than one consumer reads it differently anyway.`
+    case 'not-sourced':
+      return 'No source is registered for it. It is modelled and it is agreed, and nothing arrives from anybody — which is why every entity below reads zero: there is no feed here to be incomplete about.'
     case 'nothing-delivered':
       return basis.best === null
         ? 'No entity was delivering at this period, so there is nothing anywhere to extend.'

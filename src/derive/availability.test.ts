@@ -7,16 +7,35 @@ import {
   MEANINGFUL_PRESENCE,
 } from './availability'
 import { requirementsForUseCase } from '../model/requirements'
-import { attributes } from '../model/attributes'
-import { overallCoverage } from './coverage'
+import { attributes, attributeById, unsourcedAttributes } from '../model/attributes'
+import { termById, approvedAsAt } from '../model/terms'
+import { overallCoverage, coverageForAttribute } from './coverage'
 
 describe('availabilityFor', () => {
   test('an orphan attribute is data without a concept', () => {
     expect(availabilityFor('legacy-risk-indicator', '2026-06')).toBe('data-without-concept')
   })
 
-  test('an unapproved term is a concept without data', () => {
-    expect(availabilityFor('pd-ifrs9-lifetime', '2026-06')).toBe('concept-without-data')
+  /**
+   * Degree 5 is "it is in the model, it is not in the store": the concept is
+   * settled and the data is missing. A term still in the approval queue is
+   * the exact inverse — the data is arriving and the meaning is what has not
+   * been settled — so answering degree 5 for it stated the opposite of the
+   * case, directly above a coverage table showing the data.
+   */
+  test('a term still awaiting approval is not a settled concept', () => {
+    expect(availabilityFor('pd-ifrs9-lifetime', '2026-06')).toBe('data-without-concept')
+    expect(availabilityBasis('pd-ifrs9-lifetime', '2026-06').reason).toBe('awaiting-approval')
+  })
+
+  test('nothing answers degree 5 while its own term is unapproved as at the period', () => {
+    for (const period of ['2022-01', '2022-06', '2024-06', '2026-06']) {
+      for (const attribute of attributes) {
+        if (availabilityFor(attribute.id, period) !== 'concept-without-data') continue
+        const term = termById(attributeById(attribute.id).termId)
+        expect(approvedAsAt(term, period)).toBe(true)
+      }
+    }
   })
 
   test('a term two consumers define differently is have-it-differently', () => {
@@ -33,8 +52,8 @@ describe('availabilityFor', () => {
   })
 
   test('meaning is settled before supply is asked about', () => {
-    expect(availabilityFor('legacy-risk-indicator', '2026-06')).toBe('data-without-concept')
-    expect(availabilityFor('pd-ifrs9-lifetime', '2026-06')).toBe('concept-without-data')
+    expect(availabilityBasis('legacy-risk-indicator', '2026-06').reason).toBe('no-term')
+    expect(availabilityBasis('pd-ifrs9-lifetime', '2026-06').reason).toBe('awaiting-approval')
   })
 
   /**
@@ -99,11 +118,9 @@ describe('availabilityFor', () => {
   })
 
   /**
-   * Five of the seven. The two absent ones are absent for stated reasons
-   * rather than by oversight: 'have-it-elsewhere' needs the cross-domain
-   * search, which does not exist; 'have-nothing' needs an attribute no entity
-   * delivers, and every attribute in this store is delivered by the entities
-   * that were there when the record opened.
+   * Six of the seven. The one absent is absent for a stated reason rather
+   * than by oversight: 'have-it-elsewhere' needs the cross-domain search,
+   * which does not exist in this environment and is not faked.
    */
   test('every degree the environment can reach is reached somewhere', () => {
     const reached = new Set<string>()
@@ -117,7 +134,36 @@ describe('availabilityFor', () => {
       'have-it',
       'have-it-differently',
       'have-it-partially',
+      'have-nothing',
     ])
+  })
+
+  /**
+   * Degree 5 — agreed, modelled, nobody ever went and got it — is the answer
+   * that separates a fortnight's work from a delivery agreement, and this
+   * estate could not produce it at all: every term had exactly one attribute
+   * and every attribute arrived in the feed. An environment that can never
+   * say "we have the concept, someone has to source it" understates what a
+   * new question costs.
+   */
+  test('an attribute nobody registered a source for is a concept without data', () => {
+    const unsourced = unsourcedAttributes()
+    expect(unsourced.length).toBeGreaterThan(0)
+
+    const settled = unsourced.filter((attribute) => approvedAsAt(termById(attribute.termId), '2026-06'))
+    expect(settled.length).toBeGreaterThan(0)
+
+    for (const attribute of settled) {
+      expect(availabilityFor(attribute.id, '2026-06')).toBe('concept-without-data')
+      expect(availabilityBasis(attribute.id, '2026-06').reason).toBe('not-sourced')
+    }
+  })
+
+  test('an unsourced attribute reads zero at every entity, not merely low', () => {
+    const attribute = unsourcedAttributes()[0]!
+    for (const row of coverageForAttribute(attribute.id, '2026-06')) {
+      expect(row.fraction).toBe(0)
+    }
   })
 
   /**
@@ -167,7 +213,7 @@ describe('portfolioAvailability', () => {
   })
 
   test('a term approved in 2023 is not approved in 2022', () => {
-    expect(availabilityFor('sme-indicator', '2022-06')).toBe('concept-without-data')
+    expect(availabilityBasis('sme-indicator', '2022-06').reason).toBe('awaiting-approval')
     expect(availabilityFor('sme-indicator', '2026-06')).toBe('have-it-differently')
   })
 
