@@ -1,0 +1,249 @@
+import type { DomainId } from '../model/types'
+import type { Period } from '../model/periods'
+import { attributeById } from '../model/attributes'
+import { termById, definitionAt } from '../model/terms'
+import { useCaseById } from '../model/useCases'
+import { useCasesForAttribute } from '../model/requirements'
+import { conflictForTerm } from '../derive/conflicts'
+import { coverageForAttribute } from '../derive/coverage'
+import { availabilityFor, availabilityLabel } from '../derive/availability'
+
+/**
+ * Four questions, always the same four, always in the same order: what it
+ * means, where it comes from, how it gets built, whether we can trust it and
+ * prove it. Four answer patterns rather than fifty screens — and the variation
+ * comes entirely from the data behind them, which is why nothing here can run
+ * out of questions and why a visitor clicking a row nobody rehearsed does not
+ * fall through the floor. A derived critical element with a contested term and
+ * a well-covered plain one get the same four headings and read completely
+ * differently, because the estate underneath them differs.
+ *
+ * Every section ends by naming what produced it: the agent, and the registers
+ * that agent reads. That line is what turns a demo into an architecture
+ * proposal. The agents do not stand on their own — an agent is only as good as
+ * what it can read, and some of what it needs to read does not exist yet. So
+ * the registers that would have to be built are marked as such, in the same
+ * breath as the answer they would have produced. A management team can then
+ * see, per answer, exactly what the prerequisite is.
+ */
+
+const DOMAIN_LABELS: Record<DomainId, string> = {
+  credits: 'Credits',
+  consumer: 'Consumer',
+  markets: 'Markets',
+  accounting: 'Accounting',
+}
+
+interface Register {
+  name: string
+  toBuild?: boolean
+}
+
+interface Producer {
+  agent: string
+  agentToBuild?: boolean
+  registers: Register[]
+}
+
+const MEANING: Producer = {
+  agent: 'Term & attribute proposal',
+  registers: [
+    { name: 'FRIM Lexicon' },
+    { name: 'BLDM' },
+    { name: 'policy and regulation library' },
+    { name: 'structured lexicon index', toBuild: true },
+  ],
+}
+
+const SOURCING: Producer = {
+  agent: 'Availability & readiness',
+  registers: [{ name: 'source registrations' }, { name: 'the store' }, { name: 'delivery agreements' }],
+}
+
+const BUILD: Producer = {
+  agent: 'Transformation proposal',
+  registers: [{ name: 'BLDM' }, { name: 'existing transformation logic' }],
+}
+
+const CONTROL: Producer = {
+  agent: 'Control evidence assembly',
+  agentToBuild: true,
+  registers: [{ name: 'control framework' }, { name: 'CDE registration' }, { name: 'lineage graph' }],
+}
+
+function ToBuild() {
+  return <span className="tag tag--build">to build</span>
+}
+
+/**
+ * The provenance footer. 'Produced by' sits in its own element rather than
+ * running into the agent name, so the claim and the thing claimed stay
+ * separable — on screen and to anything reading the page.
+ */
+function ProducedBy({ producer }: { producer: Producer }) {
+  return (
+    <footer className="prov">
+      <p className="prov__line">
+        <span className="prov__label">Produced by · </span>
+        {producer.agent}
+        {producer.agentToBuild && <ToBuild />}
+      </p>
+      <p className="prov__line">
+        <span className="prov__label">Reads from · </span>
+        {producer.registers.map((register, index) => (
+          <span key={register.name} className="prov__register">
+            {index > 0 && ', '}
+            {register.name}
+            {register.toBuild && <ToBuild />}
+          </span>
+        ))}
+      </p>
+    </footer>
+  )
+}
+
+export function AttributeDrawer({
+  attributeId,
+  period,
+  onClose,
+}: {
+  attributeId: string
+  period: Period
+  onClose: () => void
+}) {
+  const attribute = attributeById(attributeId)
+  const term = attribute.orphan ? null : termById(attribute.termId)
+  const conflict = term ? conflictForTerm(term.id) : null
+  const consumers = useCasesForAttribute(attributeId)
+  const coverage = coverageForAttribute(attributeId, period)
+
+  return (
+    <aside className="drawer" aria-label={attribute.name}>
+      <header className="drawer__head">
+        <div className="drawer__ident">
+          <h2 className="drawer__title">{attribute.name}</h2>
+          <p className="drawer__sub">
+            {DOMAIN_LABELS[attribute.domain]}
+            {attribute.derived && ' · derived'}
+            {attribute.cde && ' · critical data element'}
+          </p>
+        </div>
+        <button className="button button--quiet" type="button" onClick={onClose}>
+          Close
+        </button>
+      </header>
+
+      {/* ------------------------------------------------------ WHAT IT MEANS */}
+      <section className="drawer__section">
+        <h3 className="drawer__question">What it means</h3>
+
+        {term === null ? (
+          <p className="drawer__definition" data-testid="definition">
+            It sits in the store with <strong>no lexicon term</strong> against it. Nobody has defined what it means, so
+            there is nothing to check a report against and nothing to disagree with.
+          </p>
+        ) : (
+          <>
+            <p className="drawer__definition" data-testid="definition">
+              {definitionAt(term, period)}
+            </p>
+            <p className="drawer__meta">
+              Basis · {term.basis}
+            </p>
+          </>
+        )}
+
+        {consumers.length > 0 && (
+          <p className="drawer__meta">
+            Asked for by {consumers.length} consumer{consumers.length === 1 ? '' : 's'} ·{' '}
+            {consumers.map((useCaseId) => useCaseById(useCaseId).name).join(', ')}
+          </p>
+        )}
+
+        {conflict && (
+          <div className="callout" data-testid="conflict">
+            <p className="callout__lead">
+              {conflict.deviations.length + 1} definitions on one term, diverging since {conflict.since}.
+            </p>
+            <ul className="callout__list">
+              {conflict.deviations.map((deviation) => (
+                <li key={deviation.useCaseId}>
+                  <strong>{useCaseById(deviation.useCaseId).name}</strong> — {deviation.deviation}
+                </li>
+              ))}
+            </ul>
+            <p className="callout__note">
+              Each of these is defensible on its own. Together, the two reports will not reconcile — and nothing today
+              says so until someone tries to tie the figures out.
+            </p>
+            <p className="callout__requires">Requires · cross-report conflict detection</p>
+          </div>
+        )}
+
+        <ProducedBy producer={MEANING} />
+      </section>
+
+      {/* ------------------------------------------------ WHERE IT COMES FROM */}
+      <section className="drawer__section">
+        <h3 className="drawer__question">Where it comes from</h3>
+
+        <p className="drawer__answer">{availabilityLabel(availabilityFor(attributeId, period))}</p>
+
+        {coverage.length === 0 ? (
+          <p className="drawer__meta">No entity delivers anything at this period.</p>
+        ) : (
+          <table className="minitable">
+            <thead>
+              <tr>
+                <th scope="col">Entity</th>
+                <th scope="col" className="table__num">
+                  Coverage
+                </th>
+                <th scope="col" className="table__num">
+                  History
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {coverage.map((row) => (
+                <tr key={row.entityId}>
+                  <td>{row.entityName}</td>
+                  <td className="table__num">{Math.round(row.fraction * 100)}%</td>
+                  <td className="table__num">{row.historyMonths} months</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+
+        <ProducedBy producer={SOURCING} />
+      </section>
+
+      {/* --------------------------------------------------- HOW IT IS BUILT */}
+      <section className="drawer__section">
+        <h3 className="drawer__question">How it gets built</h3>
+
+        <p className="drawer__answer">
+          {attribute.derived
+            ? 'Computed from other attributes in the integration layer, then written to the data product — so it is never better than the attributes underneath it.'
+            : 'Delivered through the standard source feed and written to the data product without transformation.'}
+        </p>
+
+        <ProducedBy producer={BUILD} />
+      </section>
+
+      {/* -------------------------------------------- TRUST AND PROVABILITY */}
+      <section className="drawer__section">
+        <h3 className="drawer__question">Can we trust it, and can we prove it</h3>
+
+        <p className="drawer__answer">
+          {attribute.cde
+            ? 'A critical data element, so a control regime applies to it. The controls run; the evidence that they ran is assembled by hand today, one report at a time.'
+            : 'Not a critical data element, so no control regime applies and there is no evidence to assemble.'}
+        </p>
+
+        <ProducedBy producer={CONTROL} />
+      </section>
+    </aside>
+  )
+}
