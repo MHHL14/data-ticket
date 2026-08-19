@@ -55,12 +55,51 @@ describe('capabilities', () => {
     expect(scan.composedOf.length).toBeGreaterThanOrEqual(4)
   })
 
-  test('a capability may belong to two initiatives', () => {
-    expect(capabilities.some((capability) => capability.initiativeIds.length > 1)).toBe(true)
+  /*
+    This slot used to hold `a capability may belong to two initiatives`, and
+    it asked for the wrong thing. Nothing in the source material puts one
+    capability under two owners; the test could only be satisfied by inventing
+    an ownership, and an invented ownership on a model whose whole subject is
+    ownership is the wrong kind of invention. The three tests below pin what
+    the owner conversations actually recorded instead — the absence of joint
+    ownership, and the two crossings that do exist, which are of two different
+    kinds and neither of them shared ownership.
+  */
+
+  test('no capability is jointly owned — every one has exactly one owner or none', () => {
+    for (const capability of capabilities) {
+      expect(capability.initiativeIds.length).toBeLessThanOrEqual(1)
+    }
   })
 
   test('some capabilities belong to no initiative at all', () => {
     expect(unownedCapabilities().length).toBeGreaterThan(0)
+  })
+
+  /**
+   * The second crossing: a capability whose owner cannot deliver it alone,
+   * because something it depends on is owned by somebody else. Christel's
+   * fourth use case leans on the lineage initiative's graph, and the
+   * dependency edge is where that shows up rather than the ownership field.
+   *
+   * The first crossing — a capability whose touchpoints land in a block its
+   * initiative does not own — cannot be asserted here, because a capability
+   * has no block until the views declare their touchpoints. It is pinned in
+   * `touchpoints.test.ts` as *a capability is needed in a block its own
+   * initiative does not own*.
+   */
+  test('a dependency crosses an initiative boundary, so its owner cannot deliver it alone', () => {
+    const crossing = capabilities.filter((capability) =>
+      capability.dependsOn.some((dependencyId) => {
+        const dependency = capabilityById(dependencyId)
+        return (
+          capability.initiativeIds.length > 0 &&
+          dependency.initiativeIds.length > 0 &&
+          !dependency.initiativeIds.some((id) => capability.initiativeIds.includes(id))
+        )
+      }),
+    )
+    expect(crossing.map((capability) => capability.id)).toContain('impact-of-sourcing-change')
   })
 
   test('every agent names where the person decides', () => {

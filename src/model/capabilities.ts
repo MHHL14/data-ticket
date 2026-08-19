@@ -44,15 +44,26 @@
  * of the integration block, which is how that block comes to carry no
  * initiative at all.
  *
- * **And three capabilities cross an initiative boundary.** Availability &
- * readiness belongs to translation but is answered by sourcing — the question
- * is asked at intake and the answer lives two blocks away. The impact of a
- * sourcing change belongs to sourcing but depends on the lineage initiative's
- * work, so its owner cannot deliver it alone. Control evidence assembly
- * belongs to both control and lineage, because an evidence pack that cannot
- * show the chain behind a figure is not evidence. Those crossings only become
- * visible if you take the ecosystem as the structure and the initiatives as a
- * label; taking the initiatives as the structure is what hides them.
+ * **Nothing here is jointly owned.** Every capability carries exactly one
+ * initiative or none at all — there is no entry with two. That is a finding
+ * rather than a gap in the authoring: the August owner conversations divided
+ * the work cleanly, and the difficulty that came out of them was never *who
+ * shares this*, it was *whose work does somebody else's depend on*. A model
+ * that answered the difficulty by putting two names on one row would be
+ * answering a question nobody asked, and hiding the two that were.
+ *
+ * **What does cross a boundary crosses it in one of two ways, and the
+ * difference matters.** Availability & readiness is the first: it belongs to
+ * translation, because the question is asked at intake, but its touchpoints
+ * land in sourcing, because that is where the answer lives. Block and
+ * initiative disagree, and the owner is still the owner. The impact of a
+ * sourcing change is the second: it belongs to sourcing outright, and it
+ * depends on lineage work owned by somebody else, so its owner cannot deliver
+ * it alone. One is a crossing of place, the other a crossing of sequence, and
+ * calling either of them shared ownership would lose the whole of what makes
+ * them worth showing. Both only become visible if you take the ecosystem as
+ * the structure and the initiatives as a label; taking the initiatives as the
+ * structure is what hides them.
  */
 
 import type { Capability } from './types'
@@ -404,10 +415,11 @@ export const capabilities: readonly Capability[] = [
     writes: ['control-evidence-store', 'provenance-log'],
     humanDecision:
       'The control owner signs the pack. The agent assembles it and never signs it — that distinction is the whole reason a pack is worth anything.',
-    // The third crossing, and the quietest: an evidence pack that cannot show
-    // the chain behind a figure is not evidence, so this belongs as much to
-    // the lineage initiative as to the control one.
-    initiativeIds: ['control', 'lineage'],
+    // It reads the lineage graph, because a pack that cannot show the chain
+    // behind a figure is not evidence — but reading somebody else's register
+    // is not co-ownership, and the owner conversations put this squarely with
+    // control. The reliance is recorded where it belongs, in `reads`.
+    initiativeIds: ['control'],
     dependsOn: ['control-evidence-store', 'dq-execution'],
     composedOf: [],
   },
