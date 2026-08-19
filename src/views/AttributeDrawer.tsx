@@ -161,7 +161,7 @@ export function AttributeDrawer({
   const term = attribute.orphan ? null : termById(attribute.termId)
   const conflict = term ? conflictForTerm(term.id, period) : null
   const definition = term ? definitionAt(term, period) : null
-  const consumers = useCasesForAttribute(attributeId)
+  const consumers = useCasesForAttribute(attributeId, period)
   const coverage = coverageForAttribute(attributeId, period)
   const basis = availabilityBasis(attributeId, period)
 

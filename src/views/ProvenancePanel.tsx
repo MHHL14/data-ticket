@@ -3,7 +3,7 @@ import { blockById } from '../model/blocks'
 import { useCases } from '../model/useCases'
 import { attributes } from '../model/attributes'
 import { entities } from '../model/entities'
-import { periods } from '../model/periods'
+import { periods, periodLabel } from '../model/periods'
 import { requirementTotal, termTotal } from '../derive/counts'
 import { PROVENANCE_CLAIMS, PROVENANCE_LABELS, PROVENANCE_TIERS, useCasesInTier } from '../model/provenance'
 
@@ -31,9 +31,10 @@ export function ProvenancePanel({ view, onChange }: { view: ViewState; onChange:
         <hr className="list__rule" />
         <p className="list__caption">
           Nothing here is stored. Every figure on every screen is counted at the moment it is shown, from a model of{' '}
-          <strong>{attributes.length} attributes</strong>, {termTotal()} lexicon terms, {requirementTotal()}{' '}
-          requirements, {useCases.length} consumers and {entities.length} delivering entities over {periods.length}{' '}
-          month-ends.
+          <strong>{attributes.length} attributes</strong>, {termTotal()} lexicon terms, {useCases.length} consumers and{' '}
+          {entities.length} delivering entities over {periods.length} month-ends. The requirements raised as at{' '}
+          {periodLabel(view.period)} number {requirementTotal(view.period)} — a figure that climbs across the history,
+          because requirements accumulate and this counts the ones that had been raised by the period you chose.
         </p>
         <p className="list__caption">
           That makes the figures consistent. It does not make them true. So each of the {useCases.length} consumers

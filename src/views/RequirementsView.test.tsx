@@ -11,13 +11,40 @@ import {
   unrequestedAttributeCount,
 } from '../model/requirements'
 import { conflictCount, conflicts } from '../derive/conflicts'
-import { termTotal } from '../derive/counts'
+import { requirementTotal, termTotal } from '../derive/counts'
+import { CURRENT_PERIOD } from '../model/periods'
 
 describe('RequirementsView', () => {
-  test('shows the requirement total and the unique attribute count', () => {
+  /**
+   * "Most of the work is the same datum asked for again" was asserted rather
+   * than counted, and once the register became period-aware it stopped being
+   * true early on — 23 requirements over 16 attributes is not "most". The
+   * claim is now the subtraction, so it holds in all 54 months.
+   */
+  test('states the duplication as arithmetic rather than as a claim', () => {
     render(<RequirementsView view={DEFAULT_VIEW} onChange={() => {}} />)
-    expect(screen.getByText(/558 requirements/)).toBeInTheDocument()
-    expect(screen.getByText(/unique attributes/)).toBeInTheDocument()
+    const caption = screen.getByTestId('caption-demand')
+    const total = requirementTotal(DEFAULT_VIEW.period)
+    const distinct = requestedAttributeCount(DEFAULT_VIEW.period)
+
+    expect(caption).toHaveTextContent(String(total))
+    expect(caption).toHaveTextContent(String(distinct))
+    expect(caption).toHaveTextContent(String(total - distinct))
+  })
+
+  /**
+   * raisedAt was generated and read by nothing, so the requirement total
+   * stood at 558 in all 54 periods while the coverage column beside it moved.
+   */
+  test('the requirement total moves with the period, and so does what it resolves to', () => {
+    const { rerender } = render(<RequirementsView view={DEFAULT_VIEW} onChange={() => {}} />)
+    const now = screen.getByTestId('caption-demand').textContent
+
+    rerender(<RequirementsView view={{ ...DEFAULT_VIEW, period: '2023-06' }} onChange={() => {}} />)
+    const then = screen.getByTestId('caption-demand').textContent
+
+    expect(then).not.toBe(now)
+    expect(then).toContain(String(requirementTotal('2023-06')))
   })
 
   /**
@@ -35,7 +62,7 @@ describe('RequirementsView', () => {
     expect(caption).toHaveTextContent(
       new RegExp(`${conflictCount(DEFAULT_VIEW.period)} of the ${termTotal()} terms`),
     )
-    expect(caption).not.toHaveTextContent(String(uniqueAttributeCount()))
+    expect(caption).not.toHaveTextContent(String(uniqueAttributeCount(DEFAULT_VIEW.period)))
   })
 
   test('the caption names how many terms carry two deviating consumers, not just one', () => {
@@ -71,10 +98,10 @@ describe('RequirementsView', () => {
     const table = screen.getByRole('table')
     const rows = within(table).getAllByRole('row').slice(1)
 
-    expect(requestedAttributeCount() + unrequestedAttributeCount()).toBe(rows.length)
+    expect(requestedAttributeCount(DEFAULT_VIEW.period) + unrequestedAttributeCount(DEFAULT_VIEW.period)).toBe(rows.length)
     expect(screen.getByTestId('caption-total')).toHaveTextContent(String(rows.length))
-    expect(screen.getByTestId('caption-total')).toHaveTextContent(String(requestedAttributeCount()))
-    expect(screen.getByTestId('caption-total')).toHaveTextContent(String(unrequestedAttributeCount()))
+    expect(screen.getByTestId('caption-total')).toHaveTextContent(String(requestedAttributeCount(DEFAULT_VIEW.period)))
+    expect(screen.getByTestId('caption-total')).toHaveTextContent(String(unrequestedAttributeCount(DEFAULT_VIEW.period)))
   })
 
   /**
@@ -99,7 +126,7 @@ describe('RequirementsView', () => {
   test('keeps the attributes nobody asks for in the list, marked as such', () => {
     render(<RequirementsView view={DEFAULT_VIEW} onChange={() => {}} />)
     const table = screen.getByRole('table')
-    expect(within(table).getAllByText(/asked for by nobody/i)).toHaveLength(unrequestedAttributeCount())
+    expect(within(table).getAllByText(/asked for by nobody/i)).toHaveLength(unrequestedAttributeCount(DEFAULT_VIEW.period))
   })
 
   test('lists the most-requested attributes first, not in authoring order', () => {
@@ -110,8 +137,8 @@ describe('RequirementsView', () => {
     const secondName = within(rows[1]!).getByRole('button').textContent
     const firstAttribute = attributes.find((attribute) => attribute.name === firstName)!
     const secondAttribute = attributes.find((attribute) => attribute.name === secondName)!
-    expect(useCasesForAttribute(firstAttribute.id).length).toBeGreaterThanOrEqual(
-      useCasesForAttribute(secondAttribute.id).length,
+    expect(useCasesForAttribute(firstAttribute.id, DEFAULT_VIEW.period).length).toBeGreaterThanOrEqual(
+      useCasesForAttribute(secondAttribute.id, DEFAULT_VIEW.period).length,
     )
   })
 
@@ -138,7 +165,7 @@ describe('RequirementsView', () => {
     render(<RequirementsView view={{ ...DEFAULT_VIEW, query: 'AnaCredit' }} onChange={() => {}} />)
     const table = screen.getByRole('table')
     const rows = within(table).getAllByRole('row').slice(1)
-    expect(rows).toHaveLength(requirementsForUseCase('anacredit').length)
+    expect(rows).toHaveLength(requirementsForUseCase('anacredit', DEFAULT_VIEW.period).length)
   })
 
   test('finds an attribute through the lexicon term behind it', () => {
@@ -203,6 +230,21 @@ describe('RequirementsView', () => {
   test('marks an attribute whose term carries a conflict', () => {
     render(<RequirementsView view={{ ...DEFAULT_VIEW, query: 'default status' }} onChange={() => {}} />)
     expect(screen.getByText('Conflict')).toBeInTheDocument()
+  })
+
+  /**
+   * The term status column read the term's status today while every other
+   * column read the chosen period, so at January 2022 a row said "In lexicon"
+   * beside an availability of "Have the data, not the concept" — two cells on
+   * one row contradicting each other.
+   */
+  test('the term status is as at the period, like every other column', () => {
+    const { rerender } = render(<RequirementsView view={{ ...DEFAULT_VIEW, query: 'SME indicator' }} onChange={() => {}} />)
+    expect(screen.getByText('Conflict')).toBeInTheDocument()
+
+    rerender(<RequirementsView view={{ ...DEFAULT_VIEW, query: 'SME indicator', period: '2022-06' }} onChange={() => {}} />)
+    expect(screen.getByText('In approval')).toBeInTheDocument()
+    expect(screen.queryByText('In lexicon')).not.toBeInTheDocument()
   })
 
   test('marks an attribute with no term at all', () => {

@@ -1,16 +1,21 @@
 import { useState } from 'react'
 import type { Attribute, DomainId, TermStatus } from '../model/types'
 import type { ViewState } from '../routes'
-import { periodLabel, type Period } from '../model/periods'
+import { periodLabel, periods, type Period } from '../model/periods'
 import { attributes, orphanAttributes, unsourcedAttributes } from '../model/attributes'
-import { termById } from '../model/terms'
+import { termById, existsAsAt, approvedAsAt } from '../model/terms'
 import { useCaseById } from '../model/useCases'
 import { entities } from '../model/entities'
 import { conflicts, conflictCount } from '../derive/conflicts'
 import { requirementTotal, termTotal } from '../derive/counts'
 import { useCases } from '../model/useCases'
 import { sortByDemand } from '../derive/attributeOrder'
-import { requestedAttributeCount, unrequestedAttributeCount, useCasesForAttribute } from '../model/requirements'
+import {
+  neverRequestedAttributes,
+  requestedAttributeCount,
+  unrequestedAttributeCount,
+  useCasesForAttribute,
+} from '../model/requirements'
 import { overallCoverage } from '../derive/coverage'
 import { availabilityFor, availabilityLabel } from '../derive/availability'
 
@@ -71,10 +76,22 @@ function conflictedTermIds(period: Period): Set<string> {
   return new Set(conflicts(period).map((conflict) => conflict.termId))
 }
 
-function termStatusFor(attribute: Attribute, conflicted: Set<string>): { label: string; tone: string } {
+/**
+ * As at the period, like every other column. It was not: it read the term's
+ * status today, so at January 2022 a row could say "In lexicon" beside an
+ * availability of "Have the data, not the concept" — the two cells
+ * contradicting each other across four inches of table. A term that had not
+ * been requested yet was not in the lexicon, and one still in the approval
+ * queue was not either.
+ */
+function termStatusFor(attribute: Attribute, conflicted: Set<string>, period: Period): { label: string; tone: string } {
   if (attribute.orphan) return { label: 'No term', tone: 'bad' }
-  if (conflicted.has(attribute.termId)) return { label: 'Conflict', tone: 'warn' }
+
   const term = termById(attribute.termId)
+  if (!existsAsAt(term, period)) return { label: 'No term yet', tone: 'bad' }
+  if (!approvedAsAt(term, period)) return { label: 'In approval', tone: 'warn' }
+  if (conflicted.has(attribute.termId)) return { label: 'Conflict', tone: 'warn' }
+
   return { label: TERM_STATUS_LABELS[term.status], tone: term.status === 'in-lexicon' ? 'good' : 'warn' }
 }
 
@@ -84,18 +101,18 @@ function termStatusFor(attribute: Attribute, conflicted: Set<string>): { label: 
  * is not built, and the empty state says so rather than pretending to have
  * looked.
  */
-function matchesQuery(attribute: Attribute, query: string): boolean {
+function matchesQuery(attribute: Attribute, query: string, period: Period): boolean {
   if (attribute.name.toLowerCase().includes(query)) return true
   if (!attribute.orphan && termById(attribute.termId).name.toLowerCase().includes(query)) return true
-  return useCasesForAttribute(attribute.id).some((useCaseId) =>
+  return useCasesForAttribute(attribute.id, period).some((useCaseId) =>
     useCaseById(useCaseId).name.toLowerCase().includes(query),
   )
 }
 
 export function RequirementsView({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
   const query = view.query.trim().toLowerCase()
-  const matched = query ? attributes.filter((attribute) => matchesQuery(attribute, query)) : attributes
-  const rows = sortByDemand(matched)
+  const matched = query ? attributes.filter((attribute) => matchesQuery(attribute, query, view.period)) : attributes
+  const rows = sortByDemand(matched, view.period)
   const conflicted = conflictedTermIds(view.period)
   const namedEntity = query ? (entities.find((entity) => entity.name.toLowerCase().includes(query)) ?? null) : null
 
@@ -114,9 +131,19 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
       <header className="list__head">
         <h1 className="list__title">Requirements &amp; Definitions</h1>
         <hr className="list__rule" />
-        <p className="list__caption">
-          <strong>{requirementTotal()} requirements</strong> over {requestedAttributeCount()} unique attributes — most
-          of the work is the same datum asked for again.{' '}
+        {/*
+          "Most of the work is the same datum asked for again" was asserted
+          rather than counted, and now that the register is period-aware it
+          stopped being true at the early periods: 23 requirements over 16
+          attributes is not "most". The claim is the arithmetic instead, so it
+          is right in every one of the 54 months and stronger in the one a
+          visitor lands on.
+        */}
+        <p className="list__caption" data-testid="caption-demand">
+          <strong>{requirementTotal(view.period)} requirements</strong> raised as at {periodLabel(view.period)} resolve
+          to {requestedAttributeCount(view.period)} distinct attributes:{' '}
+          {requirementTotal(view.period) - requestedAttributeCount(view.period)} of them ask for a datum somebody else
+          had already asked for.{' '}
           {/*
             This read "9 of those 179 are defined differently by more than one
             consumer", and it was wrong twice. 9 counts terms and 179 counts
@@ -140,11 +167,20 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
           the gap. The gap is real and it is worth more than the tidiness of
           hiding it, so both numbers are stated and the difference is named.
           Every figure here is counted; none of them is written down anywhere.
+
+          Two figures, not one, since demand became period-aware. "Not asked
+          for as at March 2022" and "never asked for by anybody" are different
+          claims, and printing only the first would have this screen say that
+          188 attributes were built for nobody in January 2022, when what had
+          actually happened is that the record had only just opened. That is
+          the same error as ramping an entity that never onboarded.
         */}
         <p className="list__caption" data-testid="caption-total">
-          The table below holds all {requestedAttributeCount() + unrequestedAttributeCount()} attributes in the estate:
-          the {requestedAttributeCount()} above, plus {unrequestedAttributeCount()} that no consumer asks for at all.
-          Those are still sourced, still stored and still rebuilt every month. Nothing today notices that nobody wants
+          The table below holds all {requestedAttributeCount(view.period) + unrequestedAttributeCount(view.period)}{' '}
+          attributes in the estate. {requestedAttributeCount(view.period)} of them had been asked for by at least one
+          consumer as at {periodLabel(view.period)}; {unrequestedAttributeCount(view.period)} had not.{' '}
+          <strong>{neverRequestedAttributes().length} have never been asked for in any of the {periods.length} months</strong>{' '}
+          — still sourced, still stored and still rebuilt every month, and nothing today notices that nobody wants
           them.
         </p>
         {/*
@@ -273,9 +309,9 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
           </thead>
           <tbody>
             {rows.map((attribute) => {
-              const status = termStatusFor(attribute, conflicted)
+              const status = termStatusFor(attribute, conflicted, view.period)
               const selected = view.selected === attribute.id
-              const consumers = useCasesForAttribute(attribute.id).length
+              const consumers = useCasesForAttribute(attribute.id, view.period).length
 
               return (
                 <tr key={attribute.id} aria-selected={selected} className={selected ? 'table__row--on' : undefined}>

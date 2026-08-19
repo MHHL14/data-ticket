@@ -257,7 +257,7 @@ export function portfolioAvailability(useCaseId: string, period: Period): Record
     'have-nothing': 0,
   }
 
-  for (const requirement of requirementsForUseCase(useCaseId)) {
+  for (const requirement of requirementsForUseCase(useCaseId, period)) {
     counts[availabilityFor(requirement.attributeId, period)] += 1
   }
 

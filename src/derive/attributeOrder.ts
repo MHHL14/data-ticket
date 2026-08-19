@@ -1,5 +1,6 @@
 import type { Attribute } from '../model/types'
 import { useCasesForAttribute } from '../model/requirements'
+import type { Period } from '../model/periods'
 
 /**
  * Sorted by how many consumers request the attribute, descending, with the
@@ -13,9 +14,9 @@ import { useCasesForAttribute } from '../model/requirements'
  *   defined differently by someone. That is a finding rather than an
  *   accident of authoring order.
  */
-export function sortByDemand(source: readonly Attribute[]): Attribute[] {
+export function sortByDemand(source: readonly Attribute[], period: Period): Attribute[] {
   return [...source].sort((a, b) => {
-    const diff = useCasesForAttribute(b.id).length - useCasesForAttribute(a.id).length
+    const diff = useCasesForAttribute(b.id, period).length - useCasesForAttribute(a.id, period).length
     if (diff !== 0) return diff
     return a.name.localeCompare(b.name)
   })

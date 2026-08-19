@@ -1,5 +1,5 @@
 import type { BlockId, TermStatus } from '../model/types'
-import { requirements } from '../model/requirements'
+import { requirementsAsAt } from '../model/requirements'
 import { attributeById } from '../model/attributes'
 import { termById, terms } from '../model/terms'
 import { entities } from '../model/entities'
@@ -30,10 +30,10 @@ import type { Period } from '../model/periods'
  * because nothing here is recorded twice.
  */
 
-export function requirementCountsByStatus(): Record<TermStatus, number> {
+export function requirementCountsByStatus(period: Period): Record<TermStatus, number> {
   const counts: Record<TermStatus, number> = { 'in-lexicon': 0, 'needs-derivation': 0, 'new-term': 0 }
 
-  for (const requirement of requirements) {
+  for (const requirement of requirementsAsAt(period)) {
     const attribute = attributeById(requirement.attributeId)
     counts[termById(attribute.termId).status] += 1
   }
@@ -41,8 +41,14 @@ export function requirementCountsByStatus(): Record<TermStatus, number> {
   return counts
 }
 
-export function requirementTotal(): number {
-  return requirements.length
+/**
+ * The requirements raised as at the period, not the register's final size.
+ * This returned requirements.length and so stood at 558 in every one of the
+ * 54 periods, which made the block count in the nav the one figure the period
+ * switch could not move.
+ */
+export function requirementTotal(period: Period): number {
+  return requirementsAsAt(period).length
 }
 
 /** The lexicon split: how the terms themselves divide, each counted once. */
@@ -80,7 +86,7 @@ export function termTotal(): number {
 export function blockCount(blockId: BlockId, period: Period): number | null {
   switch (blockId) {
     case 'requirements':
-      return requirementTotal()
+      return requirementTotal(period)
     case 'sourcing':
       return entities.length
     case 'integration':

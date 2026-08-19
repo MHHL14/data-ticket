@@ -59,7 +59,7 @@ describe('AttributeDrawer', () => {
   test('marks each named consumer with the provenance of its figures', () => {
     render(<AttributeDrawer attributeId="default-status" period="2026-06" onClose={() => {}} />)
     const consumers = screen.getByTestId('consumers')
-    const named = useCasesForAttribute('default-status')
+    const named = useCasesForAttribute('default-status', '2026-06')
 
     expect(within(consumers).getAllByTestId('consumer-tier')).toHaveLength(named.length)
     for (const useCaseId of named) {

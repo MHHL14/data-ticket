@@ -188,7 +188,7 @@ describe('portfolioAvailability', () => {
   test('every requirement of a consumer falls into exactly one degree', () => {
     const counts = portfolioAvailability('anacredit', '2026-06')
     const total = Object.values(counts).reduce((sum, count) => sum + count, 0)
-    expect(total).toBe(requirementsForUseCase('anacredit').length)
+    expect(total).toBe(requirementsForUseCase('anacredit', '2026-06').length)
   })
 
   test('a consumer has requirements in more than one degree', () => {

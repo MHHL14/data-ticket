@@ -51,7 +51,7 @@ export function conflicts(period: Period): Conflict[] {
   return [...byTerm.entries()].map(([termId, deviations]) => {
     const term = termById(termId)
     const attributeIds = attributes.filter((attribute) => attribute.termId === termId).map((attribute) => attribute.id)
-    const useCaseIds = [...new Set(attributeIds.flatMap((attributeId) => useCasesForAttribute(attributeId)))]
+    const useCaseIds = [...new Set(attributeIds.flatMap((attributeId) => useCasesForAttribute(attributeId, period)))]
     const since = deviations.reduce(
       (earliest, deviation) => (periodIndex(deviation.since) < periodIndex(earliest) ? deviation.since : earliest),
       deviations[0]!.since,
