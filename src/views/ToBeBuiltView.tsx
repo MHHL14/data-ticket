@@ -3,7 +3,7 @@ import type { ViewState } from '../routes'
 import { capabilityById } from '../model/capabilities'
 import { initiativeById } from '../model/initiatives'
 import { touchpoints } from '../model/touchpoints'
-import { blocks } from '../model/blocks'
+import { blocks, builtBlocks } from '../model/blocks'
 import { rankedToBuild, unblocked, waves } from '../derive/investment'
 import { ObjectList } from '../ui/ObjectList'
 
@@ -74,7 +74,7 @@ export function ToBeBuiltView({ view, onChange }: { view: ViewState; onChange: (
    * anything if it cannot quietly stop being true.
    */
   const declaredPlaces = touchpoints.length
-  const builtBlocks = blocks.filter((block) => block.built).length
+  const built = builtBlocks().length
   const countedNowhere = rows.filter((summary) => summary.places === 0).length
   const startable = unblocked()
   const startableNow = startable.filter((summary) => summary.wave === 1).length
@@ -124,7 +124,7 @@ export function ToBeBuiltView({ view, onChange }: { view: ViewState; onChange: (
           body: (
             <>
               <strong>The count is early, and this screen would rather say so than round it up.</strong>{' '}
-              {declaredPlaces} places have declared, all on the screens of the {builtBlocks} of {blocks.length} blocks
+              {declaredPlaces} places have declared, all on the screens of the {built} of {blocks.length} blocks
               built so far, so {countedNowhere} of the {rows.length} stand at zero — a screen not built yet, rather
               than a capability nobody needs.
             </>

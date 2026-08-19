@@ -1,7 +1,8 @@
 import type { ViewState } from '../routes'
 import type { BlockId } from '../model/types'
 import { blockById, BUILT_BLOCK } from '../model/blocks'
-import { blockCount } from '../derive/counts'
+import { blockCount, termTotalAsAt } from '../derive/counts'
+import { periodLabel, type Period } from '../model/periods'
 
 /**
  * What a block says before it has a screen.
@@ -72,7 +73,7 @@ export function BlockPlaceholder({
           */}
           {count === null
             ? 'The nav shows no number beside this block because there is nothing in the model to count yet, and a figure written down by hand would be the one invented number in an environment that counts everything else.'
-            : `The ${count} beside this block in the nav is counted from the model, and this is what it counts: ${countExplanation(block.id, count)}.`}
+            : `The ${count} beside this block in the nav is counted from the model, and this is what it counts: ${countExplanation(block.id, count, view.period)}.`}
         </p>
 
         <button
@@ -90,13 +91,26 @@ export function BlockPlaceholder({
 /**
  * What the nav's number actually counts, in words, so the figure and the
  * screen can be checked against each other by anyone who cares to.
+ *
+ * THE CONFLICT SENTENCE IS THE REQUIREMENTS SCREEN'S, NOT A SECOND WORDING OF
+ * IT. That screen carries the note recording why the old phrasing was wrong
+ * twice: "N of those 179 are defined differently by more than one consumer"
+ * set a count of terms against a count of attributes, and "more than one
+ * consumer" is false of eight of the nine — each carries exactly one deviating
+ * consumer, and the second reading is the lexicon's, which is not a consumer.
+ * That screen was corrected and this one went on saying it, one click away,
+ * about the same nine terms and with the same figure beside it.
+ *
+ * The denominator is the lexicon as at the period, for the same reason it is
+ * there: a numerator that belongs to this month over a total that belongs to
+ * June 2026 is one fraction making two claims about two different months.
  */
-function countExplanation(blockId: string, count: number): string {
+function countExplanation(blockId: string, count: number, period: Period): string {
   switch (blockId) {
     case 'sourcing':
-      return `the ${count} entities delivering into the estate, each from its own onboarding month`
+      return `the ${count} entities delivering into the estate as at ${periodLabel(period)}, each from its own onboarding month`
     case 'quality':
-      return `the ${count} terms that more than one consumer defines differently, which is the only thing in this block the model can already count`
+      return `the ${count} of the ${termTotalAsAt(period)} terms then in force that at least one consumer reads in a way that departs from the agreed definition, which is the only thing in this block the model can already count`
     default:
       return `${count} records in the model`
   }

@@ -1,14 +1,8 @@
-import {
-  agreements,
-  agreementFor,
-  agreementInForceAsAt,
-  scopeAsAt,
-  standardAsAt,
-} from '../model/agreements'
+import { agreements, agreementFor, agreementInForceAsAt, scopeAsAt } from '../model/agreements'
 import { attributes, attributeById } from '../model/attributes'
 import type { Attribute } from '../model/types'
-import { deliveryFor } from '../model/deliveries'
 import { useCasesForAttribute } from '../model/requirements'
+import { timelinessFor } from './timeliness'
 import { periodLabel, periodIndex, recordIndex, type Period, type RecordDate } from '../model/periods'
 import {
   registrationsAsAt,
@@ -109,7 +103,6 @@ export function agreementDrift(entityId: string, period: Period): Drift[] {
 
   const scope = scopeAsAt(agreement, period)
   const feed = agreement.feedAttributeIds
-  const standard = standardAsAt(agreement, period)
   const drifts: Drift[] = []
 
   const add = (kind: DriftKind, between: [DriftSide, DriftSide], what: string, attributeId: string | null, sourceId: string | null): void => {
@@ -149,23 +142,33 @@ export function agreementDrift(entityId: string, period: Period): Drift[] {
     )
   }
 
-  const delivery = deliveryFor(entityId, period)
-  if (delivery) {
-    if (delivery.completeness < standard.completenessStandard) {
+  /**
+   * ONE FUNCTION, TWO READERS. Whether less arrived than the agreement asks
+   * for is `timelinessFor`'s judgement, not a second comparison made here.
+   * Both answers are printed on the same screen — the entities table marks a
+   * delivery "below the agreed 86%", and the finding above it counts the
+   * agreements that disagree with what arrived — so two expressions of one
+   * comparison would be a contradiction waiting a few centimetres apart. The
+   * deadline is the same comparison about the other half of the delivery, and
+   * it is read from the same row.
+   */
+  const timeliness = timelinessFor(entityId, period)
+  if (timeliness) {
+    if (!timeliness.meetsStandard) {
       add(
         'below-agreed-completeness',
         ['data-sharing-agreement', 'what-arrived'],
-        `The agreement asks for ${percent(standard.completenessStandard)} of what is in scope; ${percent(delivery.completeness)} arrived in ${periodLabel(period)}.`,
+        `The agreement asks for ${percent(timeliness.agreedCompleteness)} of what is in scope; ${percent(timeliness.completeness)} arrived in ${periodLabel(period)}.`,
         null,
         null,
       )
     }
 
-    if (delivery.daysLate > 0) {
+    if (!timeliness.onTime) {
       add(
         'delivered-late',
         ['data-sharing-agreement', 'what-arrived'],
-        `The agreement allows ${standard.deadlineDays} working days after the close; the ${periodLabel(period)} delivery arrived ${delivery.daysLate} days late.`,
+        `The agreement allows ${timeliness.deadlineDays} working days after the close; the ${periodLabel(period)} delivery arrived ${timeliness.daysLate} days late.`,
         null,
         null,
       )

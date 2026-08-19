@@ -751,9 +751,30 @@ export function capabilitiesToBuild(): Capability[] {
   return capabilities.filter((capability) => capability.status === 'to-build')
 }
 
+/**
+ * WHO CARRIES WHAT, AS ONE PARTITION READ FROM BOTH ENDS.
+ *
+ * The initiatives screen prints both halves in one sentence — "25 of the 30
+ * capabilities" between the initiatives, "the other 5 belong to nobody" — and
+ * it used to compute the first half by summing each initiative's own count.
+ * That is one addend per initiative that carries a capability, so a capability
+ * with two owners would have been counted twice and the two halves of one
+ * sentence would have stopped adding up. The catalogue has no such capability
+ * today; the model has always permitted one, and a screen that starts lying
+ * quietly the day the data grows a legitimate shape is worse than one that is
+ * wrong now.
+ *
+ * Both halves come off these two functions, which are complements by
+ * construction. The parameter is there so a test can hand in a catalogue with a
+ * shared capability, which the real one cannot produce.
+ */
+export function ownedCapabilities(within: readonly Capability[] = capabilities): Capability[] {
+  return within.filter((capability) => capability.initiativeIds.length > 0)
+}
+
 /** The capabilities nobody has been made responsible for. A project question, left standing as one. */
-export function unownedCapabilities(): Capability[] {
-  return capabilities.filter((capability) => capability.initiativeIds.length === 0)
+export function unownedCapabilities(within: readonly Capability[] = capabilities): Capability[] {
+  return within.filter((capability) => capability.initiativeIds.length === 0)
 }
 
 export function capabilitiesOfKind(kind: Capability['kind']): Capability[] {

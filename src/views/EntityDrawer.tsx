@@ -1,11 +1,12 @@
 import type { Touchpoint } from '../model/types'
-import { periodIndex, periodLabel, periods, recordDateLabel, type Period } from '../model/periods'
-import { entities } from '../model/entities'
+import { periodLabel, periods, recordDateLabel, type Period } from '../model/periods'
+import { entities, joinedDuringTheRecord } from '../model/entities'
 import { historyDepth } from '../model/entities'
 import { agreementFor, amendmentsAsAt, scopeAsAt, standardAsAt } from '../model/agreements'
 import { sourceById } from '../model/sources'
 import { useCases } from '../model/useCases'
 import { deliveryWindow } from '../model/rebuilds'
+import { ONBOARDING_RAMP_MONTHS } from '../model/deliveries'
 import { agreementDrift } from '../derive/sourcing'
 import { productsFedBy } from '../derive/build'
 import { runsAfterTheClose } from '../derive/leadTime'
@@ -167,8 +168,8 @@ export function EntityDrawer({
         <DrawerHead title="Not in this estate" sub={entityId} onClose={onClose} />
         <section className="drawer__section">
           <p className="drawer__answer">
-            No delivering entity carries this id. Six entities deliver into this estate, and the list beside this panel
-            holds the ones that had onboarded by the month you are looking at.
+            No delivering entity carries this id. {entities.length} entities deliver into this estate, and the list
+            beside this panel holds the ones that had onboarded by the month you are looking at.
           </p>
         </section>
       </aside>
@@ -311,11 +312,13 @@ export function EntityDrawer({
                 scope above.
               </p>
               <p className="drawer__meta">
-                {periodIndex(entity.onboardedAt) <= 0
+                {!joinedDuringTheRecord(entity)
                   ? 'It was already delivering when this record opened, so there is no onboarding ramp to see: the record begins in January 2022, it does not begin with this entity arriving.'
                   : `It joined during the record, in ${periodLabel(
                       entity.onboardedAt,
-                    )}, and came up over its first half-year rather than arriving whole — the ramp is the first six cells of the strip below.`}
+                    )}, and came up over its first ${months(
+                      ONBOARDING_RAMP_MONTHS,
+                    )} rather than arriving whole — the ramp is the first ${ONBOARDING_RAMP_MONTHS} cells of the strip below.`}
               </p>
               {/*
                 The clause that used to end this paragraph said what happens to

@@ -102,6 +102,19 @@ export function blockById(id: BlockId): Block {
 /** The block a visitor can always be sent to, because it has a screen. */
 export const BUILT_BLOCK: Block = blockById('requirements')
 
+/**
+ * The blocks that have a screen behind them.
+ *
+ * Two screens say how far the environment has got — the investment list, and
+ * the drawer of any capability no place has declared yet — and both were
+ * filtering this list themselves. One population, two expressions, and the
+ * sentence they appear in is the same sentence: "N of the four blocks have a
+ * screen, so the zero is how far this has got rather than a verdict".
+ */
+export function builtBlocks(): Block[] {
+  return blocks.filter((block) => block.built)
+}
+
 /** The tabs of a block, or none where the destination is not a block at all. */
 export function tabsFor(destination: string): readonly BlockTab[] {
   return blocks.find((candidate) => candidate.id === destination)?.tabs ?? []

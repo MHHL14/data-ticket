@@ -4,6 +4,7 @@ import type { Register, RegisterLayer } from '../model/registers'
 import type { ViewState } from '../routes'
 import { bands } from '../model/bands'
 import {
+  existingRegisters,
   infrastructureRegisterIds,
   registerById,
   registers,
@@ -11,7 +12,7 @@ import {
   registersOnTheDrawing,
 } from '../model/registers'
 import { blockById, blocks } from '../model/blocks'
-import { capabilities } from '../model/capabilities'
+import { capabilities, capabilitiesToBuild } from '../model/capabilities'
 import { initiatives } from '../model/initiatives'
 import { waves } from '../derive/investment'
 import { bandUsage, coverageOfBands } from '../derive/architecture'
@@ -306,7 +307,12 @@ export function ArchitectureView({ view, onChange }: { view: ViewState; onChange
   const missing = coverage.blocksNotOnTheDrawing.map((blockId) => blockById(blockId).label)
   const onDrawing = registersOnTheDrawing()
   const onDrawingExisting = onDrawing.filter((register) => register.status === 'exists')
-  const stillToBuild = capabilities.filter((capability) => capability.status === 'to-build').length
+  /*
+    Counted from the catalogue's own function, like the nav's figure and the
+    investment list. The same filter written out here would have agreed with
+    them right up until the day it did not.
+  */
+  const stillToBuild = capabilitiesToBuild().length
 
   /**
    * The switch overrules everything. Nothing that does not exist survives it —
@@ -363,7 +369,8 @@ export function ArchitectureView({ view, onChange }: { view: ViewState; onChange
           shorter.
         */}
         <p className="list__caption">
-          <strong>The four bands below are the bank’s own drawing</strong>, in its order and under its own names —
+          <strong>The {bands.length} bands below are the bank’s own drawing</strong>, in its order and under its own
+          names —
           so that anybody who knows this estate recognises it before being shown anything new on it.
         </p>
 
@@ -427,7 +434,7 @@ export function ArchitectureView({ view, onChange }: { view: ViewState; onChange
               disabled={existingOnly}
               onChange={(event) => setInitiative(event.target.value)}
             >
-              <option value="all">All four, and the work nobody owns</option>
+              <option value="all">All {initiatives.length}, and the work nobody owns</option>
               {initiatives.map((entry) => (
                 <option key={entry.id} value={entry.id}>
                   {entry.name}
@@ -519,8 +526,7 @@ export function ArchitectureView({ view, onChange }: { view: ViewState; onChange
         {toBuildOnly && !existingOnly && (
           <p className="list__filtered">
             Every capability in the catalogue is still to be built, so that tick takes none of them away. It takes away
-            the {registers.length - registers.filter((register) => register.status === 'to-build').length} registers
-            that do exist, which is the picture of what this programme would add.
+            the {existingRegisters().length} registers that do exist, which is the picture of what this programme would add.
           </p>
         )}
       </div>

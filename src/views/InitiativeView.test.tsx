@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { InitiativeView } from './InitiativeView'
 import { DEFAULT_VIEW } from '../routes'
 import { initiatives } from '../model/initiatives'
-import { unownedCapabilities } from '../model/capabilities'
+import { capabilities, ownedCapabilities, unownedCapabilities } from '../model/capabilities'
 import { crossingsOfPlace, crossingsOfSequence, initiativeSummaries } from '../derive/initiatives'
 
 const view = { ...DEFAULT_VIEW, destination: 'initiatives' as const }
@@ -25,6 +25,21 @@ describe('InitiativeView', () => {
   test('shows the capabilities that belong to no initiative', () => {
     render(<InitiativeView view={view} onChange={() => {}} />)
     expect(screen.getByTestId('unowned-capabilities')).toHaveTextContent(String(unownedCapabilities().length))
+  })
+
+  /**
+   * "25 of the 30 … the other 5" is one partition read from both ends, and the
+   * caption used to compute the two ends two different ways: the first as a sum
+   * of each initiative's own count, the second off the capabilities nobody
+   * carries. They agree only while no capability has two owners.
+   */
+  test('the caption counts the carried and the unowned off one partition', () => {
+    render(<InitiativeView view={view} onChange={() => {}} />)
+    const caption = screen.getByRole('heading', { level: 1 }).parentElement!
+
+    expect(caption).toHaveTextContent(`${ownedCapabilities().length} of the ${capabilities.length} capabilities`)
+    expect(caption).toHaveTextContent(`The other ${unownedCapabilities().length} belong to nobody`)
+    expect(ownedCapabilities().length + unownedCapabilities().length).toBe(capabilities.length)
   })
 
   test('shows where an initiative crosses into another block', () => {

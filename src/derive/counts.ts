@@ -5,7 +5,7 @@ import { initiatives } from '../model/initiatives'
 import { requirementsAsAt } from '../model/requirements'
 import { attributeById } from '../model/attributes'
 import { approvedAsAt, termById, terms } from '../model/terms'
-import { entities } from '../model/entities'
+import { deliversIn, entities } from '../model/entities'
 import { dataProductsAsAt } from '../model/dataProducts'
 import { conflictCount } from './conflicts'
 import type { Period } from '../model/periods'
@@ -102,6 +102,16 @@ export function termTotalAsAt(period: Period): number {
  * deliver, the products standing, and the definition conflicts open at the
  * chosen period.
  *
+ * ALL FOUR MOVE WITH THE PERIOD, AND SOURCING DID NOT. It answered
+ * `entities.length` in all 54 months while the screen it leads to showed two
+ * rows in January 2022 and a caption reading "2 of the 6 entities were
+ * delivering as at Jan 2022". A nav figure that disagrees with its own screen
+ * is the contradiction this environment cannot afford, one level up from the
+ * screens — and it is the first number a visitor sees. It counts the entities
+ * delivering as at the period now, which is exactly the population the table
+ * behind it lists: an entity that had not onboarded has no row there, so it has
+ * no place in the count either.
+ *
  * The return type keeps its null. Nothing answers null today, and the moment a
  * block does the nav has to show a dash rather than a zero — a block with
  * nothing to count and a block whose count happens to be nought are different
@@ -113,7 +123,7 @@ export function blockCount(blockId: BlockId, period: Period): number | null {
     case 'requirements':
       return requirementTotal(period)
     case 'sourcing':
-      return entities.length
+      return entities.filter((entity) => deliversIn(entity, period)).length
     case 'integration':
       return dataProductsAsAt(period).length
     case 'quality':

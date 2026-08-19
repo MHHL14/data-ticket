@@ -1,10 +1,11 @@
-import type { DomainId, Touchpoint } from '../model/types'
+import type { Touchpoint } from '../model/types'
 import { periodLabel, recordDateLabel, type Period } from '../model/periods'
 import { findAttribute } from '../model/attributes'
 import { termById, definitionAt } from '../model/terms'
 import { useCaseById, useCases } from '../model/useCases'
 import { PROVENANCE_LABELS } from '../model/provenance'
 import { useCasesForAttribute } from '../model/requirements'
+import { DOMAIN_LABELS } from '../model/domains'
 import { conflictForTerm } from '../derive/conflicts'
 import { coverageForAttribute } from '../derive/coverage'
 import {
@@ -101,13 +102,6 @@ export const touchpoints: Touchpoint[] = [
   },
 ]
 
-const DOMAIN_LABELS: Record<DomainId, string> = {
-  credits: 'Credits',
-  consumer: 'Consumer',
-  markets: 'Markets',
-  accounting: 'Accounting',
-}
-
 /**
  * What settled the answer, in one sentence, printed directly above the table
  * the answer is derived from — so the two can be read together and checked
@@ -121,7 +115,17 @@ const DOMAIN_LABELS: Record<DomainId, string> = {
  * judge on, so the sentence must not claim there was one.
  */
 function basisLine(basis: AvailabilityBasis): string {
-  const scope = basis.steadyState ? 'past a full year of delivery' : 'delivering at this period'
+  /*
+    The same sentence the sourcing screen's caption makes about the same
+    entities, because a visitor can hold the two open side by side. "Past a full
+    year of delivery" alone was false of the two entities that were already
+    delivering when the record opened — they have never onboarded and never will
+    — and dropping them into the other branch was worse still: it called the
+    bank's own opening month a migration month.
+  */
+  const scope = basis.steadyState
+    ? 'past a full year of delivery or already delivering when this record opened'
+    : 'delivering at this period'
   const settledOnMeaning = 'Settled on the definition, before supply was asked about: '
 
   switch (basis.reason) {

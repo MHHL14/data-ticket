@@ -1,5 +1,5 @@
 import type { Delivery } from './types'
-import { entities, deliversIn } from './entities'
+import { entities, deliversIn, joinedDuringTheRecord } from './entities'
 import { periods, periodIndex, type Period } from './periods'
 import type { DeliveringEntity } from './types'
 import { createRng } from './rng'
@@ -71,11 +71,18 @@ const SCARS: { entityId: string; period: Period; daysLate: number }[] = [
  * state from the first period, and the ramp applies only to the four that
  * genuinely joined during the modelled history.
  */
+/**
+ * How long an entity takes to come up to what it signed for. The drawer names
+ * this to a reader — "the ramp is the first N cells of the strip below" — so it
+ * is a constant rather than a 6 written here and a "six" written there.
+ */
+export const ONBOARDING_RAMP_MONTHS = 6
+
 function rampAt(entity: DeliveringEntity, period: Period): number {
-  if (periodIndex(entity.onboardedAt) <= 0) return 1
+  if (!joinedDuringTheRecord(entity)) return 1
 
   const monthsLive = periodIndex(period) - periodIndex(entity.onboardedAt)
-  return Math.min(1, (monthsLive + 1) / 6)
+  return Math.min(1, (monthsLive + 1) / ONBOARDING_RAMP_MONTHS)
 }
 
 function build(): Delivery[] {

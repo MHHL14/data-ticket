@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import type { DomainId } from '../model/types'
 import type { ViewState } from '../routes'
 import type { DataProduct } from '../model/dataProducts'
 import type { Rebuild } from '../model/rebuilds'
@@ -19,11 +18,12 @@ import {
   undocumentedTransformations,
 } from '../model/transformations'
 import { BOOKS_CLOSE_DAY, lastRebuild, rebuildsIn } from '../model/rebuilds'
-import { entityById } from '../model/entities'
+import { entities, entityById, joinedDuringTheRecord } from '../model/entities'
 import { useCaseById, useCases } from '../model/useCases'
-import { capabilities } from '../model/capabilities'
+import { capabilities, capabilityById, unownedCapabilities } from '../model/capabilities'
 import { blocksFor } from '../model/touchpoints'
 import { initiatives } from '../model/initiatives'
+import { DOMAIN_LABELS } from '../model/domains'
 import { blocksNoInitiativeCovers } from '../derive/initiatives'
 import {
   attributesInNoProduct,
@@ -81,13 +81,6 @@ import { ObjectList } from '../ui/ObjectList'
  * behaviour depends on which page loaded first.
  */
 export { integrationTouchpoints as touchpoints } from './integrationTouchpoints'
-
-const DOMAIN_LABELS: Record<DomainId, string> = {
-  credits: 'Credits',
-  consumer: 'Consumer',
-  markets: 'Markets',
-  accounting: 'Accounting',
-}
 
 const BLOCK = blockById('integration')
 
@@ -203,7 +196,12 @@ function ProductsTab({ view, onChange, tabs, query }: TabProps) {
   /* Counted from the initiative model and the declarations, never typed. */
   const uncovered = blocksNoInitiativeCovers()
   const needed = capabilitiesNeededHere()
-  const unowned = needed.filter((id) => capabilities.find((candidate) => candidate.id === id)!.initiativeIds.length === 0)
+  /*
+    "Owned by nobody" is one predicate with one home, and this wrote it out
+    again for its own subset. unownedCapabilities takes the list to look in for
+    exactly this.
+  */
+  const unowned = unownedCapabilities(needed.map((id) => capabilityById(id)))
   const coveredBlocks = blocks.length - uncovered.length
 
   return (
@@ -452,7 +450,9 @@ function PeriodTab({ view, onChange, tabs, query }: TabProps) {
           id: 'finding-duration',
           what: 'Machine time the period cost',
           figure: `${minutes} minutes`,
-          note: 'The sum of what every run took, which is what a serial batch actually costs. It has grown by roughly two thirds across this record as the book grew and four more entities onboarded — and nothing in the investment agenda makes it any shorter.',
+          note: `The sum of what every run took, which is what a serial batch actually costs. It has grown by roughly two thirds across this record as the book grew and ${
+            entities.filter(joinedDuringTheRecord).length
+          } more entities onboarded — and nothing in the investment agenda makes it any shorter.`,
         },
       ]}
       tableLabel="Rebuilds of this period"

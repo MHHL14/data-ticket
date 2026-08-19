@@ -9,6 +9,7 @@ import {
 import { requirementsForUseCase } from '../model/requirements'
 import { attributes, attributeById } from '../model/attributes'
 import { unsourcedAttributes } from '../model/sources'
+import { entities, stillOnboarding } from '../model/entities'
 import { termById, approvedAsAt } from '../model/terms'
 import { overallCoverage, coverageForAttribute } from './coverage'
 
@@ -86,6 +87,46 @@ describe('availabilityFor', () => {
     const basis = availabilityBasis('forbearance-status', '2026-06')
     expect(basis.judged.map((row) => row.entityId)).toEqual(['mainbank', 'ics', 'new10', 'neuflize'])
     expect(basis.onboarding.map((row) => row.entityId)).toEqual(['aahg', 'clearing'])
+  })
+
+  /**
+   * WHO IS ONBOARDING IS ONE QUESTION WITH ONE ANSWER.
+   *
+   * This filtered on the twelve months alone and so read the edge of the
+   * record the way the sourcing screen had already been corrected not to: for
+   * the whole of 2022 no entity had reached a full year, so every live entity
+   * fell in the onboarding bucket, the basis fell through to judging all of
+   * them, and the drawer then reported `onboarding: []` — naming nobody. The
+   * sourcing screen, one click away, said two were in steady state and every
+   * figure below was a steady-state figure. Both statements were on screen at
+   * the same period, and they cannot both be true.
+   */
+  test('an entity already delivering when the record opened is judged, not treated as onboarding', () => {
+    for (const period of ['2022-01', '2022-06'] as const) {
+      const basis = availabilityBasis('days-past-due', period)
+      expect(basis.judged.map((row) => row.entityId)).toEqual(['mainbank', 'ics'])
+      expect(basis.steadyState).toBe(true)
+      expect(basis.onboarding).toEqual([])
+    }
+  })
+
+  test('an entity that joined inside the record is named as onboarding through its first year', () => {
+    const basis = availabilityBasis('days-past-due', '2022-07')
+    expect(basis.judged.map((row) => row.entityId)).toEqual(['mainbank', 'ics'])
+    expect(basis.onboarding.map((row) => row.entityId)).toEqual(['new10'])
+  })
+
+  /**
+   * The two screens, at the three periods, on one function. `stillOnboarding`
+   * is the model's, and both readers call it rather than restating twelve
+   * months in their own words.
+   */
+  test('the basis names exactly the entities the model calls onboarding', () => {
+    for (const period of ['2022-01', '2022-06', '2026-06'] as const) {
+      const basis = availabilityBasis('days-past-due', period)
+      const onboarding = entities.filter((entity) => stillOnboarding(entity, period)).map((entity) => entity.id)
+      expect(basis.onboarding.map((row) => row.entityId)).toEqual(onboarding)
+    }
   })
 
   /**

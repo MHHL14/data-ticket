@@ -15,6 +15,7 @@ import {
 } from '../model/dataProducts'
 import { chainTo } from '../model/transformations'
 import { lastRebuild } from '../model/rebuilds'
+import { DOMAIN_LABELS } from '../model/domains'
 import { consumersServed, dataSetsDrawingOn, sourcesFeeding } from '../derive/build'
 import { DrawerHead, ObjectDrawer } from '../ui/ObjectDrawer'
 import { BuildChain, chainSummary } from './BuildChain'
@@ -51,13 +52,6 @@ import { BuildChain, chainSummary } from './BuildChain'
  * empty list here is worth more than three plausible entries.
  */
 export const touchpoints: Touchpoint[] = []
-
-const DOMAIN_LABELS: Record<DomainId, string> = {
-  credits: 'Credits',
-  consumer: 'Consumer',
-  markets: 'Markets',
-  accounting: 'Accounting',
-}
 
 function domainList(domains: DomainId[]): string {
   const labels = domains.map((domain) => DOMAIN_LABELS[domain])
