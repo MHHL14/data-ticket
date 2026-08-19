@@ -1,0 +1,260 @@
+import type { BlockId, Capability, Size, TriggerId } from '../model/types'
+import { capabilities, capabilityById } from '../model/capabilities'
+import { initiativeById } from '../model/initiatives'
+import { blocksFor, touchpointCount, triggersFor } from '../model/touchpoints'
+
+/**
+ * The investment agenda, derived rather than written down.
+ *
+ * **The ranking is counted, the sizes are estimated, and the environment must
+ * never let those two look alike.** `places` is a fact about this model: the
+ * number of spots where a screen has said, in its own words, that it cannot
+ * answer something without this capability. A room can dispute whether a
+ * screen should ask that question; it cannot dispute that the screen asks it,
+ * because they clicked it on the way in. `build` and `materiality` are one
+ * person's t-shirt sizes and carry none of that weight — they are here to
+ * start an argument with the owner, and an owner who has one is giving you
+ * exactly what you came for.
+ *
+ * **The waves encode four rules, in this order of precedence:** registers
+ * before the agents that read them · questions that stop work before questions
+ * that do work · broad and cheap before deep and expensive · compositions
+ * last. They are authored, not computed — but the dependency graph proves them
+ * consistent, and where the two disagree it is the wave assignment that is
+ * wrong.
+ */
+
+const SIZE_ORDER: Record<Size, number> = { S: 1, M: 2, L: 3, XL: 4 }
+
+export interface Wave {
+  number: number
+  name: string
+  /** Why these, here. The sentence a management team will actually ask for. */
+  why: string
+  capabilityIds: string[]
+}
+
+export const waves: readonly Wave[] = [
+  {
+    number: 1,
+    name: 'Foundation',
+    why: 'The provenance log is cheap now and expensive later, and without it nothing above it is accountable to anybody. The lexicon index sits underneath four agents in two blocks; until it exists, every question about a definition is somebody reading documents.',
+    capabilityIds: ['provenance-log', 'structured-lexicon-index'],
+  },
+  {
+    number: 2,
+    name: 'The questions that stop the chain',
+    why: 'The largest single saving is in "we already have it", because that is where the chain stops. Term & attribute is the only capability carrying maximum materiality against an effort anyone would call feasible. Conflict detection is cheap once the index exists and heads off the reconciliation problem at the source.',
+    capabilityIds: [
+      // Every question in this wave is asked *of* something, and today that
+      // something is a sentence in somebody's own words. The interpreter is
+      // the on-ramp: cheap, dependent only on the index below it, and the
+      // difference between four agents that can be demonstrated and four
+      // agents that can be reached. Placed here rather than in wave 1 because
+      // it reads the index, and rather than later because leaving it out
+      // means the wave that carries the biggest saving has no front door.
+      'request-interpreter',
+      'availability-readiness',
+      'definition-policy',
+      'term-attribute-proposal',
+      'cross-report-conflict-detection',
+    ],
+  },
+  {
+    number: 3,
+    name: 'Where most of the people are',
+    why: 'The precondition first: while the delivery arrangements are documents, carrying a change through them consistently means editing text in three places. Only then the things that run on them.',
+    capabilityIds: [
+      'structured-delivery-agreements',
+      'golden-source',
+      'sourcing-agreement-consistency',
+      // Runs on the structured agreements, in the wave the spec reserves for
+      // exactly that — "the precondition first, then what runs on it". It
+      // cannot start until the agreements exist, which is why it sits behind
+      // them inside this wave rather than beside them.
+      'delivery-monitoring-orchestration',
+    ],
+  },
+  {
+    number: 4,
+    name: 'Trust and evidence',
+    why: 'Coverage analysis is the cheapest real win in the whole list and needs no model at all. The snapshot store is what turns reproducibility from a promise into a button.',
+    capabilityIds: [
+      'coverage-analysis',
+      'control-quality-requirements',
+      'dq-execution',
+      'control-evidence-store',
+      'control-evidence-assembly',
+      'snapshot-store',
+    ],
+  },
+  {
+    number: 5,
+    name: 'Closing the chain',
+    why: 'The semantic bridge is the piece you cannot buy anywhere. Cross-domain access does not exist today and is real work rather than configuration.',
+    capabilityIds: [
+      'semantic-bridge',
+      'chain-gap-detection',
+      'impact-analysis',
+      // Christel's fourth, and the second crossing: it is impact analysis
+      // pointed at a source, so it lands in the wave that builds impact
+      // analysis and sits behind it there. Putting it earlier would schedule
+      // an initiative to deliver something it has no way of delivering; putting
+      // it in wave 6 would file a sourcing owner's own use case under ambition.
+      'impact-of-sourcing-change',
+      'cross-domain-term-search',
+      'pdm-functional-mapping',
+      'element-expression',
+    ],
+  },
+  {
+    number: 6,
+    name: 'Compositions and ambition',
+    why: 'The intake scan can only work once four agents exist. Regulatory lineage is the highest ambition and the longest path — a direction of travel rather than a plan. The transformation proposal is the most expensive thing here with the lowest relative return, and it is precisely where human expertise is strongest today.',
+    capabilityIds: [
+      'intake-scan',
+      'integrated-workspace',
+      'agent-orchestration',
+      'reconciliation-explanation',
+      'anomaly-detection',
+      'lineage-qa',
+      'regulatory-lineage',
+      'transformation-proposal',
+    ],
+  },
+]
+
+export interface InvestmentSummary {
+  capabilityId: string
+  /** Places that name this capability directly. The number the ranking runs on. */
+  places: number
+  /** Places its parts are needed, for a composition. Never added to `places`, or the glue would outrank what it glues. */
+  inheritedPlaces: number
+  blocks: BlockId[]
+  triggers: TriggerId[]
+  initiativeIds: string[]
+  /** The people. Empty when nobody has been made responsible — which is a finding, not a blank. */
+  owners: string[]
+  dependsOn: string[]
+  /** What stands between this and being startable: see `unblocked`. */
+  blockedBy: string[]
+  wave: number
+}
+
+export function waveFor(capabilityId: string): number {
+  const wave = waves.find((candidate) => candidate.capabilityIds.includes(capabilityId))
+  if (!wave) throw new Error(`Capability in no wave: ${capabilityId}`)
+  return wave.number
+}
+
+/**
+ * What still stands in the way.
+ *
+ * The obvious reading — "dependencies that have not been built" — returns
+ * every dependency of everything, because nothing in this catalogue has been
+ * built. Read that way the environment announces that not one thing can be
+ * started, which is false and demoralising and the exact opposite of what it
+ * is trying to say: the first wave rests on nothing and could begin on Monday.
+ * So a **dependency** is out of the way once it either exists or is scheduled
+ * in an earlier wave. Same wave is not earlier — the spec is explicit that
+ * inside wave 3 the agreements come before the things that run on them.
+ *
+ * A **part** is judged more strictly, and the difference is the whole argument
+ * about the intake scan. You can begin work on something whose dependency is
+ * merely scheduled ahead of it: there is design, there is interface, there is
+ * real work to do in parallel. A composition is nothing but its parts, so
+ * until those parts exist there is no work to begin — "starting the intake
+ * scan" means starting the four agents underneath it, which is precisely the
+ * four-things-half-built trap the spec names as the one thing not to do. So a
+ * part counts as out of the way only when it actually exists.
+ */
+function blockedBy(capability: Capability): string[] {
+  const dependencies = capability.dependsOn.filter((dependencyId) => {
+    if (capabilityById(dependencyId).status === 'exists') return false
+    return waveFor(dependencyId) >= waveFor(capability.id)
+  })
+  const parts = capability.composedOf.filter((partId) => capabilityById(partId).status !== 'exists')
+
+  return [...dependencies, ...parts]
+}
+
+/** A composition's places are its parts', all the way down. */
+function inheritedPlaces(capability: Capability): number {
+  return capability.composedOf.reduce((total, partId) => {
+    const part = capabilityById(partId)
+    return total + touchpointCount(partId) + inheritedPlaces(part)
+  }, 0)
+}
+
+export function investmentFor(capabilityId: string): InvestmentSummary {
+  const capability = capabilityById(capabilityId)
+
+  return {
+    capabilityId,
+    places: touchpointCount(capabilityId),
+    inheritedPlaces: inheritedPlaces(capability),
+    blocks: blocksFor(capabilityId),
+    triggers: triggersFor(capabilityId),
+    initiativeIds: capability.initiativeIds,
+    owners: capability.initiativeIds.map((id) => initiativeById(id).owner),
+    dependsOn: capability.dependsOn,
+    blockedBy: blockedBy(capability),
+    wave: waveFor(capabilityId),
+  }
+}
+
+/**
+ * The investment list, in the order the counting puts it.
+ *
+ * Ties are broken on how many blocks it carries, then on materiality, then on
+ * the cheaper build — broad and cheap before deep and expensive, which is the
+ * third of the four ordering rules. A composition ranks on its own places,
+ * which are none, so the most impressive screen in the environment sits at the
+ * bottom of the list that says what to fund. That is the argument, not an
+ * accident of sorting.
+ */
+export function rankedToBuild(): InvestmentSummary[] {
+  return capabilities
+    .filter((capability) => capability.status === 'to-build')
+    .map((capability) => investmentFor(capability.id))
+    .sort((a, b) => {
+      if (b.places !== a.places) return b.places - a.places
+      if (b.blocks.length !== a.blocks.length) return b.blocks.length - a.blocks.length
+
+      const left = capabilityById(a.capabilityId)
+      const right = capabilityById(b.capabilityId)
+      if (SIZE_ORDER[right.materiality] !== SIZE_ORDER[left.materiality]) {
+        return SIZE_ORDER[right.materiality] - SIZE_ORDER[left.materiality]
+      }
+      if (SIZE_ORDER[left.build] !== SIZE_ORDER[right.build]) {
+        return SIZE_ORDER[left.build] - SIZE_ORDER[right.build]
+      }
+      return a.capabilityId.localeCompare(b.capabilityId)
+    })
+}
+
+/**
+ * Needed in more than one block. Skip one of these and the environment stops
+ * in several places at once, which is a different kind of argument from
+ * "expensive" or "impressive".
+ */
+export function loadBearing(): InvestmentSummary[] {
+  return rankedToBuild().filter((summary) => summary.blocks.length > 1)
+}
+
+/**
+ * What could be started, in wave order — nothing it needs is still ahead of
+ * it or beside it.
+ *
+ * Read the wave alongside it. This is not "start all of these on Monday": for
+ * anything past wave 1 it means the schedule has already put its prerequisites
+ * in front of it, so when its wave comes nothing will be holding it up. What
+ * can begin literally today is the head of this list, the entries in wave 1.
+ */
+export function unblocked(): InvestmentSummary[] {
+  return capabilities
+    .filter((capability) => capability.status === 'to-build')
+    .map((capability) => investmentFor(capability.id))
+    .filter((summary) => summary.blockedBy.length === 0)
+    .sort((a, b) => a.wave - b.wave || a.capabilityId.localeCompare(b.capabilityId))
+}
