@@ -2,12 +2,27 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { RequirementsView } from './RequirementsView'
 import { DEFAULT_VIEW } from '../routes'
+import { attributes } from '../model/attributes'
+import { useCasesForAttribute } from '../model/requirements'
 
 describe('RequirementsView', () => {
   test('shows the requirement total and the unique attribute count', () => {
     render(<RequirementsView view={DEFAULT_VIEW} onChange={() => {}} />)
     expect(screen.getByText(/558 requirements/)).toBeInTheDocument()
     expect(screen.getByText(/unique attributes/)).toBeInTheDocument()
+  })
+
+  test('lists the most-requested attributes first, not in authoring order', () => {
+    render(<RequirementsView view={DEFAULT_VIEW} onChange={() => {}} />)
+    const table = screen.getByRole('table')
+    const rows = within(table).getAllByRole('row').slice(1)
+    const firstName = within(rows[0]!).getByRole('button').textContent
+    const secondName = within(rows[1]!).getByRole('button').textContent
+    const firstAttribute = attributes.find((attribute) => attribute.name === firstName)!
+    const secondAttribute = attributes.find((attribute) => attribute.name === secondName)!
+    expect(useCasesForAttribute(firstAttribute.id).length).toBeGreaterThanOrEqual(
+      useCasesForAttribute(secondAttribute.id).length,
+    )
   })
 
   test('renders a row per attribute', () => {

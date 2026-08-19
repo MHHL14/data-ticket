@@ -4,6 +4,7 @@ import { attributes } from '../model/attributes'
 import { termById } from '../model/terms'
 import { conflicts } from '../derive/conflicts'
 import { requirementTotal } from '../derive/counts'
+import { sortByDemand } from '../derive/attributeOrder'
 import { uniqueAttributeCount, useCasesForAttribute } from '../model/requirements'
 import { overallCoverage } from '../derive/coverage'
 import { availabilityFor, availabilityLabel } from '../derive/availability'
@@ -62,7 +63,8 @@ function termStatusFor(attribute: Attribute, conflicted: Set<string>): { label: 
 
 export function RequirementsView({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
   const query = view.query.trim().toLowerCase()
-  const rows = query ? attributes.filter((attribute) => attribute.name.toLowerCase().includes(query)) : attributes
+  const matched = query ? attributes.filter((attribute) => attribute.name.toLowerCase().includes(query)) : attributes
+  const rows = sortByDemand(matched)
   const conflicted = conflictedTermIds()
 
   return (
