@@ -443,7 +443,7 @@ describe('App', () => {
   test.each([
     ['requirements', 'Search the repository', 'Search the repository', 'explore'],
     ['requirements', 'Derive data requirements', 'Derive data requirements', 'change'],
-    ['quality', 'Run the checks', 'Run the month', 'run'],
+    ['quality', 'Run the checks', 'Run the checks', 'run'],
     ['quality', 'Assemble the evidence pack', 'Assemble the evidence pack', 'prove'],
   ])('%s · %s opens its screen and lands in the URL', async (block, button, heading, trigger) => {
     const user = await enter(`#/${block}`)

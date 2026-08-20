@@ -243,6 +243,19 @@ describe('a period-scoped figure names its period', () => {
     ['explore', '#/explore'],
     ['run', '#/run'],
     ['prove', '#/prove'],
+    /*
+      And the six actions that arrived with the shell. Run and Prove each ask a
+      month, so each of them is exactly the screen this rule exists for; Explore
+      asks none, so the rule it has to satisfy is the other one — name the close
+      the estate is being read as at, in the sentence, rather than leave a reader
+      to work it out from a control that is not there.
+    */
+    ['requirements — the approval queue', '#/requirements?do=run'],
+    ['requirements — the definition as it stood', '#/requirements?do=prove'],
+    ['sourcing — the deliveries', '#/sourcing?do=run'],
+    ['sourcing — trace to source', '#/sourcing?do=prove'],
+    ['sourcing — check availability', '#/sourcing?do=explore'],
+    ['integration — the build chain', '#/integration?do=prove'],
   ]
 
   /*

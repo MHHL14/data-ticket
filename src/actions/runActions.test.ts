@@ -1,0 +1,270 @@
+import { actionById, actionsForBlock, actionsForTrigger, type Action, type ActionOutcome, type ActionRun } from '../model/actions'
+import { estateWith } from '../derive/withSession'
+import { EMPTY_SESSION, withDecision, type Session } from '../model/session'
+import { decide } from '../model/proposals'
+import { CURRENT_PERIOD, periodLabel } from '../model/periods'
+import { capabilityById } from '../model/capabilities'
+
+/**
+ * THE THREE YOU ACT IN.
+ *
+ * Run is the only trigger that changes anything, and what it changes is smaller
+ * and more honest than it first looks. **None of the three actions makes a check
+ * stop failing**: the records deviated, they deviated on that volume, and the
+ * quality block will go on saying so whatever anybody decides. What a decision
+ * moves is that the break is no longer sitting on a desk with nobody's view on
+ * it — and that correcting it or re-requesting the delivery *adds* to the queue
+ * of things waiting on somebody, which is the lead-time argument of this whole
+ * environment in miniature.
+ *
+ * **Three and not four.** Integration & Products has no Run action, because no
+ * capability in the catalogue answers *was it built properly this month*. That
+ * is the finding the block exists to make — it is served entirely by its
+ * neighbours' agents and owns none of its own — and a sixteenth action invented
+ * to fill the grid would hide it.
+ *
+ * **Each of the three carries its month as part of the question**, and says
+ * which month it read. A Run answer that did not name its close would be the
+ * ambient period switch back under another name, on the three screens where the
+ * month genuinely is the question.
+ */
+
+const AT = CURRENT_PERIOD
+
+type Declared = Action & { runs: ActionRun }
+
+function declared(id: string): Declared {
+  const action = actionById(id)
+  if (action === null || action.runs === undefined) throw new Error(`${id} is not declared`)
+  return action as Declared
+}
+
+function work(
+  id: string,
+  answers: Record<string, string | string[]>,
+  period: string = AT,
+  session: Session = EMPTY_SESSION,
+): { action: Declared; outcome: ActionOutcome } {
+  const action = declared(id)
+  return {
+    action,
+    outcome: action.runs.run({ answers, estate: estateWith(session), period, subject: null }),
+  }
+}
+
+function said(outcome: ActionOutcome): string {
+  return Object.values(outcome)
+    .flatMap((answer) => [
+      answer.found,
+      answer.headline ?? '',
+      ...answer.rows.flatMap((row) => [row.says, ...row.notes.flatMap((note) => [note.says, note.detail ?? ''])]),
+    ])
+    .join(' ')
+}
+
+const RUN = ['check-the-approval-queue', 'check-this-periods-deliveries', 'run-the-checks']
+
+/* ========================================================= three, not four */
+
+describe('the Run actions', () => {
+  test('there are three of them, one each for Requirements, Sourcing and Quality', () => {
+    expect(actionsForTrigger('run').map((action) => action.id).sort()).toEqual([...RUN].sort())
+    expect(actionsForTrigger('run').map((action) => action.block).sort()).toEqual([
+      'quality',
+      'requirements',
+      'sourcing',
+    ])
+  })
+
+  /**
+   * The absence is the finding. Nothing in the catalogue answers *was it built
+   * properly this month*, and an action with no agent behind it is worse than
+   * an absent one.
+   */
+  test('Integration & Products has none, and shows three actions in total', () => {
+    expect(actionsForBlock('integration')).toHaveLength(3)
+    expect(actionsForBlock('integration').map((action) => action.trigger).sort()).toEqual([
+      'change',
+      'explore',
+      'prove',
+    ])
+  })
+
+  test('every one of them is declared, names catalogue capabilities and comes back from each', () => {
+    for (const id of RUN) {
+      const { action, outcome } = work(id, { period: AT })
+
+      expect(action.runs.agents.length).toBeGreaterThan(0)
+      for (const agent of action.runs.agents) {
+        expect(capabilityById(agent.capabilityId).name.trim()).not.toBe('')
+        expect(outcome[agent.capabilityId]).toBeDefined()
+        expect(outcome[agent.capabilityId]!.found.trim()).not.toBe('')
+      }
+    }
+  })
+})
+
+/* ============================================== the month is the question */
+
+describe('a Run action carries its month', () => {
+  test.each(RUN)('%s asks for the month as part of the question', (id) => {
+    const fields = declared(id).runs.asks.flatMap((ask) => ask.fields)
+    expect(fields.filter((field) => field.kind === 'period')).toHaveLength(1)
+  })
+
+  test.each(RUN)('%s names the month it read', (id) => {
+    const { outcome } = work(id, { period: '2024-06' }, '2024-06')
+    expect(said(outcome)).toContain(periodLabel('2024-06'))
+  })
+
+  test.each(RUN)('%s answers differently at two months', (id) => {
+    const early = work(id, { period: '2023-03' }, '2023-03')
+    const late = work(id, { period: '2026-06' }, '2026-06')
+
+    expect(said(early.outcome)).not.toBe(said(late.outcome))
+  })
+
+  /** And never in the phrasing that made the global switch invisible. */
+  test.each(RUN)('%s never says "this period" without naming it', (id) => {
+    const { outcome } = work(id, { period: AT })
+    expect(said(outcome)).not.toMatch(/this period/i)
+  })
+})
+
+/* ================================================== reading the derivation */
+
+describe('each Run action returns from the derivation that already answers it', () => {
+  const estate = estateWith(EMPTY_SESSION)
+
+  test('the approval queue is the queue the estate already counts', () => {
+    const { outcome } = work('check-the-approval-queue', { period: AT })
+    const waiting = estate.termApprovalProposals(AT)
+
+    expect(waiting.length).toBeGreaterThan(0)
+    const rows = outcome['frim-bldm-proposal']!.rows
+    expect(rows).toHaveLength(waiting.length)
+    for (const proposal of waiting) expect(rows.some((row) => row.proposal?.id === proposal.id)).toBe(true)
+  })
+
+  test('the deliveries are the month’s own arrivals', () => {
+    const { outcome } = work('check-this-periods-deliveries', { period: AT })
+    const month = estate.periodRun(AT)
+
+    expect(month.arrivals.length).toBeGreaterThan(0)
+    for (const arrival of month.arrivals) {
+      expect(outcome['delivery-monitoring']!.rows.map((row) => row.id)).toContain(`arrival:${arrival.entityId}`)
+    }
+  })
+
+  test('the checks are the month’s own deviations, worst first', () => {
+    const { outcome } = work('run-the-checks', { period: AT })
+    const proposals = estate.deviationProposals(AT)
+
+    expect(proposals.length).toBeGreaterThan(0)
+    expect(outcome['dq-execution']!.rows.map((row) => row.proposal?.id)).toEqual(
+      proposals.map((proposal) => proposal.id),
+    )
+  })
+})
+
+/* ================================== the one act that changes something */
+
+/**
+ * WHAT A DECISION ON A BREAK MOVES, AND WHAT IT DELIBERATELY DOES NOT.
+ *
+ * The count of deviations found is not a figure any decision can change — the
+ * records deviated. What falls is the count *waiting on somebody*, and what
+ * rises is the queue of work handed to a named desk. An environment that moved
+ * the first would be claiming a button had repaired a book.
+ */
+describe('a deviation gets a decision', () => {
+  const estate = estateWith(EMPTY_SESSION)
+
+  test('the row carries the three verbs a break actually has', () => {
+    const { outcome } = work('run-the-checks', { period: AT })
+    const row = outcome['dq-execution']!.rows.find((candidate) => candidate.proposal !== null)!
+
+    expect(row.proposal!.wording).toBeDefined()
+    expect(row.proposal!.wording!.accept).toBe('Correct it')
+    expect(row.proposal!.wording!.adjust).toBe('Re-request the delivery')
+    expect(row.proposal!.wording!.reject).toBe('Accept it, with a reason')
+  })
+
+  test('deciding one changes what waits on somebody, and does not change what deviated', () => {
+    const { outcome } = work('run-the-checks', { period: AT })
+    const row = outcome['dq-execution']!.rows.find((candidate) => candidate.proposal !== null)!
+
+    const before = estateWith(EMPTY_SESSION)
+    const after = estateWith(withDecision(EMPTY_SESSION, decide(row.proposal!, 'accept', {}, AT)))
+
+    /* One fewer break with nobody's view on it. */
+    expect(after.undecidedDeviations(AT).length).toBe(before.undecidedDeviations(AT).length - 1)
+    /* And exactly as many breaks as there were, because deciding is not repairing. */
+    expect(after.openDeviations(AT).length).toBe(before.openDeviations(AT).length)
+  })
+
+  /**
+   * And the direction the lead-time argument turns on: correcting *adds* to the
+   * queue. The break comes off the pile nobody has taken a view on and lands on
+   * the desk of the people who hold the records, which is where it will sit.
+   */
+  test('correcting it adds to the handover queue rather than emptying anything', () => {
+    const { outcome } = work('run-the-checks', { period: AT })
+    const row = outcome['dq-execution']!.rows.find((candidate) => candidate.proposal !== null)!
+
+    const before = estateWith(EMPTY_SESSION).waitingOn(AT).length
+    const after = estateWith(withDecision(EMPTY_SESSION, decide(row.proposal!, 'accept', {}, AT)))
+
+    expect(after.waitingOn(AT).length).toBe(before + 1)
+    expect(after.waitingOn(AT).some((entry) => entry.waitingOn.includes('data owner'))).toBe(true)
+  })
+
+  test('accepting it with a reason settles it without handing it to anybody', () => {
+    const { outcome } = work('run-the-checks', { period: AT })
+    const row = outcome['dq-execution']!.rows.find((candidate) => candidate.proposal !== null)!
+
+    const before = estateWith(EMPTY_SESSION)
+    const after = estateWith(
+      withDecision(EMPTY_SESSION, decide(row.proposal!, 'reject', { reason: 'The book is right; the check is not.' }, AT)),
+    )
+
+    expect(after.undecidedDeviations(AT).length).toBe(before.undecidedDeviations(AT).length - 1)
+    expect(after.waitingOn(AT).length).toBe(before.waitingOn(AT).length)
+  })
+
+  test('and it lands in the trail, in the verbs a break is decided in', () => {
+    const { outcome } = work('run-the-checks', { period: AT })
+    const row = outcome['dq-execution']!.rows.find((candidate) => candidate.proposal !== null)!
+
+    const after = estateWith(withDecision(EMPTY_SESSION, decide(row.proposal!, 'adjust', { adjustment: 'March again, in full.' }, AT)))
+    const trail = after.whatYouDecided(AT)
+
+    expect(trail.acts).toHaveLength(1)
+    expect(trail.acts[0]!.said).toBe('re-requested the delivery')
+    expect(trail.acts[0]!.where).toBe('run')
+    expect(trail.moved.some((moved) => /waiting on a decision/i.test(moved.what))).toBe(true)
+  })
+
+  /** A term settled from the approval queue moves the lexicon, through the same card. */
+  test('a term approved in the queue moves the lexicon and shortens the queue', () => {
+    const { outcome } = work('check-the-approval-queue', { period: AT })
+    const row = outcome['frim-bldm-proposal']!.rows.find((candidate) => candidate.proposal !== null)!
+
+    const before = estate
+    const after = estateWith(withDecision(EMPTY_SESSION, decide(row.proposal!, 'accept', {}, AT)))
+
+    expect(after.termTotalAsAt(AT)).toBe(before.termTotalAsAt(AT) + 1)
+    expect(after.termsAwaitingApproval(AT).length).toBe(before.termsAwaitingApproval(AT).length - 1)
+  })
+})
+
+/* ============================================================== emptiness */
+
+describe('a month with nothing in it', () => {
+  test('the earliest close in the record still answers rather than drawing nothing', () => {
+    for (const id of RUN) {
+      const { outcome } = work(id, { period: '2022-01' }, '2022-01')
+      expect(said(outcome).trim()).not.toBe('')
+    }
+  })
+})

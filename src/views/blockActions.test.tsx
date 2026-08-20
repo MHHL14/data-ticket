@@ -213,7 +213,19 @@ describe('the addresses the nav group used to own', () => {
 
   test('an old trigger address renders rather than failing', async () => {
     await open('#/run')
-    expect(screen.getByTestId('run-view')).toBeInTheDocument()
+    expect(screen.getByTestId('action-run-the-checks')).toBeInTheDocument()
+  })
+
+  /**
+   * And one carrying a path lands on the older screen's own path rather than on
+   * the action, which is what keeps every one of those readings reachable now
+   * that all fifteen actions are declared. A `path=` in the address says "not
+   * the shell", on the same rule the intake's three flows already followed.
+   */
+  test('and one naming a path still lands on that path', async () => {
+    await open('#/prove?path=reproduce')
+    expect(screen.getByTestId('prove-view')).toBeInTheDocument()
+    expect(screen.queryByTestId('action-assemble-the-evidence-pack')).toBeNull()
   })
 
   test('a trigger that block does not answer is dropped rather than honoured', () => {

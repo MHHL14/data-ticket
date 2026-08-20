@@ -469,7 +469,20 @@ export function App() {
                     its decisions all come out of `model/actions.ts`. Nothing
                     here knows which action it is — see `ui/Action.tsx`.
                   */
-                  <ActionShell action={declared} view={view} onChange={change} />
+                  /*
+                    KEYED ON THE ACTION, BECAUSE WHAT SOMEBODY SUPPLIED BELONGS
+                    TO THE QUESTION THEY SUPPLIED IT TO.
+
+                    Found in a browser: two actions in two blocks are the same
+                    component in the same position, so React kept the first
+                    one's state when the second opened — and *Run the checks*
+                    arrived reading the close of June 2024 because the Prove
+                    action before it had been asked about June 2024, under an
+                    address carrying no month at all. A screen showing a month
+                    its own URL does not name is the ambient period switch back
+                    in its worst form: invisible, and wrong.
+                  */
+                  <ActionShell key={declared.id} action={declared} view={view} onChange={change} />
                 ) : openAction === 'explore' ? (
                   <ExploreView view={view} onChange={change} />
                 ) : openAction === 'change' ? (

@@ -32,6 +32,7 @@ import {
   showTheDefinitionAsItStood,
   traceToSource,
 } from '../actions/proveActions'
+import { checkTheApprovalQueue, checkTheDeliveries, runTheChecks } from '../actions/runActions'
 
 /**
  * THE FIFTEEN THINGS A PERSON CAN COME HERE TO DO.
@@ -401,6 +402,7 @@ export const ACTIONS: readonly Action[] = [
     button: 'Check the approval queue',
     returns: 'the new terms that are stuck, how long they have waited, and who is holding each one',
     answeredBy: null,
+    runs: checkTheApprovalQueue,
   },
   {
     id: 'show-the-definition-as-it-stood',
@@ -442,6 +444,7 @@ export const ACTIONS: readonly Action[] = [
     button: 'Check the deliveries',
     returns: 'per entity: on time, complete, and where it departs from what was signed',
     answeredBy: null,
+    runs: checkTheDeliveries,
   },
   {
     id: 'trace-to-source',
@@ -515,6 +518,7 @@ export const ACTIONS: readonly Action[] = [
     button: 'Run the checks',
     returns: 'outcomes per entity, with the deviations and how large each one is',
     answeredBy: 'run',
+    runs: runTheChecks,
   },
   {
     id: 'assemble-the-evidence-pack',
