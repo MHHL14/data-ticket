@@ -3,17 +3,25 @@ import type { Destination } from '../model/destinations'
 import { blocks } from '../model/blocks'
 import { closing, home, underneath, waysIn } from '../model/destinations'
 import { useEstate } from './SessionContext'
+import { CURRENT_PERIOD } from '../model/periods'
 
 /**
  * The four blocks of the estate, each carrying its own count — and below them
  * the three destinations that sit underneath the whole environment.
  *
  * The counts are not decoration and they are not stored: they are counted from
- * the model on every render, at the period the visitor has chosen, so a block's
- * number and the screen behind it can never disagree and the Quality count
- * moves as conflicts appear over the history. Where there is nothing to count
- * the entry shows a dash rather than a figure someone wrote down — see
- * blockCount and underneathCount.
+ * the model on every render, so a block's number and the screen behind it can
+ * never disagree.
+ *
+ * THEY ARE COUNTED AT THE LATEST CLOSE, AND THAT IS THE POINT OF THEM. They
+ * used to follow a switch in the top bar, which made the nav a reading of a
+ * month rather than of the estate — and left the one figure a visitor can move
+ * themselves, the approval queue, moving for two different reasons at once.
+ * The nav says how the estate stands. Where a screen behind an entry asks a
+ * month of its own, it asks it there, and its own figures say so.
+ *
+ * Where there is nothing to count the entry shows a dash rather than a figure
+ * someone wrote down — see blockCount and underneathCount.
  *
  * The second group is set apart and named, rather than being three more
  * buttons on the same list. The blocks are parts of the estate: pick one and
@@ -88,12 +96,12 @@ export function SideNav({ view, onChange }: { view: ViewState; onChange: (next: 
         */}
         <p className="shell__group">Ways in</p>
         <ul className="shell__blocks">
-          {waysIn.map((way) => entry(way.id, way.label, estate.wayInCount(way.id, view.period)))}
+          {waysIn.map((way) => entry(way.id, way.label, estate.wayInCount(way.id, CURRENT_PERIOD)))}
         </ul>
 
         <p className="shell__group">The estate</p>
         <ul className="shell__blocks">
-          {blocks.map((block) => entry(block.id, block.label, estate.blockCount(block.id, view.period)))}
+          {blocks.map((block) => entry(block.id, block.label, estate.blockCount(block.id, CURRENT_PERIOD)))}
         </ul>
 
         <p className="shell__group">Underneath</p>

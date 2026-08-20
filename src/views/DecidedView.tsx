@@ -1,6 +1,6 @@
 import type { ViewState } from '../routes'
 import { waysIn, wayInById } from '../model/destinations'
-import { periodLabel } from '../model/periods'
+import { CURRENT_PERIOD, periodLabel } from '../model/periods'
 import { Queue } from '../ui/Queue'
 import { useSession } from '../ui/SessionContext'
 import { ToBuild } from '../ui/ObjectDrawer'
@@ -28,8 +28,8 @@ import { ToBuild } from '../ui/ObjectDrawer'
 export function DecidedView({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
   const { estate } = useSession()
 
-  const summary = estate.whatYouDecided(view.period)
-  const waiting = estate.waitingOn(view.period)
+  const summary = estate.whatYouDecided(CURRENT_PERIOD)
+  const waiting = estate.waitingOn(CURRENT_PERIOD)
 
   if (summary.empty) {
     return (
@@ -74,7 +74,7 @@ export function DecidedView({ view, onChange }: { view: ViewState; onChange: (ne
           {summary.acts.length} {summary.acts.length === 1 ? 'decision' : 'decisions'}, {summary.moved.length}{' '}
           {summary.moved.length === 1 ? 'figure' : 'figures'} moved because of them, and {waiting.length}{' '}
           {waiting.length === 1 ? 'thing' : 'things'} now waiting on somebody who is not you. Read as at{' '}
-          {periodLabel(view.period)}, like everything else here.
+          {periodLabel(CURRENT_PERIOD)}, like everything else here.
         </p>
       </header>
 

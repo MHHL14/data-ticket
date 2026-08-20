@@ -1,5 +1,6 @@
 import type { ViewState, ProvePath } from '../../routes'
-import { PROVE_PATHS } from '../../routes'
+import { periodAsked, PROVE_PATHS } from '../../routes'
+import { AskedPeriod } from '../../ui/AskedPeriod'
 import { touchpoints } from './proveTouchpoints'
 import { attributes } from '../../model/attributes'
 import { controlsAsAt } from '../../model/controls'
@@ -62,12 +63,21 @@ function download(text: string): string {
 }
 
 export function ProveView({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
+  /* The month is part of what is being asked here, so it is read from the
+     question rather than from a frame around it. See `AskedPeriod`. */
+  const period = periodAsked(view)
   const path = (PROVE_PATHS.includes(view.path as ProvePath) ? view.path : 'origin') as ProvePath
 
   return (
     <section className="change" data-testid="prove-view">
       <header className="change__head">
-        <h1 className="list__title">Prove · {periodLabel(view.period)}</h1>
+        <h1 className="list__title">Prove it</h1>
+        {/*
+          Prove is always asked *as at* a moment — which definition held, what
+          the control found, whether a close from two years ago recomputes — so
+          the month is part of the question rather than a setting on the page.
+        */}
+        <AskedPeriod view={view} onChange={onChange} label="As at" />
         <hr className="list__rule" />
         <p className="list__caption">
           Four questions an estate is judged on, and three of them cannot be answered in this bank today. Where a figure
@@ -101,11 +111,14 @@ export function ProveView({ view, onChange }: { view: ViewState; onChange: (next
 /* ============================================================ 1 · the origin */
 
 function Origin({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
+  /* The month is part of what is being asked here, so it is read from the
+     question rather than from a frame around it. See `AskedPeriod`. */
+  const period = periodAsked(view)
   const { estate } = useSession()
 
   const critical = attributes.filter((attribute) => attribute.cde).slice(0, SHOWN)
   const nodeId = view.selected ?? null
-  const chain = nodeId === null ? null : estate.originOf(nodeId, view.period)
+  const chain = nodeId === null ? null : estate.originOf(nodeId, period)
 
   return (
     <div className="change__body" data-testid="prove-origin">
@@ -179,7 +192,7 @@ function Origin({ view, onChange }: { view: ViewState; onChange: (next: ViewStat
             </p>
             <a
               className="button"
-              download={asAtFilenameOf(`Origin of ${chain.nodeId.replace(':', ' ')}`, view.period, 'txt')}
+              download={asAtFilenameOf(`Origin of ${chain.nodeId.replace(':', ' ')}`, period, 'txt')}
               href={download(estate.originArtefact(chain))}
             >
               Export it
@@ -200,17 +213,20 @@ function Origin({ view, onChange }: { view: ViewState; onChange: (next: ViewStat
 /* =============================================================== 2 · the pack */
 
 function Pack({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
+  /* The month is part of what is being asked here, so it is read from the
+     question rather than from a frame around it. See `AskedPeriod`. */
+  const period = periodAsked(view)
   const { estate } = useSession()
 
-  const standing = controlsAsAt(view.period)
-  const assembly = view.selected === null ? null : estate.packAssembly(view.selected, view.period)
+  const standing = controlsAsAt(period)
+  const assembly = view.selected === null ? null : estate.packAssembly(view.selected, period)
 
   return (
     <div className="change__body" data-testid="prove-pack">
       <section className="change__panel">
         <h2 className="change__panel-title">Show me the evidence behind this control</h2>
         <p className="change__lead">
-          {standing.length} controls stood over this estate as at {periodLabel(view.period)}. Everything a pack contains
+          {standing.length} controls stood over this estate as at {periodLabel(period)}. Everything a pack contains
           is already here — the runs, what they read, what they found, the role that has to sign. What does not exist is
           anybody putting it together, which is why most of the {periods.length} closes in this record have nothing
           behind them at all.
@@ -304,11 +320,14 @@ function Pack({ view, onChange }: { view: ViewState; onChange: (next: ViewState)
 /* ============================================================= 3 · coverage */
 
 function Coverage({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
+  /* The month is part of what is being asked here, so it is read from the
+     question rather than from a frame around it. See `AskedPeriod`. */
+  const period = periodAsked(view)
   const { estate } = useSession()
 
-  const summary = estate.coverageOfControlsAsAt(view.period)
-  const uncovered = estate.uncoveredAsAt(view.period)
-  const priority = estate.controlPriorityAsAt(view.period)
+  const summary = estate.coverageOfControlsAsAt(period)
+  const uncovered = estate.uncoveredAsAt(period)
+  const priority = estate.controlPriorityAsAt(period)
 
   return (
     <div className="change__body" data-testid="prove-coverage">
@@ -316,7 +335,7 @@ function Coverage({ view, onChange }: { view: ViewState; onChange: (next: ViewSt
         <h2 className="change__panel-title">What is nothing watching?</h2>
         <p className="change__headline">
           <span data-testid="prove-uncovered">{summary.uncovered}</span> of {summary.criticalElements} critical elements
-          have no control standing over them as at {periodLabel(view.period)}. {summary.stacked} have two or more, which
+          have no control standing over them as at {periodLabel(period)}. {summary.stacked} have two or more, which
           is the same evidence assembled twice by two signatories.
         </p>
         <p className="change__lead">
@@ -348,7 +367,7 @@ function Coverage({ view, onChange }: { view: ViewState; onChange: (next: ViewSt
               <span className="change__basis-where">
                 {element.says} {element.whatItWouldTake}{' '}
                 {element.consumers.length === 0
-                  ? 'No consumer asks for it as at this period.'
+                  ? `No consumer asks for it as at ${periodLabel(period)}.`
                   : `${element.consumers.length} ${element.consumers.length === 1 ? 'consumer asks' : 'consumers ask'} for it.`}
               </span>
             </li>
@@ -386,11 +405,14 @@ function Coverage({ view, onChange }: { view: ViewState; onChange: (next: ViewSt
 /* ========================================================== 4 · reproducing */
 
 function Reproduce({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
+  /* The month is part of what is being asked here, so it is read from the
+     question rather than from a frame around it. See `AskedPeriod`. */
+  const period = periodAsked(view)
   const { estate } = useSession()
 
-  const consumers = estate.consumers(view.period)
+  const consumers = estate.consumers(period)
   const chosen = consumers.find((useCase) => useCase.id === view.selected) ?? null
-  const reproduction = chosen === null ? null : estate.reproduce(chosen.id, view.period)
+  const reproduction = chosen === null ? null : estate.reproduce(chosen.id, period)
 
   return (
     <div className="change__body" data-testid="prove-reproduce">
@@ -424,7 +446,7 @@ function Reproduce({ view, onChange }: { view: ViewState; onChange: (next: ViewS
       <section className="change__panel">
         <h2 className="change__panel-title">What this can and cannot reproduce</h2>
         <p className="change__lead" data-testid="prove-limit">
-          {estate.reproduce(chosen?.id ?? consumers[0]!.id, view.period).reproduces}
+          {estate.reproduce(chosen?.id ?? consumers[0]!.id, period).reproduces}
         </p>
         <p className="callout__requires" data-testid="prove-limit-requires">
           Requires · {capabilityAt(touchpoints, 'prove-view:reproduce').name}
@@ -439,7 +461,7 @@ function Reproduce({ view, onChange }: { view: ViewState; onChange: (next: ViewS
       {reproduction !== null && (
         <section className="change__panel">
           <h2 className="change__panel-title">
-            {reproduction.useCaseName}, as at {periodLabel(view.period)}
+            {reproduction.useCaseName}, as at {periodLabel(period)}
           </h2>
 
           {reproduction.identical ? (
@@ -471,7 +493,7 @@ function Reproduce({ view, onChange }: { view: ViewState; onChange: (next: ViewS
                       <dt>Why it moved</dt>
                       <dd>
                         {difference.because}{' '}
-                        {periodIndex(difference.since) > periodIndex(view.period) &&
+                        {periodIndex(difference.since) > periodIndex(period) &&
                           `Dated ${periodLabel(difference.since)}, after this close.`}
                       </dd>
                     </div>

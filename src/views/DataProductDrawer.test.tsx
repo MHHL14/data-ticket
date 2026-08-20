@@ -139,7 +139,7 @@ describe('DataProductDrawer', () => {
 
     expect(registers).toHaveTextContent('the legacy collateral register')
     expect(screen.getByTestId('retired-register')).toHaveTextContent(/retired in May 2024, and still read here/i)
-    expect(screen.getByTestId('reads-retired')).toHaveTextContent(/not in the Sourcing list for this period/i)
+    expect(screen.getByTestId('reads-retired')).toHaveTextContent(/not in the Sourcing list as at Jun 2026/i)
     expect(screen.getByTestId('reads-retired')).toHaveTextContent(/finding rather than a disagreement/i)
   })
 

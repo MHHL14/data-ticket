@@ -18,7 +18,32 @@ export interface ViewState {
    */
   destination: Destination
   selected: string | null
-  period: Period
+  /**
+   * THE MONTH A QUESTION WAS ASKED AT — WHERE A QUESTION ASKS ONE AT ALL.
+   *
+   * This was `period: Period`, set from a switch in the top right, and it made
+   * every screen in the environment read as *the state of June 2026*. The
+   * estate is not period-bound: an attribute, a lexicon term, a register and a
+   * delivery agreement simply exist. Only some **questions** are — what
+   * arrived, what ran, what held at the time — and a frame that put a month
+   * around all of them made the ones that genuinely have a month
+   * indistinguishable from the ones that do not.
+   *
+   * So it is optional, and it is written only where the screen actually asks:
+   * see `asksAPeriod`. Absent means the question has no month in it, and every
+   * figure on such a screen is counted at the latest close and **names that
+   * close in its own sentence** — a reader who cannot see a control must never
+   * be left working out which month a number belongs to.
+   *
+   * Optional rather than defaulted for the reason `tab` is: a view object
+   * carrying a period on every screen in the environment would make the
+   * round-trip through the URL stop being an identity, and would leave the
+   * ambient switch in place under a different name.
+   *
+   * Every reader goes through `periodAsked`, so there is exactly one place
+   * where "no month was asked for" becomes "the latest close".
+   */
+  askedPeriod?: Period
   query: string
   /**
    * Which tab within the block, where the block has tabs.
@@ -140,6 +165,49 @@ export type ProvePath = 'origin' | 'pack' | 'coverage' | 'reproduce'
 
 export const PROVE_PATHS: readonly ProvePath[] = ['origin', 'pack', 'coverage', 'reproduce']
 
+/**
+ * THE SCREENS WHOSE QUESTION HAS A MONTH IN IT.
+ *
+ * Five, and each one is a question about a month rather than a view of the
+ * estate wearing a month:
+ *
+ * - **Run** — *run the checks on ▾ June 2024.* The month is the question.
+ * - **Prove** — *what held in ▾ June 2024.* Likewise.
+ * - **Sourcing · delivering entities** — what arrived, how completely, how
+ *   late. Every column is an event in a month.
+ * - **Integration · this period** — the rebuilds of a month.
+ * - **Quality · this period** — the checks that ran in a month.
+ *
+ * The last three keep a control of their own rather than losing the month
+ * altogether, and the control sits *inside the screen's own question* — the
+ * select is labelled "Rebuilds in", not "Reporting period". The rule being
+ * held to is that the period is never **ambient**: it is either part of a
+ * question somebody is asking, or named in the sentence reporting the figure.
+ * A screen whose every figure is an event in a month is asking the question,
+ * so it may ask for the month.
+ *
+ * Everywhere else the estate is read as it stands and says so.
+ */
+export function asksAPeriod(view: Pick<ViewState, 'destination' | 'tab'>): boolean {
+  if (view.destination === 'run' || view.destination === 'prove') return true
+  if (view.destination === 'sourcing') return view.tab === 'entities'
+  if (view.destination === 'integration' || view.destination === 'quality') return view.tab === 'period'
+  return false
+}
+
+/**
+ * The month a screen is answering at: what it was asked for, or the latest
+ * close where it was asked for nothing.
+ *
+ * One function, so that "no month in the question" becomes "the latest close"
+ * in exactly one place. Two expressions for one quantity is the thing this
+ * environment argues about, and a screen defaulting for itself is how a
+ * dashboard comes to date its figures a month apart from the block behind it.
+ */
+export function periodAsked(view: ViewState): Period {
+  return view.askedPeriod ?? CURRENT_PERIOD
+}
+
 /** The paths a destination draws. Anything else in the URL is dropped rather than honoured. */
 function pathsFor(destination: Destination): readonly string[] {
   if (destination === 'run') return RUN_PATHS
@@ -162,7 +230,6 @@ export const MAX_STEP = 11
 export const DEFAULT_VIEW: ViewState = {
   destination: 'home',
   selected: null,
-  period: CURRENT_PERIOD,
   query: '',
   about: false,
 }
@@ -185,17 +252,32 @@ export function parseHash(hash: string): ViewState {
   const path_ = params.get('path')
   const onChange = destination === 'change'
 
+  // Checked against the block it is named beside, not merely against a list
+  // of tab names: `#/requirements?tab=entities` names a real tab of a
+  // different block, and honouring it would leave the URL claiming a place
+  // the screen has never heard of.
+  const onTab = tab && isBlockTab(destination, tab) ? tab : undefined
+
   return {
     destination,
     selected: selected && selected.length > 0 ? selected : null,
-    period: period && isPeriod(period) ? period : DEFAULT_VIEW.period,
+    /*
+      Checked against the screen that asks it, exactly as the tab and the
+      lineage controls are. A `period=` on a screen with no month in its
+      question is an address naming a control that screen does not draw — and
+      honouring it would put the ambient switch back, invisibly, for anybody
+      who followed an old link.
+
+      Dropped rather than refused. Links carrying `period=` into the four
+      blocks have been shared, and a shared finding that dies is a finding
+      wasted: the address resolves to the screen it names, at the latest
+      close, which the screen then states in words.
+    */
+    askedPeriod:
+      period !== null && isPeriod(period) && asksAPeriod({ destination, tab: onTab }) ? period : undefined,
     query: params.get('q') ?? '',
     about: params.get('about') === '1',
-    // Checked against the block it is named beside, not merely against a list
-    // of tab names: `#/requirements?tab=entities` names a real tab of a
-    // different block, and honouring it would leave the URL claiming a place
-    // the screen has never heard of.
-    tab: tab && isBlockTab(destination, tab) ? tab : undefined,
+    tab: onTab,
     /*
       Checked against the same gate the tab is, and for the same reason: a
       lineage parameter on a block with no lineage tab is an address naming a
@@ -250,9 +332,16 @@ export const MAX_DEPTH = 8
 export function toHash(view: ViewState): string {
   const params = new URLSearchParams()
   if (view.selected) params.set('sel', view.selected)
-  if (view.period !== DEFAULT_VIEW.period) params.set('period', view.period)
   if (view.query) params.set('q', view.query)
   if (view.about) params.set('about', '1')
+  /*
+    Only where the screen asks one, under the same rule the tab follows. A
+    visitor who set a month on the rebuilds and then clicked the products tab
+    would otherwise get `#/integration?period=2024-06` — an address naming a
+    control that screen does not draw, which parseHash would then silently
+    drop. Leaving the question leaves the month behind at both ends instead.
+  */
+  if (view.askedPeriod !== undefined && asksAPeriod(view)) params.set('period', view.askedPeriod)
   /*
     Only where the destination actually has it. The nav carries the rest of the
     view state across a block change and drops only the selection, so a visitor

@@ -77,15 +77,24 @@ describe('App', () => {
     expect(window.location.hash).toContain('sel=default-status')
   })
 
+  /*
+    This also asserted that the top bar's period switch came back at 2024-06.
+    There is no top-bar period switch: the estate is not period-bound, so the
+    month moved into the questions that have one — see ui/period.test.tsx,
+    which pins both that the control is gone and that a link carrying an old
+    `period=` still resolves. What this test is about is that a forwarded link
+    reconstructs the screen and the open drawer, which it still does.
+  */
   test('an opened URL restores the same view', async () => {
-    window.location.hash = '#/requirements?sel=sme-indicator&period=2024-06'
-    const user = userEvent.setup()
-    render(<App />)
-    await user.type(screen.getByLabelText('Password'), 'abn')
-    await user.click(screen.getByRole('button', { name: 'Enter' }))
+    await enter('#/requirements?sel=sme-indicator')
 
     expect(screen.getByRole('complementary', { name: 'SME indicator' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Reporting period')).toHaveValue('2024-06')
+    expect(window.location.hash).toContain('sel=sme-indicator')
+  })
+
+  test('a forwarded link carrying the old period parameter still lands on its screen', async () => {
+    await enter('#/requirements?sel=sme-indicator&period=2024-06')
+    expect(screen.getByRole('complementary', { name: 'SME indicator' })).toBeInTheDocument()
   })
 
   /**
@@ -140,8 +149,8 @@ describe('App', () => {
     expect(screen.getByRole('table', { name: 'Data products and the sets drawn from them' })).toBeInTheDocument()
     expect(window.location.hash).toContain('#/integration')
 
-    await user.click(screen.getByRole('button', { name: 'This period' }))
-    expect(screen.getByRole('table', { name: 'Rebuilds of this period' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Rebuilds' }))
+    expect(screen.getByRole('table', { name: 'Rebuilds' })).toBeInTheDocument()
     expect(window.location.hash).toContain('tab=period')
   })
 
@@ -188,15 +197,17 @@ describe('App', () => {
     expect(window.location.hash).toContain('tab=entities')
   })
 
-  test('a link to a tab reconstructs that tab', async () => {
-    window.location.hash = '#/sourcing?tab=entities&period=2024-06'
-    const user = userEvent.setup()
-    render(<App />)
-    await user.type(screen.getByLabelText('Password'), 'abn')
-    await user.click(screen.getByRole('button', { name: 'Enter' }))
+  /*
+    The delivering-entities tab is one of the five screens whose question has a
+    month in it, so a link carrying one still reconstructs it — but through the
+    tab's own control, which is labelled with the tab's own question rather
+    than with the words "reporting period".
+  */
+  test('a link to a tab reconstructs that tab, and the month it was asked at', async () => {
+    await enter('#/sourcing?tab=entities&period=2024-06')
 
     expect(screen.getByRole('table', { name: 'Entities delivering into the estate' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Reporting period')).toHaveValue('2024-06')
+    expect(screen.getByLabelText('Delivering in')).toHaveValue('2024-06')
   })
 
   /**
@@ -420,8 +431,13 @@ describe('App', () => {
   test.each([
     ['Explore', 'Explore'],
     ['Change', 'Change'],
-    ['Run', /^Run · /],
-    ['Prove', /^Prove · /],
+    /*
+      Run and Prove no longer print a month in their heading: the month is part
+      of the question they ask, in a control below the title, so the title says
+      what the screen is rather than which close it happens to be reading.
+    */
+    ['Run', 'Run the month'],
+    ['Prove', 'Prove it'],
   ])('the %s way in reaches its own screen and lands in the URL', async (label, heading) => {
     const user = await enter()
     await user.click(screen.getByRole('button', { name: new RegExp(`^${label}`) }))

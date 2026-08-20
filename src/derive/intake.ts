@@ -156,7 +156,7 @@ function confidenceOf(row: {
       because:
         consumers >= 3
           ? `No article was selected for this, so it rests on your own words and nothing can be cited for it — but ${consumers} reports already ask for the datum, which corroborates that it exists and is used, if not that this is the shape you want it in.`
-          : `No article was selected for this and ${consumers === 0 ? 'no report asks' : `only ${consumers} ${consumers === 1 ? 'report asks' : 'reports ask'}`} for the datum as at this period, so your own words are the only thing standing behind it.`,
+          : `No article was selected for this and ${consumers === 0 ? 'no report asks' : `only ${consumers} ${consumers === 1 ? 'report asks' : 'reports ask'}`} for the datum as at ${periodLabel(row.period)}, so your own words are the only thing standing behind it.`,
     }
   }
 
@@ -170,7 +170,7 @@ function confidenceOf(row: {
   if (consumers >= 3) {
     return {
       level: 'high',
-      because: `${consumers} reports already ask for this datum as at this period, so proposing it is a description of what the estate does rather than a guess about what you want.`,
+      because: `${consumers} reports already ask for this datum as at ${periodLabel(row.period)}, so proposing it is a description of what the estate does rather than a guess about what you want.`,
     }
   }
 
@@ -183,7 +183,7 @@ function confidenceOf(row: {
 
   return {
     level: 'low',
-    because: 'No report asks for this datum as at this period, so nothing in the estate corroborates the proposal beyond the basis it was read out of.',
+    because: `No report asks for this datum as at ${periodLabel(row.period)}, so nothing in the estate corroborates the proposal beyond the basis it was read out of.`,
   }
 }
 
@@ -445,7 +445,7 @@ export function proposalFor(row: DerivedRequirement, period: Period): Proposal {
         what: 'Already asked for by',
         detail:
           consumers.length === 0
-            ? 'No other report, as at this period.'
+            ? `No other report, as at ${periodLabel(period)}.`
             : consumers.map((useCaseId) => useCaseById(useCaseId).name).join(' · '),
       },
     ],
@@ -759,7 +759,7 @@ export function demandGaps(
             : `Extend the delivery agreement of ${scope} to carry ${row.attributeName} from ${periodLabel(demand.scope.fromPeriod)}, against the register already claiming it.`,
         because:
           golden.status === 'none'
-            ? 'No register of record is registered for it as at this period, so there is nothing to extend — this is a source to find and an agreement to negotiate.'
+            ? `No register of record is registered for it as at ${periodLabel(period)}, so there is nothing to extend — this is a source to find and an agreement to negotiate.`
             : golden.status === 'contested'
               ? 'Two registers both claim to be the record for it. Which one this report reads is a decision for a person, not something the environment can settle.'
               : `${golden.source!.name} is the registered record for it, and nothing is arriving from it into this scope as at ${periodLabel(period)}.`,

@@ -4,7 +4,7 @@ import { DeltaFlow } from './DeltaFlow'
 import { SourceChangeFlow } from './SourceChangeFlow'
 import { Queue } from '../../ui/Queue'
 import { useSession } from '../../ui/SessionContext'
-import { periodLabel } from '../../model/periods'
+import { CURRENT_PERIOD, periodLabel } from '../../model/periods'
 
 export { touchpoints } from './changeTouchpoints'
 
@@ -53,7 +53,7 @@ export function ChangeView({ view, onChange }: { view: ViewState; onChange: (nex
    * behind it cannot account for is the contradiction that costs every other
    * number on the page its credibility.
    */
-  const waiting = estate.waitingOn(view.period)
+  const waiting = estate.waitingOn(CURRENT_PERIOD)
 
   return (
     <section className="change" data-testid="change-view">
@@ -103,7 +103,7 @@ export function ChangeView({ view, onChange }: { view: ViewState; onChange: (nex
                 </button>
                 <span className="change__basis-where">
                   {estate.takenFor(demand.id).length} requirements taken, serving from{' '}
-                  {periodLabel(demand.scope.fromPeriod)}. It is in the consumer list as at {periodLabel(view.period)}.
+                  {periodLabel(demand.scope.fromPeriod)}. It is in the consumer list as at {periodLabel(CURRENT_PERIOD)}.
                 </span>
               </li>
             ))}

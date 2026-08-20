@@ -183,7 +183,7 @@ export const ACTIONS: readonly Action[] = [
     id: 'run-the-checks',
     block: 'quality',
     trigger: 'run',
-    question: 'Run the checks on this period',
+    question: 'Run the checks on a month and show me what broke',
     button: 'Run the checks',
     returns: 'outcomes per entity, with the deviations and how large each one is',
     answeredBy: 'run',

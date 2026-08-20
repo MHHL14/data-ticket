@@ -1,3 +1,4 @@
+import { CURRENT_PERIOD } from '../model/periods'
 import type { CapabilityKind, Lever } from '../model/types'
 import type { ViewState } from '../routes'
 import { capabilityById } from '../model/capabilities'
@@ -337,7 +338,7 @@ export function ToBeBuiltView({ view, onChange }: { view: ViewState; onChange: (
       ]}
       rows={rows}
       rowKey={(summary) => summary.capabilityId}
-      period={view.period}
+      period={CURRENT_PERIOD}
       selected={view.selected}
       onSelect={(summary) => onChange({ ...view, selected: summary.capabilityId })}
       renderRow={(summary) => {

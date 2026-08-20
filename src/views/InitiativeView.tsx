@@ -1,3 +1,4 @@
+import { CURRENT_PERIOD } from '../model/periods'
 import { useRef } from 'react'
 import type { BlockId } from '../model/types'
 import type { ViewState } from '../routes'
@@ -151,7 +152,7 @@ export function InitiativeView({ view, onChange }: { view: ViewState; onChange: 
         <ExportCsv
           table={table}
           what="Initiatives and what each one carries"
-          period={view.period}
+          period={CURRENT_PERIOD}
           rows={initiatives.length}
         />
       </header>

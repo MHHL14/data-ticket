@@ -62,7 +62,7 @@ const ROUTES: readonly [name: string, hash: string][] = [
   ['sourcing — registers', '#/sourcing'],
   ['sourcing — delivering entities', '#/sourcing?tab=entities'],
   ['integration — products', '#/integration'],
-  ['integration — the monthly rebuild', '#/integration?tab=rebuild'],
+  ['integration — the monthly rebuild', '#/integration?tab=period'],
   ['quality — rules', '#/quality'],
   ['quality — this period', '#/quality?tab=period'],
   ['quality — coverage', '#/quality?tab=coverage'],

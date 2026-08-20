@@ -116,7 +116,7 @@ export function productRunFor(productId: string, period: Period): ProductRun {
 
   const because = [
     rebuild === null
-      ? 'Nothing was scheduled for it in this period.'
+      ? `Nothing was scheduled for it in ${periodLabel(period)}.`
       : rebuild.status === 'not-run'
         ? 'It did not run at all this month, and nothing downstream noticed.'
         : rebuild.status === 'failed'
@@ -387,7 +387,7 @@ function proposalFor(deviation: Deviation): Proposal {
     id: deviationId(deviation),
     proposes: `Correct the ${deviation.recordsDeviating.toLocaleString('en-GB')} records of ${attribute.name} failing this check at ${entity.name}, and restate ${periodLabel(deviation.period)}.`,
     basis: [
-      { what: 'The check', detail: `${rule.checks} — a ${rule.category} check, in force at this period.` },
+      { what: 'The check', detail: `${rule.checks} — a ${rule.category} check, in force as at ${periodLabel(deviation.period)}.` },
       {
         what: 'What it found',
         detail: `${deviation.recordsDeviating.toLocaleString('en-GB')} of ${deviation.recordsChecked.toLocaleString('en-GB')} records read, ${(share * 100).toFixed(1)}% of the book. ${deviation.note}`,
@@ -397,13 +397,13 @@ function proposalFor(deviation: Deviation): Proposal {
         detail:
           months === 0
             ? `${periodLabel(deviation.period)} — the first month it has failed at this book.`
-            : `${periodLabel(deviation.deviatingSince)} — ${months} unbroken ${months === 1 ? 'month' : 'months'} as at this period.`,
+            : `${periodLabel(deviation.deviatingSince)} — ${months} unbroken ${months === 1 ? 'month' : 'months'} as at ${periodLabel(deviation.period)}.`,
       },
       {
         what: 'Who is downstream',
         detail:
           deviation.consumers.length === 0 && deviation.takingAnExtract.length === 0
-            ? 'Nothing built carries this datum to anybody, and no consumer asks for it as at this period.'
+            ? `Nothing built carries this datum to anybody, and no consumer asks for it as at ${periodLabel(deviation.period)}.`
             : `${deviation.consumers.length} ${deviation.consumers.length === 1 ? 'consumer receives' : 'consumers receive'} it through a data set somebody built, and ${deviation.takingAnExtract.length} more asked for it and take an extract nothing here models — those are the ones nobody thinks to tell.`,
       },
     ],

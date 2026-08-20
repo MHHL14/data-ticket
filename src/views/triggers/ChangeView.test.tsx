@@ -25,7 +25,7 @@ import { capabilityById } from '../../model/capabilities'
  * the Change trigger can be shown counting it.
  */
 
-const AT: ViewState = { ...DEFAULT_VIEW, destination: 'change', period: '2026-06' }
+const AT: ViewState = { ...DEFAULT_VIEW, destination: 'change', askedPeriod: '2026-06' }
 
 /**
  * The whole app's state loop in miniature. The flow writes the step and the

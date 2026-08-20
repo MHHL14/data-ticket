@@ -18,7 +18,7 @@ import { DEFAULT_VIEW, type ViewState } from '../routes'
  * empty panels.
  */
 
-const AT: ViewState = { ...DEFAULT_VIEW, destination: 'decided', period: '2026-06' }
+const AT: ViewState = { ...DEFAULT_VIEW, destination: 'decided', askedPeriod: '2026-06' }
 
 /**
  * The closing screen beside a screen a decision can be taken on, because what

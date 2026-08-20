@@ -1,11 +1,11 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { RequirementsView, TERM_STATUS_LABELS } from './RequirementsView'
+import { RequirementsView, TERM_STATUS_LABELS, termStatusFor } from './RequirementsView'
 import { DEFAULT_VIEW } from '../routes'
 import { attributes, orphanAttributes } from '../model/attributes'
 import { unsourcedAttributes } from '../model/sources'
-import { settledInsideTheRecord, termById } from '../model/terms'
-import { periods, recordIndex } from '../model/periods'
+import { approvedAsAt, settledInsideTheRecord, termById } from '../model/terms'
+import { periods, recordIndex, type Period } from '../model/periods'
 import {
   useCasesForAttribute,
   requirementsForUseCase,
@@ -38,8 +38,8 @@ describe('RequirementsView', () => {
   test('states the duplication as arithmetic rather than as a claim', () => {
     render(<RequirementsView view={DEFAULT_VIEW} onChange={() => {}} />)
     const caption = screen.getByTestId('caption-demand')
-    const total = requirementTotal(DEFAULT_VIEW.period)
-    const distinct = requestedAttributeCount(DEFAULT_VIEW.period)
+    const total = requirementTotal(CURRENT_PERIOD)
+    const distinct = requestedAttributeCount(CURRENT_PERIOD)
 
     expect(caption).toHaveTextContent(String(total))
     expect(caption).toHaveTextContent(String(distinct))
@@ -62,7 +62,7 @@ describe('RequirementsView', () => {
     const withConsumer = rows.filter((row) => !within(row).queryByText(/asked for by nobody/i))
 
     expect(withConsumer.length).toBeGreaterThan(0)
-    expect(withConsumer).toHaveLength(requestedAttributeCount(DEFAULT_VIEW.period))
+    expect(withConsumer).toHaveLength(requestedAttributeCount(CURRENT_PERIOD))
     expect(screen.getByTestId('caption-demand')).toHaveTextContent(String(withConsumer.length))
     expect(rows).toHaveLength(attributes.length)
   })
@@ -71,15 +71,24 @@ describe('RequirementsView', () => {
    * raisedAt was generated and read by nothing, so the requirement total
    * stood at 558 in all 54 periods while the coverage column beside it moved.
    */
-  test('the requirement total moves with the period, and so does what it resolves to', () => {
-    const { rerender } = render(<RequirementsView view={DEFAULT_VIEW} onChange={() => {}} />)
-    const now = screen.getByTestId('caption-demand').textContent
+  /*
+    THE TOTAL STILL CLIMBS ACROSS THE RECORD; THIS SCREEN READS THE LATEST CLOSE.
 
-    rerender(<RequirementsView view={{ ...DEFAULT_VIEW, period: '2023-06' }} onChange={() => {}} />)
-    const then = screen.getByTestId('caption-demand').textContent
+    raisedAt was generated and read by nothing, so the requirement total stood
+    at 558 in all 54 periods while the coverage column beside it moved. That is
+    still the thing worth pinning, and it is pinned of the derivation — the
+    requirements block asks no month now, because what somebody needs and what
+    it means is not an event in a month. What the screen owes instead is to say
+    which close it counted at, which is asserted here too.
+  */
+  test('the requirement total climbs across the record, and the caption names the close it read', () => {
+    expect(requirementTotal('2023-06')).toBeLessThan(requirementTotal(CURRENT_PERIOD))
 
-    expect(then).not.toBe(now)
-    expect(then).toContain(String(requirementTotal('2023-06')))
+    render(<RequirementsView view={DEFAULT_VIEW} onChange={() => {}} />)
+    const caption = screen.getByTestId('caption-demand')
+
+    expect(caption).toHaveTextContent(String(requirementTotal(CURRENT_PERIOD)))
+    expect(caption).toHaveTextContent('as at Jun 2026')
   })
 
   /**
@@ -95,9 +104,9 @@ describe('RequirementsView', () => {
     const caption = screen.getByTestId('caption-conflicts')
 
     expect(caption).toHaveTextContent(
-      new RegExp(`${conflictCount(DEFAULT_VIEW.period)} of the ${termTotalAsAt(DEFAULT_VIEW.period)} terms`),
+      new RegExp(`${conflictCount(CURRENT_PERIOD)} of the ${termTotalAsAt(CURRENT_PERIOD)} terms`),
     )
-    expect(caption).not.toHaveTextContent(String(uniqueAttributeCount(DEFAULT_VIEW.period)))
+    expect(caption).not.toHaveTextContent(String(uniqueAttributeCount(CURRENT_PERIOD)))
   })
 
   /**
@@ -107,18 +116,19 @@ describe('RequirementsView', () => {
    * Jan 2022", in a month when 151 terms were in force. A denominator from a
    * different month than its own numerator is not a ratio.
    */
-  test('the conflict figure is out of the terms in force at the period, not the whole file', () => {
-    render(<RequirementsView view={{ ...DEFAULT_VIEW, period: '2022-01' }} onChange={() => {}} />)
+  test('the conflict figure is out of the terms in force at the close, not the whole file', () => {
+    render(<RequirementsView view={DEFAULT_VIEW} onChange={() => {}} />)
     const caption = screen.getByTestId('caption-conflicts')
 
-    expect(termTotalAsAt('2022-01')).toBeLessThan(termTotal())
-    expect(caption).toHaveTextContent(String(termTotalAsAt('2022-01')))
+    /* Still a real difference at the latest close: 178 in force out of a file of 192. */
+    expect(termTotalAsAt(CURRENT_PERIOD)).toBeLessThan(termTotal())
+    expect(caption).toHaveTextContent(String(termTotalAsAt(CURRENT_PERIOD)))
     expect(caption).not.toHaveTextContent(new RegExp(`of the ${termTotal()} terms`))
   })
 
   test('the disclosure names how many terms carry two deviating consumers, not just one', () => {
     render(<RequirementsView view={DEFAULT_VIEW} onChange={() => {}} />)
-    const twoSided = conflicts(DEFAULT_VIEW.period).filter((conflict) => conflict.deviations.length > 1)
+    const twoSided = conflicts(CURRENT_PERIOD).filter((conflict) => conflict.deviations.length > 1)
 
     expect(twoSided).toHaveLength(1)
     expect(screen.getByTestId('caption-conflicts')).toHaveTextContent(new RegExp(`${twoSided.length} of (them|those)`))
@@ -129,12 +139,19 @@ describe('RequirementsView', () => {
    * open today. In mid-2022 no consumer had yet departed from a lexicon
    * definition, and the screen has to be able to say so.
    */
-  test('the conflict figure moves with the period', () => {
-    const { rerender } = render(<RequirementsView view={DEFAULT_VIEW} onChange={() => {}} />)
-    const now = screen.getByTestId('caption-conflicts').textContent
+  /*
+    In mid-2022 no consumer had yet departed from a lexicon definition, and the
+    count has to be able to say so. The screen reads the latest close, so the
+    growth is asserted of the derivation and the caption is checked against the
+    close it names.
+  */
+  test('the conflict count grows across the record, and the caption states the close', () => {
+    expect(conflictCount('2022-06')).toBeLessThan(conflictCount(CURRENT_PERIOD))
 
-    rerender(<RequirementsView view={{ ...DEFAULT_VIEW, period: '2022-06' }} onChange={() => {}} />)
-    expect(screen.getByTestId('caption-conflicts').textContent).not.toBe(now)
+    render(<RequirementsView view={DEFAULT_VIEW} onChange={() => {}} />)
+    const caption = screen.getByTestId('caption-conflicts')
+    expect(caption).toHaveTextContent(String(conflictCount(CURRENT_PERIOD)))
+    expect(caption).toHaveTextContent('as at Jun 2026')
   })
 
   /**
@@ -155,10 +172,10 @@ describe('RequirementsView', () => {
     const table = estateTable()
     const rows = within(table).getAllByRole('row').slice(1)
 
-    expect(requestedAttributeCount(DEFAULT_VIEW.period) + unrequestedAttributeCount(DEFAULT_VIEW.period)).toBe(rows.length)
+    expect(requestedAttributeCount(CURRENT_PERIOD) + unrequestedAttributeCount(CURRENT_PERIOD)).toBe(rows.length)
     expect(screen.getByTestId('caption-total')).toHaveTextContent(String(rows.length))
-    expect(screen.getByTestId('caption-total')).toHaveTextContent(String(requestedAttributeCount(DEFAULT_VIEW.period)))
-    expect(screen.getByTestId('caption-total')).toHaveTextContent(String(unrequestedAttributeCount(DEFAULT_VIEW.period)))
+    expect(screen.getByTestId('caption-total')).toHaveTextContent(String(requestedAttributeCount(CURRENT_PERIOD)))
+    expect(screen.getByTestId('caption-total')).toHaveTextContent(String(unrequestedAttributeCount(CURRENT_PERIOD)))
     /* And it is behind the disclosure rather than above the table. */
     expect(screen.getByTestId('caption-total').closest('details')).not.toBeNull()
   })
@@ -231,7 +248,7 @@ describe('RequirementsView', () => {
     expect(screen.getByTestId('caption-unrequested')).toHaveTextContent(String(neverRequestedAttributes().length))
     expect(screen.getByTestId('caption-orphans')).toHaveTextContent(String(orphanAttributes().length))
     expect(screen.getByTestId('caption-unsourced')).toHaveTextContent(String(unsourcedAttributes().length))
-    expect(screen.getByTestId('caption-conflicts')).toHaveTextContent(String(conflictCount(DEFAULT_VIEW.period)))
+    expect(screen.getByTestId('caption-conflicts')).toHaveTextContent(String(conflictCount(CURRENT_PERIOD)))
   })
 
   test('the disclosure holding them starts closed, so the table is what the screen opens on', () => {
@@ -246,7 +263,7 @@ describe('RequirementsView', () => {
   test('keeps the attributes nobody asks for in the list, marked as such', () => {
     render(<RequirementsView view={DEFAULT_VIEW} onChange={() => {}} />)
     const table = estateTable()
-    expect(within(table).getAllByText(/asked for by nobody/i)).toHaveLength(unrequestedAttributeCount(DEFAULT_VIEW.period))
+    expect(within(table).getAllByText(/asked for by nobody/i)).toHaveLength(unrequestedAttributeCount(CURRENT_PERIOD))
   })
 
   test('lists the most-requested attributes first, not in authoring order', () => {
@@ -257,8 +274,8 @@ describe('RequirementsView', () => {
     const secondName = within(rows[1]!).getByRole('button').textContent
     const firstAttribute = attributes.find((attribute) => attribute.name === firstName)!
     const secondAttribute = attributes.find((attribute) => attribute.name === secondName)!
-    expect(useCasesForAttribute(firstAttribute.id, DEFAULT_VIEW.period).length).toBeGreaterThanOrEqual(
-      useCasesForAttribute(secondAttribute.id, DEFAULT_VIEW.period).length,
+    expect(useCasesForAttribute(firstAttribute.id, CURRENT_PERIOD).length).toBeGreaterThanOrEqual(
+      useCasesForAttribute(secondAttribute.id, CURRENT_PERIOD).length,
     )
   })
 
@@ -285,7 +302,7 @@ describe('RequirementsView', () => {
     render(<RequirementsView view={{ ...DEFAULT_VIEW, query: 'AnaCredit' }} onChange={() => {}} />)
     const table = estateTable()
     const rows = within(table).getAllByRole('row').slice(1)
-    expect(rows).toHaveLength(requirementsForUseCase('anacredit', DEFAULT_VIEW.period).length)
+    expect(rows).toHaveLength(requirementsForUseCase('anacredit', CURRENT_PERIOD).length)
   })
 
   test('finds an attribute through the lexicon term behind it', () => {
@@ -417,17 +434,19 @@ describe('RequirementsView', () => {
     const term = termById(attribute.termId)
     const requested = recordIndex(term.requestedAt)
     const approved = recordIndex(term.approvedAt!)
-    const view = { ...DEFAULT_VIEW, query: attribute.name }
+    /*
+      The screen reads the latest close, so the three states are asked of the
+      function that decides them rather than of three renderings. It is the
+      same function the table calls, which is what keeps this a test of the
+      column rather than of a restatement of it.
+    */
+    const status = (period: Period) => termStatusFor(attribute, new Set<string>(), period, approvedAsAt).label
 
-    const { rerender } = render(<RequirementsView view={{ ...view, period: periods[requested - 1]! }} onChange={() => {}} />)
-    expect(screen.getByText('No term yet')).toBeInTheDocument()
+    expect(status(periods[requested - 1]!)).toBe('No term yet')
+    expect(status(periods[approved - 1]!)).toBe('In approval')
+    expect(status(term.approvedAt as Period)).toBe(TERM_STATUS_LABELS[term.status])
 
-    rerender(<RequirementsView view={{ ...view, period: periods[approved - 1]! }} onChange={() => {}} />)
-    expect(screen.getByText('In approval')).toBeInTheDocument()
-    expect(screen.queryByText('No term yet')).not.toBeInTheDocument()
-
-    rerender(<RequirementsView view={{ ...view, period: term.approvedAt! }} onChange={() => {}} />)
-    expect(screen.queryByText('In approval')).not.toBeInTheDocument()
+    render(<RequirementsView view={{ ...DEFAULT_VIEW, query: attribute.name }} onChange={() => {}} />)
     expect(screen.getByText(TERM_STATUS_LABELS[term.status])).toBeInTheDocument()
   })
 
@@ -438,12 +457,18 @@ describe('RequirementsView', () => {
    * has always had are in force in the first month of the record.
    */
   test('the settled vocabulary is not in the approval queue in the first month', () => {
-    render(<RequirementsView view={{ ...DEFAULT_VIEW, period: '2022-01' }} onChange={() => {}} />)
-    const table = estateTable()
-    const inApproval = within(table).queryAllByText('In approval')
-    const settledRows = within(table).getAllByText(/^(In lexicon|Derivation)$/)
+    /*
+      Asked of the column's own function at January 2022, because the screen
+      reads the latest close and there is no longer a way to render it there.
+      The rule is unchanged and so is the month it is about.
+    */
+    const labels = attributes.map(
+      (attribute) => termStatusFor(attribute, new Set<string>(), '2022-01', approvedAsAt).label,
+    )
+    const inApproval = labels.filter((label) => label === 'In approval')
+    const settled = labels.filter((label) => label === 'In lexicon' || label === 'Derivation')
 
-    expect(settledRows.length).toBeGreaterThan(inApproval.length * 10)
+    expect(settled.length).toBeGreaterThan(inApproval.length * 10)
   })
 
   test('marks an attribute with no term at all', () => {

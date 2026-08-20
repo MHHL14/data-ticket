@@ -3714,3 +3714,45 @@
   align-self: flex-start;
   margin-top: var(--space-xs);
 }
+
+/* ================================================================ THE MONTH
+   What is left of the period switch that used to sit in the top bar. It
+   survives only on the five screens whose question has a month in it, and it
+   is styled to read as part of a sentence rather than as a setting: the label
+   is the screen's own question, the select sits on the same line, and the two
+   together read "rebuilds in ▾ June 2024".
+
+   Deliberately not a field with a boxed label. A control that looked like a
+   form control would read as a setting on the page, which is exactly what it
+   stopped being.
+   ============================================================================ */
+.asked {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-xs);
+  margin-top: var(--space-xs);
+  font-size: var(--fs-body);
+  color: var(--text-body);
+}
+
+.asked__label {
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+}
+
+.asked__select {
+  font-family: var(--font-base);
+  font-size: var(--fs-body);
+  color: var(--green-dark);
+  background: var(--surface-white);
+  border: 0;
+  border-bottom: var(--border-strong) solid var(--green);
+  border-radius: var(--radius-card);
+  padding: 0 var(--space-2xs) var(--space-2xs);
+  cursor: pointer;
+}
+
+.asked__select:focus-visible {
+  outline: var(--focus-ring-w) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}

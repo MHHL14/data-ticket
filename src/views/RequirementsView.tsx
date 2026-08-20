@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { Attribute, Term, TermStatus, Touchpoint } from '../model/types'
 import { touchpoints } from './requirementsTouchpoints'
 import type { ViewState } from '../routes'
-import { periodLabel, periods, type Period } from '../model/periods'
+import { CURRENT_PERIOD, periodLabel, periods, type Period } from '../model/periods'
 import { attributes, orphanAttributes } from '../model/attributes'
 import { unsourcedAttributes } from '../model/sources'
 import { termById, existsAsAt } from '../model/terms'
@@ -91,8 +91,16 @@ function conflictedTermIds(conflicts: Conflict[]): Set<string> {
  * contradicting each other across four inches of table. A term that had not
  * been requested yet was not in the lexicon, and one still in the approval
  * queue was not either.
+ *
+ * EXPORTED, BECAUSE THE STATES IT DECIDES BELONG TO MONTHS THIS SCREEN NO
+ * LONGER RENDERS. The table reads the latest close — what somebody needs and
+ * what it means is not an event in a month — so the three states this walks
+ * through across a term's life are asked of it directly rather than of three
+ * renderings of a screen that can only be in one of them. It is the same
+ * function the table calls, which is what keeps that a test of the column
+ * rather than of a restatement of it.
  */
-function termStatusFor(
+export function termStatusFor(
   attribute: Attribute,
   conflicted: Set<string>,
   period: Period,
@@ -131,9 +139,9 @@ function matchesQuery(attribute: Attribute, query: string, period: Period, estat
 export function RequirementsView({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
   const estate = useEstate()
   const query = view.query.trim().toLowerCase()
-  const matched = query ? attributes.filter((attribute) => matchesQuery(attribute, query, view.period, estate)) : attributes
-  const rows = estate.sortByDemand(matched, view.period)
-  const conflicted = conflictedTermIds(estate.conflicts(view.period))
+  const matched = query ? attributes.filter((attribute) => matchesQuery(attribute, query, CURRENT_PERIOD, estate)) : attributes
+  const rows = estate.sortByDemand(matched, CURRENT_PERIOD)
+  const conflicted = conflictedTermIds(estate.conflicts(CURRENT_PERIOD))
   const namedEntity = query ? (entities.find((entity) => entity.name.toLowerCase().includes(query)) ?? null) : null
 
   /**
@@ -144,7 +152,7 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
   const [handoverOpen, setHandoverOpen] = useState(false)
 
   /** Counted, not stated: the terms two consumers each read their own way. */
-  const twoSided = estate.conflicts(view.period).filter((conflict) => conflict.deviations.length > 1).length
+  const twoSided = estate.conflicts(CURRENT_PERIOD).filter((conflict) => conflict.deviations.length > 1).length
 
   /**
    * What the table holds that reading down it will not show. Each of these
@@ -175,12 +183,12 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
      */
     {
       id: 'caption-total',
-      what: `In the estate, and asked for by nobody as at ${periodLabel(view.period)}`,
-      figure: `${estate.unrequestedAttributeCount(view.period)} of ${
-        estate.requestedAttributeCount(view.period) + estate.unrequestedAttributeCount(view.period)
+      what: `In the estate, and asked for by nobody as at ${periodLabel(CURRENT_PERIOD)}`,
+      figure: `${estate.unrequestedAttributeCount(CURRENT_PERIOD)} of ${
+        estate.requestedAttributeCount(CURRENT_PERIOD) + estate.unrequestedAttributeCount(CURRENT_PERIOD)
       }`,
       note: `That is the whole of the difference between the ${estate.requestedAttributeCount(
-        view.period,
+        CURRENT_PERIOD,
       )} attributes the caption above counts and the rows in this table. They are sourced, stored and rebuilt every month like the rest.`,
     },
     {
@@ -223,8 +231,8 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
      */
     {
       id: 'caption-conflicts',
-      what: `Read by at least one consumer in a way that departs from the agreed definition as at ${periodLabel(view.period)}`,
-      figure: `${estate.conflictCount(view.period)} of the ${estate.termTotalAsAt(view.period)} terms then in force`,
+      what: `Read by at least one consumer in a way that departs from the agreed definition as at ${periodLabel(CURRENT_PERIOD)}`,
+      figure: `${estate.conflictCount(CURRENT_PERIOD)} of the ${estate.termTotalAsAt(CURRENT_PERIOD)} terms then in force`,
       note: `A deviating consumer is a second definition on a settled term: the consumer’s reading, and the lexicon’s${
         twoSided > 0
           ? `. ${twoSided} of them ${twoSided === 1 ? 'carries' : 'carry'} a third, read by two consumers at once`
@@ -271,9 +279,9 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
           id: 'caption-demand',
           body: (
             <>
-              <strong>{estate.requirementTotal(view.period)} requirements</strong> raised as at {periodLabel(view.period)}{' '}
-              resolve to {estate.requestedAttributeCount(view.period)} distinct attributes:{' '}
-              {estate.requirementTotal(view.period) - estate.requestedAttributeCount(view.period)} of them ask for a datum somebody
+              <strong>{estate.requirementTotal(CURRENT_PERIOD)} requirements</strong> raised as at {periodLabel(CURRENT_PERIOD)}{' '}
+              resolve to {estate.requestedAttributeCount(CURRENT_PERIOD)} distinct attributes:{' '}
+              {estate.requirementTotal(CURRENT_PERIOD) - estate.requestedAttributeCount(CURRENT_PERIOD)} of them ask for a datum somebody
               else had already asked for.
             </>
           ),
@@ -305,13 +313,13 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
       ]}
       rows={rows}
       rowKey={(attribute) => attribute.id}
-      period={view.period}
+      period={CURRENT_PERIOD}
       selected={view.selected}
       onSelect={(attribute) => onChange({ ...view, selected: attribute.id })}
       query={view.query}
       renderRow={(attribute) => {
-        const status = termStatusFor(attribute, conflicted, view.period, estate.approvedAsAt)
-        const consumers = estate.useCasesForAttribute(attribute.id, view.period).length
+        const status = termStatusFor(attribute, conflicted, CURRENT_PERIOD, estate.approvedAsAt)
+        const consumers = estate.useCasesForAttribute(attribute.id, CURRENT_PERIOD).length
 
         return (
           <>
@@ -343,9 +351,9 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
               {consumers === 0 ? <span className="table__none">0 · asked for by nobody</span> : consumers}
             </td>
             <td className="table__num" data-testid="coverage-cell">
-              {Math.round(estate.overallCoverage(attribute.id, view.period) * 100)}%
+              {Math.round(estate.overallCoverage(attribute.id, CURRENT_PERIOD) * 100)}%
             </td>
-            <td>{estate.availabilityLabel(estate.availabilityFor(attribute.id, view.period))}</td>
+            <td>{estate.availabilityLabel(estate.availabilityFor(attribute.id, CURRENT_PERIOD))}</td>
           </>
         )
       }}
@@ -394,7 +402,7 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
             <>
               <p className="list__empty-line">Nothing matches “{view.query}”.</p>
               <p className="list__empty-note">
-                No attribute, no lexicon term and no consumer carries this name as at {periodLabel(view.period)}. That
+                No attribute, no lexicon term and no consumer carries this name as at {periodLabel(CURRENT_PERIOD)}. That
                 is an answer rather than a dead end — the same answer as today, minus the six weeks of waiting for
                 someone to look. What this box does not reach: the registers a datum originates in and the entities
                 that deliver it, which have their own screen in Sourcing; the data products, the steps between them and
@@ -427,11 +435,11 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
                   <strong>The wording</strong> — “{view.query}”
                 </li>
                 <li>
-                  <strong>The reporting period</strong> — {periodLabel(view.period)}
+                  <strong>The reporting period</strong> — {periodLabel(CURRENT_PERIOD)}
                 </li>
                 <li>
                   <strong>What was already searched</strong> — {attributes.length} attributes, {estate.termTotal()} lexicon
-                  terms and {estate.consumers(view.period).length} consumers, none of them carrying this name
+                  terms and {estate.consumers(CURRENT_PERIOD).length} consumers, none of them carrying this name
                 </li>
                 <li>
                   <strong>Who would pick it up</strong> — the term proposal queue, if it turns out to need a new

@@ -18,7 +18,7 @@ import { coverageOfControlsAsAt } from '../../derive/coverageOfControls'
  * it can — so that is what the tests below check hardest.
  */
 
-const AT: ViewState = { ...DEFAULT_VIEW, destination: 'prove', period: '2026-06' }
+const AT: ViewState = { ...DEFAULT_VIEW, destination: 'prove', askedPeriod: '2026-06' }
 
 function Harness({ start, also }: { start: ViewState; also?: 'nav' }) {
   const [view, setView] = useState(start)
@@ -107,7 +107,7 @@ describe('coverage', () => {
 describe('reproduce and compare', () => {
   test('sets a past period beside what was reported, and explains every difference', async () => {
     const user = userEvent.setup()
-    renderProve({ ...AT, path: 'reproduce', period: '2023-01' })
+    renderProve({ ...AT, path: 'reproduce', askedPeriod: '2023-01' })
 
     await user.click(screen.getAllByRole('button', { name: /IFRS 9/ })[0]!)
     const panel = screen.getByTestId('prove-reproduce')

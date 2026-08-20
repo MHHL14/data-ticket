@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
 import type { Touchpoint } from '../model/types'
 import { touchpoints } from './qualityTouchpoints'
-import type { ViewState } from '../routes'
-import { periodLabel, periods, recordDateLabel, type Period } from '../model/periods'
+import { periodAsked, type ViewState } from '../routes'
+import { AskedPeriod } from '../ui/AskedPeriod'
+import { CURRENT_PERIOD, periodLabel, periods, recordDateLabel, type Period } from '../model/periods'
 import { attributes, attributeById } from '../model/attributes'
 import { blockById, tabsFor, defaultTab } from '../model/blocks'
 import {
@@ -154,10 +155,15 @@ interface TabProps {
 /* ================================================================== RULES */
 
 function RulesTab({ view, onChange, tabs, query }: TabProps) {
+  /*
+    The catalogue as it stands. A rule is in force or it is not; the
+    caption names the close the catalogue was read at.
+  */
+  const period = CURRENT_PERIOD
   const estate = useEstate()
-  const standing = rulesAsAt(view.period)
+  const standing = rulesAsAt(period)
   const rows = query ? standing.filter((rule) => matchesRule(rule, query)) : standing
-  const runs = runsByRule(view.period)
+  const runs = runsByRule(period)
 
   /*
     EVERY FIGURE IN THIS HEADER IS COUNTED OFF `standing`, WHICH IS THE PERIOD'S
@@ -171,12 +177,12 @@ function RulesTab({ view, onChange, tabs, query }: TabProps) {
     worse than one where none does — the reader has no way to tell which is
     which.
   */
-  const guarded = new Set(attributesGuardedAsAt(view.period).map((attribute) => attribute.id))
+  const guarded = new Set(attributesGuardedAsAt(period).map((attribute) => attribute.id))
   const byCategory: Record<string, number> = Object.fromEntries(RULE_CATEGORIES.map((category) => [category, 0]))
   for (const rule of standing) byCategory[rule.category] = (byCategory[rule.category] ?? 0) + 1
   const neverRan = guardsNothingThatArrives().filter((rule) => standing.includes(rule))
   const unguardedCritical = attributes.filter((attribute) => attribute.cde && !guarded.has(attribute.id))
-  const summary = estate.coverageOfControlsAsAt(view.period)
+  const summary = estate.coverageOfControlsAsAt(period)
 
   return (
     <ObjectList
@@ -187,7 +193,7 @@ function RulesTab({ view, onChange, tabs, query }: TabProps) {
           id: 'caption-rules',
           body: (
             <>
-              <strong>{standing.length} quality rules</strong> stood as at {periodLabel(view.period)}, guarding{' '}
+              <strong>{standing.length} quality rules</strong> stood as at {periodLabel(period)}, guarding{' '}
               <strong>{guarded.size} of the {attributes.length} attributes</strong> in the estate. The other{' '}
               {attributes.length - guarded.size} carry no check at all — not because anybody decided they did not need
               one, but because a check gets written where a consumer presses, where something arrives, and where the
@@ -240,7 +246,7 @@ function RulesTab({ view, onChange, tabs, query }: TabProps) {
             RULE_CATEGORIES.length
           } categories and all ${
             standing.length
-          } rules standing at this period. The two a catalogue is always thinnest on are the two nobody enjoys writing: whether the value is the one in force at the close, and whether it moved believably.`,
+          } rules standing as at ${periodLabel(period)}. The two a catalogue is always thinnest on are the two nobody enjoys writing: whether the value is the one in force at the close, and whether it moved believably.`,
         },
         {
           id: 'finding-critical-unguarded',
@@ -263,7 +269,7 @@ function RulesTab({ view, onChange, tabs, query }: TabProps) {
         },
         {
           id: 'finding-no-rule',
-          what: `Attributes nothing checks as at ${periodLabel(view.period)}`,
+          what: `Attributes nothing checks as at ${periodLabel(period)}`,
           figure: `${attributes.length - guarded.size} of ${attributes.length}`,
           note: 'Counted from the catalogue rather than marked on the attribute, so writing one check moves it. The bar every completeness rule sets sits in the seventies and eighties — roughly where the feeds actually deliver — so a comfortable pass rate here is a statement about the bar rather than about the data.',
         },
@@ -276,11 +282,11 @@ function RulesTab({ view, onChange, tabs, query }: TabProps) {
         { key: 'category', header: 'Category' },
         { key: 'from', header: 'In force from' },
         { key: 'bar', className: 'table__num', header: 'Bar' },
-        { key: 'period', header: `In ${periodLabel(view.period)}` },
+        { key: 'period', header: `In ${periodLabel(period)}` },
       ]}
       rows={rows}
       rowKey={(rule) => rule.id}
-      period={view.period}
+      period={period}
       selected={view.selected}
       onSelect={(rule: DQRule) => onChange({ ...view, selected: rule.id })}
       query={view.query}
@@ -315,7 +321,7 @@ function RulesTab({ view, onChange, tabs, query }: TabProps) {
         searching ? (
           <>
             <p className="list__empty-line">
-              No rule in force at {periodLabel(view.period)} matches “{view.query}”.
+              No rule in force at {periodLabel(period)} matches “{view.query}”.
             </p>
             <p className="list__empty-note">
               This tab searches what a check says, the attribute it guards and its category. What each check found month
@@ -324,7 +330,7 @@ function RulesTab({ view, onChange, tabs, query }: TabProps) {
           </>
         ) : (
           <p className="list__empty-line">
-            No quality rule was in force as at {periodLabel(view.period)}. The catalogue grows across the record, so the
+            No quality rule was in force as at {periodLabel(period)}. The catalogue grows across the record, so the
             earliest months are genuinely thinner — this is not a filter failing.
           </p>
         )
@@ -336,6 +342,10 @@ function RulesTab({ view, onChange, tabs, query }: TabProps) {
 /* ============================================================ THIS PERIOD */
 
 function PeriodTab({ view, onChange, tabs, query }: TabProps) {
+  /*
+    The checks that ran in a month, which is a question with a month in it.
+  */
+  const period = periodAsked(view)
   const estate = useEstate()
   /*
     Sorted into a copy, not where it stands. The estate hands the same array to
@@ -345,7 +355,7 @@ function PeriodTab({ view, onChange, tabs, query }: TabProps) {
     they clicked through to it. The estate freezes what it hands out, which is
     how this was caught rather than shipped.
   */
-  const all = [...estate.openDeviations(view.period)].sort(
+  const all = [...estate.openDeviations(period)].sort(
     (left, right) => right.recordsDeviating - left.recordsDeviating,
   )
   const rows = query
@@ -357,8 +367,8 @@ function PeriodTab({ view, onChange, tabs, query }: TabProps) {
       )
     : all
 
-  const summary = estate.qualityAsAt(view.period)
-  const standing = estate.standingDeviations(view.period)
+  const summary = estate.qualityAsAt(period)
+  const standing = estate.standingDeviations(period)
   const records = all.reduce((total, deviation) => total + deviation.recordsDeviating, 0)
   const extractOnly = [...new Set(all.flatMap((deviation) => deviation.takingAnExtract))]
 
@@ -366,13 +376,14 @@ function PeriodTab({ view, onChange, tabs, query }: TabProps) {
     <ObjectList
       title={BLOCK.label}
       tabs={tabs}
+      ask={<AskedPeriod view={view} onChange={onChange} label="Checks run in" />}
       captions={[
         {
           id: 'caption-pass-rate',
           body: (
             <>
               <strong>
-                {summary.passed} of the {summary.checked} checks that ran in {periodLabel(view.period)} passed
+                {summary.passed} of the {summary.checked} checks that ran in {periodLabel(period)} passed
               </strong>{' '}
               — {per(summary.passed, summary.checked)} per cent — with {summary.deviated} deviating and{' '}
               {summary.notRun} not running at all. One row per rule per entity, because a check that reads six books
@@ -415,7 +426,7 @@ function PeriodTab({ view, onChange, tabs, query }: TabProps) {
         {
           id: 'finding-extract',
           what: 'Consumers downstream of a deviation through an extract',
-          figure: `${extractOnly.length} of ${estate.consumers(view.period).length}`,
+          figure: `${extractOnly.length} of ${estate.consumers(period).length}`,
           note: `${extractOnly
             .map((useCaseId) => useCaseById(useCaseId).name)
             .join(', ')} asked for an attribute that deviated this month and have no data set built for them. They are downstream of it through an extract nobody models — so an impact analysis run off the requirement register would warn them and miss everybody a data set carries it to by default.`,
@@ -427,7 +438,7 @@ function PeriodTab({ view, onChange, tabs, query }: TabProps) {
           note: 'A book that was not there did not pass, and a check with no feed behind it has never had anything to read. Both are reported as not-run rather than folded into the rate, because a pass rate that counted them would be four clean years from an entity that had not onboarded.',
         },
       ]}
-      tableLabel="What the checks found this period"
+      tableLabel="What the checks found"
       wide
       columns={[
         { key: 'check', header: 'What it checks' },
@@ -439,7 +450,7 @@ function PeriodTab({ view, onChange, tabs, query }: TabProps) {
       ]}
       rows={rows}
       rowKey={(deviation) => `${deviation.ruleId}:${deviation.entityId}`}
-      period={view.period}
+      period={period}
       selected={view.selected}
       onSelect={(deviation: Deviation) => onChange({ ...view, selected: deviation.ruleId })}
       query={view.query}
@@ -488,7 +499,7 @@ function PeriodTab({ view, onChange, tabs, query }: TabProps) {
         searching ? (
           <>
             <p className="list__empty-line">
-              Nothing that deviated in {periodLabel(view.period)} matches “{view.query}”.
+              Nothing that deviated in {periodLabel(period)} matches “{view.query}”.
             </p>
             <p className="list__empty-note">
               This tab searches the attribute a check guards, the entity it ran at and its category. Every rule in force
@@ -497,7 +508,7 @@ function PeriodTab({ view, onChange, tabs, query }: TabProps) {
           </>
         ) : (
           <p className="list__empty-line">
-            Nothing deviated in {periodLabel(view.period)} — every check that ran, passed. That is a statement about the
+            Nothing deviated in {periodLabel(period)} — every check that ran, passed. That is a statement about the
             bar each check sets as much as about the data; the coverage the sourcing block shows for the same attributes
             is the figure to read beside it.
           </p>
@@ -510,15 +521,20 @@ function PeriodTab({ view, onChange, tabs, query }: TabProps) {
 /* =============================================================== COVERAGE */
 
 function CoverageTab({ view, onChange, tabs, query }: TabProps) {
+  /*
+    What stands over the critical elements, which is a state rather than an
+    event — read at the latest close and saying so.
+  */
+  const period = CURRENT_PERIOD
   const estate = useEstate()
-  const all = estate.controlPriorityAsAt(view.period)
+  const all = estate.controlPriorityAsAt(period)
   const rows = query
     ? all.filter((row) => row.name.toLowerCase().includes(query) || row.says.toLowerCase().includes(query))
     : all
 
-  const summary = estate.coverageOfControlsAsAt(view.period)
-  const stacked = estate.duplicatedControlsAsAt(view.period)
-  const standing = new Set(controlsAsAt(view.period).map((control) => control.id))
+  const summary = estate.coverageOfControlsAsAt(period)
+  const stacked = estate.duplicatedControlsAsAt(period)
+  const standing = new Set(controlsAsAt(period).map((control) => control.id))
   const months = estate.monthsWithNoEvidence()
 
   return (
@@ -532,7 +548,7 @@ function CoverageTab({ view, onChange, tabs, query }: TabProps) {
             <>
               <strong>
                 {summary.uncovered} of the {summary.criticalElements} critical data elements have nothing standing over
-                them
+                them as at {periodLabel(period)}
               </strong>
               , {summary.singlyCovered} have exactly one framework, and {summary.stacked} have more than one —
               different signatories, overlapping evidence, neither aware of the other. The three add up to every critical element
@@ -595,7 +611,7 @@ function CoverageTab({ view, onChange, tabs, query }: TabProps) {
       ]}
       rows={rows}
       rowKey={(row) => row.attributeId}
-      period={view.period}
+      period={period}
       selected={view.selected}
       query={view.query}
       renderRow={(row: PriorityRow) => {

@@ -71,7 +71,7 @@ export { touchpoints } from './attributeTouchpoints'
  * any entity has completed a first year there is no steady-state supplier to
  * judge on, so the sentence must not claim there was one.
  */
-function basisLine(basis: AvailabilityBasis, meaningfulPresence: number): string {
+function basisLine(basis: AvailabilityBasis, meaningfulPresence: number, period: Period): string {
   /*
     The same sentence the sourcing screen's caption makes about the same
     entities, because a visitor can hold the two open side by side. "Past a full
@@ -82,23 +82,23 @@ function basisLine(basis: AvailabilityBasis, meaningfulPresence: number): string
   */
   const scope = basis.steadyState
     ? 'past a full year of delivery or already delivering when this record opened'
-    : 'delivering at this period'
+    : `delivering as at ${periodLabel(period)}`
   const settledOnMeaning = 'Settled on the definition, before supply was asked about: '
 
   switch (basis.reason) {
     case 'no-term':
       return `${settledOnMeaning}nothing in the lexicon says what this is, and the data arrives anyway. That is the one degree nobody goes looking for, because you cannot search for a definition you do not know is missing.`
     case 'term-not-yet-requested':
-      return `${settledOnMeaning}as at this period nobody had yet asked for this term, while the data was already being delivered against it.`
+      return `${settledOnMeaning}as at ${periodLabel(period)} nobody had yet asked for this term, while the data was already being delivered against it.`
     case 'awaiting-approval':
-      return `${settledOnMeaning}the term sat in the approval queue at this period, so what this is had not been agreed.`
+      return `${settledOnMeaning}the term sat in the approval queue at ${periodLabel(period)}, so what this is had not been agreed.`
     case 'conflict':
       return `${settledOnMeaning}the definition is agreed, and more than one consumer reads it differently anyway.`
     case 'not-sourced':
       return 'No source is registered for it. It is modelled and it is agreed, and nothing arrives from anybody — which is why every entity below reads zero: there is no feed here to be incomplete about.'
     case 'nothing-delivered':
       return basis.best === null
-        ? 'No entity was delivering at this period, so there is nothing anywhere to extend.'
+        ? `No entity was delivering as at ${periodLabel(period)}, so there is nothing anywhere to extend.`
         : `No entity delivers it meaningfully. The strongest, ${basis.best.entityName}, is at ${Math.round(
             basis.best.fraction * 100,
           )}% — below the ${Math.round(meaningfulPresence * 100)}% at which a feed is something you can build on.`
@@ -214,7 +214,7 @@ export function AttributeDrawer({
                 */
                 <p className="drawer__definition" data-testid="definition">
                   This term <strong>did not exist yet</strong> at {periodLabel(period)}. It was first requested in{' '}
-                  {recordDateLabel(term.requestedAt)}, so as at this period there is no definition to state — and
+                  {recordDateLabel(term.requestedAt)}, so as at {periodLabel(period)} there is no definition to state — and
                   nothing downstream of one either.
                 </p>
               ) : (
@@ -318,7 +318,7 @@ export function AttributeDrawer({
                 the same defect wearing a different statistic.
               */}
               <p className="drawer__meta" data-testid="availability-basis">
-                {basisLine(basis, estate.MEANINGFUL_PRESENCE)}
+                {basisLine(basis, estate.MEANINGFUL_PRESENCE, period)}
                 {basis.reason === 'weakest-entity' &&
                   basis.onboarding.length > 0 &&
                   ` ${basis.onboarding
@@ -331,7 +331,7 @@ export function AttributeDrawer({
               </p>
 
               {coverage.length === 0 ? (
-                <p className="drawer__meta">No entity delivers anything at this period.</p>
+                <p className="drawer__meta">No entity delivers anything as at {periodLabel(period)}.</p>
               ) : (
                 <>
                   {/*

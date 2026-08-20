@@ -17,7 +17,7 @@ import { useCases } from '../../model/useCases'
  * something nobody had established.
  */
 
-const AT: ViewState = { ...DEFAULT_VIEW, destination: 'change', period: '2026-06' }
+const AT: ViewState = { ...DEFAULT_VIEW, destination: 'change', askedPeriod: '2026-06' }
 
 /**
  * The app's loop in miniature, including the part that matters for a way

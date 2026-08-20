@@ -57,7 +57,7 @@ export function RuleDrawer({
         <DrawerHead title="Not in this estate" sub={ruleId} onClose={onClose} />
         <section className="drawer__section">
           <p className="drawer__answer">
-            No quality rule carries this id. The catalogue beside this panel holds every rule in force at this period.
+            No quality rule carries this id. The catalogue beside this panel holds every rule in force as at {periodLabel(period)}.
           </p>
         </section>
       </aside>
@@ -108,7 +108,7 @@ export function RuleDrawer({
                 It guards <strong>{attribute.name}</strong>, {DOMAIN_LABELS[attribute.domain].toLowerCase()}
                 {attribute.cde ? ', a critical data element' : ''}.{' '}
                 {definition === null
-                  ? 'No definition held for its term at this period, so what the check compares against was not yet agreed.'
+                  ? `No definition held for its term as at ${periodLabel(period)}, so what the check compares against was not yet agreed.`
                   : definition}
               </p>
               {siblings.length > 1 && (

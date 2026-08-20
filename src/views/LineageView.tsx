@@ -3,7 +3,7 @@ import type { Touchpoint } from '../model/types'
 import { touchpoints } from './lineageTouchpoints'
 import type { ViewState } from '../routes'
 import { MAX_DEPTH } from '../routes'
-import { periodLabel } from '../model/periods'
+import { CURRENT_PERIOD, periodLabel } from '../model/periods'
 import { attributes, attributeById } from '../model/attributes'
 import { blockById } from '../model/blocks'
 import { termById } from '../model/terms'
@@ -119,8 +119,8 @@ export function LineageView({
   const anchor = view.node ?? DEFAULT_ANCHOR
   const direction = view.direction ?? 'upstream'
   const depth = view.depth ?? DEFAULT_DEPTH[direction]
-  const chain = estate.walk(anchor, direction, view.period, depth)
-  const options = anchorOptions(view.period, estate)
+  const chain = estate.walk(anchor, direction, CURRENT_PERIOD, depth)
+  const options = anchorOptions(CURRENT_PERIOD, estate)
 
   const controls = (
     <div className="lineage__controls">
@@ -132,7 +132,7 @@ export function LineageView({
           onChange={(event) => onChange({ ...view, node: event.target.value, selected: null })}
         >
           <optgroup label="A report">
-            {estate.consumers(view.period).map((useCase) => (
+            {estate.consumers(CURRENT_PERIOD).map((useCase) => (
               <option value={lineageNodeId('use-case', useCase.id)} key={useCase.id}>
                 {useCase.name}
               </option>
@@ -206,14 +206,14 @@ export function LineageView({
         <p className="list__caption" data-testid="caption-chain">
           {chain.origin === null ? (
             <>
-              Nothing in the estate carries <strong>{anchor}</strong> as at {periodLabel(view.period)}, so there is no
+              Nothing in the estate carries <strong>{anchor}</strong> as at {periodLabel(CURRENT_PERIOD)}, so there is no
               chain to draw. Pick another below — an address can outlive the thing it pointed at.
             </>
           ) : (
             <>
               <strong>{chain.steps.length} steps</strong> from {chain.origin.label},{' '}
               {direction === 'upstream' ? 'walking back to where it came from' : 'walking forward to what depends on it'}
-              , as at {periodLabel(view.period)}.{' '}
+              , as at {periodLabel(CURRENT_PERIOD)}.{' '}
               {chain.complete
                 ? 'The chain ends here: nothing further in this direction.'
                 : `Bound at ${depth} ${depth === 1 ? 'edge' : 'edges'} — there is more beyond it.`}
@@ -229,7 +229,7 @@ export function LineageView({
                 {chain.breaks.length} {chain.breaks.length === 1 ? 'break' : 'breaks'} on this chain
               </strong>{' '}
               — {[...new Set(chain.breaks.map((row) => BREAK_LABELS[row.kind]))].join(', ')}. Across the estate,{' '}
-              {estate.brokenChains(view.period).length} of the {estate.consumers(view.period).length} consumers have a chain with at least one break
+              {estate.brokenChains(CURRENT_PERIOD).length} of the {estate.consumers(CURRENT_PERIOD).length} consumers have a chain with at least one break
               in it. A percentage would be a figure nobody can act on; the list below names them.
             </>
           )}
@@ -342,7 +342,7 @@ function Chain({
         file carrying every step, every relation and every break, named for the
         datum it is anchored on and the month it was walked at.
       */
-      exportAs={{ what: `Chain for ${chain.origin!.label}`, period: view.period }}
+      exportAs={{ what: `Chain for ${chain.origin!.label}`, period: CURRENT_PERIOD }}
       caption={
         <>
           Four lanes, one per block, in the order the nav puts them. A dashed line is a relation this estate does not
@@ -375,7 +375,7 @@ function Reconciliation({ view, anchor }: { view: ViewState; anchor: string }) {
   const attribute = attributes.some((candidate) => candidate.id === modelId) ? attributeById(modelId) : null
   if (attribute === null || attribute.orphan) return null
 
-  const rows = estate.reconciliationsFor(attribute.termId, view.period)
+  const rows = estate.reconciliationsFor(attribute.termId, CURRENT_PERIOD)
   if (rows.length === 0) return null
 
   const reconciliation = capabilityById('reconciliation-explanation')
@@ -386,7 +386,7 @@ function Reconciliation({ view, anchor }: { view: ViewState; anchor: string }) {
       <p className="lineage__note">
         {rows.length} {rows.length === 1 ? 'pair' : 'pairs'} of consumers of{' '}
         <strong>{termById(attribute.termId).name}</strong> produce figures that will not tie as at{' '}
-        {periodLabel(view.period)}. Each row names the point they part company — which is the difference between a
+        {periodLabel(CURRENT_PERIOD)}. Each row names the point they part company — which is the difference between a
         conversation about the lexicon and an afternoon of arithmetic.
       </p>
       <table className="minitable" aria-label="Where two reports part company">

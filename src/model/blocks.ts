@@ -84,7 +84,15 @@ export const blocks: readonly Block[] = [
     built: true,
     tabs: [
       { id: 'products', label: 'Products' },
-      { id: 'period', label: 'This period' },
+      /*
+        Named for what it holds rather than for a month somebody picked
+        elsewhere. It read "This period" while a switch in the top bar decided
+        which period that was; there is no such switch, and a tab whose name
+        points at a control that no longer exists is the nav describing a
+        product that is not there. The tab asks its own month now, in its own
+        words, directly under this label.
+      */
+      { id: 'period', label: 'Rebuilds' },
     ],
   },
   {
@@ -103,7 +111,8 @@ export const blocks: readonly Block[] = [
     */
     tabs: [
       { id: 'rules', label: 'Rules' },
-      { id: 'period', label: 'This period' },
+      /* Named for what it holds, under the rule above. */
+      { id: 'period', label: 'Checks run' },
       { id: 'coverage', label: 'Coverage' },
       /*
         The fourth is not a fourth population: it is the same estate read as

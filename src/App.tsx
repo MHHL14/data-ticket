@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { parseHash, toHash, type ViewState } from './routes'
+import { parseHash, periodAsked, toHash, type ViewState } from './routes'
 import { PasswordGate } from './gate/PasswordGate'
 import { Shell } from './ui/Shell'
 import { SessionProvider } from './ui/SessionContext'
@@ -216,6 +216,23 @@ export function App() {
    * A selection only means something in a block that has rows to select, so
    * the drawer belongs to the built block alone.
    */
+  /**
+   * THE MONTH THE DRAWERS ARE READ AT.
+   *
+   * A drawer is opened over a screen, so it answers at the month that screen
+   * is asking at — which on the four screens that ask one is what the visitor
+   * chose there, and everywhere else is the latest close. It goes through
+   * `periodAsked` rather than being decided here, because `askedPeriod` is
+   * only ever written on a screen that asks: one function turns "no month in
+   * the question" into "the latest close", and there is nowhere else it can be
+   * turned into something different.
+   *
+   * The drawers name the month in their own sentences. They used to write "at
+   * this period", which read fine under a switch a reader could see and reads
+   * as a riddle without one.
+   */
+  const shownPeriod = periodAsked(view)
+
   const where = isHome(view.destination)
     ? ({ kind: 'home', id: view.destination } as const)
     : isWayIn(view.destination)
@@ -416,7 +433,7 @@ export function App() {
             <AttributeDrawer
               key={attributeDrawerId}
               attributeId={attributeDrawerId}
-              period={view.period}
+              period={shownPeriod}
               onClose={() => change({ ...view, selected: null })}
               /*
                 The walk this whole layer exists for: an answer on a screen, and
@@ -448,7 +465,7 @@ export function App() {
               */
               key={sourceDrawerId}
               sourceId={sourceDrawerId}
-              period={view.period}
+              period={shownPeriod}
               onClose={() => change({ ...view, selected: null })}
               onOpenCapability={(capabilityId) =>
                 change({ ...view, destination: 'to-be-built', selected: capabilityId })
@@ -460,7 +477,7 @@ export function App() {
             <EntityDrawer
               key={entityDrawerId}
               entityId={entityDrawerId}
-              period={view.period}
+              period={shownPeriod}
               onClose={() => change({ ...view, selected: null })}
               onOpenCapability={(capabilityId) =>
                 change({ ...view, destination: 'to-be-built', selected: capabilityId })
@@ -472,7 +489,7 @@ export function App() {
             <DataProductDrawer
               key={productDrawerId}
               dataProductId={productDrawerId}
-              period={view.period}
+              period={shownPeriod}
               onClose={() => change({ ...view, selected: null })}
               /*
                 The chain is walkable in both directions: a step opens from the
@@ -491,7 +508,7 @@ export function App() {
             <TransformationDrawer
               key={stepDrawerId}
               transformationId={stepDrawerId}
-              period={view.period}
+              period={shownPeriod}
               onClose={() => change({ ...view, selected: null })}
               onOpenProduct={(dataProductId) => change({ ...view, selected: dataProductId })}
               onOpenCapability={(capabilityId) =>
@@ -504,7 +521,7 @@ export function App() {
             <RuleDrawer
               key={ruleDrawerId}
               ruleId={ruleDrawerId}
-              period={view.period}
+              period={shownPeriod}
               onClose={() => change({ ...view, selected: null })}
               onOpenCapability={(capabilityId) =>
                 change({ ...view, destination: 'to-be-built', selected: capabilityId })
@@ -516,7 +533,7 @@ export function App() {
             <ControlDrawer
               key={controlDrawerId}
               controlId={controlDrawerId}
-              period={view.period}
+              period={shownPeriod}
               onClose={() => change({ ...view, selected: null })}
               onOpenCapability={(capabilityId) =>
                 change({ ...view, destination: 'to-be-built', selected: capabilityId })

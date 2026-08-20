@@ -2,7 +2,7 @@ import type { Term } from './types'
 import { terms, termById, approvedAsAt, existsAsAt, type TermOverlay } from './terms'
 import { attributes } from './attributes'
 import { useCasesForAttribute } from './requirements'
-import { recordDateLabel, recordIndex, periodIndex, type Period } from './periods'
+import { periodLabel, recordDateLabel, recordIndex, periodIndex, type Period } from './periods'
 
 /**
  * ONE ACTION MODEL, AND WHY IT IS ONE.
@@ -279,7 +279,7 @@ function confidenceOf(termId: string, period: Period): Confidence {
 
   return {
     level: 'low',
-    because: 'No consumer asks for it as at this period, so approving it adds a term to the lexicon that nothing yet reads.',
+    because: `No consumer asks for it as at ${periodLabel(period)}, so approving it adds a term to the lexicon that nothing yet reads.`,
   }
 }
 
@@ -313,13 +313,13 @@ function proposalFor(term: Term, period: Period): Proposal {
       { what: 'The basis stated on the term', detail: term.basis },
       {
         what: 'Waiting since',
-        detail: `${recordDateLabel(term.requestedAt)} — ${waiting} ${waiting === 1 ? 'month' : 'months'} in the queue as at this period.`,
+        detail: `${recordDateLabel(term.requestedAt)} — ${waiting} ${waiting === 1 ? 'month' : 'months'} in the queue as at ${periodLabel(period)}.`,
       },
       {
         what: 'Already asked for by',
         detail:
           consumers.length === 0
-            ? 'No consumer, as at this period.'
+            ? `No consumer, as at ${periodLabel(period)}.`
             : `${consumers.length} ${consumers.length === 1 ? 'consumer' : 'consumers'}, across ${attributesOf(term.id).length} ${attributesOf(term.id).length === 1 ? 'attribute' : 'attributes'} in the store.`,
       },
     ],

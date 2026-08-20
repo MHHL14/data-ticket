@@ -1,7 +1,7 @@
 import type { ViewState } from '../routes'
 import { useEstate } from '../ui/SessionContext'
 import type { HomeTile } from '../derive/home'
-import { periodLabel, type Period } from '../model/periods'
+import { CURRENT_PERIOD, periodLabel, type Period } from '../model/periods'
 import { ACTIONS } from '../model/actions'
 
 /**
@@ -30,7 +30,18 @@ import { ACTIONS } from '../model/actions'
  * broken.
  */
 
-function Tile({
+/**
+ * ONE TILE, EXPORTED, BECAUSE THE STATE THAT MATTERS MOST IS THE RARE ONE.
+ *
+ * The tile has to say something rather than draw an empty box when a block has
+ * nothing wrong with it — and as the estate stands, all four blocks have
+ * something wrong. That state is real (see `derive/home.ts`, which is tested
+ * against it at the opening of the record) but it is not reachable from the
+ * dashboard, which asks no period. So the unit the sentence belongs to is
+ * exported and tested directly, rather than the sentence being taken on trust
+ * because the screen cannot be got into that state.
+ */
+export function BlockTile({
   tile,
   period,
   onOpen,
@@ -117,7 +128,7 @@ function Tile({
 
 export function HomeView({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
   const estate = useEstate()
-  const period = view.period
+  const period = CURRENT_PERIOD
   /*
     Through the session layer, which is the only door from a screen into a
     derivation. A dashboard that counted its own figures would be able to
@@ -140,7 +151,7 @@ export function HomeView({ view, onChange }: { view: ViewState; onChange: (next:
 
       <ul className="home__tiles">
         {tiles.map((tile) => (
-          <Tile
+          <BlockTile
             key={tile.block.id}
             tile={tile}
             period={period}

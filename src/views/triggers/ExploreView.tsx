@@ -7,7 +7,7 @@ import { entities, deliversIn } from '../../model/entities'
 import { terms } from '../../model/terms'
 import { useCaseById, useCases } from '../../model/useCases'
 import { blocks } from '../../model/blocks'
-import { periodLabel } from '../../model/periods'
+import { CURRENT_PERIOD, periodLabel } from '../../model/periods'
 import { ObjectList } from '../../ui/ObjectList'
 import { ProposalCard } from '../../ui/ProposalCard'
 import { useSession } from '../../ui/SessionContext'
@@ -80,9 +80,9 @@ export function ExploreView({ view, onChange }: { view: ViewState; onChange: (ne
   const { estate, session, decide, raise } = useSession()
 
   const query = view.query.trim()
-  const answer = estate.lookUp(query, view.period)
-  const queue = estate.termApprovalProposals(view.period)
-  const settled = estate.decidedProposals(view.period)
+  const answer = estate.lookUp(query, CURRENT_PERIOD)
+  const queue = estate.termApprovalProposals(CURRENT_PERIOD)
+  const settled = estate.decidedProposals(CURRENT_PERIOD)
 
   /*
     The proposals about the thing that was actually asked for. A visitor who
@@ -123,13 +123,13 @@ export function ExploreView({ view, onChange }: { view: ViewState; onChange: (ne
     (left, right) => RANK[right.confidence.level] - RANK[left.confidence.level],
   )
 
-  const requestId = `${view.period}:${query.toLowerCase()}`
+  const requestId = `${CURRENT_PERIOD}:${query.toLowerCase()}`
   const raised = session.requests.find((request) => request.id === requestId) ?? null
 
   /* What the search already knew, so that none of it is typed again. */
   const carried = [
     { what: 'The wording', detail: query },
-    { what: 'The reporting period', detail: periodLabel(view.period) },
+    { what: 'The reporting period', detail: periodLabel(CURRENT_PERIOD) },
     { what: 'What the estate answered', detail: answer.says },
     {
       what: 'What was already searched',
@@ -152,8 +152,8 @@ export function ExploreView({ view, onChange }: { view: ViewState; onChange: (ne
               <>
                 One question over the whole estate: <strong>{attributes.length} attributes</strong>, the {terms.length}{' '}
                 lexicon terms behind them, {useCases.length} consumers and{' '}
-                {entities.filter((entity) => deliversIn(entity, view.period)).length} entities delivering as at{' '}
-                {periodLabel(view.period)}. The answer is one of seven degrees, never a yes or a no.
+                {entities.filter((entity) => deliversIn(entity, CURRENT_PERIOD)).length} entities delivering as at{' '}
+                {periodLabel(CURRENT_PERIOD)}. The answer is one of seven degrees, never a yes or a no.
               </>
             ),
           },
@@ -200,7 +200,7 @@ export function ExploreView({ view, onChange }: { view: ViewState; onChange: (ne
         ]}
         rows={answer.hits}
         rowKey={(hit) => `${hit.kind}:${hit.id}`}
-        period={view.period}
+        period={CURRENT_PERIOD}
         query={view.query}
         renderRow={(hit) => (
           <>
@@ -242,7 +242,7 @@ export function ExploreView({ view, onChange }: { view: ViewState; onChange: (ne
               {hit.kind !== 'attribute' ? (
                 <span className="table__none">—</span>
               ) : hit.askedForBy.length === 0 ? (
-                <span className="table__none">nobody, as at this period</span>
+                <span className="table__none">nobody, as at {periodLabel(CURRENT_PERIOD)}</span>
               ) : (
                 hit.askedForBy.map((useCaseId) => useCaseById(useCaseId).name).join(' · ')
               )}
@@ -290,8 +290,8 @@ export function ExploreView({ view, onChange }: { view: ViewState; onChange: (ne
                 key={proposal.id}
                 proposal={proposal}
                 decision={decision}
-                period={view.period}
-                onDecide={(action, detail) => decide(proposal, action, detail, view.period)}
+                period={CURRENT_PERIOD}
+                onDecide={(action, detail) => decide(proposal, action, detail, CURRENT_PERIOD)}
               />
             ))}
           </div>
@@ -325,7 +325,7 @@ export function ExploreView({ view, onChange }: { view: ViewState; onChange: (ne
                     raise({
                       id: requestId,
                       wording: query,
-                      period: view.period,
+                      period: CURRENT_PERIOD,
                       carried,
                       waitingOn: waitingOn(answer.degree),
                     })
@@ -384,18 +384,19 @@ export function ExploreView({ view, onChange }: { view: ViewState; onChange: (ne
           honest answer includes what it has not agreed yet, sitting on a desk.
         */}
         <div className="explore__queue">
-          <h2 className="explore__heading">Waiting on somebody, as at {periodLabel(view.period)}</h2>
+          <h2 className="explore__heading">Waiting on somebody, as at {periodLabel(CURRENT_PERIOD)}</h2>
           <p className="explore__lead">
             <strong>
               {queue.length} {queue.length === 1 ? 'term' : 'terms'}
             </strong>{' '}
-            requested by this period and not approved by it. Every one of them is an attribute the store may already be
+            requested by {periodLabel(CURRENT_PERIOD)} and not approved by it. Every one of them is an attribute the
+            store may already be
             full of, that nobody is bound by the meaning of.{' '}
             {queue.length > QUEUE_SHOWN && `The ${QUEUE_SHOWN} the estate leans on hardest are below.`}
           </p>
           {queue.length === 0 ? (
             <p className="explore__lead" data-testid="queue-empty">
-              Nothing is waiting. Every term requested by {periodLabel(view.period)} had been approved by it — including
+              Nothing is waiting. Every term requested by {periodLabel(CURRENT_PERIOD)} had been approved by it — including
               anything you settled yourself.
             </p>
           ) : (
@@ -407,8 +408,8 @@ export function ExploreView({ view, onChange }: { view: ViewState; onChange: (ne
                   key={proposal.id}
                   proposal={proposal}
                   decision={estate.decisionFor(proposal.id)}
-                  period={view.period}
-                  onDecide={(action, detail) => decide(proposal, action, detail, view.period)}
+                  period={CURRENT_PERIOD}
+                  onDecide={(action, detail) => decide(proposal, action, detail, CURRENT_PERIOD)}
                 />
               ))
           )}
@@ -452,8 +453,8 @@ function NearMisses({ near, onOpen }: { near: NearMiss[]; onOpen: (attributeId: 
  */
 function WaysIn({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
   const { estate } = useSession()
-  const mostAsked = estate.sortByDemand(attributes, view.period).slice(0, 5)
-  const delivering = entities.filter((entity) => deliversIn(entity, view.period))
+  const mostAsked = estate.sortByDemand(attributes, CURRENT_PERIOD).slice(0, 5)
+  const delivering = entities.filter((entity) => deliversIn(entity, CURRENT_PERIOD))
 
   return (
     <div className="explore__ways" data-testid="explore-ways-in">
@@ -486,7 +487,7 @@ function WaysIn({ view, onChange }: { view: ViewState; onChange: (next: ViewStat
         <h2 className="explore__heading">Look it up in reverse</h2>
         <p className="explore__lead">
           From a datum to the reports that ask for it. These five are the most asked for as at{' '}
-          {periodLabel(view.period)}, counted from the requirements raised.
+          {periodLabel(CURRENT_PERIOD)}, counted from the requirements raised.
         </p>
         <div className="explore__chips">
           {mostAsked.map((attribute) => (
@@ -506,7 +507,7 @@ function WaysIn({ view, onChange }: { view: ViewState; onChange: (next: ViewStat
         <h2 className="explore__heading">Start from an entity</h2>
         <p className="explore__lead">
           What this one sends, since when, how completely and with what quality. {delivering.length} were delivering as
-          at {periodLabel(view.period)}.
+          at {periodLabel(CURRENT_PERIOD)}.
         </p>
         <div className="explore__chips">
           {delivering.map((entity) => (

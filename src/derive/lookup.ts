@@ -209,7 +209,7 @@ function nearOnWhatWeHave(
       found.push({
         kind: 'some-entities',
         hit,
-        says: `We have it, but well populated for ${there} of the ${all} entities delivering at this period — ${basis.weakest!.entityName} is the weakest, at ${Math.round(
+        says: `We have it, but well populated for ${there} of the ${all} entities delivering as at ${periodLabel(period)} — ${basis.weakest!.entityName} is the weakest, at ${Math.round(
           basis.weakest!.fraction * 100,
         )}%.`,
       })

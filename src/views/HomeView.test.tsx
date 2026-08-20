@@ -1,12 +1,15 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
-import { HomeView } from './HomeView'
+import { BlockTile, HomeView } from './HomeView'
+import { homeTiles } from '../derive/home'
+import { estateWith } from '../derive/withSession'
+import { EMPTY_SESSION } from '../model/session'
 import { SessionProvider } from '../ui/SessionContext'
 import { DEFAULT_VIEW, type ViewState } from '../routes'
 import { blocks } from '../model/blocks'
 import { ACTIONS, actionsForBlock } from '../model/actions'
-import { periodLabel } from '../model/periods'
+import { CURRENT_PERIOD, periodLabel } from '../model/periods'
 
 /**
  * THE FRONT DOOR.
@@ -67,7 +70,7 @@ describe('the four tiles', () => {
    */
   test('it names the month its figures were counted at', () => {
     renderHome()
-    expect(screen.getAllByText(new RegExp(periodLabel(AT.period)))[0]).toBeInTheDocument()
+    expect(screen.getAllByText(new RegExp(periodLabel(CURRENT_PERIOD)))[0]).toBeInTheDocument()
   })
 })
 
@@ -87,8 +90,17 @@ describe('what needs attention', () => {
    * nothing in it tells a reader nothing about whether anybody looked.
    */
   test('a block with nothing wrong says so rather than rendering an empty slot', () => {
-    renderHome({ ...AT, period: '2022-02' })
-    const attention = within(tile('sourcing')).getByTestId('attention-sourcing')
+    /*
+      The dashboard asks no period, so this state cannot be reached by driving
+      the screen — it belongs to a month in which nothing in Sourcing had gone
+      wrong yet. The tile is the unit the sentence belongs to, so it is
+      rendered directly with the tile the derivation produces for that month.
+    */
+    const quiet = homeTiles(estateWith(EMPTY_SESSION), '2022-02').find((candidate) => candidate.block.id === 'sourcing')!
+    expect(quiet.attention).toEqual([])
+
+    render(<BlockTile tile={quiet} period="2022-02" onOpen={() => {}} />)
+    const attention = screen.getByTestId('attention-sourcing')
     expect(attention).toHaveTextContent(/Nothing here needs attention as at Feb 2022/i)
     expect(attention.querySelector('ul')).toBeNull()
   })

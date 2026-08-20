@@ -70,7 +70,7 @@ export function originOf(nodeId: string, period: Period): Origin {
     walk,
     says:
       walk.steps.length === 0
-        ? 'Nothing in the estate as at this period carries that name, so there is no chain behind it to show.'
+        ? `Nothing in the estate as at ${periodLabel(period)} carries that name, so there is no chain behind it to show.`
         : `${walk.steps.length} steps back to the source as at ${periodLabel(period)}, ${
             walk.breaks.length === 0
               ? 'and the chain can be read end to end.'
@@ -322,7 +322,7 @@ export function reproduce(
       asRecomputed: now,
       because:
         version === undefined
-          ? 'The wording in force now is not the wording that was in force at this period, so a recomputation counts a different population than the return filed at the time.'
+          ? `The wording in force now is not the wording that was in force at ${periodLabel(period)}, so a recomputation counts a different population than the return filed at the time.`
           : `The wording changed in ${recordDateLabel(version.from)}. ${version.reason} Recomputing with today's words counts a different population than the return filed at the time did.`,
       since: version === undefined ? CURRENT_PERIOD : (version.from as Period),
     })

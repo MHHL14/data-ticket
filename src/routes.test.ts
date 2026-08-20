@@ -19,8 +19,15 @@ describe('parseHash', () => {
     expect(parseHash('#/requirements?sel=default-status').selected).toBe('default-status')
   })
 
-  test('reads the period', () => {
-    expect(parseHash('#/requirements?period=2024-06').period).toBe('2024-06')
+  /*
+    The period is read only where the screen asks one. It used to be read
+    everywhere, which is exactly what made it the frame rather than part of a
+    question — see routes.asksAPeriod. An address carrying one into a screen
+    that asks nothing still resolves; the parameter is dropped. Both halves are
+    pinned in ui/period.test.tsx.
+  */
+  test('reads the period on a screen whose question has one in it', () => {
+    expect(parseHash('#/quality?tab=period&period=2024-06').askedPeriod).toBe('2024-06')
   })
 
   test('reads the query', () => {
@@ -47,7 +54,7 @@ describe('parseHash', () => {
   })
 
   test('ignores a period outside the range', () => {
-    expect(parseHash('#/requirements?period=1999-01').period).toBe(DEFAULT_VIEW.period)
+    expect(parseHash('#/quality?tab=period&period=1999-01').askedPeriod).toBeUndefined()
   })
 
   test('ignores an unknown destination', () => {
@@ -83,12 +90,18 @@ describe('parseHash', () => {
 
 describe('toHash', () => {
   test('round-trips a full view state', () => {
+    /*
+      On its runs tab, because that is one of the five screens whose question
+      has a month in it — a period on a screen that asks none is dropped rather
+      than round-tripped, which is what keeps the switch from coming back.
+    */
     const view = {
       destination: 'quality' as const,
       selected: 'sme-indicator',
-      period: '2025-03' as const,
+      askedPeriod: '2025-03' as const,
       query: 'sme',
       about: false,
+      tab: 'period',
     }
     expect(parseHash(toHash(view))).toEqual(view)
   })
@@ -97,7 +110,7 @@ describe('toHash', () => {
     const view = {
       destination: 'sourcing' as const,
       selected: 'arrears-register',
-      period: '2024-06' as const,
+      askedPeriod: '2024-06' as const,
       query: 'arrears',
       about: false,
       tab: 'entities',

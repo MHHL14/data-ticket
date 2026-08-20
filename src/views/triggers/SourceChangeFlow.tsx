@@ -1,5 +1,5 @@
 import type { ViewState } from '../../routes'
-import { periodLabel } from '../../model/periods'
+import { CURRENT_PERIOD, periodLabel } from '../../model/periods'
 import { Queue } from '../../ui/Queue'
 import { useSession } from '../../ui/SessionContext'
 import { capabilityAt, ToBuild} from '../../ui/ObjectDrawer'
@@ -31,7 +31,7 @@ import { touchpoints } from './changeTouchpoints'
 export function SourceChangeFlow({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
   const { estate } = useSession()
 
-  const origins = estate.impactOrigins(view.period)
+  const origins = estate.impactOrigins(CURRENT_PERIOD)
   const openId = view.demand ?? null
   const open = openId === null ? null : (origins.find((origin) => origin.nodeId === openId) ?? null)
 
@@ -94,7 +94,7 @@ export function SourceChangeFlow({ view, onChange }: { view: ViewState; onChange
     )
   }
 
-  const impact = estate.changeImpact(open.nodeId, view.period)
+  const impact = estate.changeImpact(open.nodeId, CURRENT_PERIOD)
 
   return (
     <section className="change" data-testid="source-change-flow">
@@ -102,7 +102,7 @@ export function SourceChangeFlow({ view, onChange }: { view: ViewState; onChange
         <h1 className="list__title">{impact.originLabel} is changing</h1>
         <hr className="list__rule" />
         <p className="list__caption">
-          Walked forwards through {impact.walked} nodes of the chain as at {periodLabel(view.period)}.{' '}
+          Walked forwards through {impact.walked} nodes of the chain as at {periodLabel(CURRENT_PERIOD)}.{' '}
           <strong>{impact.says}</strong>
         </p>
         <div className="change__chips">
@@ -143,7 +143,7 @@ export function SourceChangeFlow({ view, onChange }: { view: ViewState; onChange
 
               <Layer
                 title={`${impact.attributes.length} attributes`}
-                lead="Everything this register or entity is the origin of, as at this period."
+                lead={`Everything this register or entity is the origin of, as at ${periodLabel(CURRENT_PERIOD)}.`}
                 rows={impact.attributes}
               />
               <Layer
@@ -229,7 +229,7 @@ function Layer({
       <p className="change__note">{lead}</p>
       {rows.length === 0 ? (
         <p className="change__note">
-          <span className="table__none">None at this period.</span>
+          <span className="table__none">None as at {periodLabel(CURRENT_PERIOD)}.</span>
         </p>
       ) : (
         <>

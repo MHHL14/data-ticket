@@ -14,15 +14,15 @@ import { controlPriority, coverageOfControlsSummary } from '../derive/coverageOf
  * only in a caption, and that a deviation says who is downstream of it.
  */
 
-const AT_2026: ViewState = { ...DEFAULT_VIEW, destination: 'quality', period: '2026-06' }
-const AT_2022: ViewState = { ...DEFAULT_VIEW, destination: 'quality', period: '2022-03' }
+const AT_2026: ViewState = { ...DEFAULT_VIEW, destination: 'quality', askedPeriod: '2026-06' }
+const AT_2022: ViewState = { ...DEFAULT_VIEW, destination: 'quality', askedPeriod: '2022-03' }
 
 function rulesTable() {
   return screen.getByRole('table', { name: 'Quality rules in force' })
 }
 
 function periodTable() {
-  return screen.getByRole('table', { name: 'What the checks found this period' })
+  return screen.getByRole('table', { name: 'What the checks found' })
 }
 
 function coverageTable() {
@@ -41,10 +41,23 @@ describe('QualityView', () => {
     expect(bodyRows(rulesTable())).toHaveLength(rulesAsAt('2026-06').length)
   })
 
-  test('the catalogue was smaller earlier in the record', () => {
-    render(<QualityView view={AT_2022} onChange={() => {}} />)
-    expect(bodyRows(rulesTable())).toHaveLength(rulesAsAt('2022-03').length)
+  /*
+    THE CATALOGUE GROWS, AND THIS TAB READS THE LATEST CLOSE.
+
+    This rendered the tab at March 2022 to show the catalogue had been smaller.
+    The rules tab asks no month any more — a rule is in force or it is not, and
+    the estate is not period-bound — so the growth is asserted of the model and
+    the tab is checked against the close it says it counted at. Both halves of
+    the original claim survive; only the screen has stopped being the way of
+    reaching the earlier one. The five screens whose question *does* have a
+    month in it are pinned in `ui/period.test.tsx`.
+  */
+  test('the catalogue grows across the record, and the tab reads the latest close', () => {
     expect(rulesAsAt('2022-03').length).toBeLessThan(rulesAsAt('2026-06').length)
+
+    render(<QualityView view={AT_2026} onChange={() => {}} />)
+    expect(bodyRows(rulesTable())).toHaveLength(rulesAsAt('2026-06').length)
+    expect(screen.getByTestId('caption-rules')).toHaveTextContent('Jun 2026')
   })
 
   /**
@@ -67,7 +80,7 @@ describe('QualityView', () => {
     render(<QualityView view={{ ...AT_2026, selected: 'days-past-due:r1' }} onChange={onChange} />)
 
     for (const [label, tab] of [
-      ['This period', 'period'],
+      ['Checks run', 'period'],
       ['Coverage', 'coverage'],
       ['Rules', 'rules'],
     ] as const) {

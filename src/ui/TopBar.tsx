@@ -1,44 +1,37 @@
 import { useEffect, useRef } from 'react'
-import { periods, periodLabel, type Period } from '../model/periods'
 import type { ViewState } from '../routes'
 import { SessionBar } from './SessionBar'
 
 /**
- * The product name, a search box, and the period switch.
+ * The product name, a search box, and the session.
  *
- * The period switch is the control that proves there is a system underneath
- * rather than a set of screens. Every figure in this environment is counted at
- * the moment it is shown, from a model that knows when each entity onboarded,
- * when each term was requested and approved, when each consumer departed from
- * a definition, and what each delivery contained — so setting this to an
- * earlier month does not filter a table, it recomputes the estate with the
- * definitions that held at the time. A term approved in 2023 is pending in
- * 2022 and the availability answer that rests on it changes accordingly; a
- * term first requested in 2025 has no definition at all in 2022 and says so;
- * a deviation dated March 2023 is not yet a conflict in June 2022, so the
- * conflict count in the nav and in the caption climbs across the history
- * instead of standing at nine from the first month.
+ * WHERE THE PERIOD SWITCH WENT, AND WHY IT IS NOT COMING BACK.
  *
- * All of that was claimed here before any of it was true: approval was tested
- * against null rather than against the period, conflicts took no period at
- * all, and the availability distribution was identical from mid-2022 onward
- * while only the percentages moved. A comment describing behaviour the code
- * does not have is worse than no comment, so this one is kept honest: what it
- * says, the code does.
+ * A select sat here offering fifty-four months, and everything it did was
+ * true: every figure in this environment is counted at the moment it is shown,
+ * from a model that knows when each entity onboarded, when each term was
+ * approved and what each delivery contained, so moving it recomputed the
+ * estate rather than filtering a table. It was the fastest way to show that
+ * there is a system underneath rather than a set of screens.
  *
- * It is worth demonstrating in the first minute: pick a month, watch every
- * number move together, and the question stops being "did you make these up?"
+ * It was also the frame. Sitting above every screen, it made all of them read
+ * as *the state of June 2026* — and the estate is not period-bound. An
+ * attribute, a lexicon term, a register and a delivery agreement simply exist.
+ * Only some **questions** carry a month: what arrived, what ran, what held at
+ * the time. With a month around everything, the screens whose figures really
+ * are a month's figures looked exactly like the ones whose are not, and a
+ * visitor had no way to tell which of two hundred numbers would move if they
+ * touched it.
  *
- * Newest first, because the month anyone actually wants is almost always the
- * latest one, and it should not require a scroll.
+ * So the month moved into the questions that have one — see `AskedPeriod`,
+ * which is labelled with the screen's own question rather than with the words
+ * "reporting period" — and every screen that shows a period-scoped figure now
+ * names that month in its own sentence instead of assuming it from up here.
  *
- * The session sits beside it, because those are the two controls that change
- * what every figure on every screen says: the period moves the estate through
- * time, and the session moves it through what this visitor decided. Both
- * belong where neither can end up below a fold.
+ * The session stays. It is the other thing that changes what every figure
+ * says, it genuinely does apply to every screen at once, and it belongs where
+ * it cannot end up below a fold.
  */
-
-const NEWEST_FIRST: readonly Period[] = [...periods].reverse()
 
 export function TopBar({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
   const search = useRef<HTMLInputElement>(null)
@@ -102,24 +95,6 @@ export function TopBar({ view, onChange }: { view: ViewState; onChange: (next: V
           value={view.query}
           onChange={(event) => onChange({ ...view, query: event.target.value })}
         />
-      </div>
-
-      <div className="shell__field">
-        <label className="shell__period-label" htmlFor="shell-period">
-          Reporting period
-        </label>
-        <select
-          className="shell__period"
-          id="shell-period"
-          value={view.period}
-          onChange={(event) => onChange({ ...view, period: event.target.value })}
-        >
-          {NEWEST_FIRST.map((period) => (
-            <option key={period} value={period}>
-              {periodLabel(period)}
-            </option>
-          ))}
-        </select>
       </div>
 
       <SessionBar />

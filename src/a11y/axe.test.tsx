@@ -96,7 +96,7 @@ const SCREENS: readonly [name: string, hash: string][] = [
   ['sourcing — delivering entities', '#/sourcing?tab=entities'],
   ['sourcing with a drawer open', '#/sourcing?tab=entities&sel=mainbank'],
   ['integration — products', '#/integration'],
-  ['integration — the monthly rebuild', '#/integration?tab=rebuild'],
+  ['integration — the monthly rebuild', '#/integration?tab=period'],
   ['quality — rules', '#/quality'],
   ['quality — this period', '#/quality?tab=period'],
   ['quality — coverage', '#/quality?tab=coverage'],

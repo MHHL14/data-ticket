@@ -68,6 +68,21 @@ export interface ObjectListProps<Row> {
    * tab is open decides what the caption underneath is counting.
    */
   tabs?: ReactNode
+  /**
+   * THE MONTH, WHERE THIS SCREEN'S QUESTION HAS ONE IN IT.
+   *
+   * A node rather than a period, for the reason `tabs` is a node: this file
+   * must not learn which screen it is drawing, and the control is labelled
+   * with that screen's own question — *Rebuilds in*, *Checks run in* — which
+   * only the screen knows how to say.
+   *
+   * It sits directly under the tabs and above the caption, because the caption
+   * is counted at whatever this control says: a reader meets the question and
+   * then the figure it produced, in that order. Absent on every screen whose
+   * figures are a state rather than a month's events, which is most of them —
+   * those name the close they were counted at in the caption instead.
+   */
+  ask?: ReactNode
   /** The counted sentences. Two is the ceiling the requirements screen paid to learn. */
   captions?: ListCaption[]
   /** The quiet line under them: what is being hidden, or what the sort is not. */
@@ -159,6 +174,7 @@ function leadControl(row: Element): HTMLElement | null {
 export function ObjectList<Row>({
   title,
   tabs,
+  ask,
   captions,
   note,
   findings,
@@ -297,6 +313,7 @@ export function ObjectList<Row>({
         <h1 className="list__title">{title}</h1>
         <hr className="list__rule" />
         {tabs}
+        {ask}
         {captions?.map((caption, index) => (
           <p className="list__caption" data-testid={caption.id} key={caption.id ?? index}>
             {caption.body}

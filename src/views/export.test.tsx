@@ -33,7 +33,7 @@ const TABLES: readonly [name: string, hash: string, label: string][] = [
   ['sourcing — delivering entities', '#/sourcing?tab=entities', 'Entities delivering into the estate'],
   ['integration — products', '#/integration', 'Data products and the sets drawn from them'],
   ['quality — rules', '#/quality', 'Quality rules in force'],
-  ['quality — this period', '#/quality?tab=period', 'What the checks found this period'],
+  ['quality — this period', '#/quality?tab=period', 'What the checks found'],
   ['quality — coverage', '#/quality?tab=coverage', 'Critical data elements and what stands over them'],
   ['to be built', '#/to-be-built', 'Capabilities still to be built'],
   ['initiatives', '#/initiatives', 'Initiatives and what each one carries'],
@@ -79,12 +79,23 @@ describe('taking it away', () => {
     expect(onScreen).toBeLessThan(50)
   })
 
-  /** And the period, because the same table at two months is two different tables. */
+  /**
+   * And the period, because the same table at two months is two different
+   * tables — which matters more now than it did, not less: a screen that asks
+   * no month puts the close it *did* count at into the filename, so a file in
+   * somebody's downloads folder is still dated even though the screen it came
+   * from offered no switch.
+   */
   test('the file says which month it was counted at', async () => {
-    await open('#/requirements?period=2023-06')
+    await open('#/requirements')
     expect(screen.getByTestId('export-csv').getAttribute('download')).toBe(
-      'attributes-in-the-estate-as-at-2023-06.csv',
+      'attributes-in-the-estate-as-at-2026-06.csv',
     )
+  })
+
+  test('and on a screen that asks a month, the file carries the month that was asked', async () => {
+    await open('#/quality?tab=period&period=2023-06')
+    expect(screen.getByTestId('export-csv').getAttribute('download')).toContain('as-at-2023-06')
   })
 
   /**
@@ -93,10 +104,15 @@ describe('taking it away', () => {
    * steps across four blocks that nobody can retype.
    */
   test('the lineage chain leaves as a file, named for the datum and the month', async () => {
-    await open('#/quality?tab=lineage&node=attribute:gross-carrying-amount&period=2025-12')
+    /*
+      The lineage tab asks no month — a chain is walked over the estate as it
+      stands — so the file is dated at the close the chain was drawn at rather
+      than at one a URL named.
+    */
+    await open('#/quality?tab=lineage&node=attribute:gross-carrying-amount')
 
     const link = screen.getByTestId('export-csv')
-    expect(link.getAttribute('download')).toMatch(/^chain-for-.*-as-at-2025-12\.csv$/)
+    expect(link.getAttribute('download')).toMatch(/^chain-for-.*-as-at-2026-06\.csv$/)
   })
 
   /**

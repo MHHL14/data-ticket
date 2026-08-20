@@ -254,8 +254,8 @@ export function DataProductDrawer({
                 {retired.length > 0 && (
                   <p className="drawer__meta" data-testid="reads-retired">
                     {retired.length === 1
-                      ? `${retired[0]!.name.charAt(0).toUpperCase()}${retired[0]!.name.slice(1)} was retired in ${periodLabel(retired[0]!.retiredAt!)} and is not in the Sourcing list for this period.`
-                      : `${retired.length} of them have been retired and are not in the Sourcing list for this period.`}{' '}
+                      ? `${retired[0]!.name.charAt(0).toUpperCase()}${retired[0]!.name.slice(1)} was retired in ${periodLabel(retired[0]!.retiredAt!)} and is not in the Sourcing list as at ${periodLabel(period)}.`
+                      : `${retired.length} of them have been retired and are not in the Sourcing list as at ${periodLabel(period)}.`}{' '}
                     The chain reads {retired.length === 1 ? 'it' : 'them'} anyway, every month, through a step nobody
                     wrote down. That is a finding rather than a disagreement between two screens — and it is only
                     visible because this list is walked from the steps instead of being kept beside the product.
@@ -263,7 +263,7 @@ export function DataProductDrawer({
                 )}
                 <p className="drawer__meta" data-testid="delivering">
                   {delivering.length === 0
-                    ? 'No delivery agreement in force at this period names any of those registers in its authorised source list, so nothing in the paperwork says who is authorised to send what arrives in them.'
+                    ? `No delivery agreement in force as at ${periodLabel(period)} names any of those registers in its authorised source list, so nothing in the paperwork says who is authorised to send what arrives in them.`
                     : `${delivering.map((entity) => entity.name).join(', ')} ${
                         delivering.length === 1 ? 'is' : 'are'
                       } authorised to deliver against at least one of them. What arrives from each of those, and how complete it was this month, is in Sourcing.`}

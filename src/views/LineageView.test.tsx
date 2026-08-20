@@ -7,7 +7,7 @@ import { lineageNodeId, walk } from '../derive/lineage'
 import { reconciliationsFor } from '../derive/reconciliation'
 import { CURRENT_PERIOD } from '../model/periods'
 
-const AT: ViewState = { ...DEFAULT_VIEW, destination: 'quality', tab: 'lineage', period: CURRENT_PERIOD }
+const AT: ViewState = { ...DEFAULT_VIEW, destination: 'quality', tab: 'lineage' }
 const ANCHOR = lineageNodeId('attribute', 'default-status')
 
 function draw(view: Partial<ViewState> = {}, onChange: (next: ViewState) => void = () => {}) {

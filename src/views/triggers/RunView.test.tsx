@@ -22,7 +22,7 @@ import { capabilityById } from '../../model/capabilities'
  * would be a button that lit up.
  */
 
-const AT: ViewState = { ...DEFAULT_VIEW, destination: 'run', period: '2026-06' }
+const AT: ViewState = { ...DEFAULT_VIEW, destination: 'run', askedPeriod: '2026-06' }
 
 function Harness({ start, also }: { start: ViewState; also?: 'nav' }) {
   const [view, setView] = useState(start)

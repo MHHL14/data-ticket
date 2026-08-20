@@ -15,7 +15,7 @@ import {
 import { citationFor, library, type BasisSelection } from '../../model/policyLibrary'
 import { entities, deliversIn, stillOnboarding } from '../../model/entities'
 import { attributes } from '../../model/attributes'
-import { periodLabel, periodIndex, periods, type Period } from '../../model/periods'
+import { CURRENT_PERIOD, periodLabel, periodIndex, periods, type Period } from '../../model/periods'
 import { ProposalCard } from '../../ui/ProposalCard'
 import { Queue } from '../../ui/Queue'
 import { useSession } from '../../ui/SessionContext'
@@ -169,7 +169,7 @@ export function NewUseCaseFlow({ view, onChange }: { view: ViewState; onChange: 
           ? null
           : { fileName: draft.importFileName.trim(), rows },
       added: [],
-      raisedAt: view.period,
+      raisedAt: CURRENT_PERIOD,
     }
 
     raiseDemand(raised)
@@ -192,7 +192,7 @@ export function NewUseCaseFlow({ view, onChange }: { view: ViewState; onChange: 
             <>
               <strong>{demand.name}</strong> — raised as at {periodLabel(demand.raisedAt)}, serving from{' '}
               {periodLabel(demand.scope.fromPeriod)}. {estate.takenFor(demand.id).length} of{' '}
-              {estate.derivedRequirements(demand.id, view.period).length} proposed rows taken so far.
+              {estate.derivedRequirements(demand.id, CURRENT_PERIOD).length} proposed rows taken so far.
             </>
           )}
         </p>
@@ -228,7 +228,7 @@ export function NewUseCaseFlow({ view, onChange }: { view: ViewState; onChange: 
             draft={draft}
             set={set}
             demand={demand}
-            period={view.period}
+            period={CURRENT_PERIOD}
             onRaise={raise}
             onOpen={(id) => onChange({ ...view, demand: id, step: 3 })}
           />
@@ -759,7 +759,7 @@ function Derived({
   estate: ReturnType<typeof useSession>['estate']
   onWithdraw: () => void
 }) {
-  const period = view.period
+  const period = CURRENT_PERIOD
   const rows = estate.derivedRequirements(demand.id, period)
   const taken = estate.takenFor(demand.id)
 
@@ -1108,7 +1108,7 @@ function AvailabilityStep({
               <td>{row.degreeLabel}</td>
               <td className="table__prose">
                 {row.basis.weakest === null
-                  ? 'Nothing was delivering for it at this period.'
+                  ? `Nothing was delivering for it as at ${periodLabel(CURRENT_PERIOD)}.`
                   : `${row.basis.weakest.entityName} at ${Math.round(row.basis.weakest.fraction * 100)}% — the weakest entity in scope decides, not the average.`}
               </td>
             </tr>
@@ -1327,7 +1327,7 @@ function ExistsStep({
   onChange: (next: ViewState) => void
   onWithdraw: () => void
 }) {
-  const consumers = estate.consumers(view.period)
+  const consumers = estate.consumers(CURRENT_PERIOD)
   const taken = estate.takenFor(demand.id)
 
   return (
@@ -1338,13 +1338,13 @@ function ExistsStep({
       >
         <ul className="handover__list" data-testid="exists-facts">
           <li>
-            <strong>In the consumer list</strong> — {consumers.length} consumers as at {periodLabel(view.period)},
+            <strong>In the consumer list</strong> — {consumers.length} consumers as at {periodLabel(CURRENT_PERIOD)},
             counting yours. It carries a provenance tier like every other one, and its tier is <em>assumed</em>, because
             it is the least established thing on the screen.
           </li>
           <li>
-            <strong>In the requirement total</strong> — {estate.requirementTotal(view.period)} requirements raised as at{' '}
-            {periodLabel(view.period)}, {taken.length} of them yours.
+            <strong>In the requirement total</strong> — {estate.requirementTotal(CURRENT_PERIOD)} requirements raised as at{' '}
+            {periodLabel(CURRENT_PERIOD)}, {taken.length} of them yours.
           </li>
           <li>
             <strong>In the shared-attribute analysis</strong> — every row you took now shows your report in the
