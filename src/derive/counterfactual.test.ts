@@ -4,6 +4,11 @@ import { requirementProposals } from './intake'
 import { deviationProposals } from './run'
 import { openDeviations } from './quality'
 import { findLineageNode } from './lineage'
+import { agreementAmendmentProposal, goldenSourceProposal } from './sourcing'
+import { mappingProposal } from './build'
+import { dqCheckProposals } from './dqRequirements'
+import { attributes } from '../model/attributes'
+import { entities } from '../model/entities'
 import { CURRENT_PERIOD, periodIndex, periods, type Period } from '../model/periods'
 import type { RaisedDemand } from '../model/demand'
 import type { TermOverlay } from '../model/terms'
@@ -63,12 +68,41 @@ function steeringDemand(): RaisedDemand {
   }
 }
 
-/** Every proposal this environment makes at a period, from all three producers. */
+/**
+ * Every proposal this environment makes at a period, from every producer.
+ *
+ * It was three producers and it is more, and the ones that arrived are exactly
+ * the ones this file exists for: three of the four Change actions used to come
+ * back with rows that reported and nothing to settle, so a cell called
+ * *Propose* proposed nothing. Every proposal they make now has to clear the
+ * same bar as the lexicon queue's — what it read, where it is unsure, what
+ * would have changed its mind, and a fact in the estate that a reader can go
+ * and look at.
+ *
+ * Asked over the whole attribute list rather than a hand-picked few, because a
+ * counterfactual that holds for the datum somebody chose as an example and
+ * breaks on the two hundred others is a sentence that happens to be true once.
+ */
 function everyProposal(period: Period, overlay?: TermOverlay): Proposal[] {
   return [
     ...termApprovalProposals(period, overlay),
     ...requirementProposals(steeringDemand(), period, overlay),
     ...deviationProposals(period),
+    ...attributes.flatMap((attribute) => {
+      const proposal = goldenSourceProposal(attribute.id, period)
+      return proposal === null ? [] : [proposal]
+    }),
+    ...attributes.flatMap((attribute) =>
+      entities.flatMap((entity) => {
+        const proposal = agreementAmendmentProposal(attribute.id, entity.id, period, period)
+        return proposal === null ? [] : [proposal]
+      }),
+    ),
+    ...attributes.flatMap((attribute) => {
+      const proposal = mappingProposal(attribute.id, period)
+      return proposal === null ? [] : [proposal]
+    }),
+    ...attributes.flatMap((attribute) => dqCheckProposals(attribute.id, period, overlay)),
   ]
 }
 
@@ -192,5 +226,125 @@ describe('changing what a proposal turns on changes the proposal', () => {
 
     expect(early.wouldChange.otherwise).not.toBe(late.wouldChange.otherwise)
     expect(early.confidence.level).not.toBe(late.confidence.level)
+  })
+
+  /**
+   * The sourcing proposal's, flipped through the registration it names.
+   *
+   * A contested datum is proposed on precedence — one register has been the
+   * record for it since before the other existed — and the counterfactual says
+   * so and points at the later registration. So the same datum read at a month
+   * before that registration arrived must not be proposed the same way: there
+   * is one claimant, no contest, and nothing to settle. Where that is not true,
+   * the sentence about precedence was decoration and the answer never turned on
+   * the registration at all.
+   */
+  test('a contested datum read before the second claimant was registered is not proposed alike', () => {
+    const contested = attributes
+      .map((attribute) => goldenSourceProposal(attribute.id, AT))
+      .filter((proposal): proposal is Proposal => proposal !== null)
+      .filter((proposal) => proposal.effect.kind === 'settle-source' && proposal.effect.sourceId !== null)
+
+    expect(contested.length, 'no datum in this record is contested as at the close').toBeGreaterThan(0)
+
+    for (const proposal of contested) {
+      const attributeId = proposal.effect.kind === 'settle-source' ? proposal.effect.attributeId : ''
+
+      /* The record's own months, walked back until the challenger has not arrived. */
+      const changed = periods.some((earlier) => {
+        if (periodIndex(earlier) >= periodIndex(AT)) return false
+        const then = goldenSourceProposal(attributeId, earlier)
+        return then === null || then.wouldChange.otherwise !== proposal.wouldChange.otherwise
+      })
+
+      expect(changed, `${proposal.id} proposes the same thing in every month of the record`).toBe(true)
+    }
+  })
+
+  /**
+   * And the amendment's, flipped through the artefacts themselves. An agreement
+   * that already names the datum in scope, whose feed carries it and whose
+   * authorised source list names the register it comes from, has nothing to
+   * amend — which is what the counterfactual claims would have happened, so it
+   * has to be a state the record actually reaches.
+   */
+  test('an agreement that already provides for the datum proposes no amendment', () => {
+    const provided = attributes.flatMap((attribute) =>
+      entities.flatMap((entity) =>
+        agreementAmendmentProposal(attribute.id, entity.id, AT, AT) === null ? [{ attribute, entity }] : [],
+      ),
+    )
+    const amended = attributes.flatMap((attribute) =>
+      entities.flatMap((entity) => {
+        const proposal = agreementAmendmentProposal(attribute.id, entity.id, AT, AT)
+        return proposal === null ? [] : [proposal]
+      }),
+    )
+
+    expect(provided.length, 'every agreement in this record needs amending for every datum').toBeGreaterThan(0)
+    expect(amended.length, 'no agreement in this record needs amending for anything').toBeGreaterThan(0)
+  })
+
+  /**
+   * The mapping's, flipped through the chain it turns on.
+   *
+   * A datum nothing publishes is proposed into the product the register of
+   * record for it already feeds, and the counterfactual says that had the
+   * register fed nothing, a product would have had to be stood up instead. The
+   * record reaches that state on its own: the lending register fed nothing that
+   * ran in the first months of this record, so the same datum read there must
+   * not come back proposed into a chain that did not exist yet.
+   */
+  test('a datum whose register fed nothing yet is not proposed into a chain that did not exist', () => {
+    const landings = attributes
+      .map((attribute) => mappingProposal(attribute.id, AT))
+      .filter((proposal): proposal is Proposal => proposal !== null)
+      .filter((proposal) => proposal.wouldChange.turnsOn.startsWith('source:'))
+
+    expect(landings.length, 'no datum in this record is waiting to be mapped').toBeGreaterThan(0)
+
+    const moved = landings.filter((proposal) => {
+      const attributeId = proposal.effect.kind === 'settle-mapping' ? proposal.effect.attributeId : ''
+      return periods.some((earlier) => {
+        if (periodIndex(earlier) >= periodIndex(AT)) return false
+        const then = mappingProposal(attributeId, earlier)
+        return then === null || then.proposes !== proposal.proposes
+      })
+    })
+
+    expect(moved.length, 'no mapping proposal turns on a chain that arrives inside the record').toBeGreaterThan(0)
+  })
+
+  /**
+   * The drafted check's, flipped by the visitor themselves.
+   *
+   * A validity check written against a wording the bank has agreed is a
+   * control; the same check against a wording still in the approval queue is a
+   * placeholder that will have to be rewritten if the definition moves. The
+   * counterfactual says exactly that and says approving it is two clicks away —
+   * so approving it has to change the proposal, or the sentence was an
+   * invitation to do something that makes no difference.
+   */
+  test('approving the wording a drafted check turns on changes what is proposed', () => {
+    const onATerm = attributes
+      .flatMap((attribute) => dqCheckProposals(attribute.id, AT))
+      .filter((proposal) => proposal.wouldChange.turnsOn.startsWith('term:'))
+
+    expect(onATerm.length, 'no drafted check turns on a lexicon term').toBeGreaterThan(0)
+
+    const moved = onATerm.filter((proposal) => {
+      const termId = proposal.wouldChange.turnsOn.slice('term:'.length)
+      const overlay: TermOverlay = { approvedFrom: { [termId]: periods[0]! }, redefinedFrom: {} }
+      const attributeId = proposal.effect.kind === 'settle-check' ? proposal.effect.attributeId : ''
+      const after = dqCheckProposals(attributeId, AT, overlay).find((candidate) => candidate.id === proposal.id)
+
+      return (
+        after !== undefined &&
+        after.confidence.level !== proposal.confidence.level &&
+        after.wouldChange.otherwise !== proposal.wouldChange.otherwise
+      )
+    })
+
+    expect(moved.length, 'no drafted check changes when the term it turns on is approved').toBeGreaterThan(0)
   })
 })

@@ -74,6 +74,55 @@ export type ProposalEffect =
    * to a break in March.
    */
   | { kind: 'decide-deviation'; ruleId: string; entityId: string; period: Period }
+  /**
+   * SETTLE WHERE A DATUM COMES FROM.
+   *
+   * The fourth kind, and the first of three that answer the same criticism from
+   * three different blocks: a cell called *Propose* that proposed nothing.
+   *
+   * `sourceId` is nullable and the null is the honest half of it. Where two
+   * registers contest a datum there is a register to name; where none holds it
+   * at all there is not, and an effect that insisted on one would have made the
+   * environment invent a candidate at exactly the moment it has none. A null
+   * says *this settles that the datum has to be sourced, and from where is the
+   * work* — which is the fifth of the seven degrees and the expensive end of
+   * this question.
+   *
+   * **Nothing is registered by it.** Rung six of the ladder — an agent writing
+   * to a register — is empty and stays empty. What the decision does is put the
+   * registration on Data Sourcing's desk, which is where the wait actually is.
+   */
+  | { kind: 'settle-source'; attributeId: string; sourceId: string | null }
+  /**
+   * Amend one entity's delivery agreement so that it provides for the datum.
+   *
+   * Per entity, because a delivery agreement is a contract with one supplier
+   * and is signed on that supplier's own timetable: an effect that named only
+   * the datum would settle six contracts with one click. It is a separate kind
+   * from the one above and not a field on it, because the two land on two
+   * different desks and are signed by two different people — which is precisely
+   * why the three artefacts drift apart in the first place.
+   */
+  | { kind: 'amend-agreement'; entityId: string; attributeId: string }
+  /**
+   * Settle where a datum is built and by what steps.
+   *
+   * The product is named on the effect because a mapping is a mapping *into*
+   * something: the same datum proposed into two products is two different
+   * chains, two different sets of consumers and two different owners, and an
+   * effect that named only the datum could not tell a later reader which of
+   * them was decided.
+   */
+  | { kind: 'settle-mapping'; attributeId: string; productId: string }
+  /**
+   * Write one quality check over one datum.
+   *
+   * Keyed by the category rather than by a rule id, because the rule does not
+   * exist yet — that is the whole point of drafting it. The category is what
+   * makes two drafts distinguishable, what the coverage analysis counts by, and
+   * what stops one decision settling five checks at once.
+   */
+  | { kind: 'settle-check'; attributeId: string; category: string }
 
 /**
  * WHAT THE THREE ACTIONS ARE CALLED HERE.
@@ -210,6 +259,16 @@ export const SETTLES = {
   meaning: 'what a datum means',
   demand: 'what a report is entitled to ask for',
   deviation: 'what to do about a check that failed',
+  /*
+    Naming a register of record and amending the agreement that carries it are
+    two acts on two desks, and they answer one question — *where does this come
+    from*. They share a class for the same reason approving a term and taking a
+    requirement do: a record that filed them apart would have reproduced the
+    exact problem this environment is arguing about.
+  */
+  origin: 'where a datum comes from',
+  build: 'how a datum is built',
+  quality: 'what has to be true of a datum',
 } as const
 
 /** The desks a decision in this environment lands on. Roles, never people. */
@@ -217,6 +276,10 @@ export const DESKS = {
   lexicon: 'the lexicon owner',
   report: 'the owner of the report',
   data: 'the data owner',
+  /** Registering a source and amending an agreement with a supplier are both theirs. */
+  sourcing: 'data sourcing',
+  product: 'the owner of the data product',
+  control: 'the control owner',
 } as const
 
 export interface Proposal {

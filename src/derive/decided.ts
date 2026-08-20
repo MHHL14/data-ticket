@@ -4,7 +4,9 @@ import type { Session } from '../model/session'
 import { attributeById } from '../model/attributes'
 import { capabilityById } from '../model/capabilities'
 import { entityById } from '../model/entities'
+import { dataProductById } from '../model/dataProducts'
 import { ruleById } from '../model/dqRules'
+import { sourceById } from '../model/sources'
 import { termById } from '../model/terms'
 import { useCasesForAttribute } from '../model/requirements'
 import { useCaseById } from '../model/useCases'
@@ -61,6 +63,16 @@ const WHERE: Record<Decision['effect']['kind'], TriggerId> = {
   'approve-term': 'explore',
   'take-requirement': 'change',
   'decide-deviation': 'run',
+  /*
+    The four that answer *what has to change* — a register of record, a
+    supplier's agreement, where a datum is built, what has to be true of it.
+    All four are Change, whichever block's screen they were taken on: the
+    trigger is a property of what was decided and not of where the pixels were.
+  */
+  'settle-source': 'change',
+  'amend-agreement': 'change',
+  'settle-mapping': 'change',
+  'settle-check': 'change',
 }
 
 const TERM_SAID: Record<ProposalAction, string> = {
@@ -79,6 +91,30 @@ const DEVIATION_SAID: Record<ProposalAction, string> = {
   accept: 'sent it back to be corrected',
   adjust: 're-requested the delivery',
   reject: 'accepted it, with a reason',
+}
+
+const SOURCE_SAID: Record<ProposalAction, string> = {
+  accept: 'settled where it should come from',
+  adjust: 'settled it on a register of your own choosing',
+  reject: 'left it where it stands',
+}
+
+const AGREEMENT_SAID: Record<ProposalAction, string> = {
+  accept: 'sent the amendment to be drafted',
+  adjust: 'sent it to be drafted on your own terms',
+  reject: 'left the agreement as it stands',
+}
+
+const MAPPING_SAID: Record<ProposalAction, string> = {
+  accept: 'took the mapping as it was proposed',
+  adjust: 'took it on different terms',
+  reject: 'left it unmapped',
+}
+
+const CHECK_SAID: Record<ProposalAction, string> = {
+  accept: 'put the check on the control owner’s desk',
+  adjust: 'put it there on your own wording',
+  reject: 'left it undrafted',
 }
 
 /** Everything the visitor did, oldest first, described from what it settles. */
@@ -106,12 +142,48 @@ export function acts(session: Session): Act[] {
       }
     }
 
-    const rule = ruleById(decision.effect.ruleId)
+    if (decision.effect.kind === 'decide-deviation') {
+      const rule = ruleById(decision.effect.ruleId)
+      return {
+        ...base,
+        what: `The break on ${attributeById(rule.attributeId).name} at ${entityById(decision.effect.entityId).name} in ${periodLabel(decision.effect.period)}`,
+        said: DEVIATION_SAID[decision.action],
+        where: WHERE['decide-deviation'],
+      }
+    }
+
+    if (decision.effect.kind === 'settle-source') {
+      return {
+        ...base,
+        what: `Where ${attributeById(decision.effect.attributeId).name} comes from`,
+        said: SOURCE_SAID[decision.action],
+        where: WHERE['settle-source'],
+      }
+    }
+
+    if (decision.effect.kind === 'amend-agreement') {
+      return {
+        ...base,
+        what: `${attributeById(decision.effect.attributeId).name} in the delivery agreement of ${entityById(decision.effect.entityId).name}`,
+        said: AGREEMENT_SAID[decision.action],
+        where: WHERE['amend-agreement'],
+      }
+    }
+
+    if (decision.effect.kind === 'settle-mapping') {
+      return {
+        ...base,
+        what: `Where ${attributeById(decision.effect.attributeId).name} is built, and by what steps`,
+        said: MAPPING_SAID[decision.action],
+        where: WHERE['settle-mapping'],
+      }
+    }
+
     return {
       ...base,
-      what: `The break on ${attributeById(rule.attributeId).name} at ${entityById(decision.effect.entityId).name} in ${periodLabel(decision.effect.period)}`,
-      said: DEVIATION_SAID[decision.action],
-      where: WHERE['decide-deviation'],
+      what: `The ${decision.effect.category} check over ${attributeById(decision.effect.attributeId).name}`,
+      said: CHECK_SAID[decision.action],
+      where: WHERE['settle-check'],
     }
   })
 }
@@ -142,15 +214,121 @@ export interface Handover {
   blocking: string
 }
 
+/**
+ * What is downstream of a datum, in words, so a handover can say what is
+ * waiting on it. Read from the requirement register rather than from the
+ * decision: what waits is whoever asks for the element, which is a fact about
+ * the estate and not about the person who decided.
+ */
+function blockedBy(attributeId: string, period: Period): string {
+  const reading = useCasesForAttribute(attributeId, period)
+  const element = attributeById(attributeId).name
+
+  return reading.length === 0
+    ? `Nothing asks for ${element} as at ${periodLabel(period)}, so nothing downstream is waiting on this — which is worth saying, because it is the reason work like this can sit for years.`
+    : `${reading.length} ${reading.length === 1 ? 'consumer reads' : 'consumers read'} ${element} — ${reading
+        .map((useCaseId) => useCaseById(useCaseId).name)
+        .join(' · ')}. Every one of them goes on reading it as it stands until this comes back.`
+}
+
 export function handovers(session: Session): Handover[] {
   return session.decisions.flatMap((decision) => {
-    if (decision.effect.kind !== 'decide-deviation') return []
     if (decision.action === 'reject') return []
+
+    /*
+      WHERE THE CHANGE ACTIONS' DECISIONS GO.
+
+      None of them writes to a register — rung six of the ladder is empty and
+      stays empty — so all any of them can do is put the work on the desk that
+      would have to do it. That is not a weaker outcome than writing: it is
+      where the lead time of this estate actually lives, and putting it on a
+      named desk with what is waiting on it is the whole of the argument.
+    */
+    if (decision.effect.kind === 'settle-source') {
+      const element = attributeById(decision.effect.attributeId).name
+      const registered = decision.effect.sourceId
+
+      return [
+        {
+          id: `handover:${decision.proposalId}`,
+          what:
+            registered === null
+              ? `Find a register of record for ${element} and register it`
+              : `Register ${sourceById(registered).name} as the record for ${element}${decision.action === 'adjust' && decision.adjustment !== undefined ? ` — ${decision.adjustment}` : ''}`,
+          waitingOn:
+            'data sourcing — a register of record is registered by them, and nothing in this environment writes to that register',
+          status: 'requested' as const,
+          says:
+            registered === null
+              ? 'Nothing in this estate holds it, so what has been handed on is a search rather than a registration. That is the fifth of the seven degrees, and the expensive end of this question by an order of magnitude.'
+              : 'Settling which of two registers is the record is a decision; making it so is a registration, and the registration is theirs. Deciding it here takes the contest off the table and puts the paperwork on a desk.',
+          raisedAt: decision.period,
+          blocking: blockedBy(decision.effect.attributeId, decision.period),
+        },
+      ]
+    }
+
+    if (decision.effect.kind === 'amend-agreement') {
+      const entity = entityById(decision.effect.entityId)
+      const element = attributeById(decision.effect.attributeId).name
+
+      return [
+        {
+          id: `handover:${decision.proposalId}`,
+          what: `Draft and sign the amendment to the delivery agreement of ${entity.name} for ${element}${decision.action === 'adjust' && decision.adjustment !== undefined ? ` — ${decision.adjustment}` : ''}`,
+          waitingOn: `data sourcing and ${entity.name} — a delivery agreement is a contract with a supplier, and it is signed on the supplier's own timetable`,
+          status: 'requested' as const,
+          says: 'Nothing is signed by deciding it. The amendment goes out as a draft against three prose documents kept by three people, and this is the longest of the three waits this environment records.',
+          raisedAt: decision.period,
+          blocking: blockedBy(decision.effect.attributeId, decision.period),
+        },
+      ]
+    }
+
+    if (decision.effect.kind === 'settle-check') {
+      const element = attributeById(decision.effect.attributeId).name
+
+      return [
+        {
+          id: `handover:${decision.proposalId}`,
+          what: `Write the ${decision.effect.category} check over ${element}${decision.action === 'adjust' && decision.adjustment !== undefined ? ` — ${decision.adjustment}` : ''}`,
+          waitingOn:
+            'the control owner — a check is written, signed and put into the monthly run by them, and nothing in this environment writes a rule',
+          status: 'requested' as const,
+          says: 'A drafted check nobody has taken a view on is a suggestion. This one has been settled, so it is on the desk of whoever would have to sign it — and until they do, nothing is watching this datum that was not watching it before.',
+          raisedAt: decision.period,
+          blocking: blockedBy(decision.effect.attributeId, decision.period),
+        },
+      ]
+    }
+
+    if (decision.effect.kind === 'settle-mapping') {
+      const product = dataProductById(decision.effect.productId)
+      const element = attributeById(decision.effect.attributeId).name
+      const built = product.attributeIds.includes(decision.effect.attributeId)
+
+      return [
+        {
+          id: `handover:${decision.proposalId}`,
+          what: built
+            ? `Write down what the undescribed steps building ${product.name} do, for ${element}${decision.action === 'adjust' && decision.adjustment !== undefined ? ` — ${decision.adjustment}` : ''}`
+            : `Map ${element} into ${product.name}${decision.action === 'adjust' && decision.adjustment !== undefined ? ` — ${decision.adjustment}` : ''}`,
+          waitingOn: `the owner of ${product.name} — the chain is theirs, and so is the month it would first be rebuilt in`,
+          status: 'requested' as const,
+          says: built
+            ? 'The step runs either way. What is waiting is somebody reading it and writing down what it does, which is the only thing that turns a chain that runs into a chain that can be explained.'
+            : 'Deciding where a datum should land is not landing it. The build runs on the product owner’s own release, and until it does every consumer of this datum goes on taking an extract nothing records.',
+          raisedAt: decision.period,
+          blocking: blockedBy(decision.effect.attributeId, decision.period),
+        },
+      ]
+    }
+
+    if (decision.effect.kind !== 'decide-deviation') return []
 
     const rule = ruleById(decision.effect.ruleId)
     const entity = entityById(decision.effect.entityId)
     const element = attributeById(rule.attributeId).name
-    const reading = useCasesForAttribute(rule.attributeId, decision.effect.period)
 
     return [
       {
@@ -170,16 +348,12 @@ export function handovers(session: Session): Handover[] {
             : 'A re-delivery runs on the supplier’s timetable and not on the reporting one. This is the wait that shows up as a late close two months later, attributed to whoever was closest at the time.',
         raisedAt: decision.period,
         /*
-          Read from the requirement register rather than from the decision,
-          because what waits on a break is whoever asks for the element — and
-          that is a fact about the estate, not about the person who decided.
+          Read at the month the break is in rather than at the month it was
+          decided in: what is waiting on it is whoever asked for the element
+          then, and a decision taken in June about a break in March does not
+          change who was reading it in March.
         */
-        blocking:
-          reading.length === 0
-            ? `Nothing asks for ${element} as at ${periodLabel(decision.effect.period)}, so nothing downstream is waiting on this — which is worth saying, because it is the reason a break like this can sit unnoticed.`
-            : `${reading.length} ${reading.length === 1 ? 'consumer reads' : 'consumers read'} ${element} — ${reading
-                .map((useCaseId) => useCaseById(useCaseId).name)
-                .join(' · ')}. Every one of them is reporting on the records as they stand until this comes back.`,
+        blocking: blockedBy(rule.attributeId, decision.effect.period),
       },
     ]
   })

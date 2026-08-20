@@ -23,11 +23,21 @@ const ARTEFACT = (side: DriftSide): string =>
  *
  * Two agents, and the division between them is the design's own. The **golden
  * source agent** says where a datum genuinely originates rather than where it
- * also happens to sit, and where two candidates contradict each other. It does
- * not resolve the contradiction and it must not appear to: two registers both
- * claiming to be the record for one datum is a decision for a person, and an
- * agent that picked one would be settling a governance question by sorting a
- * list.
+ * also happens to sit, and where two candidates contradict each other it puts
+ * the contradiction on the table whole — and then proposes, with the one thing
+ * that separates the two claimants said out loud and three buttons under it.
+ *
+ * **The proposal is the human gate, not a way past it.** This comment used to
+ * say the agent must not resolve a contest and must not appear to, which is
+ * right about resolving and was wrong about proposing: it left a cell called
+ * *Propose the golden source* with nothing to accept, adjust or reject, which
+ * is the criticism this whole environment answers surviving inside the answer
+ * to it. Rung three of the ladder is *propose*, and what makes it rung three
+ * rather than rung six is exactly that a person still decides. What the agent
+ * may not do is pick one quietly, and it does not: the claim of the other
+ * register is printed beside it, the reasoning is precedence and says so, and
+ * the one thing that would settle the question outright — where the datum is
+ * created — is named as something this estate does not hold.
  *
  * The **sourcing agreement agent** does the other half, and the two halves are
  * different kinds of work. Writing a proposed change through every artefact
@@ -122,12 +132,33 @@ export const proposeTheGoldenSource: ActionRun = {
 
     /* ------------------------------------------------- the golden source agent */
 
-    const claims: ResultRow[] = golden.candidates.map((claim) => ({
+    /**
+     * The proposal goes on the row of the register it names, and on no other.
+     *
+     * Two claim rows and one proposal: putting it under both would offer the
+     * same decision twice, and putting it under the block instead of under a
+     * row would take it away from the claim it is about — which is the one
+     * thing a reader compares it against.
+     */
+    const proposed = estate.goldenSourceProposal(attributeId, period)
+    const namesThisRegister = (sourceId: string): boolean =>
+      proposed !== null && proposed.effect.kind === 'settle-source' && proposed.effect.sourceId === sourceId
+
+    const claims: ResultRow[] = golden.candidates.map((claim, at) => ({
       id: `claim:${claim.source.id}`,
       says: `${claim.source.name} — ${claim.claim} Registered as the record for it since ${recordDateLabel(claim.from)}.`,
-      proposal: null,
+      proposal: namesThisRegister(claim.source.id) ? proposed : null,
+      /*
+        THE CONTEST IS ONE FACT, SO IT IS STATED ONCE.
+
+        It was attached to every claim row, so a contest between two registers
+        printed the same paragraph and the same two-row table twice on one
+        screen — which reads as two findings rather than as one said twice. It
+        belongs on the first claim, where the proposal is, because that is where
+        somebody is about to act on it.
+      */
       notes:
-        golden.status === 'contested'
+        golden.status === 'contested' && at === 0
           ? [
               {
                 tone: 'conflict',
@@ -157,7 +188,14 @@ export const proposeTheGoldenSource: ActionRun = {
             {
               id: 'none',
               says: `No register of record is registered for ${attribute.name.toLowerCase()} as at ${periodLabel(period)}.`,
-              proposal: null,
+              /*
+                And the proposal that follows from that, which names no register
+                because there is none to name. What it proposes is the search —
+                the one act available — with what naming a register would have
+                needed written on it rather than a candidate invented to fill
+                the space.
+              */
+              proposal: proposed,
               notes: [
                 {
                   tone: 'warn',
@@ -179,7 +217,27 @@ export const proposeTheGoldenSource: ActionRun = {
       estate.agreementDrift(entityId, period).map((row) => ({ entityId, row })),
     )
 
-    const amendments: ResultRow[] = scope.map((entityId) => {
+    /**
+     * WHAT THE AGREEMENT SAYS TODAY, AND — ONLY WHERE IT DOES NOT ALREADY
+     * PROVIDE FOR THE DATUM — THE AMENDMENT AS SOMETHING TO TAKE.
+     *
+     * The row used to propose extending every agreement in scope whether or not
+     * it already carried the datum, which for an entity that had agreed to send
+     * it years ago was an amendment to a contract that needed none. The three
+     * artefacts are compared first now, and where all three already provide for
+     * it the row says so and offers nothing — because an environment that asks
+     * somebody to sign a change to nothing is worse than one that says there is
+     * nothing to sign.
+     */
+    const drafted = scope.map((entityId) => ({
+      entityId,
+      draft: estate.amendmentFor(attributeId, entityId, from, golden.source?.id ?? null),
+      amendment: estate.agreementAmendmentProposal(attributeId, entityId, period, from),
+    }))
+
+    const toAmend = drafted.filter((entry) => entry.amendment !== null).length
+
+    const amendments: ResultRow[] = drafted.map(({ entityId, draft, amendment }) => {
       const entity = entityById(entityId)
       const theirs = drift.filter((entry) => entry.entityId === entityId)
 
@@ -202,13 +260,12 @@ export const proposeTheGoldenSource: ActionRun = {
 
       return {
         id: `amend:${entityId}`,
-        says:
-          golden.status === 'none'
-            ? `Register a source for ${attribute.name.toLowerCase()} and add it to the delivery agreement of ${entity.name} from ${periodLabel(from)}. Nothing is signed here: it goes to Data Sourcing, and that wait is the longest of the three this environment records.`
-            : `Extend the delivery agreement of ${entity.name} to carry ${attribute.name.toLowerCase()} from ${periodLabel(from)}, against ${
-                golden.source === null ? 'whichever of the two claimants is settled on' : golden.source.name
-              }. Written through the authorised source list and the feed definition at the same time, because a change made in one of the three is what makes the three diverge.`,
-        proposal: null,
+        says: !draft.inForce
+          ? `${entity.name} has no delivery agreement in force as at ${periodLabel(from)}, so there is nothing to amend from that month. An entity that was not delivering did not fail to deliver this.`
+          : draft.changes.length === 0
+            ? `The delivery agreement of ${entity.name} already provides for ${attribute.name.toLowerCase()} from ${periodLabel(from)} — named in scope, carried by the feed definition, and taken from a register the authorised source list names. There is nothing here to amend, which is the answer this question is least often given.`
+            : `${draft.changes.length} ${draft.changes.length === 1 ? 'change' : 'changes'} to ${draft.touches.length} of the three artefacts that describe the delivery of ${entity.name} — ${draft.touches.map(ARTEFACT).join(' and ')} — would make ${attribute.name.toLowerCase()} provided for from ${periodLabel(from)}. All three are prose, kept by three people, which is why a change made in one of them is what makes the three diverge.`,
+        proposal: amendment,
         notes,
       }
     })
@@ -244,11 +301,13 @@ export const proposeTheGoldenSource: ActionRun = {
         found:
           scope.length === 0
             ? 'no entity named, so no agreement to amend'
-            : `${scope.length} ${scope.length === 1 ? 'agreement' : 'agreements'} to amend, and ${drift.length} ${drift.length === 1 ? 'place' : 'places'} where the artefacts already disagree`,
+            : `${toAmend} of ${scope.length} ${scope.length === 1 ? 'agreement' : 'agreements'} to amend, and ${drift.length} ${drift.length === 1 ? 'place' : 'places'} where the artefacts already disagree`,
         headline:
           scope.length === 0
             ? undefined
-            : `${scope.length} delivery ${scope.length === 1 ? 'agreement' : 'agreements'} would change, from ${periodLabel(from)}. None of it is signed here.`,
+            : toAmend === 0
+              ? `Every agreement in scope already provides for ${attribute.name.toLowerCase()} as at ${periodLabel(from)}. Nothing would have to be signed, which is worth as much as a list of changes and is said less often.`
+              : `${toAmend} delivery ${toAmend === 1 ? 'agreement' : 'agreements'} would change, from ${periodLabel(from)}. None of it is signed here: what a decision does is put the draft on a desk.`,
         rows: amendments,
       },
     }

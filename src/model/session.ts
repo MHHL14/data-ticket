@@ -262,6 +262,37 @@ function readEffect(value: unknown): ProposalEffect | null {
     return { kind: 'decide-deviation', ruleId: value.ruleId, entityId: value.entityId, period: value.period }
   }
 
+  if (value.kind === 'settle-source') {
+    if (typeof value.attributeId !== 'string' || value.attributeId === '') return null
+    /*
+      Null is a value here rather than an absence: a datum no register holds is
+      settled *without* a register, and reading that back as unreadable would
+      drop exactly the decisions this environment finds most expensive. What is
+      refused is an empty string, which is a null that has lost its meaning on
+      the way through a file.
+    */
+    if (value.sourceId !== null && (typeof value.sourceId !== 'string' || value.sourceId === '')) return null
+    return { kind: 'settle-source', attributeId: value.attributeId, sourceId: value.sourceId }
+  }
+
+  if (value.kind === 'amend-agreement') {
+    if (typeof value.entityId !== 'string' || value.entityId === '') return null
+    if (typeof value.attributeId !== 'string' || value.attributeId === '') return null
+    return { kind: 'amend-agreement', entityId: value.entityId, attributeId: value.attributeId }
+  }
+
+  if (value.kind === 'settle-mapping') {
+    if (typeof value.attributeId !== 'string' || value.attributeId === '') return null
+    if (typeof value.productId !== 'string' || value.productId === '') return null
+    return { kind: 'settle-mapping', attributeId: value.attributeId, productId: value.productId }
+  }
+
+  if (value.kind === 'settle-check') {
+    if (typeof value.attributeId !== 'string' || value.attributeId === '') return null
+    if (typeof value.category !== 'string' || value.category === '') return null
+    return { kind: 'settle-check', attributeId: value.attributeId, category: value.category }
+  }
+
   return null
 }
 

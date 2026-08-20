@@ -59,6 +59,20 @@ const REASON_SAYS: Record<NoControlReason, string> = {
     'A framework does claim it, and the checks written for it are not the ones that framework asks to be shown.',
 }
 
+/**
+ * WHY NOTHING STANDS OVER IT, IN WORDS.
+ *
+ * Exported because two other screens had the identifier itself and printed it:
+ * *No control framework claims it — nothing-checks-it* went out on the quality
+ * action, in front of a reader, as a model key with hyphens in it. The sentence
+ * already existed here and the fix is to ask for it rather than to write a
+ * second one — a label map copied into a second file is exactly how two screens
+ * come to explain one fact two ways.
+ */
+export function saysWhyNoControl(reason: NoControlReason): string {
+  return REASON_SAYS[reason]
+}
+
 const REASON_COSTS: Record<NoControlReason, string> = {
   'nothing-checks-it':
     'Write the checks first. A control over an element nothing checks would be a signature over an empty pack.',

@@ -29,6 +29,7 @@ import {
   consumersServed,
   consumersWithADataSet,
   dataSetsDrawingOn,
+  mappingProposal,
   productsFedBy,
   productsFeedingNoDataSet,
   sourcesFeeding,
@@ -48,8 +49,10 @@ import {
   coverageOfControlsAsAt,
   duplicatedControlsAsAt,
   monthsWithNoEvidence,
+  saysWhyNoControl,
   uncoveredAsAt,
 } from './coverageOfControls'
+import { dqCheckProposals, dqDrafts, draftChecks } from './dqRequirements'
 import { byRung, investmentFor, rankedToBuild, unblocked, waves } from './investment'
 import { bandUsage, coverageOfBands } from './architecture'
 import {
@@ -59,12 +62,15 @@ import {
   initiativeSummaries,
 } from './initiatives'
 import {
+  agreementAmendmentProposal,
   agreementDrift,
+  amendmentFor,
   contestedSources,
   dependencyOnSource,
   driftingAgreementCount,
   estateDrift,
   goldenSourceAsAt,
+  goldenSourceProposal,
   sourcingGapCount,
 } from './sourcing'
 import {
@@ -317,6 +323,22 @@ const PASSED_THROUGH = {
   estateDrift,
   goldenSourceAsAt,
   sourcingGapCount,
+  /*
+    AND THE TWO PROPOSALS THAT FOLLOW FROM THEM.
+
+    Both are functions of the record at a period and of nothing else — which
+    register is registered, what the three artefacts say — so they pass through
+    like the readings they are built on. They are here rather than imported by
+    the declaration for the reason everything else is: the estate is the one
+    door, and a declaration reaching past it would be the first place a figure
+    on a screen could disagree with the derivation under it.
+
+    What the *decision* on them does is session-aware and is counted below, in
+    `waitingOn` and in `whatYouDecided`.
+  */
+  goldenSourceProposal,
+  agreementAmendmentProposal,
+  amendmentFor,
 
   /* How it gets built. Products, steps and the monthly rebuild are state, not input. */
   attributesInNoProduct,
@@ -329,6 +351,13 @@ const PASSED_THROUGH = {
   productsFeedingNoDataSet,
   sourcesFeeding,
   stepsReading,
+  /*
+    And where a datum should be built, where nothing builds it — or what would
+    have to be written down for the chain that does to be readable. A function
+    of the products, the steps and the register of record at a period, so it
+    passes through with them.
+  */
+  mappingProposal,
   leadTimeFor,
   runsAfterTheClose,
 
@@ -354,6 +383,22 @@ const PASSED_THROUGH = {
     have two values.
   */
   uncoveredAsAt,
+  /*
+    Why nothing stands over an element, in words rather than as the model key
+    the screens were printing. One sentence per reason, asked for rather than
+    written a second time.
+  */
+  saysWhyNoControl,
+  /*
+    The checks that follow from a definition and a criticality. Neither the
+    drafting nor which of them are still wanted moves with a decision — a
+    visitor's approval settles a wording, it does not write a rule — so both
+    pass through. The *proposals* built on top of them do move, because a
+    wording somebody has just approved changes what a validity check would be
+    written against; they are session-aware below.
+  */
+  draftChecks,
+  dqDrafts,
 
   /*
     A conflict is two consumers reading one term differently, dated from the
@@ -505,6 +550,19 @@ interface SessionAware {
   termsAwaitingApproval: (period: Period) => Term[]
   termApprovalProposals: (period: Period) => ReturnType<typeof termApprovalProposals>
   proposalById: (id: string, period: Period) => ReturnType<typeof proposalById>
+  /**
+   * THE CHECKS A DATUM STILL WANTS, PROPOSED — AND READ THROUGH THIS VISITOR'S
+   * OWN APPROVALS.
+   *
+   * Session-aware for one reason, and it is the reason the counterfactual on
+   * these proposals is worth anything: a validity check written against a
+   * wording the bank has agreed is a control, and the same check against a
+   * wording still in the approval queue is a placeholder. Approving that term
+   * is two clicks away in another action, so the proposal has to be able to
+   * change when they do it — and a reader that skipped the overlay would go on
+   * calling it a placeholder after the visitor had settled the wording.
+   */
+  dqCheckProposals: (attributeId: string, period: Period) => ReturnType<typeof dqCheckProposals>
   /**
    * The proposals this visitor has already settled, resolved as they stood
    * when they settled them.
@@ -1145,6 +1203,34 @@ export function estateWith(session: Session): Estate {
         (deviation) => decisionFor(session, deviationId(deviation)) === null,
       ).length
 
+      /**
+       * WHAT A CHANGE DECISION MOVES, WHICH IS A DESK RATHER THAN A REGISTER.
+       *
+       * The three Change actions that propose a source, a mapping and a check
+       * all end in the same place, and it is not the estate: rung six of the
+       * ladder — an agent writing back to a register — is empty and stays
+       * empty, so no decision here registers a source, builds a chain or writes
+       * a rule. Counting one of those as moved would be the environment
+       * claiming a button had done somebody else's work.
+       *
+       * What genuinely moves is how much is now on a named desk, and that is
+       * the figure worth counting: it is where the lead time of this estate
+       * lives, it is the number beside Change in the nav, and it starts at
+       * nought because the record ships with nothing waiting.
+       *
+       * Counted per class rather than as one total, because *a contract to
+       * amend*, *a chain to build* and *a check to write* wait on three
+       * different people for three different lengths of time, and one figure
+       * over the three of them would hide exactly that.
+       */
+      const handedOn = (...kinds: readonly Decision['effect']['kind'][]): number =>
+        handovers(session).filter((handover) =>
+          session.decisions.some(
+            (decision) =>
+              handover.id === `handover:${decision.proposalId}` && kinds.includes(decision.effect.kind),
+          ),
+        ).length
+
       const moved: Moved[] = [
         {
           what: 'Terms in force in the lexicon',
@@ -1181,6 +1267,27 @@ export function estateWith(session: Session): Estate {
           from: cachedOpenDeviations(period).length,
           to: undecided,
           because: 'None of the three actions makes a check stop failing. What changes is that the break is no longer sitting on a desk with nobody’s view on it.',
+        },
+        {
+          what: 'Quality checks waiting on a control owner',
+          from: 0,
+          to: handedOn('settle-check'),
+          because:
+            'Nothing here writes a rule. A drafted check that nobody has taken a view on is a suggestion; one somebody has settled is on the desk of whoever would have to sign it, which is the only thing that turns a draft into work.',
+        },
+        {
+          what: 'Mappings waiting on a data product owner',
+          from: 0,
+          to: handedOn('settle-mapping'),
+          because:
+            'Nothing here builds a chain or writes a description. What a decision moves is that the mapping — or the account of a step that has run undescribed for years — is on the desk of the people whose chain it is.',
+        },
+        {
+          what: 'Sourcing changes waiting to be registered or signed',
+          from: 0,
+          to: handedOn('settle-source', 'amend-agreement'),
+          because:
+            'Nothing here registers a source or signs an agreement, and the record ships with none of this waiting. What a decision moves is that the registration is on data sourcing’s desk and the amendment is with the supplier — which is the longest of the three waits this environment records.',
         },
       ].filter((row) => row.from !== row.to)
 
@@ -1245,6 +1352,7 @@ export function estateWith(session: Session): Estate {
     termsAwaitingApproval: (period) => termsAwaitingApproval(period, overlay),
     termApprovalProposals: (period) => termApprovalProposals(period, overlay),
     proposalById: (id, period) => proposalById(id, period, overlay),
+    dqCheckProposals: (attributeId, period) => dqCheckProposals(attributeId, period, overlay),
     decidedProposals: (period) =>
       session.decisions.flatMap((decision) => {
         /* Resolved without the overlay, which is exactly what makes it resolvable. */
