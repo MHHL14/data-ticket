@@ -389,17 +389,43 @@ export function EntityDrawer({
                     }.`}
               </p>
 
-              <HistoryStrip history={history} entityName={entity.name} />
-              <p className="strip__legend">
-                <span className="strip__key strip__key--met" /> met the agreed completeness{' '}
-                <span className="strip__key strip__key--short" /> arrived short of it{' '}
-                <span className="strip__key strip__key--late" /> arrived late
-              </p>
-              <p className="drawer__meta">
-                {months(history.length)} of deliveries, one cell each, from {periodLabel(entity.onboardedAt)} to{' '}
-                {periodLabel(period)}. Nothing before it onboarded, because there is nothing there to be incomplete
-                about.
-              </p>
+              {/*
+                THE STRIP, OR THE REASON THERE ISN'T ONE.
+
+                An entity that had not onboarded by the month being looked at has
+                no deliveries, and this drew the strip anyway: an empty list, an
+                empty legend for it and a sentence saying "0 months of
+                deliveries". A heading, a shrug and a strip of white — the exact
+                silhouette of a screen that has broken. Found by the audit in
+                fourQuestions.test.tsx at the opening of the record, which is
+                where four of the six entities are in this state and is the first
+                place anybody puts the period switch.
+
+                The absence is not a gap in the estate, so it does not read as
+                one: it says when the entity did start delivering, which is the
+                answer to the question the reader is actually asking.
+              */}
+              {history.length === 0 ? (
+                <p className="drawer__meta" data-testid="no-history">
+                  There is no delivery history to draw as at {periodLabel(period)}, and nothing is missing: it onboarded
+                  in {periodLabel(entity.onboardedAt)}. Move the period to that month or later and the strip fills in
+                  from there.
+                </p>
+              ) : (
+                <>
+                  <HistoryStrip history={history} entityName={entity.name} />
+                  <p className="strip__legend">
+                    <span className="strip__key strip__key--met" aria-hidden="true" /> met the agreed completeness{' '}
+                    <span className="strip__key strip__key--short" aria-hidden="true" /> arrived short of it{' '}
+                    <span className="strip__key strip__key--late" aria-hidden="true" /> arrived late
+                  </p>
+                  <p className="drawer__meta">
+                    {months(history.length)} of deliveries, one cell each, from {periodLabel(entity.onboardedAt)} to{' '}
+                    {periodLabel(period)}. Nothing before it onboarded, because there is nothing there to be incomplete
+                    about.
+                  </p>
+                </>
+              )}
 
               <div className="callout" data-testid="patterns">
                 <p className="callout__lead">

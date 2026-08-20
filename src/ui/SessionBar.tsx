@@ -23,9 +23,16 @@ import { useSession } from './SessionContext'
  * href. Import replaces rather than merges, for the reason given in
  * `SessionContext`.
  */
+/** What the last import did, in the words the bar says back. */
+interface ImportSaid {
+  ok: boolean
+  text: string
+}
+
 export function SessionBar() {
   const { session, reset, exportText, importText } = useSession()
   const [asking, setAsking] = useState(false)
+  const [said, setSaid] = useState<ImportSaid | null>(null)
   const file = useRef<HTMLInputElement>(null)
 
   const decisions = session.decisions.length
@@ -68,7 +75,40 @@ export function SessionBar() {
         onChange={async (event) => {
           const chosen = event.target.files?.[0]
           if (chosen === undefined) return
-          importText(await chosen.text())
+
+          /*
+            THE ONE FAILURE A VISITOR CAN CAUSE, AND IT USED TO PASS IN SILENCE.
+
+            An unreadable file changed nothing on the screen, which is exactly
+            what a *successful* import of an empty session looks like, and also
+            what picking the wrong file looks like. Three situations, one
+            indistinguishable outcome, and no way for the person to tell which
+            of them had happened — on the one control in the environment that
+            can lose their afternoon's work.
+
+            So it says, in both directions: what came in, or what could not, and
+            what the file would have to be. The failing case names the file,
+            because the commonest cause is the wrong file rather than a broken
+            one.
+          */
+          const read = importText(await chosen.text())
+          setSaid(
+            read.ok
+              ? { ok: true, text: `${chosen.name} read.` }
+              : {
+                  ok: false,
+                  /*
+                    Short enough to fit the bar at 1280 without being clipped —
+                    a message that has to be widened to be read is a message
+                    half the room will not read. The file is named because the
+                    commonest cause is the wrong file rather than a broken one,
+                    and the reason is named because "it failed" leaves somebody
+                    trying the same file twice.
+                  */
+                  text: `${chosen.name} could not be read: ${read.why}.`,
+                },
+          )
+
           /*
             Cleared so that choosing the same file twice fires a change both
             times. Without it a visitor who reset and then re-imported the file
@@ -78,6 +118,22 @@ export function SessionBar() {
           if (file.current !== null) file.current.value = ''
         }}
       />
+
+      {/*
+        Announced as well as drawn: the visitor's attention is on the file
+        dialog they have just dismissed, not on a bar at the top of the screen,
+        and a failure they do not notice is a failure that did not happen as far
+        as they are concerned.
+      */}
+      {said !== null && (
+        <span
+          className={said.ok ? 'shell__session-said' : 'shell__session-said shell__session-said--wrong'}
+          data-testid="import-said"
+          role="status"
+        >
+          {said.text}
+        </span>
+      )}
 
       {asking ? (
         <>

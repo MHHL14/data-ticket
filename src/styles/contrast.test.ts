@@ -93,6 +93,11 @@ const PAIRINGS: readonly { text: string; on: keyof typeof SURFACES; large?: true
   { text: 'white', on: 'the dark application bar', why: 'The product name and the labels in the top bar.' },
   { text: 'text-on-dark', on: 'the dark application bar', why: 'The quieter text in the top bar.' },
   { text: 'yellow', on: 'the dark application bar', large: true, why: 'The one accent in the top bar.' },
+  {
+    text: 'text-on-dark-muted',
+    on: 'the dark application bar',
+    why: 'What the last session import did, said back in the bar.',
+  },
 ]
 
 describe('every pairing in the palette clears WCAG AA', () => {

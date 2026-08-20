@@ -4,8 +4,8 @@ import {
   clearSession,
   isEmptySession,
   loadSession,
-  parseSession,
   raiseRequest,
+  readSession,
   saveSession,
   serialiseSession,
   withDecision,
@@ -13,6 +13,7 @@ import {
   withoutDemand,
   type RaisedRequest,
   type Session,
+  type SessionRead,
   type SessionStorage,
 } from '../model/session'
 import type { RaisedDemand } from '../model/demand'
@@ -61,7 +62,15 @@ export interface SessionHandle {
   reset: () => void
   /** The session as a file's worth of text, and the same read back in. */
   exportText: () => string
-  importText: (text: string) => void
+  /**
+   * A file the visitor chose, read back in — and what happened to it.
+   *
+   * It returns rather than swallowing, because the caller is the only thing
+   * that can tell the visitor. An import that silently did nothing looked
+   * identical to one that worked on an empty session and to one where they
+   * picked the wrong file, which is three situations and one outcome.
+   */
+  importText: (text: string) => SessionRead
 }
 
 /**
@@ -78,7 +87,7 @@ const UNDECIDED: SessionHandle = {
   withdrawDemand: () => {},
   reset: () => {},
   exportText: () => serialiseSession(EMPTY_SESSION),
-  importText: () => {},
+  importText: () => ({ ok: true, session: EMPTY_SESSION }),
 }
 
 const SessionContext = createContext<SessionHandle>(UNDECIDED)
@@ -166,8 +175,14 @@ export function SessionProvider({ children, storage }: { children: ReactNode; st
         person decided.
       */
       importText: (text) => {
-        const imported = parseSession(text)
-        put(() => imported)
+        const read = readSession(text)
+        /*
+          A file that could not be read changes nothing. Replacing the session
+          with an empty one would mean a visitor who picked the wrong file lost
+          an afternoon of decisions to a mistake they had not made yet.
+        */
+        if (read.ok) put(() => read.session)
+        return read
       },
     }),
     [session, put, store],

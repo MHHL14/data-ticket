@@ -162,6 +162,9 @@
   gap: var(--space-xs);
   border-left: var(--border-default) solid var(--border-on-dark);
   padding-left: var(--space-md);
+  /* So the import message can take the slack in the bar rather than being
+     truncated inside a group that refuses to grow. */
+  min-width: 0;
 }
 
 .shell__session-count {
@@ -170,6 +173,35 @@
   letter-spacing: var(--ls-normal);
   color: var(--yellow);
   white-space: nowrap;
+}
+
+/* What the last import did. It sits in the bar rather than in a toast, because
+   a toast that has already faded is the same as no message at all — and the
+   thing it is reporting on is the one control here that can lose an
+   afternoon's work. It stays until the next import replaces it.
+
+   Both tones are on the dark bar, so both are checked against it in
+   styles/contrast.test.ts: the ordinary one is the bar's muted tint, the wrong
+   one is the yellow the bar already uses for anything a reader must not miss.
+   Not red — there is no red in this palette, and inventing one for a message
+   about a file would be a colour nobody could learn. */
+.shell__session-said {
+  font-size: var(--fs-label-sm);
+  color: var(--text-on-dark-muted);
+  /* Takes what is left in the bar. It shrinks before it clips, and it clips
+     with an ellipsis rather than vanishing — but the sentence is written short
+     enough to fit at 1280, because a message that has to be widened to be read
+     is a message half the room will not read. */
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell__session-said--wrong {
+  color: var(--yellow);
+  font-weight: var(--fw-bold);
 }
 
 .shell__session-link {

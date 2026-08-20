@@ -245,31 +245,68 @@ function readRequest(value: unknown): RaisedRequest | null {
  * thing in here that cannot be recomputed.
  */
 export function parseSession(raw: string | null): Session {
-  if (raw === null || raw.trim() === '') return EMPTY_SESSION
+  const read = readSession(raw)
+  return read.ok ? read.session : EMPTY_SESSION
+}
+
+/**
+ * WHAT A SESSION WAS READ AS, OR WHY IT COULD NOT BE.
+ *
+ * `parseSession` answers with a session or with an empty one, which is exactly
+ * right where it is read from storage: a stored session that has gone bad is a
+ * thing to start again from, not a thing to interrupt somebody about on load.
+ *
+ * It is exactly wrong where a visitor chose a file. There, discarding it
+ * silently means the environment looks identical whether the import worked,
+ * whether the file was empty, or whether they picked the wrong file — three
+ * different situations with one indistinguishable outcome, and the visitor
+ * left unable to tell which of them happened. So the reason travels out of
+ * here, in words a person can act on, and the caller decides what to do with
+ * it. See `ui/SessionBar.tsx`.
+ */
+export type SessionRead = { ok: true; session: Session } | { ok: false; why: string }
+
+export function readSession(raw: string | null): SessionRead {
+  if (raw === null || raw.trim() === '') {
+    return { ok: false, why: 'it is empty' }
+  }
 
   let parsed: unknown
   try {
     parsed = JSON.parse(raw)
   } catch {
-    return EMPTY_SESSION
+    return { ok: false, why: 'it is not JSON' }
   }
 
-  if (!isRecord(parsed)) return EMPTY_SESSION
-  if (parsed.version !== SESSION_VERSION) return EMPTY_SESSION
-  if (!Array.isArray(parsed.decisions) || !Array.isArray(parsed.requests)) return EMPTY_SESSION
+  if (!isRecord(parsed)) return { ok: false, why: 'it does not hold a session' }
+  if (parsed.version !== SESSION_VERSION) {
+    return {
+      ok: false,
+      why:
+        typeof parsed.version === 'number'
+          ? `it was written by version ${parsed.version} of this environment and this one reads version ${SESSION_VERSION}`
+          : 'it does not say which version of this environment wrote it',
+    }
+  }
+  if (!Array.isArray(parsed.decisions) || !Array.isArray(parsed.requests)) {
+    return { ok: false, why: 'it is missing the decisions or the requests it should carry' }
+  }
 
   return {
-    version: SESSION_VERSION,
-    decisions: parsed.decisions.map(readDecision).filter((decision): decision is Decision => decision !== null),
-    requests: parsed.requests.map(readRequest).filter((request): request is RaisedRequest => request !== null),
+    ok: true,
+    session: {
+      version: SESSION_VERSION,
+      decisions: parsed.decisions.map(readDecision).filter((decision): decision is Decision => decision !== null),
+      requests: parsed.requests.map(readRequest).filter((request): request is RaisedRequest => request !== null),
     /*
       Absent rather than required, which is what makes the version check right
       to leave alone: a session written before demands existed says the visitor
       raised none, and that is exactly what it is read as.
     */
-    demands: (Array.isArray(parsed.demands) ? parsed.demands : [])
-      .map(readDemand)
-      .filter((demand): demand is RaisedDemand => demand !== null),
+      demands: (Array.isArray(parsed.demands) ? parsed.demands : [])
+        .map(readDemand)
+        .filter((demand): demand is RaisedDemand => demand !== null),
+    },
   }
 }
 
