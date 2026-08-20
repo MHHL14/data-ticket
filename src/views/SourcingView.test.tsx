@@ -123,7 +123,12 @@ describe('SourcingView', () => {
     expect(headers).not.toContain('Consumers')
   })
 
-  test('the entity table prints what an entity is asked about', () => {
+  /**
+   * "In scope · 16" is sixteen of something the header does not name. Read by
+   * somebody outside this department it could be attributes, sources, months
+   * or reports, and there is nothing on the screen to settle it. One word.
+   */
+  test('the entity table prints what an entity is asked about, in units it names', () => {
     render(<SourcingView view={ENTITIES_2026} onChange={() => {}} />)
     const headers = within(entitiesTable())
       .getAllByRole('columnheader')
@@ -132,7 +137,7 @@ describe('SourcingView', () => {
     expect(headers).toEqual([
       'Entity',
       'Delivering since',
-      'In scope',
+      'Attributes in scope',
       'Completeness',
       'Days late',
       'History',
