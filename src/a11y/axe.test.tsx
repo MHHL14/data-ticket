@@ -89,6 +89,7 @@ async function open(hash: string): Promise<HTMLElement> {
  */
 const SCREENS: readonly [name: string, hash: string][] = [
   ['the gate', ''],
+  ['the dashboard', '#/home'],
   ['requirements', '#/requirements'],
   ['requirements with a drawer open', '#/requirements?sel=default-status'],
   ['sourcing — registers', '#/sourcing'],

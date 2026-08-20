@@ -110,6 +110,7 @@ import {
   reproduce,
 } from './prove'
 import { byIdAndPeriod, byPeriod } from './periodCache'
+import { homeTiles, type HomeTile } from './home'
 
 /**
  * THE ESTATE AS THIS VISITOR HAS LEFT IT.
@@ -599,6 +600,19 @@ interface SessionAware {
   waitingOn: (period: Period) => Waiting[]
   /** The closing screen: what this visitor decided, what it did, and what it would cost. */
   whatYouDecided: (period: Period) => WhatYouDecided
+
+  /* --------------------------------------------------------- the front door */
+
+  /**
+   * The four tiles of the dashboard, counted through this same estate.
+   *
+   * It sits here rather than being imported by the screen for the reason
+   * everything else in this interface does: a tile saying nine terms are
+   * waiting while the queue two clicks away shows eight would be the single
+   * contradiction this environment cannot survive — and the dashboard is the
+   * first thing a visitor sees, so it would be the first place they caught it.
+   */
+  homeTiles: (period: Period) => HomeTile[]
 }
 
 /**
@@ -764,9 +778,19 @@ export function estateWith(session: Session): Estate {
     return found === null ? none : answer(found)
   }
 
-  return {
+  /**
+   * NAMED RATHER THAN RETURNED STRAIGHT, BECAUSE ONE ENTRY READS THE WHOLE.
+   *
+   * The dashboard's tiles are not a new derivation: they are eleven figures
+   * this estate already counts, arranged four ways. So the entry composes the
+   * estate it is part of, which needs the estate to have a name — and which
+   * is precisely what keeps a tile from becoming a second expression of a
+   * figure the block screen behind it also prints.
+   */
+  const estate: Estate = {
     ...PASSED_THROUGH,
     session,
+    homeTiles: (period) => homeTiles(estate, period),
 
     /* ------------------------- counted once per reading, never once per row */
 
@@ -1149,4 +1173,6 @@ export function estateWith(session: Session): Estate {
       }),
     decisionFor: (proposalId) => decisionFor(session, proposalId),
   }
+
+  return estate
 }

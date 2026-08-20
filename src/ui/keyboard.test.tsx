@@ -17,7 +17,12 @@ import { clearUnlock } from '../gate/PasswordGate'
  * way out by keyboard is worse than a page with no keyboard handling at all.
  */
 
-async function enter(hash = '') {
+/*
+  The estate table lives in the requirements block, which stopped being the
+  landing route when the dashboard became the front door. Everything below is
+  about that table, so it is named rather than arrived at.
+*/
+async function enter(hash = '#/requirements') {
   const user = userEvent.setup()
   window.location.hash = hash
   render(<App />)

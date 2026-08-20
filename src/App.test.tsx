@@ -13,8 +13,18 @@ function estateTable() {
   return screen.getByRole('table', { name: 'Attributes in the estate' })
 }
 
-async function enter() {
+/**
+ * THE LANDING ROUTE IS THE DASHBOARD NOW, SO THE ESTATE HAS AN ADDRESS.
+ *
+ * Most of what follows is about the requirements block — its table, its
+ * drawer, the keyboard on it — and it used to be reachable by rendering the
+ * app and waiting. It is not the front door any more, so the tests that are
+ * about it name it, and the two that are about *where a visitor arrives* say
+ * so on their own below.
+ */
+async function enter(hash = '#/requirements') {
   const user = userEvent.setup()
+  window.location.hash = hash
   render(<App />)
   await user.type(screen.getByLabelText('Password'), 'abn')
   await user.click(screen.getByRole('button', { name: 'Enter' }))
@@ -39,8 +49,23 @@ describe('App', () => {
     expect(screen.getByLabelText('Password')).toBeInTheDocument()
   })
 
-  test('the requirements list is the landing view', async () => {
-    await enter()
+  /**
+   * WHERE A VISITOR WITH NO LINK ARRIVES, AND WHERE ONE WITH THE OLD LINK DOES.
+   *
+   * This asserted that the requirements block was the landing view, which made
+   * that block the front door — something the design says none of the four is.
+   * The dashboard is the front door now. The block keeps its address, because
+   * links to it have been shared and a shared finding that dies is a finding
+   * wasted, so both halves are pinned rather than one.
+   */
+  test('the dashboard is the landing view', async () => {
+    await enter('')
+    expect(screen.getByRole('heading', { name: /Four blocks/, level: 1 })).toBeInTheDocument()
+    expect(screen.getAllByTestId(/^tile-/)).toHaveLength(4)
+  })
+
+  test('the old landing route still resolves to the requirements block', async () => {
+    await enter('#/requirements')
     expect(screen.getByRole('heading', { name: 'Requirements & Definitions', level: 1 })).toBeInTheDocument()
   })
 
@@ -129,8 +154,7 @@ describe('App', () => {
    * drawers rather than to each other's.
    */
   test('a product opens its drawer, a step in its chain opens that step, and the step leads back', async () => {
-    window.location.hash = '#/integration'
-    const user = await enter()
+    const user = await enter('#/integration')
 
     await user.click(screen.getByRole('button', { name: 'the collateral and security product' }))
     expect(screen.getByRole('complementary', { name: 'the collateral and security product' })).toBeInTheDocument()

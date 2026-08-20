@@ -34,7 +34,8 @@ import { parseLineageNodeId, type LineageNodeKind } from './model/nodeIds'
 import { entities } from './model/entities'
 import { capabilities } from './model/capabilities'
 import { blockById } from './model/blocks'
-import { isClosing, isUnderneath, isWayIn } from './model/destinations'
+import { isClosing, isHome, isUnderneath, isWayIn } from './model/destinations'
+import { HomeView } from './views/HomeView'
 
 /**
  * State flows one way. The view state lives here, in one place; every change
@@ -215,13 +216,15 @@ export function App() {
    * A selection only means something in a block that has rows to select, so
    * the drawer belongs to the built block alone.
    */
-  const where = isWayIn(view.destination)
-    ? ({ kind: 'way-in', id: view.destination } as const)
-    : isClosing(view.destination)
-      ? ({ kind: 'closing', id: view.destination } as const)
-      : isUnderneath(view.destination)
-        ? ({ kind: 'underneath', id: view.destination } as const)
-        : ({ kind: 'block', id: view.destination } as const)
+  const where = isHome(view.destination)
+    ? ({ kind: 'home', id: view.destination } as const)
+    : isWayIn(view.destination)
+      ? ({ kind: 'way-in', id: view.destination } as const)
+      : isClosing(view.destination)
+        ? ({ kind: 'closing', id: view.destination } as const)
+        : isUnderneath(view.destination)
+          ? ({ kind: 'underneath', id: view.destination } as const)
+          : ({ kind: 'block', id: view.destination } as const)
   const built = where.kind === 'block' && blockById(where.id).built
   /*
     Which block decides which kind of selection means anything. Two blocks have
@@ -350,6 +353,13 @@ export function App() {
             )}
             {view.about ? (
               <ProvenancePanel view={view} onChange={change} />
+            ) : where.kind === 'home' ? (
+              /*
+                The front door. Not a block and not a view of one: four tiles
+                over all four, each carrying that block's figures, what in it
+                needs attention, and what a visitor can do about it.
+              */
+              <HomeView view={view} onChange={change} />
             ) : where.kind === 'way-in' ? (
               /*
                 The ways in. Neither of them is a block and neither renders as

@@ -1,7 +1,7 @@
 import type { ViewState } from '../routes'
 import type { Destination } from '../model/destinations'
 import { blocks } from '../model/blocks'
-import { closing, underneath, waysIn } from '../model/destinations'
+import { closing, home, underneath, waysIn } from '../model/destinations'
 import { useEstate } from './SessionContext'
 
 /**
@@ -58,6 +58,22 @@ export function SideNav({ view, onChange }: { view: ViewState; onChange: (next: 
         group heading marooned in the middle of the gap.
       */}
       <div className="shell__nav">
+        {/*
+          THE FRONT DOOR, ABOVE EVERY GROUP AND IN NONE OF THEM.
+
+          It is not a way in, not a part of the estate, not a view of the
+          estate and not a view of the visitor — it is where all four blocks
+          are seen at once, so a group heading over it would put it in a
+          category with nothing else in it.
+
+          It carries a dash rather than a figure, under the rule every other
+          entry here follows: a number only where the screen behind it lists
+          the population it counts. The dashboard lists four tiles over four
+          blocks whose own counts are already in this nav, so any figure here
+          would be a second expression of numbers three lines below it.
+        */}
+        <ul className="shell__blocks">{entry(home.id, home.label, null)}</ul>
+
         {/*
           The ways in come first, and they are a group rather than four more
           blocks. A trigger is an occasion to arrive, not a part of the estate:

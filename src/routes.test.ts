@@ -54,6 +54,28 @@ describe('parseHash', () => {
     expect(parseHash('#/nonsense').destination).toBe(DEFAULT_VIEW.destination)
   })
 
+  /**
+   * THE FRONT DOOR IS THE DASHBOARD, AND THE OLD ONE STILL WORKS.
+   *
+   * The landing route was the requirements block, and links to it have been
+   * shared. It resolves to the requirements block, exactly as it did — what
+   * changed is only where a visitor with no address at all arrives.
+   */
+  test('an address with nothing in it lands on the dashboard', () => {
+    expect(parseHash('').destination).toBe('home')
+    expect(parseHash('#/').destination).toBe('home')
+    expect(parseHash('#').destination).toBe('home')
+  })
+
+  test('the old landing route still resolves to the block it named', () => {
+    expect(parseHash('#/requirements').destination).toBe('requirements')
+    expect(parseHash('#/requirements?sel=default-status').selected).toBe('default-status')
+  })
+
+  test('reads the dashboard', () => {
+    expect(parseHash('#/home').destination).toBe('home')
+  })
+
   test('survives a malformed hash without throwing', () => {
     expect(() => parseHash('#/?????&&&')).not.toThrow()
   })
@@ -107,7 +129,12 @@ describe('toHash', () => {
   })
 
   test('omits empty parts', () => {
-    expect(toHash({ ...DEFAULT_VIEW, selected: null, query: '' })).toBe('#/requirements')
+    /*
+      The default landing route is the dashboard now rather than the
+      requirements block. The rule under test is unchanged: a view carrying
+      nothing but its destination writes no parameters at all.
+    */
+    expect(toHash({ ...DEFAULT_VIEW, selected: null, query: '' })).toBe('#/home')
   })
 
   test('round-trips a query containing a space', () => {

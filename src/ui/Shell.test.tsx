@@ -42,9 +42,20 @@ describe('Shell', () => {
     expect(screen.getByRole('button', { name: /Sourcing/ })).toHaveTextContent('6')
   })
 
+  /*
+    The default view is the dashboard rather than the requirements block now,
+    so the rule is checked against a block a visitor is actually in. The rule
+    itself is unchanged: the nav marks where you are, and it must never mark
+    somewhere you are not.
+  */
   test('marks the current block', () => {
-    render(<Shell view={DEFAULT_VIEW} onChange={() => {}}><p>body</p></Shell>)
+    render(<Shell view={{ ...DEFAULT_VIEW, destination: 'requirements' }} onChange={() => {}}><p>body</p></Shell>)
     expect(screen.getByRole('button', { name: /Requirements & Definitions/ })).toHaveAttribute('aria-current', 'page')
+  })
+
+  test('marks the front door when that is where the visitor is', () => {
+    render(<Shell view={DEFAULT_VIEW} onChange={() => {}}><p>body</p></Shell>)
+    expect(screen.getByRole('button', { name: /^Home/ })).toHaveAttribute('aria-current', 'page')
   })
 
   test('changing block clears the selection', async () => {

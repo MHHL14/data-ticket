@@ -150,8 +150,17 @@ function pathsFor(destination: Destination): readonly string[] {
 /** The eleven steps of the intake. A step outside them is dropped rather than honoured. */
 export const MAX_STEP = 11
 
+/**
+ * THE FRONT DOOR, AND WHY THE OLD ONE STILL WORKS.
+ *
+ * A visitor with no address arrives at the dashboard rather than at one of the
+ * blocks. The block that used to be here is unchanged as an address —
+ * `#/requirements` resolves to the requirements block exactly as it did — so
+ * every link already shared into this environment still lands where it always
+ * did. What changed is only where somebody with no link at all begins.
+ */
 export const DEFAULT_VIEW: ViewState = {
-  destination: 'requirements',
+  destination: 'home',
   selected: null,
   period: CURRENT_PERIOD,
   query: '',

@@ -3569,3 +3569,148 @@
   font-weight: var(--fw-bold);
   text-decoration-thickness: var(--accent-line-w);
 }
+
+/* ====================================================================== HOME
+   The front door: four tiles over four blocks, each carrying that block's
+   headline figures, what in it needs attention, and what a visitor can do
+   about it.
+
+   Two columns rather than four. Four tiles across a 1440px viewport leaves
+   each one about 300px wide, which is not enough for a sentence naming a
+   finding — and the findings are the reason the tile exists rather than
+   decoration on it. Two columns give every tile room for prose, and the four
+   still land above the fold at 1440x860.
+   ============================================================================ */
+.home {
+  padding-bottom: var(--space-lg);
+}
+
+.home__tiles {
+  list-style: none;
+  margin: var(--space-md) 0 0;
+  padding: 0 var(--space-md);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  gap: var(--space-md);
+}
+
+.home__tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-sm) var(--space-md);
+  background: var(--surface-white);
+  border: var(--border-default) solid var(--surface-border);
+  border-left: var(--accent-bar-w) solid var(--green);
+  border-radius: var(--radius-card);
+}
+
+.home__tile-title {
+  font-size: var(--fs-section);
+  color: var(--text-heading);
+}
+
+.home__tile-question {
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  margin-top: var(--space-2xs);
+}
+
+/* The headline figures, set as a row of counted numbers with what each one
+   counts underneath. A definition list because that is what it is: a figure
+   and the thing it is a figure of. */
+.home__figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  margin: 0;
+  padding: var(--space-xs) 0;
+  border-top: var(--border-default) solid var(--surface-border-light);
+  border-bottom: var(--border-default) solid var(--surface-border-light);
+}
+
+.home__figure {
+  min-width: 96px;
+  flex: 0 1 auto;
+}
+
+.home__figure-count {
+  font-size: var(--fs-section);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--lh-default);
+}
+
+.home__figure-of {
+  margin: 0;
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  max-width: 22ch;
+}
+
+.home__section-title {
+  font-size: var(--fs-label);
+  letter-spacing: var(--ls-widest);
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: var(--space-2xs);
+}
+
+.home__attention {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+.home__attention li {
+  font-size: var(--fs-body);
+  color: var(--text-body);
+  padding-left: var(--space-sm);
+  border-left: var(--border-strong) solid var(--yellow);
+}
+
+/* The sentence a tile prints where it has nothing to report, and the one
+   explaining why Integration has three actions rather than four. Quiet
+   because neither is a finding — both are the absence of one, said out loud
+   so that an empty space is never mistaken for an unfinished screen. */
+.home__quiet {
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  max-width: 62ch;
+  margin-top: var(--space-2xs);
+}
+
+.home__actions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+.home__actions li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-xs);
+  flex-wrap: wrap;
+}
+
+.home__action {
+  flex: 0 0 auto;
+}
+
+.home__action-returns {
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  flex: 1 1 20ch;
+}
+
+.home__open {
+  align-self: flex-start;
+  margin-top: var(--space-xs);
+}

@@ -57,6 +57,7 @@ function hollow(container: HTMLElement): string[] {
 
 /** Every route a visitor can reach without deciding anything. */
 const ROUTES: readonly [name: string, hash: string][] = [
+  ['home', '#/home'],
   ['requirements', '#/requirements'],
   ['sourcing — registers', '#/sourcing'],
   ['sourcing — delivering entities', '#/sourcing?tab=entities'],
@@ -140,7 +141,12 @@ describe('nowhere a blank panel', () => {
 
   test('a destination that does not exist lands somewhere real rather than blank', async () => {
     await open('#/no-such-place')
-    expect(screen.getByRole('heading', { name: 'Requirements & Definitions', level: 1 })).toBeInTheDocument()
+    /*
+      The default destination is the dashboard rather than the requirements
+      block. The rule is unchanged: an address naming nothing lands on a real
+      screen rather than on a blank one.
+    */
+    expect(screen.getByRole('heading', { name: /Four blocks/, level: 1 })).toBeInTheDocument()
   })
 
   /**
