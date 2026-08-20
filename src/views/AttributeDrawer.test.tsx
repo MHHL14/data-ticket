@@ -70,10 +70,19 @@ describe('AttributeDrawer', () => {
     }
   })
 
+  /*
+    Scoped to the sourcing section rather than to the whole panel. The fourth
+    section now names the entities a check deviated at, so an entity name is no
+    longer unique in this drawer — which is not the test being wrong, it is the
+    drawer having more to say.
+  */
   test('lists coverage per delivering entity', () => {
     render(<AttributeDrawer attributeId="default-status" period="2026-06" onClose={() => {}} />)
-    expect(screen.getByText('Mainbank')).toBeInTheDocument()
-    expect(screen.getByText('Clearing')).toBeInTheDocument()
+    const sourcing = screen.getByRole('heading', { name: 'Where it comes from', level: 3 })
+      .parentElement as HTMLElement
+
+    expect(within(sourcing).getByText('Mainbank')).toBeInTheDocument()
+    expect(within(sourcing).getByText('Clearing')).toBeInTheDocument()
   })
 
   /**
@@ -297,5 +306,30 @@ describe('AttributeDrawer', () => {
     // And no capability marker under it: there is no transformation here to
     // read, so claiming the bridge would be a need argued from an absence.
     expect(screen.queryByTestId('produced-by-build')).not.toBeInTheDocument()
+  })
+  /**
+   * The chain summarised in the build section is three steps of a longer one,
+   * and the way through to the whole of it has to be here: this is where a
+   * reader is standing when they ask where a figure came from.
+   */
+  test('the chain can be followed end to end from here', async () => {
+    const user = userEvent.setup()
+    const onOpenLineage = vi.fn()
+    render(
+      <AttributeDrawer
+        attributeId="collateral-value"
+        period="2026-06"
+        onClose={() => {}}
+        onOpenLineage={onOpenLineage}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: /Follow the chain end to end/ }))
+    expect(onOpenLineage).toHaveBeenCalledWith('attribute:collateral-value')
+  })
+
+  test('without somewhere to send them, no such control is drawn', () => {
+    render(<AttributeDrawer attributeId="collateral-value" period="2026-06" onClose={() => {}} />)
+    expect(screen.queryByRole('button', { name: /Follow the chain end to end/ })).not.toBeInTheDocument()
   })
 })

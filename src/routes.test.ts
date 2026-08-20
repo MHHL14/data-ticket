@@ -114,4 +114,49 @@ describe('toHash', () => {
     const view = { ...DEFAULT_VIEW, query: 'default status' }
     expect(parseHash(toHash(view)).query).toBe('default status')
   })
+  /**
+   * A chain is a question asked of a datum — this one, walked this way, this
+   * far — and three of those four answers are findings somebody would want to
+   * forward. They ride in the URL for the same reason everything else does.
+   */
+  test('round-trips a chain, its direction, its depth and the missing switch', () => {
+    const view = {
+      ...DEFAULT_VIEW,
+      destination: 'quality' as const,
+      tab: 'lineage',
+      node: 'attribute:default-status',
+      direction: 'downstream' as const,
+      depth: 3,
+      missing: true,
+    }
+
+    expect(parseHash(toHash(view))).toEqual(view)
+  })
+
+  /**
+   * The same rule the tab follows: the nav carries view state across a block
+   * change, so a lineage control left over from the quality block must not
+   * reach the address bar of a screen that draws no chain.
+   */
+  test('lineage controls are not written out on a block with no lineage tab', () => {
+    expect(
+      toHash({ ...DEFAULT_VIEW, destination: 'requirements', node: 'attribute:default-status', missing: true }),
+    ).toBe('#/requirements')
+  })
+
+  /**
+   * A depth is a number in an address anybody can edit, and a walk deep enough
+   * to reach the whole estate is a hung tab rather than a chain. Out of range
+   * falls back to the screen's own default rather than being honoured.
+   */
+  test('a depth outside the range the screen can draw is dropped', () => {
+    expect(parseHash('#/quality?tab=lineage&depth=9999').depth).toBeUndefined()
+    expect(parseHash('#/quality?tab=lineage&depth=0').depth).toBeUndefined()
+    expect(parseHash('#/quality?tab=lineage&depth=3').depth).toBe(3)
+  })
+
+  test('a direction that names neither way round is dropped rather than guessed', () => {
+    expect(parseHash('#/quality?tab=lineage&dir=sideways').direction).toBeUndefined()
+    expect(parseHash('#/quality?tab=lineage&dir=upstream').direction).toBe('upstream')
+  })
 })

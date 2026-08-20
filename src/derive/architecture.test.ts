@@ -22,13 +22,21 @@ describe('registerUsage', () => {
 
   /**
    * A register can be real, wanted and depended on by nothing the environment
-   * has built yet. The snapshot store is exactly that: two capabilities read
-   * it, neither of them is needed at any place a screen has declared. Zero is
-   * the true answer and it has to be sayable, or every later count has to be
-   * guarded by a caller who knows which registers are safe to ask about.
+   * has built yet. Zero is the true answer and it has to be sayable, or every
+   * later count has to be guarded by a caller who knows which registers are
+   * safe to ask about.
+   *
+   * THE FIXTURE MOVED, BECAUSE THE ESTATE DID. This asked about the snapshot
+   * store, which was depended on by nothing while the quality block had no
+   * screen. It has one now, and the period tab declares that it cannot find
+   * the movement no rule was ever written for — which needs how that figure
+   * has behaved before, which is the snapshot store. The old fixture was
+   * asserting a fact that stopped being true, so it is replaced rather than
+   * relaxed: the orchestration register is now the one nothing declared
+   * depends on, and the property under test is unchanged.
    */
   test('a register no declared place depends on reports zero rather than throwing', () => {
-    const usage = registerUsage('snapshot-store')
+    const usage = registerUsage('agent-orchestration')
     expect(usage.readBy.length).toBeGreaterThan(0)
     expect(usage.placesDependingOnIt).toBe(0)
   })

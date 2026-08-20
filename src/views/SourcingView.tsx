@@ -316,16 +316,19 @@ function SourcesTab({ view, onChange, tabs, query }: TabProps) {
             <p className="list__empty-line">No register standing as at {periodLabel(view.period)} matches “{view.query}”.</p>
             <p className="list__empty-note">
               {/*
-                This said data products belonged to a block with no screen
-                behind it. They have one now, so the sentence points at it
-                instead of apologising for it — a forward reference left
-                standing after the thing it points at exists is the one kind of
-                claim an empty state must never make.
+                Twice now. This said data products belonged to a block with no
+                screen behind it, and then said the same of quality rules. Both
+                have screens now, so the sentence points at them instead of
+                apologising for them — a forward reference left standing after
+                the thing it points at exists is the one kind of claim an empty
+                state must never make, and it is the second time this exact
+                sentence has had to be corrected for it.
               */}
               This tab searches the register’s name, its domain and what it is the record for. Attributes, lexicon terms
               and the consumers asking for them are in Requirements &amp; Definitions; the data products built out of
-              these registers, the steps between and the monthly rebuild are in Integration &amp; Products; quality
-              rules belong to the one block that still has no screen behind it.
+              these registers, the steps between and the monthly rebuild are in Integration &amp; Products; the checks
+              over what arrives, the controls above them and the chain from here to a report are in Quality, Controls
+              &amp; Lineage.
             </p>
           </>
         ) : (

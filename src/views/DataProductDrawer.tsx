@@ -18,6 +18,7 @@ import { lastRebuild } from '../model/rebuilds'
 import { DOMAIN_LABELS } from '../model/domains'
 import { consumersServed, dataSetsDrawingOn, sourcesFeeding } from '../derive/build'
 import { DrawerHead, ObjectDrawer } from '../ui/ObjectDrawer'
+import { Assurance } from './Assurance'
 import { BuildChain, chainSummary } from './BuildChain'
 
 /**
@@ -65,6 +66,7 @@ export function DataProductDrawer({
   onClose,
   onOpenStep,
   onOpenCapability,
+  onOpenLineage,
 }: {
   dataProductId: string
   period: Period
@@ -72,6 +74,13 @@ export function DataProductDrawer({
   /** Opens one step of the chain, so the chain can be walked rather than only read. */
   onOpenStep?: (transformationId: string) => void
   onOpenCapability?: (capabilityId: string) => void
+  /**
+   * Opens the chain this sits in, end to end. For a consumer data set it is
+   * anchored on the report the set was built for rather than on the set — the
+   * question somebody arrives with is "where did this figure come from", and
+   * the figure belongs to the report.
+   */
+  onOpenLineage?: (nodeId: string) => void
 }) {
   /* Its own guard, like every other drawer's: the id originates in a URL. */
   const product = findDataProduct(dataProductId)
@@ -90,7 +99,6 @@ export function DataProductDrawer({
   }
 
   const held = attributesIn(product.id, period).map((attributeId) => attributeById(attributeId))
-  const critical = held.filter((attribute) => attribute.cde)
   const consumers = consumersServed(product.id, period)
   const chain = chainTo(product.id, period)
   const registers = sourcesFeeding(product.id, period).map((sourceId) => sourceById(sourceId))
@@ -279,6 +287,29 @@ export function DataProductDrawer({
                   draws from has published.
                 </p>
               )}
+
+              {/*
+                The chain above stops at this product's own inputs. The way
+                through to the whole of it — back to the delivering book, and
+                forward to the report — is the answer an examiner actually
+                asks for, and for a consumer data set it is anchored on the
+                report rather than on the set.
+              */}
+              {onOpenLineage !== undefined && (
+                <button
+                  className="button"
+                  type="button"
+                  onClick={() =>
+                    onOpenLineage(
+                      product.kind === 'consumer-data-set' && product.useCaseIds.length > 0
+                        ? `use-case:${product.useCaseIds[0]}`
+                        : `data-product:${product.id}`,
+                    )
+                  }
+                >
+                  Follow the chain end to end
+                </button>
+              )}
             </>
           ),
         },
@@ -306,16 +337,20 @@ export function DataProductDrawer({
                 )}
               </p>
 
-              <p className="drawer__meta">
-                {critical.length === 0
-                  ? `None of the ${held.length} attributes it publishes is a critical data element, so no control regime applies to any of them.`
-                  : `${critical.length} of the ${held.length} attributes it publishes ${
-                      critical.length === 1 ? 'is a critical data element' : 'are critical data elements'
-                    }, so a control regime applies to ${critical.length === 1 ? 'it' : 'them'}.`}{' '}
-                Which of them carry a rule is a different question, and <strong>no quality rule is modelled</strong> in
-                this environment yet — rules, their runs and the controls over them belong to Quality, Controls &amp;
-                Lineage.
-              </p>
+              {/*
+                This said that no quality rule was modelled in this environment
+                and that rules, runs and controls belonged to a block with no
+                screen. Both halves of that have stopped being true, so the
+                sentence is replaced rather than reworded — and replaced with
+                the same component the register and attribute drawers use, over
+                the same arithmetic, so a visitor holding two of them open
+                cannot be shown two answers to one question.
+              */}
+              <Assurance
+                attributeIds={held.map((attribute) => attribute.id)}
+                period={period}
+                carries="it publishes"
+              />
             </div>
           ),
         },

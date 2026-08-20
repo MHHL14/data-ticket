@@ -116,6 +116,22 @@ export interface Requirement {
   raisedAt: Period
 }
 
+/**
+ * WHAT A READING DEPARTS IN, TYPED RATHER THAN WRITTEN OUT.
+ *
+ * `deviation` has always said what differs in a sentence, and a sentence is
+ * the right thing to put in front of a reader. It is the wrong thing to
+ * reconcile two reports with: locating a divergence means saying whether the
+ * two figures part company at what the term means, at the window it is counted
+ * over, at the population it covers, or at the close it is struck on — and
+ * deciding that by reading prose would be the environment guessing at its own
+ * data.
+ *
+ * So the four are a type. The sentence stays exactly as it was; this says
+ * which of the four it is an instance of.
+ */
+export type DefinitionDifference = 'definition' | 'window' | 'population' | 'period-end'
+
 /** A consumer asking for a term on its own terms. Two differing variants on one term is a conflict. */
 export interface DefinitionVariant {
   termId: string
@@ -123,6 +139,8 @@ export interface DefinitionVariant {
   definition: string
   /** What differs from the lexicon definition. Empty when it matches. */
   deviation: string
+  /** Which of the four the deviation is, for anything that has to locate it. */
+  differsIn: DefinitionDifference
   /**
    * The period from which this reading has been applied. A deviation without
    * a date can only ever be reported as always having been true, which makes

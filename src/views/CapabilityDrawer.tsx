@@ -231,9 +231,11 @@ export function CapabilityDrawer({
           {summary.places === 0 ? (
             <>
               Needed in <strong>{summary.places} places</strong>, counted rather than assumed.{' '}
-              {builtBlocks().length} of the {blocks.length} blocks have a screen, and nothing on
-              them has said it cannot answer without this — so the zero is how far the environment has got, not a
-              verdict on the capability.
+              {builtBlocks().length} of the {blocks.length} blocks have a screen, and nothing on them has said it
+              cannot answer without this.{' '}
+              {builtBlocks().length < blocks.length
+                ? 'So the zero is how far the environment has got, not a verdict on the capability.'
+                : 'Every block has a screen now, so the zero is no longer a missing screen — it is that no question this environment asks has turned out to need this one, which is still not a verdict on the capability: the four triggers as journeys are not built, and that is where several of these would earn their place.'}
             </>
           ) : (
             <>

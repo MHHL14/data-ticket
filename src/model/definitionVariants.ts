@@ -20,6 +20,12 @@ import type { DefinitionVariant } from './types'
  * clicking through from a conflict lands on the change that caused it. None
  * predates the first version of the term it deviates from, because a reading
  * cannot depart from a definition that did not yet exist.
+ *
+ * Every deviation also says which of four things it departs in — see
+ * `DefinitionDifference`. The sentence is for a reader; the type is for the
+ * reconciliation, which has to say whether two reports part company at the
+ * meaning, at the window, at the population or at the close, and must not be
+ * deciding that by reading the sentence.
  */
 
 export const definitionVariants: DefinitionVariant[] = [
@@ -28,6 +34,7 @@ export const definitionVariants: DefinitionVariant[] = [
     useCaseId: 'finrep-f18',
     definition: 'Unlikely-to-pay counted over a different observation window than the statistical return.',
     deviation: 'Observation window differs',
+    differsIn: 'window',
     // The March 2023 tightening. The statistical return took the new trigger
     // list and the supervisory return kept its own window: this is the
     // reconciliation difference the estate is built around.
@@ -38,6 +45,7 @@ export const definitionVariants: DefinitionVariant[] = [
     useCaseId: 'ifrs9-ecl',
     definition: 'Stage 3 trigger, overlapping with but not identical to the regulatory default definition.',
     deviation: 'Trigger overlaps but is not identical',
+    differsIn: 'definition',
     // The January 2025 model recalibration, which re-cut the stage 3 trigger
     // and left it overlapping the regulatory definition rather than matching it.
     since: '2025-01',
@@ -47,6 +55,7 @@ export const definitionVariants: DefinitionVariant[] = [
     useCaseId: 'credit-risk-mi',
     definition: 'Internal watchlist definition, wider than the regulatory trigger list.',
     deviation: 'Trigger list is wider',
+    differsIn: 'population',
     // Same March 2023 change from the other side: the regulatory list was
     // tightened and the internal watchlist was deliberately left wide.
     since: '2023-03',
@@ -56,6 +65,7 @@ export const definitionVariants: DefinitionVariant[] = [
     useCaseId: 'ifrs9-ecl',
     definition: 'Point-in-time rather than through-the-cycle, over the remaining life.',
     deviation: 'Horizon and conditioning differ',
+    differsIn: 'window',
     since: '2025-01',
   },
   {
@@ -63,6 +73,7 @@ export const definitionVariants: DefinitionVariant[] = [
     useCaseId: 'ifrs9-ecl',
     definition: 'Best estimate rather than downturn-calibrated.',
     deviation: 'Estimation basis differs',
+    differsIn: 'definition',
     since: '2025-01',
   },
   {
@@ -70,6 +81,7 @@ export const definitionVariants: DefinitionVariant[] = [
     useCaseId: 'cre-loan-tape',
     definition: 'Drawn balance only; undrawn commitments excluded by contract.',
     deviation: 'Scope of off-balance amounts differs',
+    differsIn: 'population',
     // The September 2022 lexicon migration rewrote the term; the loan tape
     // kept the contractual reading it was already delivering against.
     since: '2022-09',
@@ -79,6 +91,7 @@ export const definitionVariants: DefinitionVariant[] = [
     useCaseId: 'credit-risk-mi',
     definition: 'Cure period shortened for internal steering purposes.',
     deviation: 'Cure period differs',
+    differsIn: 'period-end',
     since: '2023-06',
   },
   {
@@ -86,6 +99,7 @@ export const definitionVariants: DefinitionVariant[] = [
     useCaseId: 'corep-credit',
     definition: 'Thresholds applied at obligor level rather than across the whole group.',
     deviation: 'Threshold basis differs',
+    differsIn: 'population',
     // The month the term was approved: the group-level reading entered the
     // lexicon and the capital return carried on at obligor level.
     since: '2023-02',
@@ -95,6 +109,7 @@ export const definitionVariants: DefinitionVariant[] = [
     useCaseId: 'cre-loan-tape',
     definition: 'Contractually agreed valuation basis, not the internally indexed value.',
     deviation: 'Valuation basis is contractual',
+    differsIn: 'definition',
     // The first Q4 collateral revaluation, where the indexed value and the
     // contractual one visibly parted company.
     since: '2022-12',
@@ -104,6 +119,7 @@ export const definitionVariants: DefinitionVariant[] = [
     useCaseId: 'cre-loan-tape',
     definition: 'Counted from the contractual due date, without the materiality threshold.',
     deviation: 'Materiality threshold not applied',
+    differsIn: 'population',
     since: '2022-09',
   },
 ]
