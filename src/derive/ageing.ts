@@ -37,6 +37,17 @@ export interface QueueAgeing {
   longest: number
   /** Whether there is a queue at all. Absence is a state, not a blank. */
   empty: boolean
+  /**
+   * WHETHER THERE IS ONLY ONE THING ON IT.
+   *
+   * A queue of one has a median, and it is that one thing — so *exactly the
+   * median of this queue* and *the longest wait here* are both true and both
+   * useless, and printed together they read as a screen that has not noticed
+   * how much is on it. Found in a browser on a session with a single handover,
+   * which is the ordinary state after somebody's first decision and therefore
+   * the state most visitors see first.
+   */
+  sole: boolean
   /** The sentence above the list. */
   says: string
 }
@@ -84,14 +95,17 @@ export function queueAgeing(entries: readonly Raised[], period: Period): QueueAg
     median: middle,
     longest,
     empty: entries.length === 0,
+    sole: entries.length === 1,
     says:
       entries.length === 0
         ? `Nothing is waiting on anybody as at ${periodLabel(period)}, so there is no queue to age.`
-        : `${entries.length} ${entries.length === 1 ? 'thing is' : 'things are'} on a desk as at ${periodLabel(period)}. ${
-            longest === 0
-              ? 'All of it was raised this month, so none of it has waited yet.'
-              : `The median has been there ${monthsIn(middle)}; the longest, ${monthsIn(longest)}.`
-          }`,
+        : entries.length === 1
+          ? `One thing is on a desk as at ${periodLabel(period)}, and it has been there ${monthsIn(longest)}.`
+          : `${entries.length} things are on a desk as at ${periodLabel(period)}. ${
+              longest === 0
+                ? 'All of it was raised this month, so none of it has waited yet.'
+                : `The median has been there ${monthsIn(middle)}; the longest, ${monthsIn(longest)}.`
+            }`,
   }
 }
 
@@ -108,8 +122,13 @@ export function monthsIn(months: number): string {
  * Said rather than drawn, because the comparison is the point: a number on its
  * own asks a reader to hold the median in their head and do the subtraction,
  * and nobody does.
+ *
+ * On a queue of one there is nothing to compare it with, and saying it is
+ * exactly the median would be arithmetically true and read as though the screen
+ * had not noticed there was only one. So it says that instead.
  */
-export function againstTheMedian(waited: number, middle: number): string {
+export function againstTheMedian(waited: number, middle: number, sole = false): string {
+  if (sole) return `Waiting ${monthsIn(waited)}, and it is the only thing on this queue.`
   if (waited === middle) return `Waiting ${monthsIn(waited)} — exactly the median of this queue.`
   if (waited > middle) {
     return `Waiting ${monthsIn(waited)} — ${monthsIn(waited - middle)} longer than the median of this queue.`

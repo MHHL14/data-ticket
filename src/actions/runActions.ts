@@ -143,7 +143,7 @@ export const checkTheApprovalQueue: ActionRun = {
             approval, and eight against a median of one has been dropped.
           */
           tone: (ageing.waited[entry.id] ?? 0) > ageing.median ? 'warn' : 'plain',
-          says: estate.againstTheMedian(ageing.waited[entry.id] ?? 0, ageing.median),
+          says: estate.againstTheMedian(ageing.waited[entry.id] ?? 0, ageing.median, ageing.sole),
           detail: `On this desk since ${periodLabel(entry.raisedAt)}. Waiting on it: ${entry.blocking} ${entry.says}`,
         },
       ],

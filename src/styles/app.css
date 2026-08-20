@@ -623,6 +623,16 @@
    it should be findable without competing with the figures it sits under. Set
    as a link because it fetches a file, and underlined because a link that is
    only a colour is a link half the room cannot see. */
+/* Two ways to take the same thing away, side by side and wrapping together
+   rather than stacking — they are one control with two outputs, not two
+   controls. */
+.list__exports {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-xs) var(--space-sm);
+}
+
 .list__export {
   display: inline-block;
   margin-top: var(--space-xs);

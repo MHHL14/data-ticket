@@ -1,5 +1,5 @@
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
-import { ExportCsv } from './ExportCsv'
+import { Export } from './Export'
 
 /**
  * The shape every block's list has, with none of the content any block's list
@@ -336,7 +336,7 @@ export function ObjectList<Row>({
           file of headers reads as broken.
         */}
         {rows.length > 0 && (
-          <ExportCsv table={table} what={tableLabel} period={period} query={query} rows={rows.length} />
+          <Export table={table} what={tableLabel} period={period} query={query} rows={rows.length} />
         )}
       </header>
 

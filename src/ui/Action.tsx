@@ -13,7 +13,8 @@ import { periodAsked, type ViewState } from '../routes'
 import { useSession } from './SessionContext'
 import { AgentRun } from './AgentRun'
 import { SuggestionRow } from './SuggestionRow'
-import { ExportCsv } from './ExportCsv'
+import { Export } from './Export'
+import type { Cell, Sheet } from './workbook'
 import { toCsv } from './csv'
 import { ToBuild } from './ObjectDrawer'
 
@@ -205,6 +206,62 @@ export function Action({
     }
 
     return toCsv(rows)
+  }
+
+  /**
+   * THE SAME ANSWER, ONE TAB PER AGENT.
+   *
+   * The comma file has to flatten four agents into one table with a column
+   * saying which said what, because that is all a comma file can be. The
+   * workbook does not: each agent gets its own tab under its own name, with its
+   * reasoning, its uncertainty and its counterfactual in their own columns —
+   * which is the shape the answer actually has, and the shape somebody reads it
+   * back in a fortnight.
+   *
+   * An agent that came back with nothing still gets its tab, saying why. That
+   * is the same rule the result blocks follow on screen: an agent silently
+   * missing from a file reads as an agent that was never run.
+   */
+  function sheets(): Sheet[] {
+    return declaration.agents.map((agent) => {
+      const answer = outcome[agent.capabilityId]
+      const capability = capabilityById(agent.capabilityId)
+
+      return {
+        name: capability.name,
+        columns: [
+          'Row',
+          'What the agent says',
+          'What it read',
+          'What it proposes',
+          'Confidence',
+          'On what grounds',
+          'Where it is unsure',
+          'What would have changed its mind',
+          'Your decision',
+          'On what grounds you decided',
+        ],
+        rows: (answer?.rows ?? []).map((row): Cell[] => {
+          const decision = row.proposal === null ? null : estate.decisionFor(row.proposal.id)
+
+          return [
+            row.id,
+            [row.says, ...row.notes.map((note) => note.says)].join(' — '),
+            agent.reads,
+            row.proposal?.proposes ?? null,
+            row.proposal?.confidence.level ?? null,
+            row.proposal?.confidence.because ?? null,
+            row.proposal?.openQuestion ?? null,
+            row.proposal === null
+              ? null
+              : `${row.proposal.wouldChange.hinges} ${row.proposal.wouldChange.otherwise}`,
+            decision?.action ?? null,
+            decision?.adjustment ?? decision?.reason ?? null,
+          ]
+        }),
+        emptyBecause: agent.emptyBecause,
+      }
+    })
   }
 
   /* Counted only once there is something to count it against. It is the second heaviest reading here. */
@@ -443,12 +500,29 @@ export function Action({
         <section className="action__export" data-testid="action-stage-export">
           <h2 className="action__section-title">Take it away</h2>
           <p className="action__lead">
-            Every row every agent returned, with the agent that returned it, what it read, where it was unsure and what
-            you decided. Synthetic throughout, which the file says on every row it can.
+            Every row every agent returned, with the agent that returned it, what it read, where it was unsure, what
+            would have changed its mind and what you decided. As columns, or as a workbook with a tab per agent, a
+            cover saying what you asked and on what grounds, and what your decisions moved. Synthetic throughout, which
+            both files say.
           </p>
-          <ExportCsv
+          <Export
             build={file}
+            sheets={sheets}
             what={declaration.exportAs}
+            question={action.question}
+            /*
+              Exactly what the person supplied, read back off the answers rather
+              than described — which is what makes the cover checkable against
+              the form somebody filled in rather than a summary of it.
+            */
+            supplied={() =>
+              declaration.asks.flatMap((ask) =>
+                ask.fields.map((field) => ({
+                  what: `${ask.asks} · ${field.label}`,
+                  detail: said(answers[field.id], field),
+                })),
+              )
+            }
             period={period}
             rows={rowCount}
             label={`Export ${rowCount} ${rowCount === 1 ? 'row' : 'rows'} as CSV`}
@@ -457,6 +531,29 @@ export function Action({
       )}
     </section>
   )
+}
+
+/**
+ * What was supplied, in the words the form offered rather than as its ids.
+ *
+ * A cover line reading `credit-risk-definitions-policy:cl-5-1` is the grounds
+ * expressed as a key, which is exactly what somebody reading the file in a
+ * fortnight cannot check anything against. The label the person chose from is
+ * what they saw, so it is what the file says — and where the field offered no
+ * list, what they typed is already the words.
+ */
+function said(value: string | string[] | undefined, field: ActionField): string {
+  const chosen = value === undefined ? [] : Array.isArray(value) ? value : [value]
+  if (chosen.length === 0 || chosen.every((entry) => entry.trim() === '')) return 'Nothing supplied.'
+
+  const options = field.options?.() ?? []
+
+  return chosen
+    .map((entry) => {
+      const option = options.find((candidate) => candidate.value === entry)
+      return option === undefined ? entry : `${option.group === undefined ? '' : `${option.group} · `}${option.label}`
+    })
+    .join(' · ')
 }
 
 /** How many of the registers a capability reads are still to be built. */

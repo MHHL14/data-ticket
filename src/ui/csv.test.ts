@@ -61,23 +61,106 @@ function span(className: string, text: string): HTMLElement {
   return element
 }
 
+/**
+ * TWO SPREADSHEETS, READING ONE FILE.
+ *
+ * Excel picks the field separator from the machine's regional settings, not
+ * from the file: a comma on an English-language machine, a semicolon on a Dutch
+ * one — because in Dutch the comma is the decimal mark and cannot be the
+ * separator as well. So a comma-separated file opens as a single column for
+ * exactly the audience this product is built for, and the failure is silent:
+ * the file opens, it looks like a spreadsheet, and every row is one cell wide.
+ *
+ * The one thing both honour is the `sep=` line, which states the separator in
+ * the file rather than leaving it to be guessed. These two functions are the
+ * two readers, written the way each of them behaves, and the file has to come
+ * out as the same columns through both.
+ */
+function excelIn(convention: 'nl' | 'en', file: string): string[][] {
+  const lines = file.replace(/^﻿/, '').split('\r\n')
+
+  /* Both honour the directive, which is the whole reason it is there. */
+  const declared = lines[0]?.startsWith('sep=') === true ? lines[0]!.slice('sep='.length) : null
+  const separator = declared ?? (convention === 'nl' ? ';' : ',')
+  const rows = declared === null ? lines : lines.slice(1)
+
+  return rows.map((line) => {
+    const cells: string[] = []
+    let cell = ''
+    let quoted = false
+
+    for (let at = 0; at < line.length; at += 1) {
+      const character = line[at]!
+
+      if (quoted) {
+        if (character !== '"') cell += character
+        else if (line[at + 1] === '"') {
+          cell += '"'
+          at += 1
+        } else quoted = false
+        continue
+      }
+
+      if (character === '"') quoted = true
+      else if (character === separator) {
+        cells.push(cell)
+        cell = ''
+      } else cell += character
+    }
+
+    cells.push(cell)
+    return cells
+  })
+}
+
 describe('toCsv', () => {
   test('writes a row per line, with CRLF, which is what a spreadsheet expects', () => {
-    expect(toCsv([['a', 'b'], ['c', 'd']])).toBe('a,b\r\nc,d')
+    expect(toCsv([['a', 'b'], ['c', 'd']])).toBe('sep=;\r\na;b\r\nc;d')
   })
 
-  test('quotes a field carrying a comma, a quote or a newline, and nothing else', () => {
-    expect(toCsv([['plain', 'has, comma', 'has "quote"', 'has\nnewline']])).toBe(
-      'plain,"has, comma","has ""quote""","has\nnewline"',
+  /**
+   * THE SEPARATOR THE AUDIENCE'S OWN MACHINE USES, STATED IN THE FILE.
+   *
+   * This file used a comma and declared nothing, which under Dutch regional
+   * settings opens as one column — for the people it was built for, every time.
+   * The semicolon is what their Excel splits on; the `sep=` line is what stops
+   * that choice breaking the file for everybody else.
+   */
+  test('opens as columns under both regional conventions', () => {
+    const file = toCsv([
+      ['Attribute', 'Coverage', 'Reports'],
+      ['Days past due', '71%', '9'],
+    ])
+
+    for (const convention of ['nl', 'en'] as const) {
+      expect(excelIn(convention, file)).toEqual([
+        ['Attribute', 'Coverage', 'Reports'],
+        ['Days past due', '71%', '9'],
+      ])
+    }
+  })
+
+  /** A comma is ordinary text now — a decimal mark, a list — and must not split a row. */
+  test('a comma inside a value stays inside it, under both conventions', () => {
+    const file = toCsv([['Amount'], ['1.234,56']])
+
+    for (const convention of ['nl', 'en'] as const) {
+      expect(excelIn(convention, file)).toEqual([['Amount'], ['1.234,56']])
+    }
+  })
+
+  test('quotes a field carrying the separator, a quote or a newline, and nothing else', () => {
+    expect(toCsv([['plain', 'has; separator', 'has "quote"', 'has\nnewline']])).toBe(
+      'sep=;\r\nplain;"has; separator";"has ""quote""";"has\nnewline"',
     )
   })
 
   /** A stray quote is what makes a spreadsheet read the rest of a row as one field. */
   test('doubles a quote rather than escaping it', () => {
-    expect(toCsv([['“a” said "b"']])).toBe('"“a” said ""b"""')
+    expect(toCsv([['“a” said "b"']])).toBe('sep=;\r\n"“a” said ""b"""')
   })
 
-  test('an empty table is an empty file rather than a stray newline', () => {
+  test('an empty table is an empty file rather than a directive over nothing', () => {
     expect(toCsv([])).toBe('')
   })
 })
@@ -92,7 +175,7 @@ describe('csvFromTable', () => {
       ],
     )
 
-    expect(csvFromTable(drawn)).toBe('Attribute,Coverage\r\nDays past due,71%\r\nGross carrying amount,66%')
+    expect(csvFromTable(drawn)).toBe('sep=;\r\nAttribute;Coverage\r\nDays past due;71%\r\nGross carrying amount;66%')
   })
 
   /**
@@ -104,7 +187,7 @@ describe('csvFromTable', () => {
     const name = document.createDocumentFragment()
     name.append(span('button', 'Days past due'), span('table__sub', 'Credits · critical'))
 
-    expect(csvFromTable(tableOf(['Attribute'], [[name]]))).toBe('Attribute\r\n"Days past due\nCredits · critical"')
+    expect(csvFromTable(tableOf(['Attribute'], [[name]]))).toBe('sep=;\r\nAttribute\r\n"Days past due\nCredits · critical"')
   })
 
   /**
@@ -116,7 +199,7 @@ describe('csvFromTable', () => {
     const cell = document.createDocumentFragment()
     cell.append(document.createTextNode('Jan 2023'), span('shell__sr-only', ' — 2 days late'))
 
-    expect(csvFromTable(tableOf(['Month'], [[cell]]))).toBe('Month\r\nJan 2023')
+    expect(csvFromTable(tableOf(['Month'], [[cell]]))).toBe('sep=;\r\nMonth\r\nJan 2023')
   })
 
   /**
@@ -137,18 +220,18 @@ describe('csvFromTable', () => {
     const cell = document.createDocumentFragment()
     cell.append(document.createTextNode('62'), document.createTextNode('%'))
 
-    expect(csvFromTable(tableOf(['Coverage'], [[cell]]))).toBe('Coverage\r\n62%')
+    expect(csvFromTable(tableOf(['Coverage'], [[cell]]))).toBe('sep=;\r\nCoverage\r\n62%')
   })
 
   test('keeps an inline marker beside the value it qualifies', () => {
     const cell = document.createDocumentFragment()
     cell.append(document.createTextNode('0 '), span('table__none', 'asked for by nobody'))
 
-    expect(csvFromTable(tableOf(['Requested by'], [[cell]]))).toBe('Requested by\r\n0 asked for by nobody')
+    expect(csvFromTable(tableOf(['Requested by'], [[cell]]))).toBe('sep=;\r\nRequested by\r\n0 asked for by nobody')
   })
 
   test('an empty table body exports its headers and nothing else', () => {
-    expect(csvFromTable(tableOf(['Attribute'], []))).toBe('Attribute')
+    expect(csvFromTable(tableOf(['Attribute'], []))).toBe('sep=;\r\nAttribute')
   })
 })
 

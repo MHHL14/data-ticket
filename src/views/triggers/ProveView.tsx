@@ -9,7 +9,10 @@ import { periodLabel, periods, periodIndex } from '../../model/periods'
 import { Queue } from '../../ui/Queue'
 import { useSession } from '../../ui/SessionContext'
 import { capabilityAt, ToBuild} from '../../ui/ObjectDrawer'
-import { asAtFilenameOf } from '../../ui/csv'
+import { asAtFilenameOf, toCsv } from '../../ui/csv'
+import { Export } from '../../ui/Export'
+import { typed } from '../../ui/workbook'
+import type { Difference, Origin, PackAssembly, Reproduction } from '../../derive/prove'
 
 export { touchpoints } from './proveTouchpoints'
 
@@ -197,6 +200,31 @@ function Origin({ view, onChange }: { view: ViewState; onChange: (next: ViewStat
             >
               Export it
             </a>
+            {/*
+              And as a workbook, because the two are for different people. The
+              filed text is for whoever reads it two years later with nothing
+              installed; the workbook is for the person who has to check the
+              chain step by step this afternoon, and a chain in rows is a chain
+              you can sort, filter and paste beside another one.
+            */}
+            <Export
+              build={() => toCsv(chainRows(chain))}
+              sheets={() => [
+                {
+                  name: 'The chain back to the source',
+                  columns: CHAIN_COLUMNS,
+                  rows: chainRows(chain)
+                    .slice(1)
+                    .map((row) => row.map(typed)),
+                  emptyBecause: 'The chain reaches nothing from here at this month.',
+                },
+              ]}
+              what={`Origin of ${chain.nodeId.replace(':', ' ')}`}
+              question="Where did this figure come from, and what happened to it on the way?"
+              period={period}
+              rows={chain.walk.steps.length}
+              label={`Export ${chain.walk.steps.length} ${chain.walk.steps.length === 1 ? 'step' : 'steps'} as CSV`}
+            />
             <details className="findings">
               <summary className="findings__summary">What would be exported</summary>
               <pre className="artefact" data-testid="prove-artefact">
@@ -313,6 +341,31 @@ function Pack({ view, onChange }: { view: ViewState; onChange: (next: ViewState)
             >
               Export it
             </a>
+            {/*
+              The same pack as a workbook. A supervisor asks what ran and what
+              it found, and the answer is a table of runs — which in a file
+              somebody can filter is a different thing from the same table
+              inside a paragraph.
+            */}
+            <Export
+              build={() => toCsv(packRows(assembly))}
+              sheets={() => [
+                {
+                  name: 'What ran under this control',
+                  columns: PACK_COLUMNS,
+                  rows: packRows(assembly)
+                    .slice(1)
+                    .map((row) => row.map(typed)),
+                  emptyBecause:
+                    'Nothing ran under this control at that close, which is why there is no pack to assemble rather than a pack that is empty.',
+                },
+              ]}
+              what={`Evidence pack ${assembly.controlName}`}
+              question="What stands behind this control, what did it find, and who signs it off?"
+              period={assembly.period}
+              rows={assembly.runs.length}
+              label={`Export ${assembly.runs.length} ${assembly.runs.length === 1 ? 'run' : 'runs'} as CSV`}
+            />
             <details className="findings">
               <summary className="findings__summary">What would be exported</summary>
               <pre className="artefact" data-testid="prove-artefact">
@@ -512,6 +565,40 @@ function Reproduce({ view, onChange }: { view: ViewState; onChange: (next: ViewS
             </>
           )}
 
+          {/*
+            THE ONE ARTEFACT WITH TWO FIGURES SIDE BY SIDE.
+
+            As reported and as it would recompute are the whole product of this
+            path, and a file carrying only one of them would be the version of
+            this screen that invents a number. Where nothing differs the file is
+            still offered, because "we reproduced it and it came out the same"
+            is the finding a validator most wants in writing.
+          */}
+          <Export
+            build={() => toCsv(differenceRows(reproduction, estate.causeLabel))}
+            sheets={() => [
+              {
+                name: 'What would come out differently',
+                columns: DIFFERENCE_COLUMNS,
+                rows: differenceRows(reproduction, estate.causeLabel)
+                  .slice(1)
+                  .map((row) => row.map(typed)),
+                emptyBecause: reproduction.says,
+              },
+            ]}
+            what={`Reproducing ${reproduction.useCaseName}`}
+            question={`Recompute ${reproduction.useCaseName} as at ${periodLabel(period)} and name every reason it would come out differently.`}
+            supplied={() => [
+              { what: 'What is being reproduced, and what is not', detail: reproduction.reproduces },
+              { what: 'How it came out', detail: reproduction.says },
+            ]}
+            period={period}
+            rows={reproduction.differences.length}
+            label={`Export ${reproduction.differences.length} ${
+              reproduction.differences.length === 1 ? 'difference' : 'differences'
+            } as CSV`}
+          />
+
           <button
             className="button button--quiet"
             type="button"
@@ -523,4 +610,77 @@ function Reproduce({ view, onChange }: { view: ViewState; onChange: (next: ViewS
       )}
     </div>
   )
+}
+
+/* ============================================ the three artefacts, as rows */
+
+/**
+ * A chain as columns.
+ *
+ * The filed text is for whoever opens it two years later with nothing
+ * installed; this is for the person checking it step by step this afternoon,
+ * who wants to sort it, filter it and set it beside another one. Same walk,
+ * same order, same breaks — read off the same derivation, so the two cannot
+ * come to disagree.
+ */
+const CHAIN_COLUMNS: readonly string[] = ['Step', 'What it is', 'How the chain reached it', 'Where it breaks']
+
+function chainRows(chain: Origin): string[][] {
+  return [
+    [...CHAIN_COLUMNS],
+    ...chain.walk.steps.map((step) => [
+      step.node.label,
+      step.node.sub,
+      step.via === null ? 'The figure itself — the walk starts here.' : step.via.says,
+      chain.walk.breaks
+        .filter((gap) => gap.nodeId === step.node.id)
+        .map((gap) => gap.says)
+        .join(' · '),
+    ]),
+  ]
+}
+
+/** The pack as the table a supervisor actually asks for: what ran, and what it found. */
+const PACK_COLUMNS: readonly string[] = ['The check', 'At which book', 'Outcome', 'Records read', 'Records deviating']
+
+function packRows(assembly: PackAssembly): string[][] {
+  return [
+    [...PACK_COLUMNS],
+    ...assembly.runs.map((run) => [
+      run.ruleId,
+      run.entityId,
+      run.outcome,
+      `${run.recordsChecked}`,
+      `${run.recordsDeviating}`,
+    ]),
+  ]
+}
+
+/**
+ * The differences, as rows.
+ *
+ * The one export on this screen with two figures side by side, and it is right
+ * that it is: as reported and as it would recompute are the whole product of
+ * reproduce-and-compare, and a file with only one of them would be the version
+ * of this screen that invents a number.
+ */
+const DIFFERENCE_COLUMNS: readonly string[] = [
+  'What differs',
+  'Why it moved',
+  'As reported at the time',
+  'As it would recompute now',
+  'Moved in',
+]
+
+function differenceRows(reproduction: Reproduction, causeLabel: (cause: Difference['cause']) => string): string[][] {
+  return [
+    [...DIFFERENCE_COLUMNS],
+    ...reproduction.differences.map((difference) => [
+      difference.what,
+      `${causeLabel(difference.cause)} — ${difference.because}`,
+      difference.asReported,
+      difference.asRecomputed,
+      difference.since,
+    ]),
+  ]
 }

@@ -57,7 +57,15 @@ describe('showing the origin', () => {
     const panel = screen.getByTestId('prove-origin')
     expect(within(panel).getByTestId('prove-chain')).toBeInTheDocument()
     expect(within(panel).getByTestId('prove-artefact').textContent).toContain('WHERE THIS FIGURE COMES FROM')
-    expect(within(panel).getByRole('link', { name: /Export/ })).toHaveAttribute('download')
+    /*
+      Three ways to take the same chain away, for three different readers: the
+      filed text for whoever opens it in two years with nothing installed, the
+      columns for whoever is checking it this afternoon, and the workbook for
+      whoever forwards it.
+    */
+    expect(within(panel).getByRole('link', { name: 'Export it' })).toHaveAttribute('download')
+    expect(within(panel).getByTestId('export-csv')).toHaveAttribute('download')
+    expect(within(panel).getByTestId('export-xlsx')).toHaveAttribute('download')
   })
 })
 

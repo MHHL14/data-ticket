@@ -7,7 +7,7 @@ import { capabilities, capabilityById, ownedCapabilities, unownedCapabilities } 
 import { initiativeById, initiatives } from '../model/initiatives'
 import { touchpointCount } from '../model/touchpoints'
 import { useEstate } from '../ui/SessionContext'
-import { ExportCsv } from '../ui/ExportCsv'
+import { Export } from '../ui/Export'
 
 /**
  * The same work, read along the project organisation instead of along the
@@ -149,7 +149,7 @@ export function InitiativeView({ view, onChange }: { view: ViewState; onChange: 
           "every table exports", which is why a test names this route with the
           rest of them rather than trusting the shared shape.
         */}
-        <ExportCsv
+        <Export
           table={table}
           what="Initiatives and what each one carries"
           period={CURRENT_PERIOD}

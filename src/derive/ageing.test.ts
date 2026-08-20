@@ -1,4 +1,4 @@
-import { queueAgeing } from './ageing'
+import { againstTheMedian, queueAgeing } from './ageing'
 import { estateWith } from './withSession'
 import { EMPTY_SESSION, serialiseSession, withDecision, withDemand, type Session } from '../model/session'
 import { decide } from '../model/proposals'
@@ -130,6 +130,31 @@ describe('against the median', () => {
     expect(long.median).toBe(20)
   })
 
+  /**
+   * A QUEUE OF ONE HAS A MEDIAN, AND SAYING SO IS USELESS.
+   *
+   * It is that one thing, so *exactly the median* and *the longest wait here*
+   * are both true and neither tells a reader anything — printed together they
+   * read as a screen that has not noticed how much is on it. Found in a browser
+   * on a session with a single handover, which is the ordinary state right after
+   * somebody's first decision and therefore the state most visitors see first.
+   */
+  test('a queue of one says so rather than comparing it with itself', () => {
+    const ageing = queueAgeing([{ id: 'a', raisedAt: monthsBefore(24) }], AT)
+
+    expect(ageing.sole).toBe(true)
+    expect(ageing.says).toBe(`One thing is on a desk as at ${periodLabel(AT)}, and it has been there 24 months.`)
+    expect(ageing.says).not.toContain('median')
+    expect(againstTheMedian(24, 24, true)).toBe('Waiting 24 months, and it is the only thing on this queue.')
+  })
+
+  test('a queue of more than one is compared with its own middle', () => {
+    const ageing = queueAgeing([{ id: 'a', raisedAt: monthsBefore(2) }, { id: 'b', raisedAt: monthsBefore(8) }], AT)
+
+    expect(ageing.sole).toBe(false)
+    expect(againstTheMedian(2, ageing.median, ageing.sole)).toContain('less than the median')
+  })
+
   test('the longest wait is named, because that is the one somebody has to answer for', () => {
     const ageing = queueAgeing(
       [
@@ -141,6 +166,7 @@ describe('against the median', () => {
 
     expect(ageing.longest).toBe(17)
     expect(ageing.says).toContain('17')
+    expect(ageing.says).toContain('median')
   })
 })
 

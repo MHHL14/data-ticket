@@ -125,9 +125,9 @@ export function Queue({
                       "since October 2025" is a figure a reader cannot check
                       against anything they know.
                     */}
-                    {againstTheMedian(ageing.waited[entry.id] ?? 0, ageing.median)} On this desk since{' '}
+                    {againstTheMedian(ageing.waited[entry.id] ?? 0, ageing.median, ageing.sole)} On this desk since{' '}
                     {periodLabel(entry.raisedAt)}
-                    {ageing.longest > 0 && (ageing.waited[entry.id] ?? 0) === ageing.longest && (
+                    {!ageing.sole && ageing.longest > 0 && (ageing.waited[entry.id] ?? 0) === ageing.longest && (
                       <span className="tag tag--warn">Longest wait here — {monthsIn(ageing.longest)}</span>
                     )}
                   </span>

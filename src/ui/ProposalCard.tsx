@@ -56,7 +56,8 @@ function Precedents({ proposal, period }: { proposal: Proposal; period: Period }
           {cited.length} comparable earlier {cited.length === 1 ? 'decision' : 'decisions'} on{' '}
           {proposal.settles.question} ·{' '}
         </strong>
-        Approving this is a decision taken against them rather than an investigation into what was done before.
+        Settling this is a decision taken against {cited.length === 1 ? 'it' : 'them'} rather than an investigation into
+        what was done before.
       </p>
       <ul className="proposal__precedent-list">
         {cited.slice(0, CITED).map((entry) => (
