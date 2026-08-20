@@ -75,7 +75,16 @@ export interface ViewState {
    * control that screen has never heard of.
    */
   flow?: ChangeFlow
-  /** The demand being raised or opened, as a session id. */
+  /**
+   * What the open flow is *about*: the report being raised, the report being
+   * changed, or the register or entity whose impact is being traced.
+   *
+   * One parameter for all three because all three flows have exactly one, and
+   * because a URL carrying `demand`, `report` and `origin` where only ever one
+   * of them is set would be three fields that each mean "not applicable" on two
+   * screens out of three. Which catalogue it names is decided by the flow it
+   * sits beside, exactly as a tab is decided by the block it sits beside.
+   */
   demand?: string
   /** Which of the eleven steps, one-based. Absent means the flow's own first. */
   step?: number

@@ -77,17 +77,25 @@ export const touchpoints: Touchpoint[] = [
     need: 'Carrying a request across the desks it has to cross — the lexicon, sourcing, the control owner — as one piece of work with a state, instead of four conversations that each start from nothing.',
   },
   {
-    capabilityId: 'impact-analysis',
+    capabilityId: 'impact-of-sourcing-change',
     blockId: 'sourcing',
     triggerId: 'change',
     place: 'change-view:source-change',
     need: 'What a change at the source reaches: which attributes, products, consumer data sets and reports, and which of those are regulatory — the walk that decides whether a supplier’s notice is a fortnight or a year.',
   },
+  /*
+    The delta's question is the same walk read for its complement: trace forward
+    from what is changing, and everything the trace does *not* reach is what
+    does not have to be redone. Declaring the impact walk here rather than a
+    capability of its own is the honest attribution — a second entry for "the
+    inverse of impact analysis" would be the catalogue inflating on a
+    distinction that is not one.
+  */
   {
-    capabilityId: 'impact-of-sourcing-change',
-    blockId: 'sourcing',
+    capabilityId: 'impact-analysis',
+    blockId: 'requirements',
     triggerId: 'change',
     place: 'change-view:delta',
-    need: 'What a change to an existing report leaves untouched, which is the answer that makes the common case cheap and the one nobody can give today without redoing the whole intake.',
+    need: 'What a change to an existing report leaves untouched, traced forward from what is moving — the answer that makes the common case cheap, and the one nobody can give today without redoing the whole intake to find out.',
   },
 ]

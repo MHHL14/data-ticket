@@ -87,6 +87,7 @@ import {
   requirementProposalById,
   requirementProposals,
 } from './intake'
+import { changeImpact, deltaFor, impactOrigins, isRegulatory } from './change'
 
 /**
  * THE ESTATE AS THIS VISITOR HAS LEFT IT.
@@ -427,6 +428,19 @@ interface SessionAware {
   demandControls: (demandId: string, period: Period) => ReturnType<typeof demandControls>
   demandBuild: (demandId: string, period: Period) => ReturnType<typeof demandBuild>
   demandApprovals: (demandId: string, period: Period) => ReturnType<typeof demandApprovals>
+
+  /* ------------------------------------- the other two ways change arrives */
+
+  /**
+   * A change to a report that already exists, and it works on a report the
+   * visitor raised as readily as on one of the ten — which is the same claim
+   * the eleventh step of the intake makes, tested on the path where it would be
+   * most obvious if it were false.
+   */
+  deltaFor: (useCaseId: string, added: readonly string[], removed: readonly string[], period: Period) => ReturnType<typeof deltaFor>
+  /** The chain backwards from a register or an entity. Impact first, repair after. */
+  changeImpact: (originId: string, period: Period) => ReturnType<typeof changeImpact>
+  impactOrigins: (period: Period) => ReturnType<typeof impactOrigins>
 }
 
 export type Estate = typeof PASSED_THROUGH & SessionAware
@@ -566,6 +580,75 @@ export function estateWith(session: Session): Estate {
       ),
     demandApprovals: (id, period) =>
       forDemand(id, period, (found) => demandApprovals(found, period, takenBy(session, id), overlay), []),
+
+    deltaFor: (useCaseId, added, removed, period) => {
+      const raised = demand(useCaseId)
+      return deltaFor(
+        useCaseId,
+        added,
+        removed,
+        period,
+        raised === null
+          ? undefined
+          : {
+              name: raised.name,
+              existing: demandRequirements(session, period)
+                .filter((requirement) => requirement.useCaseId === useCaseId)
+                .map((requirement) => requirement.attributeId),
+            },
+      )
+    },
+
+    /**
+     * The blast radius, with the visitor's own report in it.
+     *
+     * The walk is the graph's and is left exactly alone. What the session layer
+     * adds is the consumer side: a report somebody raised five minutes ago is
+     * downstream of a register change in precisely the way the other ten are,
+     * and a screen that left it out would be telling a visitor their own report
+     * is not affected by something that plainly affects it.
+     */
+    changeImpact: (originId, period) => {
+      const impact = changeImpact(originId, period)
+      const affected = new Set(impact.attributes.map((row) => row.id))
+
+      const mine = session.demands
+        .filter((raised) =>
+          demandRequirements(session, period).some(
+            (requirement) => requirement.useCaseId === raised.id && affected.has(requirement.attributeId),
+          ),
+        )
+        .map((raised) => demandConsumer(session, raised, period))
+        .filter((useCase) => !impact.reports.some((report) => report.id === useCase.id))
+        .map((useCase) => ({
+          kind: 'report' as const,
+          id: useCase.id,
+          name: useCase.name,
+          regulatory: isRegulatory(useCase),
+          /*
+            Always through an extract. A report raised in this session has no
+            consumer data set built for it — step 9 of the intake proposes one
+            and nobody has built it — so it reads what it reads the way every
+            unmodelled consumer does, and marking it any other way would flatter
+            it against the ten that shipped.
+          */
+          throughAnExtract: true,
+        }))
+
+      if (mine.length === 0) return impact
+
+      const reports = [...impact.reports, ...mine]
+      const regulatoryCount = reports.filter((report) => report.regulatory).length
+
+      return {
+        ...impact,
+        reports,
+        regulatoryCount,
+        says: `${impact.attributes.length} attributes, ${impact.products.length} data products, ${impact.dataSets.length} consumer data sets and ${reports.length} reports, ${regulatoryCount} of them regulatory.`,
+      }
+    },
+
+    impactOrigins,
 
     termTotalAsAt: (period) => termTotalAsAt(period, overlay),
     /*

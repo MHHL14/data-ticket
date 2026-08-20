@@ -1,5 +1,7 @@
 import type { ViewState } from '../../routes'
 import { NewUseCaseFlow } from './NewUseCaseFlow'
+import { DeltaFlow } from './DeltaFlow'
+import { SourceChangeFlow } from './SourceChangeFlow'
 import { Queue } from '../../ui/Queue'
 import { useSession } from '../../ui/SessionContext'
 import { periodLabel } from '../../model/periods'
@@ -35,15 +37,8 @@ export function ChangeView({ view, onChange }: { view: ViewState; onChange: (nex
 
   if (view.flow === 'new') return <NewUseCaseFlow view={view} onChange={onChange} />
 
-  /*
-    The other two arrive with the next task. A door that opens onto a screen
-    saying what is behind it is worth more than one that is not there: a
-    visitor who clicks it learns what the path is, which is most of the
-    argument, and the environment has not claimed to have walked it.
-  */
-  if (view.flow === 'delta' || view.flow === 'source') {
-    return <NotYet view={view} onChange={onChange} />
-  }
+  if (view.flow === 'delta') return <DeltaFlow view={view} onChange={onChange} />
+  if (view.flow === 'source') return <SourceChangeFlow view={view} onChange={onChange} />
 
   /**
    * EVERYTHING WAITING ON SOMEBODY, WHICHEVER DOOR IT CAME THROUGH.
@@ -163,26 +158,6 @@ function Door({
       <button className="button" type="button" onClick={onOpen}>
         {action}
       </button>
-    </section>
-  )
-}
-
-function NotYet({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
-  return (
-    <section className="change" data-testid="change-not-yet">
-      <header className="change__head">
-        <h1 className="list__title">{view.flow === 'delta' ? 'A change to a report' : 'A change at the source'}</h1>
-        <hr className="list__rule" />
-        <p className="list__caption">
-          This path is specified and is not built yet. Saying so costs less than a screen that appears to walk it — and
-          what it would do is the argument either way.
-        </p>
-      </header>
-      <div className="change__panel">
-        <button className="button" type="button" onClick={() => onChange({ ...view, flow: undefined, step: undefined })}>
-          Back to the three ways in
-        </button>
-      </div>
     </section>
   )
 }
