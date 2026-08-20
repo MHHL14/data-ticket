@@ -4,7 +4,8 @@ import { ToBeBuiltView } from './ToBeBuiltView'
 import { DEFAULT_VIEW } from '../routes'
 import { capabilitiesToBuild, unownedCapabilities } from '../model/capabilities'
 import { touchpoints } from '../model/touchpoints'
-import { rankedToBuild } from '../derive/investment'
+import { byRung, rankedToBuild } from '../derive/investment'
+import { WRITE_BACK, ladder } from '../model/agentLadder'
 import { blocks, builtBlocks } from '../model/blocks'
 
 const view = { ...DEFAULT_VIEW, destination: 'to-be-built' as const }
@@ -127,5 +128,85 @@ describe('ToBeBuiltView', () => {
     expect(rows[0]).toHaveTextContent('Coverage analysis')
     expect(within(rows[0]!).getByTestId('places')).toHaveTextContent(String(first.places))
     expect(first.wave).toBeGreaterThan(1)
+  })
+})
+
+/**
+ * THE LADDER, ON THE SCREEN THE MONEY QUESTION IS ASKED ON.
+ *
+ * The investment list answers *what matters most*. The ladder answers *how
+ * deep does it reach*, which is what a room means when it asks about risk —
+ * and it is asked on this screen, not on a slide beside it, because the two
+ * answers have to be readable against each other.
+ */
+describe('the agent ladder in the investment view', () => {
+  test('the whole list is offered a second time, ordered by rung', () => {
+    render(<ToBeBuiltView view={view} onChange={() => {}} />)
+    const section = screen.getByTestId('ladder')
+
+    const rungs = within(section)
+      .getAllByTestId('ladder-rung')
+      .map((element) => Number(element.getAttribute('data-rung')))
+    expect(rungs).toEqual([1, 2, 3, 4, 5, 6])
+
+    const named = within(section).getAllByTestId('ladder-capability').map((element) => element.textContent)
+    expect(named).toHaveLength(capabilitiesToBuild().length)
+  })
+
+  /**
+   * A number says nothing about what could go wrong with it, and a ladder
+   * drawn 1 to 6 invites the reading that 6 is the good end. Every rung's risk
+   * is rendered.
+   */
+  test('every rung renders its own risk sentence rather than implying it', () => {
+    render(<ToBeBuiltView view={view} onChange={() => {}} />)
+    const section = screen.getByTestId('ladder')
+
+    for (const entry of ladder) {
+      const row = within(section).getByTestId(`rung-${entry.rung}`)
+      expect(row, `rung ${entry.rung}`).toHaveTextContent(entry.risk)
+      expect(row).toHaveTextContent(entry.name)
+    }
+  })
+
+  /**
+   * The first question a sceptical room asks, answered before it is asked.
+   * The rung is present, it is empty, and the screen says in words that the
+   * emptiness is the design rather than a stage the work has not got to.
+   */
+  test('the top rung is present, visibly empty, and says so in words', () => {
+    render(<ToBeBuiltView view={view} onChange={() => {}} />)
+    const top = screen.getByTestId(`rung-${WRITE_BACK}`)
+
+    expect(top).toBeInTheDocument()
+    expect(within(top).queryAllByTestId('ladder-capability')).toHaveLength(0)
+    expect(top).toHaveTextContent(/nothing/i)
+    expect(top).toHaveTextContent(/register/i)
+  })
+
+  /**
+   * Where the value is, counted rather than claimed. The bottom two rungs
+   * carry more of the declared need than the four above them put together,
+   * and the screen prints the figures instead of the sentence.
+   */
+  test('each rung carries its counted share of the places, so nobody has to assert where the value is', () => {
+    render(<ToBeBuiltView view={view} onChange={() => {}} />)
+
+    for (const group of byRung()) {
+      const row = screen.getByTestId(`rung-${group.ladder.rung}`)
+      expect(within(row).getByTestId('rung-places')).toHaveTextContent(String(group.places))
+      /* queryAll, because one of the six is empty and that is the finding rather than a missing element. */
+      expect(within(row).queryAllByTestId('ladder-capability')).toHaveLength(group.capabilities.length)
+    }
+  })
+
+  test('a capability on the ladder opens the same drawer the table opens', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<ToBeBuiltView view={view} onChange={onChange} />)
+
+    const section = screen.getByTestId('ladder')
+    await user.click(within(section).getAllByTestId('ladder-capability')[0]!)
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ selected: expect.any(String) }))
   })
 })

@@ -3414,3 +3414,158 @@
 .assume__adjusted .button {
   margin-top: var(--space-xs);
 }
+
+/* ============================================================== THE LADDER
+   Six rungs under the investment table, ordering the same capabilities by how
+   deep into the process they reach.
+
+   DRAWN AS A LADDER, WHICH MEANS THE NUMBER CARRIES THE POSITION. The rung
+   number is set large in its own column, so a reader scanning down sees the
+   climb without reading a word — and the list marker is suppressed, because an
+   ordered list numbering its own items beside a number that means something
+   would print every rung twice.
+
+   The empty rung is drawn like the others and not like a gap. Dashed, in the
+   same language "to build" uses for something that is not settled, and holding
+   a sentence rather than a blank: the top of this ladder is empty on purpose,
+   and a row that faded out would read as a rendering oversight instead of the
+   answer to the first question anybody asks.
+
+   The risk sentence is body text at full width because it is the content. The
+   capabilities are chips because they are a second reading of rows the reader
+   has already met in the table above; setting them as another table would
+   invite the two to be compared row by row, which is not what the ladder is
+   for. */
+.ladder {
+  max-width: 92ch;
+  margin: var(--space-lg) var(--space-md) var(--space-md);
+}
+
+.ladder__title {
+  font-size: var(--fs-section);
+  color: var(--text-heading);
+}
+
+.ladder__lead {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin-top: var(--space-2xs);
+}
+
+.ladder__rungs {
+  list-style: none;
+  margin: var(--space-sm) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--card-gap);
+}
+
+.ladder__rung {
+  background: var(--surface-card);
+  border: var(--border-default) solid var(--surface-border);
+  border-left: var(--accent-bar-w) solid var(--green);
+  padding: var(--space-sm) var(--space-md);
+}
+
+/* Not a gap: the same box, in the language this environment uses everywhere
+   else for something that does not exist yet. */
+.ladder__rung--empty {
+  background: var(--surface-white);
+  border-style: dashed;
+  border-left-color: var(--medium-grey);
+}
+
+.ladder__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-md);
+  align-items: baseline;
+}
+
+.ladder__name {
+  font-size: var(--fs-subheading);
+  color: var(--text-heading);
+}
+
+.ladder__number {
+  display: inline-block;
+  min-width: 1.6em;
+  font-size: var(--fs-heading);
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--green-dark);
+}
+
+.ladder__rung--empty .ladder__number {
+  color: var(--text-muted);
+}
+
+.ladder__what {
+  font-weight: var(--fw-regular);
+  color: var(--text-body);
+}
+
+/* The counted half, right-aligned against the name so the figures line up down
+   the ladder and the shape of "where the value is" can be read without adding
+   anything up. */
+.ladder__count {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ladder__count .table__sub {
+  display: block;
+}
+
+/* Full width under both, because the risk is the content and a sentence in a
+   column is a sentence nobody finishes. */
+.ladder__risk {
+  grid-column: 1 / -1;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin-top: var(--space-xs);
+}
+
+.ladder__none {
+  grid-column: 1 / -1;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  border-top: var(--border-default) dashed var(--medium-grey);
+  margin-top: var(--space-xs);
+  padding-top: var(--space-xs);
+}
+
+.ladder__none strong {
+  color: var(--text-heading);
+}
+
+.ladder__list {
+  grid-column: 1 / -1;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs) var(--space-sm);
+  margin: var(--space-xs) 0 0;
+  padding: 0;
+  border-top: var(--border-default) solid var(--surface-border);
+  padding-top: var(--space-xs);
+}
+
+.ladder__list li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2xs);
+}
+
+/* The count of places beside each name, so a rung's total can be seen to be
+   made of something rather than asserted. */
+.ladder__list .table__sub {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The row the drawer is open on, marked rather than tinted — the same
+   treatment the table gives its selected row. */
+.ladder__on {
+  font-weight: var(--fw-bold);
+  text-decoration-thickness: var(--accent-line-w);
+}

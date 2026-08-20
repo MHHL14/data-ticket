@@ -1,5 +1,6 @@
 import type { CapabilityKind, Lever, Size, TriggerId } from '../model/types'
 import { capabilities, capabilitiesToBuild } from '../model/capabilities'
+import { WRITE_BACK, ladder, rungByNumber } from '../model/agentLadder'
 import { blockById, blocks, builtBlocks } from '../model/blocks'
 import { registerById } from '../model/registers'
 import { initiativeById } from '../model/initiatives'
@@ -170,6 +171,8 @@ export function CapabilityDrawer({
 
   const summary = estate.investmentFor(capabilityId)
   const wave = estate.waves.find((candidate) => candidate.number === summary.wave)!
+  const rung = rungByNumber(capability.rung)
+  const topRung = rungByNumber(WRITE_BACK)
   const maxPlaces = Math.max(...capabilitiesToBuild().map((candidate) => estate.investmentFor(candidate.id).places))
   const dependents = capabilities.filter((candidate) => candidate.dependsOn.includes(capabilityId))
   const partOf = capabilities.filter((candidate) => candidate.composedOf.includes(capabilityId))
@@ -219,6 +222,36 @@ export function CapabilityDrawer({
             {capability.humanDecision}
           </p>
         )}
+      </section>
+
+      {/* ------------------------------------------------ HOW DEEP IT REACHES */}
+      {/*
+        The risk axis, and it sits directly under what the capability does
+        because it is a statement about that and nothing else — not about what
+        it costs, not about when it would be built. A rung number on its own
+        reads as a rank, so the verb and the risk sentence travel with it
+        every time; there is no version of this section that is just a 3.
+
+        The last line is on every capability rather than only on the ones near
+        the top. *Does it change anything by itself?* is asked of whichever one
+        happens to be open, and an answer that only appeared on the investment
+        list would be missing from every screen somebody actually arrives on.
+      */}
+      <section className="drawer__section" data-testid="rung">
+        <h3 className="drawer__question">How deep into the process it reaches</h3>
+
+        <p className="drawer__answer">
+          <strong>
+            Rung {rung.rung} of {ladder.length} · {rung.name}
+          </strong>{' '}
+          — it {rung.what}.
+        </p>
+        <p className="drawer__meta">{rung.risk}</p>
+        <p className="drawer__meta">
+          The rung is the deepest thing it does, never the shallowest. The top of the ladder — {topRung.rung} ·{' '}
+          {topRung.name} — is empty: <strong>nothing in this design changes a register on its own authority.</strong>{' '}
+          This ordering is one person's and is meant to be argued with, in the way the sizes below are.
+        </p>
       </section>
 
       {/* -------------------------------------------------- WHERE IT IS NEEDED */}

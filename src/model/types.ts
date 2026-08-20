@@ -168,6 +168,15 @@ export type Lever = 'ai' | 'automation' | 'both'
 /** T-shirt sizes. Marco's estimate, shown as such: an owner who disagrees is giving you exactly what you came for. */
 export type Size = 'S' | 'M' | 'L' | 'XL'
 
+/**
+ * How deep into the process a capability reaches — retrieve · compare ·
+ * propose · draft · orchestrate · write back. Not a scale of ambition: it is
+ * the axis a management team reasons about risk along, and the top of it is
+ * empty on purpose. See `agentLadder.ts` for what each one means and what its
+ * risk is.
+ */
+export type Rung = 1 | 2 | 3 | 4 | 5 | 6
+
 export interface Capability {
   id: string
   name: string
@@ -178,6 +187,13 @@ export interface Capability {
   status: 'exists' | 'to-build'
   build: Size
   materiality: Size
+  /**
+   * The deepest rung this capability reaches, never the shallowest thing it
+   * happens to do. The FRIM & BLDM agent compares as well as proposes, and it
+   * is filed at proposing — a capability filed at its safest behaviour would
+   * understate exactly the risk the ladder exists to surface.
+   */
+  rung: Rung
   /** Register ids it reads. */
   reads: string[]
   /** Register ids it writes back to. */

@@ -5,7 +5,7 @@ import { initiativeById } from '../model/initiatives'
 import { touchpoints } from '../model/touchpoints'
 import { blocks, builtBlocks } from '../model/blocks'
 import { ObjectList } from '../ui/ObjectList'
-import type { Wave } from '../derive/investment'
+import type { RungGroup, Wave } from '../derive/investment'
 import { useEstate } from '../ui/SessionContext'
 
 /**
@@ -63,6 +63,130 @@ const LEVER_LABELS: Record<Lever, string> = {
 
 function waveName(waves: readonly Wave[], number: number): string {
   return waves.find((wave) => wave.number === number)!.name
+}
+
+/**
+ * THE SAME ROWS, READ ALONG RISK INSTEAD OF ALONG NEED.
+ *
+ * The table above answers *what matters most*, counted. A management team asks
+ * that first and then asks how deep any of it reaches, which is what it means
+ * when it asks about risk — and asking it here rather than on a slide beside
+ * this screen is the point: the two answers have to be readable against each
+ * other, by the same person, without changing what they are looking at.
+ *
+ * **Under the table, not above it.** This screen's header has already been
+ * paid for once: two four-line paragraphs put the first row below the fold of
+ * a 1440×860 laptop, an essay about a ranking instead of the ranking. A second
+ * reading of the same rows belongs under the rows it is a second reading of.
+ *
+ * **Every figure here is counted, and the claim is left to them.** The
+ * argument the ladder exists to make — that most of the value sits on the two
+ * rungs that are also the cheapest and the safest — is not written anywhere on
+ * this screen. It is the places column, added up per rung. A sentence saying
+ * it would be one person's claim; the figures are the model's, and a reader
+ * who disagrees can disagree with something.
+ *
+ * **The empty rung is the whole reason this is here.** *Does any of it change
+ * anything by itself?* is the first question a sceptical room asks. Rung 6
+ * renders like the other five, with its risk sentence, and says in words that
+ * nothing reaches it — because an empty row that had been dropped for
+ * tidiness would leave the question unanswered and look like an oversight.
+ */
+function Ladder({
+  groups,
+  selected,
+  onSelect,
+}: {
+  groups: RungGroup[]
+  selected: string | null
+  onSelect: (capabilityId: string) => void
+}) {
+  return (
+    <section className="ladder" data-testid="ladder" aria-labelledby="ladder-title">
+      <h2 className="ladder__title" id="ladder-title">
+        How deep each one reaches
+      </h2>
+      <p className="ladder__lead">
+        The table ranks on how many places need something. This orders the same {groups.reduce((total, group) => total + group.capabilities.length, 0)}{' '}
+        on a different axis — how far into the process the capability goes — because that, rather than cost, is what a
+        risk conversation is about. It is one ordering, offered to be argued with: an owner who puts their own
+        capability a rung lower is giving this session exactly what the sizes are here to produce.
+      </p>
+
+      <ol className="ladder__rungs">
+        {groups.map((group) => (
+          <li
+            className={group.capabilities.length === 0 ? 'ladder__rung ladder__rung--empty' : 'ladder__rung'}
+            key={group.ladder.rung}
+            data-testid="ladder-rung"
+            data-rung={group.ladder.rung}
+          >
+            <div className="ladder__head" data-testid={`rung-${group.ladder.rung}`}>
+              <p className="ladder__name">
+                <span className="ladder__number">{group.ladder.rung}</span>
+                <strong>{group.ladder.name}</strong>
+                <span className="ladder__what"> — {group.ladder.what}</span>
+              </p>
+
+              {/*
+                The counted half. Capabilities and places both, because they
+                are different claims: one rung can hold three capabilities that
+                nothing has declared, and another two that fifteen places lean
+                on. The places figure is the one the argument rests on.
+              */}
+              <p className="ladder__count">
+                <strong className="count" data-testid="rung-places">
+                  {group.places}
+                </strong>
+                <span className="table__sub">
+                  {group.capabilities.length === 0
+                    ? 'no capability reaches this far'
+                    : `${group.places === 1 ? 'place needs' : 'places need'} one of these ${group.capabilities.length}`}
+                </span>
+              </p>
+
+              <p className="ladder__risk">{group.ladder.risk}</p>
+
+              {group.capabilities.length === 0 ? (
+                <p className="ladder__none">
+                  <strong>Nothing in this design reaches this rung.</strong> Every capability in the catalogue stops at
+                  a person, and each one names in its own panel who that person is and what they are deciding. There is
+                  no row here waiting to be filled in.
+                </p>
+              ) : (
+                <ul className="ladder__list">
+                  {group.capabilities.map((summary) => {
+                    const capability = capabilityById(summary.capabilityId)
+
+                    return (
+                      <li key={summary.capabilityId}>
+                        <button
+                          className={
+                            selected === summary.capabilityId
+                              ? 'prov__capability prov__capability--link ladder__on'
+                              : 'prov__capability prov__capability--link'
+                          }
+                          type="button"
+                          data-testid="ladder-capability"
+                          aria-label={`${capability.name} — rung ${group.ladder.rung}, ${group.ladder.name.toLowerCase()}, needed in ${summary.places} ${
+                            summary.places === 1 ? 'place' : 'places'
+                          }`}
+                          onClick={() => onSelect(summary.capabilityId)}
+                        >
+                          {capability.name}
+                        </button>
+                        <span className="table__sub">{summary.places}</span>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
 }
 
 export function ToBeBuiltView({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
@@ -146,6 +270,13 @@ export function ToBeBuiltView({ view, onChange }: { view: ViewState; onChange: (
           {startable.length} of the {rows.length} have nothing in their way once their wave comes, and the{' '}
           {startableNow} in wave 1 rest on nothing at all.
         </>
+      }
+      after={
+        <Ladder
+          groups={estate.byRung()}
+          selected={view.selected}
+          onSelect={(capabilityId) => onChange({ ...view, selected: capabilityId })}
+        />
       }
       tableLabel="Capabilities still to be built"
       /*

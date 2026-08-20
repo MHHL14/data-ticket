@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { CapabilityDrawer } from './CapabilityDrawer'
 import { registerById } from '../model/registers'
 import { capabilityById } from '../model/capabilities'
+import { WRITE_BACK, rungByNumber } from '../model/agentLadder'
 import { investmentFor } from '../derive/investment'
 
 describe('CapabilityDrawer', () => {
@@ -106,6 +107,33 @@ describe('CapabilityDrawer', () => {
       what it is, which is a change to how it reads and not to what it reaches.
     */
     expect(screen.getByText(registerById('bldm').name)).toBeInTheDocument()
+  })
+
+  /**
+   * The risk axis, up close. The drawer already says what a capability costs
+   * and what it would return; how deep it reaches is the third question and
+   * the one a room asks first out loud. It is rendered with its risk sentence,
+   * because a rung number on its own reads as a rank.
+   */
+  test('says how deep it reaches, and what the risk of reaching that far is', () => {
+    render(<CapabilityDrawer capabilityId="frim-bldm-proposal" onClose={() => {}} onOpen={() => {}} />)
+    const section = screen.getByTestId('rung')
+    const entry = rungByNumber(capabilityById('frim-bldm-proposal').rung)
+
+    expect(section).toHaveTextContent(entry.name)
+    expect(section).toHaveTextContent(entry.risk)
+  })
+
+  /**
+   * And the answer to the question nobody has to ask, on every capability
+   * rather than only on the list: nothing here writes back to a register on
+   * its own authority.
+   */
+  test('every capability states that nothing in the design reaches the top rung', () => {
+    render(<CapabilityDrawer capabilityId="provenance-log" onClose={() => {}} onOpen={() => {}} />)
+
+    expect(screen.getByTestId('rung')).toHaveTextContent(/nothing in this design/i)
+    expect(screen.getByTestId('rung')).toHaveTextContent(new RegExp(rungByNumber(WRITE_BACK).name, 'i'))
   })
 
   /**

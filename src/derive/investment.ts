@@ -1,5 +1,6 @@
-import type { BlockId, Capability, Size, TriggerId } from '../model/types'
+import type { BlockId, Capability, Rung, Size, TriggerId } from '../model/types'
 import { capabilitiesToBuild, capabilityById } from '../model/capabilities'
+import { ladder, type LadderRung } from '../model/agentLadder'
 import { initiativeById } from '../model/initiatives'
 import { blocksFor, touchpointCount, triggersFor } from '../model/touchpoints'
 
@@ -15,6 +16,14 @@ import { blocksFor, touchpointCount, triggersFor } from '../model/touchpoints'
  * person's t-shirt sizes and carry none of that weight — they are here to
  * start an argument with the owner, and an owner who has one is giving you
  * exactly what you came for.
+ *
+ * **Three orderings, and they answer three different questions.** The ranking
+ * is *what matters most* and it is counted. The wave is *what can be started*
+ * and it is authored. The rung is *how deep does it reach*, which is what a
+ * room means when it asks about risk — and it is neither counted nor
+ * scheduled, it is a property of the capability. Keeping them apart is what
+ * lets the environment answer each one without the others quietly leaning on
+ * the answer.
  *
  * **The waves encode four rules, in this order of precedence:** registers
  * before the agents that read them · questions that stop work before questions
@@ -160,6 +169,8 @@ export interface InvestmentSummary {
   /** What stands between this and being startable: see `unblocked`. */
   blockedBy: string[]
   wave: number
+  /** How deep into the process it reaches. The risk axis, carried alongside the cost one. */
+  rung: Rung
 }
 
 export function waveFor(capabilityId: string): number {
@@ -227,6 +238,7 @@ export function investmentFor(capabilityId: string): InvestmentSummary {
     dependsOn: capability.dependsOn,
     blockedBy: blockedBy(capability),
     wave: waveFor(capabilityId),
+    rung: capability.rung,
   }
 }
 
@@ -258,6 +270,45 @@ export function rankedToBuild(): InvestmentSummary[] {
       }
       return a.capabilityId.localeCompare(b.capabilityId)
     })
+}
+
+/**
+ * THE SAME LIST, READ ALONG THE RISK AXIS INSTEAD OF THE NEED ONE.
+ *
+ * `rankedToBuild` answers *what matters most*, counted. This answers *how deep
+ * does it reach*, which is the question a management team asks second and the
+ * one it is usually asking underneath the first. Both orderings run over one
+ * list, because two lists of the same thing is how two screens come to
+ * disagree.
+ *
+ * Every rung comes back, including the one nothing is on. An empty rung
+ * dropped from the result would leave a screen unable to say the thing the
+ * ladder exists to say — that no capability in this design writes back to a
+ * register on its own authority — and it would look like a rendering
+ * oversight rather than the design.
+ *
+ * Inside a rung the counted ranking is preserved rather than re-sorted, so a
+ * reader moving between the two views sees the same order twice.
+ */
+export interface RungGroup {
+  ladder: LadderRung
+  capabilities: InvestmentSummary[]
+  /** Places the screens declare for everything on this rung. The claim about where the value is, counted. */
+  places: number
+}
+
+export function byRung(): RungGroup[] {
+  const ranked = rankedToBuild()
+
+  return ladder.map((entry) => {
+    const on = ranked.filter((summary) => summary.rung === entry.rung)
+
+    return {
+      ladder: entry,
+      capabilities: on,
+      places: on.reduce((total, summary) => total + summary.places, 0),
+    }
+  })
 }
 
 /**

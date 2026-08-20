@@ -75,6 +75,18 @@ export interface ObjectListProps<Row> {
   /** Rendered in a disclosure, closed, between the header and the table. */
   findings?: ListFinding[]
   /**
+   * Whatever a screen has to say *after* its table, in its own markup.
+   *
+   * A node rather than a shape, for the same reason `captions` is one: this
+   * file must not learn which block it is drawing. It exists because the
+   * investment list has a second reading of the same rows — the agent ladder,
+   * which orders them by how deep they reach rather than by how many places
+   * need them — and a second reading belongs under the table it is a second
+   * reading of. Put above, it pushes the ranking off a 1440×860 laptop, which
+   * is the mistake this screen's header has already paid for once.
+   */
+  after?: ReactNode
+  /**
    * Named, because a screen may carry more than one table and an unnamed one
    * is indistinguishable from its neighbour to anything not looking at pixels.
    *
@@ -150,6 +162,7 @@ export function ObjectList<Row>({
   captions,
   note,
   findings,
+  after,
   tableLabel,
   wide,
   columns,
@@ -383,6 +396,8 @@ export function ObjectList<Row>({
           </tbody>
         </table>
       )}
+
+      {after}
     </section>
   )
 }

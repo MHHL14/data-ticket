@@ -39,6 +39,15 @@
  * reason its owner gave — writing a change through every place it is recorded
  * is automation, noticing that two of those places already disagree is not.
  *
+ * **The rung is neither of those, and it is the axis a room asks about
+ * first.** Agents differ in how deep into the process they reach — retrieve ·
+ * compare · propose · draft · orchestrate · write back — and that, rather than
+ * cost or ambition, is what risk is a function of. It is a property of the
+ * capability, so it lives on the row; the six rungs and the risk each one
+ * carries are in `agentLadder.ts`. A capability is filed at the *deepest* rung
+ * it reaches and never the shallowest thing it happens to do, and the top rung
+ * is empty on purpose.
+ *
  * **Nothing here is a composition, and the one that was described something
  * else.** The catalogue carried an *intake scan*: an orchestration of four
  * agents answering the seven intake questions in one pass, priced at XL
@@ -159,6 +168,8 @@ export const capabilities: readonly Capability[] = [
     // two doors on the one thing this design keeps single.
     build: 'L',
     materiality: 'XL',
+    // Proposing. It offers wording, requirements and the passage a definition would rest on; the requester owns every word.
+    rung: 3,
     reads: ['policy-library', 'lexicon', 'structured-lexicon-index', 'dur', 'cde-registration', 'dq-rule-catalogue'],
     writes: ['dur', 'provenance-log'],
     humanDecision:
@@ -203,6 +214,10 @@ export const capabilities: readonly Capability[] = [
     // property of the system, and it only holds while this is one entry.
     build: 'L',
     materiality: 'XL',
+    // Proposing, although the comparison inside it is a rung 2 behaviour — it points at a near-duplicate rather than
+    // asserting one. Filed at the deeper of the two, because a capability filed at its safest half would understate what
+    // it does.
+    rung: 3,
     reads: ['lexicon', 'structured-lexicon-index', 'bldm', 'pdm', 'store', 'dur', 'policy-library'],
     writes: ['lexicon', 'bldm', 'provenance-log'],
     humanDecision:
@@ -221,6 +236,8 @@ export const capabilities: readonly Capability[] = [
     status: 'to-build',
     build: 'L',
     materiality: 'L',
+    // Proposing. It draws a mapping; the modeller redraws it or accepts it before the physical model moves.
+    rung: 3,
     reads: ['pdm', 'bldm', 'store', 'lexicon'],
     writes: ['pdm', 'provenance-log'],
     humanDecision:
@@ -245,6 +262,9 @@ export const capabilities: readonly Capability[] = [
     // capability more expensive rather than cheaper.
     build: 'L',
     materiality: 'XL',
+    // Retrieving. It looks in three places and reports what it found, including the near miss. It changes nothing, and it
+    // carries the highest materiality in the catalogue — which is the ladder's argument in one row.
+    rung: 1,
     reads: [
       'store',
       'pdm',
@@ -278,6 +298,8 @@ export const capabilities: readonly Capability[] = [
     status: 'to-build',
     build: 'M',
     materiality: 'L',
+    // Proposing. It names a source and puts the contradiction on the table; it does not settle it.
+    rung: 3,
     reads: ['source-registrations', 'lineage-graph', 'standard-feed-definition', 'store'],
     writes: ['source-registrations', 'provenance-log'],
     humanDecision:
@@ -298,6 +320,9 @@ export const capabilities: readonly Capability[] = [
     status: 'to-build',
     build: 'M',
     materiality: 'L',
+    // Drafting. It writes the change through the artefacts themselves, which is why the agreement owner reviews rather than
+    // merely approves.
+    rung: 4,
     reads: [
       'data-sharing-agreement',
       'standard-feed-definition',
@@ -321,6 +346,8 @@ export const capabilities: readonly Capability[] = [
     status: 'to-build',
     build: 'L',
     materiality: 'L',
+    // Retrieving. A blast radius is a walk over the graph, read out. Nothing is proposed and nothing is changed.
+    rung: 1,
     reads: [
       'lineage-graph',
       'source-registrations',
@@ -348,6 +375,8 @@ export const capabilities: readonly Capability[] = [
     status: 'to-build',
     build: 'M',
     materiality: 'M',
+    // Proposing. Every rule it writes is a draft until the control owner promotes it and sets the threshold.
+    rung: 3,
     reads: ['cde-registration', 'control-framework', 'dq-rule-catalogue', 'policy-library', 'lexicon'],
     writes: ['dq-rule-catalogue', 'control-framework', 'provenance-log'],
     humanDecision:
@@ -368,6 +397,8 @@ export const capabilities: readonly Capability[] = [
     status: 'to-build',
     build: 'M',
     materiality: 'M',
+    // Comparing. It runs agreed rules against the data and reports the difference against an agreed threshold.
+    rung: 2,
     reads: ['dq-rule-catalogue', 'store', 'cde-registration'],
     writes: ['control-evidence-store', 'provenance-log'],
     humanDecision:
@@ -386,6 +417,8 @@ export const capabilities: readonly Capability[] = [
     status: 'to-build',
     build: 'L',
     materiality: 'M',
+    // Comparing — against how the figure has behaved before rather than against a rule. It flags; the analyst rules.
+    rung: 2,
     reads: ['store', 'snapshot-store', 'dq-rule-catalogue'],
     writes: ['provenance-log'],
     humanDecision:
@@ -404,6 +437,8 @@ export const capabilities: readonly Capability[] = [
     status: 'to-build',
     build: 'M',
     materiality: 'L',
+    // Drafting. The pack is an artefact somebody outside the bank reads, which is exactly why review is not approval.
+    rung: 4,
     reads: ['control-framework', 'dq-rule-catalogue', 'lineage-graph', 'store', 'control-evidence-store'],
     writes: ['control-evidence-store', 'provenance-log'],
     humanDecision:
@@ -429,6 +464,8 @@ export const capabilities: readonly Capability[] = [
     status: 'to-build',
     build: 'S',
     materiality: 'M',
+    // Comparing. Set arithmetic over registers the bank already keeps: what is covered against what exists.
+    rung: 2,
     reads: ['cde-registration', 'control-framework', 'dq-rule-catalogue', 'store', 'dur', 'source-registrations'],
     writes: ['provenance-log'],
     humanDecision:
@@ -459,6 +496,9 @@ export const capabilities: readonly Capability[] = [
     // does.
     build: 'M',
     materiality: 'M',
+    // Retrieving. It walks the chain and reads it out, including where it stops. The confirmed gap is somebody's work,
+    // not this agent's write.
+    rung: 1,
     reads: ['lineage-graph', 'store', 'pdm', 'source-registrations', 'lexicon', 'structured-lexicon-index'],
     writes: ['provenance-log'],
     humanDecision:
@@ -477,6 +517,8 @@ export const capabilities: readonly Capability[] = [
     status: 'to-build',
     build: 'L',
     materiality: 'L',
+    // Retrieving. Forward over the same graph, with the thin places marked.
+    rung: 1,
     reads: ['lineage-graph', 'store', 'pdm', 'bldm', 'dur'],
     writes: ['provenance-log'],
     humanDecision:
@@ -495,6 +537,8 @@ export const capabilities: readonly Capability[] = [
     status: 'to-build',
     build: 'L',
     materiality: 'M',
+    // Comparing. Two figures that should agree, and the point at which they part company.
+    rung: 2,
     reads: ['lineage-graph', 'store', 'snapshot-store', 'lexicon', 'structured-lexicon-index'],
     writes: ['provenance-log'],
     humanDecision:
@@ -517,6 +561,9 @@ export const capabilities: readonly Capability[] = [
     // published to produce.
     build: 'L',
     materiality: 'L',
+    // Drafting. It writes the business half of the lineage graph, and a business owner corrects the reading before it is
+    // recorded as true — review rather than approval, which is what this rung means.
+    rung: 4,
     reads: ['lineage-graph', 'store', 'pdm', 'bldm', 'lexicon', 'structured-lexicon-index'],
     writes: ['lineage-graph', 'provenance-log'],
     humanDecision:
@@ -538,6 +585,8 @@ export const capabilities: readonly Capability[] = [
     // for next year.
     build: 'XL',
     materiality: 'XL',
+    // Retrieving. The longest walk in the catalogue and still a walk: it proposes the link and never asserts compliance.
+    rung: 1,
     reads: ['policy-library', 'lexicon', 'structured-lexicon-index', 'lineage-graph', 'dur'],
     writes: ['provenance-log'],
     humanDecision:
@@ -560,6 +609,8 @@ export const capabilities: readonly Capability[] = [
     status: 'to-build',
     build: 'M',
     materiality: 'L',
+    // Retrieving. A register reaches no further into the process than making something findable.
+    rung: 1,
     reads: ['lexicon', 'policy-library'],
     writes: ['structured-lexicon-index'],
     humanDecision:
@@ -587,6 +638,8 @@ export const capabilities: readonly Capability[] = [
     // places, and its owner sizes the conversion accordingly.
     build: 'L',
     materiality: 'L',
+    // Retrieving, for the same reason as the index: it makes three documents checkable, and checks nothing itself.
+    rung: 1,
     reads: ['data-sharing-agreement', 'standard-feed-definition', 'source-registrations'],
     writes: ['structured-delivery-agreements'],
     humanDecision:
@@ -607,6 +660,8 @@ export const capabilities: readonly Capability[] = [
     // in later — and without it nothing above is accountable to anyone.
     build: 'S',
     materiality: 'L',
+    // Retrieving. It is the record everything above it is read back out of.
+    rung: 1,
     reads: [],
     writes: ['provenance-log'],
     humanDecision: '',
@@ -624,6 +679,8 @@ export const capabilities: readonly Capability[] = [
     status: 'to-build',
     build: 'M',
     materiality: 'M',
+    // Retrieving. Where a pack lands so it can be found again.
+    rung: 1,
     reads: ['control-framework', 'dq-rule-catalogue'],
     writes: ['control-evidence-store'],
     humanDecision: '',
@@ -645,6 +702,8 @@ export const capabilities: readonly Capability[] = [
     status: 'to-build',
     build: 'L',
     materiality: 'M',
+    // Retrieving. A frozen copy, read rather than reasoned over.
+    rung: 1,
     reads: ['store'],
     writes: ['snapshot-store'],
     humanDecision: '',
@@ -667,6 +726,9 @@ export const capabilities: readonly Capability[] = [
     status: 'to-build',
     build: 'L',
     materiality: 'L',
+    // Orchestrating. It holds one piece of work across the desks it has to cross, which is a handover with state — and
+    // that is what this rung costs before it does anything else.
+    rung: 5,
     reads: ['dur', 'lexicon', 'structured-lexicon-index', 'pdm'],
     writes: ['dur', 'provenance-log'],
     humanDecision: '',
@@ -684,6 +746,8 @@ export const capabilities: readonly Capability[] = [
     status: 'to-build',
     build: 'M',
     materiality: 'M',
+    // Comparing. What arrived against what was signed, month after month.
+    rung: 2,
     reads: ['structured-delivery-agreements', 'store', 'standard-feed-definition'],
     writes: ['provenance-log'],
     humanDecision:
@@ -708,6 +772,9 @@ export const capabilities: readonly Capability[] = [
     status: 'to-build',
     build: 'L',
     materiality: 'L',
+    // Orchestrating, and the definition of the rung: it runs the agents in order and hands each one what the last
+    // produced.
+    rung: 5,
     reads: ['agent-orchestration'],
     writes: ['agent-orchestration', 'provenance-log'],
     humanDecision:

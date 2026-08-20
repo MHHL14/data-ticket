@@ -47,7 +47,7 @@ import {
   monthsWithNoEvidence,
   uncoveredAsAt,
 } from './coverageOfControls'
-import { investmentFor, rankedToBuild, unblocked, waves } from './investment'
+import { byRung, investmentFor, rankedToBuild, unblocked, waves } from './investment'
 import { bandUsage, coverageOfBands } from './architecture'
 import {
   blocksNoInitiativeCovers,
@@ -403,6 +403,7 @@ const PASSED_THROUGH = {
   */
   investmentFor,
   rankedToBuild,
+  byRung,
   unblocked,
   waves,
   bandUsage,
