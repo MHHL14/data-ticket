@@ -10,6 +10,16 @@ import type { RaisedDemand } from './demand'
   figure of its own behind the session layer's back.
 */
 import type { Estate } from '../derive/withSession'
+import type { ViewState } from '../routes'
+/*
+  The declarations themselves. They import their types back from here, and only
+  as types — so the cycle exists on paper and not at run time, which is what
+  lets the fifteen and what runs them live in one file.
+*/
+import { deriveDataRequirements } from '../actions/deriveDataRequirements'
+import { proposeTheGoldenSource } from '../actions/proposeTheGoldenSource'
+import { proposeTheMapping } from '../actions/proposeTheMapping'
+import { proposeDqRequirements } from '../actions/proposeDqRequirements'
 
 /**
  * THE FIFTEEN THINGS A PERSON CAN COME HERE TO DO.
@@ -232,9 +242,33 @@ export interface CommitApi {
   period: Period
 }
 
+/**
+ * WHERE AN ANSWER GOES ON TO, WHERE IT GOES ON ANYWHERE.
+ *
+ * Declared rather than written into a screen, for the reason everything else
+ * here is: an action that offered a way onward from inside the shell would be
+ * the first branch in the shell that knew which action it was drawing.
+ *
+ * It exists because the same chain is entered at more than one point. Deriving
+ * requirements for a demand nobody has raised before is one of three ways a
+ * change arrives — the other two being a change to a report that already exists
+ * and a change at a register, traced backwards — and those two are the ones
+ * that carry the volume in real life. They were reachable only from a screen
+ * this action replaced, so without this they would still run and nobody could
+ * get to them.
+ */
+export interface ActionOnward {
+  label: string
+  detail: string
+  /** What changes in the address. Merged over the open view. */
+  go: Partial<ViewState>
+}
+
 export interface ActionRun {
   asks: readonly SubQuestion[]
   agents: readonly ActionAgent[]
+  /** Ways onward from this answer. Drawn under it, never instead of it. */
+  seeAlso?: readonly ActionOnward[]
   /**
    * What has to exist before the agents can answer, and what the answer is
    * about. Returns the subject — the demand it raised, or the datum that was
@@ -303,6 +337,7 @@ export const ACTIONS: readonly Action[] = [
     button: 'Derive data requirements',
     returns: 'requirements in stacks, each with its term, attribute, critical status, quality demands and availability',
     answeredBy: 'change',
+    runs: deriveDataRequirements,
   },
   {
     id: 'check-the-approval-queue',
@@ -341,6 +376,7 @@ export const ACTIONS: readonly Action[] = [
     button: 'Propose the golden source',
     returns: 'the authoritative register with its reasoning, the candidates that contradict it, and a draft amendment',
     answeredBy: null,
+    runs: proposeTheGoldenSource,
   },
   {
     id: 'check-this-periods-deliveries',
@@ -379,6 +415,7 @@ export const ACTIONS: readonly Action[] = [
     button: 'Propose the mapping',
     returns: 'the proposed step and where it would land',
     answeredBy: null,
+    runs: proposeTheMapping,
   },
   {
     id: 'show-the-build-chain',
@@ -408,6 +445,7 @@ export const ACTIONS: readonly Action[] = [
     button: 'Propose DQ requirements',
     returns: 'draft checks derived from the definition and the critical status',
     answeredBy: null,
+    runs: proposeDqRequirements,
   },
   {
     id: 'run-the-checks',

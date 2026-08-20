@@ -526,14 +526,33 @@ interface SessionAware {
   /** The rows the visitor has taken into one of their reports. */
   takenFor: (demandId: string) => string[]
 
-  /* The eleven steps, each counted at the period it is asked about. */
+  /**
+   * The eleven steps, each counted at the period it is asked about.
+   *
+   * WHAT THE FIVE ANSWERS ARE COUNTED OVER, AND WHY IT IS AN ARGUMENT.
+   *
+   * Five of these answer *about a set of requirements*, and the set is the rows
+   * the visitor has taken — which is what makes the eleven-step intake count
+   * what somebody agreed to rather than what an agent suggested. The Change
+   * action asks the same five questions about a set that has not been decided
+   * yet: four agents answering four kinds of question about one requirement is
+   * the whole payload, and it cannot wait until the row has been accepted,
+   * because *whether it can be delivered* and *whether the term is already read
+   * differently* are precisely what somebody needs in order to decide.
+   *
+   * So the set is an argument with a default rather than an assumption. Absent
+   * means the rows taken, which is every existing caller and the honest count.
+   * Given, it means exactly those rows — and the caller is saying, in the shape
+   * of the call, that it is asking about a proposal rather than reporting a
+   * total.
+   */
   derivedRequirements: (demandId: string, period: Period) => ReturnType<typeof deriveRequirements>
   requirementProposals: (demandId: string, period: Period) => ReturnType<typeof requirementProposals>
   requirementProposalById: (id: string, period: Period) => ReturnType<typeof requirementProposalById>
-  demandConflicts: (demandId: string, period: Period) => ReturnType<typeof demandConflicts>
-  demandAvailability: (demandId: string, period: Period) => ReturnType<typeof demandAvailability>
-  demandGaps: (demandId: string, period: Period) => ReturnType<typeof demandGaps>
-  demandControls: (demandId: string, period: Period) => ReturnType<typeof demandControls>
+  demandConflicts: (demandId: string, period: Period, over?: readonly string[]) => ReturnType<typeof demandConflicts>
+  demandAvailability: (demandId: string, period: Period, over?: readonly string[]) => ReturnType<typeof demandAvailability>
+  demandGaps: (demandId: string, period: Period, over?: readonly string[]) => ReturnType<typeof demandGaps>
+  demandControls: (demandId: string, period: Period, over?: readonly string[]) => ReturnType<typeof demandControls>
   demandBuild: (demandId: string, period: Period) => ReturnType<typeof demandBuild>
   demandApprovals: (demandId: string, period: Period) => ReturnType<typeof demandApprovals>
 
@@ -895,19 +914,19 @@ export function estateWith(session: Session): Estate {
       if (parsed === null) return null
       return forDemand(parsed.demandId, period, (found) => requirementProposalById(id, found, period, overlay), null)
     },
-    demandConflicts: (id, period) =>
-      forDemand(id, period, (found) => demandConflicts(found, period, takenBy(session, id), overlay), []),
-    demandAvailability: (id, period) =>
+    demandConflicts: (id, period, over) =>
+      forDemand(id, period, (found) => demandConflicts(found, period, over ?? takenBy(session, id), overlay), []),
+    demandAvailability: (id, period, over) =>
       forDemand(
         id,
         period,
-        (found) => demandAvailability(found, period, takenBy(session, id), overlay, assumed),
+        (found) => demandAvailability(found, period, over ?? takenBy(session, id), overlay, assumed),
         { rows: [], counts: EMPTY_DEGREES, summary: { usable: 0, decision: 0, agreement: 0 }, says: '' },
       ),
-    demandGaps: (id, period) =>
-      forDemand(id, period, (found) => demandGaps(found, period, takenBy(session, id), overlay), []),
-    demandControls: (id, period) =>
-      forDemand(id, period, (found) => demandControls(found, period, takenBy(session, id)), []),
+    demandGaps: (id, period, over) =>
+      forDemand(id, period, (found) => demandGaps(found, period, over ?? takenBy(session, id), overlay), []),
+    demandControls: (id, period, over) =>
+      forDemand(id, period, (found) => demandControls(found, period, over ?? takenBy(session, id)), []),
     demandBuild: (id, period) =>
       forDemand(
         id,

@@ -4171,3 +4171,29 @@
   max-width: 86ch;
   margin-top: var(--space-2xs);
 }
+
+/* Where an answer goes on to. Under the answer rather than beside it: a way
+   onward offered before the answer has been read is a way past the answer. */
+.action__onward-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(28ch, 1fr));
+  gap: var(--space-sm);
+  margin-top: var(--space-sm);
+}
+
+.action__onward-door {
+  border-top: var(--accent-bar-w) solid var(--green-dark);
+  background: var(--surface-card);
+  padding: var(--space-sm);
+}
+
+.action__onward-title {
+  font-size: var(--fs-subheading);
+  color: var(--text-heading);
+}
+
+.action__onward {
+  border-top: var(--border-default) solid var(--surface-border);
+  padding-top: var(--space-sm);
+  margin-top: var(--space-lg);
+}

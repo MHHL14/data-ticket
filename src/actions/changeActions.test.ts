@@ -1,0 +1,384 @@
+import { actionById, type Action, type ActionOutcome, type ActionRun } from '../model/actions'
+import { estateWith } from '../derive/withSession'
+import { EMPTY_SESSION, withDecision, withDemand, type Session } from '../model/session'
+import { decide } from '../model/proposals'
+import { CURRENT_PERIOD, periodLabel } from '../model/periods'
+import { useCases } from '../model/useCases'
+import { capabilityById } from '../model/capabilities'
+import { attributes } from '../model/attributes'
+
+/**
+ * THE FOUR RICHEST CELLS OF THE GRID.
+ *
+ * Requirements · Sourcing · Integration · Quality, each with its Change action,
+ * and the first of them is the acceptance criterion for the whole plan: a
+ * person states a reporting demand and **four agents answer four different
+ * kinds of question about one requirement** — the requirement itself with the
+ * clause it came from, the term and the attribute behind it, the criticality
+ * and the quality regime that follow, and whether it can actually be delivered.
+ * Each with its own reasoning, and each attributable to the agent that produced
+ * it.
+ *
+ * **The conflict is the payload.** Raise an internal steering report under the
+ * internal steering clause — the reasonable thing for an internal report to do
+ * — and the environment says, against the row that caused it and with dates,
+ * that a fourth reading of default status has just come into being and which
+ * reports stop reconciling because of it. That arrives at intake rather than in
+ * production, which is the entire argument.
+ *
+ * Everything below runs the declarations directly, over a session built the way
+ * the shell builds one. The shell itself is pinned in `ui/Action.test.tsx`, and
+ * the two together are the acceptance test walked in `deriveDataRequirements.test.tsx`.
+ */
+
+const AT = CURRENT_PERIOD
+
+type Declared = Action & { runs: ActionRun }
+
+function declared(id: string): Declared {
+  const action = actionById(id)
+  if (action === null || action.runs === undefined) throw new Error(`${id} is not declared`)
+  return action as Declared
+}
+
+/** What the shell does when the button is pressed, without the shell. */
+function work(
+  id: string,
+  answers: Record<string, string | string[]>,
+): { action: Declared; session: Session; subject: string | null; outcome: ActionOutcome } {
+  const action = declared(id)
+  let session: Session = EMPTY_SESSION
+
+  const subject =
+    action.runs.commit === undefined
+      ? null
+      : action.runs.commit(answers, {
+          estate: estateWith(session),
+          raiseDemand: (demand) => {
+            session = withDemand(session, demand)
+          },
+          period: AT,
+        })
+
+  return { action, session, subject, outcome: action.runs.run({ answers, estate: estateWith(session), period: AT, subject }) }
+}
+
+/**
+ * The demand the whole path is walked with, and the one the design puts in
+ * front of somebody: an internal steering report raised under the internal
+ * steering clause rather than under the prudential article.
+ */
+const STEERING: Record<string, string | string[]> = {
+  name: 'Internal credit risk MI — concentration and early warning',
+  kind: 'internal',
+  cadence: 'Monthly',
+  granularity: 'Portfolio',
+  purpose: 'Steering the book against the concentration limits, monthly.',
+  wording: 'A monthly view of default status and collateral value across the book, with days past due behind it.',
+  basis: ['credit-risk-definitions-policy:cl-5-1', 'statistical-credit-reporting:art-14'],
+  inherits: '',
+  outside: '',
+  entities: ['mainbank', 'ics'],
+  portfolios: ['commercial-real-estate'],
+  from: '2026-01',
+  listName: '',
+  listRows: '',
+}
+
+/* ========================================== 1 · derive data requirements */
+
+describe('four agents, four kinds of suggestion, one requirement', () => {
+  test('names four agents and comes back with a block from each', () => {
+    const { action, outcome } = work('derive-data-requirements', STEERING)
+
+    expect(action.runs.agents.map((agent) => agent.capabilityId)).toEqual([
+      'intake-agent',
+      'frim-bldm-proposal',
+      'control-quality-requirements',
+      'availability-readiness',
+    ])
+
+    for (const agent of action.runs.agents) {
+      expect(outcome[agent.capabilityId]).toBeDefined()
+      expect(outcome[agent.capabilityId]!.rows.length).toBeGreaterThan(0)
+      expect(outcome[agent.capabilityId]!.found.trim()).not.toBe('')
+    }
+  })
+
+  /**
+   * Separately attributable, which is the property the whole provenance
+   * argument rests on. Four agents said four different things about one datum,
+   * and a page that credited "the agents" for all of it would have thrown away
+   * the only thing that makes any of it checkable.
+   */
+  test('every block is attributable to one named capability, and no two share one', () => {
+    const { action, outcome } = work('derive-data-requirements', STEERING)
+    const named = action.runs.agents.map((agent) => agent.capabilityId)
+
+    expect(new Set(named).size).toBe(named.length)
+    for (const id of named) {
+      expect(capabilityById(id).name.trim()).not.toBe('')
+      expect(Object.keys(outcome)).toContain(id)
+    }
+  })
+
+  test('the same requirement is answered by all four', () => {
+    const { outcome } = work('derive-data-requirements', STEERING)
+
+    /* Every block says something about default status, and each says a different thing. */
+    const said = ['intake-agent', 'frim-bldm-proposal', 'control-quality-requirements', 'availability-readiness'].map(
+      (id) => outcome[id]!.rows.find((row) => row.id.includes('default-status'))?.says ?? '',
+    )
+
+    for (const sentence of said) expect(sentence).not.toBe('')
+    expect(new Set(said).size).toBe(4)
+  })
+
+  test('the intake agent carries the clause each requirement came out of', () => {
+    const { outcome } = work('derive-data-requirements', STEERING)
+    const row = outcome['intake-agent']!.rows.find((candidate) => candidate.id.includes('default-status'))!
+
+    expect(row.proposal).not.toBeNull()
+    const cited = row.proposal!.basis.map((line) => `${line.what} ${line.detail}`).join(' ')
+    expect(cited).toContain('Clause 5.1')
+  })
+
+  test('the availability agent answers in the seven degrees rather than yes or no', () => {
+    const { outcome } = work('derive-data-requirements', STEERING)
+    const rows = outcome['availability-readiness']!.rows
+
+    expect(rows.length).toBeGreaterThan(0)
+    /* Never a bare yes or no anywhere in the block. */
+    for (const row of rows) expect(row.says).not.toMatch(/^(Yes|No)\b/)
+    expect(outcome['availability-readiness']!.found).toMatch(/usable|decision|agreement/)
+  })
+
+  test('the quality agent says what is critical and drafts what follows from it', () => {
+    const { outcome } = work('derive-data-requirements', STEERING)
+    const block = outcome['control-quality-requirements']!
+
+    expect(block.found).toMatch(/critical/i)
+    expect(block.rows.some((row) => row.notes.length > 0 || /check/i.test(row.says))).toBe(true)
+  })
+})
+
+/* ------------------------------------------------------- the conflict */
+
+describe('a requirement touching a term already read differently', () => {
+  test('raises it inline, on the row that caused it', () => {
+    const { outcome } = work('derive-data-requirements', STEERING)
+    const row = outcome['frim-bldm-proposal']!.rows.find((candidate) => candidate.id.includes('default-status'))!
+
+    const conflict = row.notes.find((note) => note.tone === 'conflict')
+    expect(conflict).toBeDefined()
+    expect(conflict!.says).toContain('fourth definition of default status')
+  })
+
+  test('and dates it — since when, and from when the new one holds', () => {
+    const { outcome } = work('derive-data-requirements', STEERING)
+    const conflict = outcome['frim-bldm-proposal']!.rows
+      .flatMap((row) => row.notes)
+      .find((note) => note.tone === 'conflict')!
+
+    /* The month this report is asked to serve from is stated, in words rather than as a code. */
+    expect(conflict.detail).toContain(periodLabel('2026-01'))
+    expect(conflict.detail).not.toContain('2026-01')
+    /* And every reading already in force carries the month it took effect. */
+    expect(conflict.table).toBeDefined()
+    expect(conflict.table!.head).toContain('Since')
+    expect(conflict.table!.rows.length).toBeGreaterThan(1)
+  })
+
+  test('and names the reports that stop reconciling', () => {
+    const { outcome } = work('derive-data-requirements', STEERING)
+    const conflict = outcome['frim-bldm-proposal']!.rows
+      .flatMap((row) => row.notes)
+      .find((note) => note.tone === 'conflict')!
+
+    expect(conflict.list).toBeDefined()
+    expect(conflict.list!.length).toBeGreaterThan(0)
+    for (const entry of conflict.list!) {
+      expect(useCases.some((useCase) => useCase.name === entry.what)).toBe(true)
+      expect(entry.says).toMatch(/\b(19|20)\d\d\b|lexicon/)
+    }
+  })
+
+  /**
+   * A report that inherits another's definitions creates nothing new, and that
+   * is the argument for inheriting rather than a technicality. If the conflict
+   * appeared either way it would be decoration.
+   */
+  test('and says nothing where the demand inherited a report’s definitions instead', () => {
+    const { outcome } = work('derive-data-requirements', {
+      ...STEERING,
+      basis: [],
+      inherits: 'corep-credit',
+    })
+
+    const conflicts = outcome['frim-bldm-proposal']!.rows
+      .flatMap((row) => row.notes)
+      .filter((note) => note.tone === 'conflict')
+
+    expect(conflicts).toEqual([])
+  })
+})
+
+/* --------------------------------------------- decisions and the session */
+
+describe('what a decision taken here does', () => {
+  test('flows through the session layer and moves the requirement total', () => {
+    const { outcome, session } = work('derive-data-requirements', STEERING)
+    const row = outcome['intake-agent']!.rows.find((candidate) => candidate.proposal !== null)!
+
+    const before = estateWith(session).requirementTotal(AT)
+    const after = withDecision(session, decide(row.proposal!, 'accept', {}, AT))
+
+    expect(estateWith(after).requirementTotal(AT)).toBe(before + 1)
+  })
+
+  test('a term approved in the FRIM block moves the lexicon and the queue', () => {
+    const { outcome, session } = work('derive-data-requirements', STEERING)
+    const row = outcome['frim-bldm-proposal']!.rows.find((candidate) => candidate.proposal !== null)
+
+    /* Only where the demand actually reaches a term nobody has agreed yet. */
+    if (row === undefined) return
+
+    const before = estateWith(session)
+    const after = estateWith(withDecision(session, decide(row.proposal!, 'accept', {}, AT)))
+
+    expect(after.termTotalAsAt(AT)).toBe(before.termTotalAsAt(AT) + 1)
+    expect(after.termsAwaitingApproval(AT).length).toBe(before.termsAwaitingApproval(AT).length - 1)
+  })
+
+  test('and no proposal is offered twice under two different rows', () => {
+    const { action, outcome } = work('derive-data-requirements', STEERING)
+    const ids = action.runs.agents.flatMap((agent) =>
+      (outcome[agent.capabilityId]?.rows ?? []).flatMap((row) => (row.proposal === null ? [] : [row.proposal.id])),
+    )
+
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+})
+
+describe('the report this creates', () => {
+  test('is a consumer of the estate like the ten that shipped', () => {
+    const { session, subject } = work('derive-data-requirements', STEERING)
+    const estate = estateWith(session)
+
+    const consumers = estate.consumers(AT)
+    expect(consumers).toHaveLength(useCases.length + 1)
+
+    const mine = consumers.find((consumer) => consumer.id === subject)!
+    /* Every field a shipped consumer carries, this one carries too. */
+    for (const key of Object.keys(useCases[0]!)) expect(mine).toHaveProperty(key)
+    expect(mine.provenance).toBe('assumed')
+    /* And exactly one field marks it as the visitor's, which is the only way to tell. */
+    expect(mine.userCreated).toBe(true)
+  })
+
+  test('and answers every question the other ten answer', () => {
+    const { outcome, session, subject } = work('derive-data-requirements', STEERING)
+    const row = outcome['intake-agent']!.rows.find((candidate) => candidate.proposal !== null)!
+    const estate = estateWith(withDecision(session, decide(row.proposal!, 'accept', {}, AT)))
+
+    expect(estate.reportRun(subject!, AT).useCaseName).toBe(STEERING.name)
+    expect(estate.reproduce(subject!, AT)).not.toBeNull()
+    expect(Object.values(estate.portfolioAvailability(subject!, AT)).reduce((a, b) => a + b, 0)).toBe(1)
+  })
+})
+
+/* ================================================ 2 · the golden source */
+
+describe('propose the golden source', () => {
+  const ANSWERS = { attribute: 'collateral-value', entities: ['mainbank'], from: '2026-01' }
+
+  test('names the register of record with its reasoning, and drafts the amendment', () => {
+    const { action, outcome } = work('propose-the-golden-source', ANSWERS)
+
+    expect(action.runs.agents.map((agent) => agent.capabilityId)).toEqual([
+      'golden-source',
+      'sourcing-agreement-consistency',
+    ])
+    expect(outcome['golden-source']!.rows.length).toBeGreaterThan(0)
+    expect(outcome['sourcing-agreement-consistency']!.rows.length).toBeGreaterThan(0)
+  })
+
+  test('a datum no register claims says so rather than proposing one', () => {
+    const estate = estateWith(EMPTY_SESSION)
+    const unsourced = attributes.find((attribute) => estate.goldenSourceAsAt(attribute.id, AT).status === 'none')!
+
+    const { outcome } = work('propose-the-golden-source', { ...ANSWERS, attribute: unsourced.id })
+    const said = outcome['golden-source']!.rows.map((row) => row.says).join(' ')
+
+    expect(said + outcome['golden-source']!.found).toMatch(/no register/i)
+  })
+})
+
+/* ==================================================== 3 · the mapping */
+
+describe('propose the mapping', () => {
+  test('says where it would land and what the step would have to do', () => {
+    const { action, outcome } = work('propose-the-mapping', { attribute: 'default-status' })
+
+    expect(action.runs.agents.map((agent) => agent.capabilityId)).toEqual([
+      'pdm-functional-mapping',
+      'semantic-bridge',
+    ])
+    for (const agent of action.runs.agents) expect(outcome[agent.capabilityId]!.rows.length).toBeGreaterThan(0)
+  })
+
+  test('asks one sub-question, because one is all it needs', () => {
+    expect(declared('propose-the-mapping').runs.asks).toHaveLength(1)
+  })
+})
+
+/* ================================================ 4 · the DQ requirements */
+
+describe('propose DQ requirements', () => {
+  test('drafts checks out of the definition and the criticality', () => {
+    const { action, outcome } = work('propose-dq-requirements', { attribute: 'default-status' })
+
+    expect(action.runs.agents.map((agent) => agent.capabilityId)).toEqual([
+      'control-quality-requirements',
+      'coverage-analysis',
+    ])
+    expect(outcome['control-quality-requirements']!.rows.length).toBeGreaterThan(0)
+    expect(outcome['control-quality-requirements']!.rows.every((row) => row.says.trim() !== '')).toBe(true)
+  })
+
+  test('and says what already stands over it, so nothing is drafted twice', () => {
+    const { outcome } = work('propose-dq-requirements', { attribute: 'default-status' })
+    expect(outcome['coverage-analysis']!.found.trim()).not.toBe('')
+  })
+})
+
+/* ============================================ the four, as a family */
+
+describe('the four Change actions', () => {
+  const CHANGE = ['derive-data-requirements', 'propose-the-golden-source', 'propose-the-mapping', 'propose-dq-requirements']
+
+  test('are declared, one per block', () => {
+    expect(CHANGE.map((id) => declared(id).block).sort()).toEqual([
+      'integration',
+      'quality',
+      'requirements',
+      'sourcing',
+    ])
+    for (const id of CHANGE) expect(declared(id).trigger).toBe('change')
+  })
+
+  test('every agent any of them names is a capability that would have to be built', () => {
+    for (const id of CHANGE) {
+      for (const agent of declared(id).runs.agents) {
+        expect(capabilityById(agent.capabilityId).status).toBe('to-build')
+      }
+    }
+  })
+
+  test('and every one of them asks the person for something before it runs', () => {
+    for (const id of CHANGE) {
+      const fields = declared(id).runs.asks.flatMap((ask) => ask.fields)
+      expect(fields.some((field) => field.required === true)).toBe(true)
+    }
+  })
+})

@@ -431,10 +431,19 @@ describe('App', () => {
    *
    * Run and Prove no longer print a month in their heading either: the month
    * is part of the question they ask, in a control below the title.
+   *
+   * **The Change action's heading changed, and it was wrong before.** It read
+   * *Change* — the name of the navigation group the action used to live in —
+   * which is a thing that no longer exists and was never what the screen is
+   * about. An action declared to the shell titles itself with the name of the
+   * work, which is the same words as the button that opened it, so a visitor
+   * arriving from a forwarded link reads what they are looking at. The other
+   * three still carry their own screen and their own heading until the shell
+   * takes them too.
    */
   test.each([
     ['requirements', 'Search the repository', 'Explore', 'explore'],
-    ['requirements', 'Derive data requirements', 'Change', 'change'],
+    ['requirements', 'Derive data requirements', 'Derive data requirements', 'change'],
     ['quality', 'Run the checks', 'Run the month', 'run'],
     ['quality', 'Assemble the evidence pack', 'Prove it', 'prove'],
   ])('%s · %s opens its screen and lands in the URL', async (block, button, heading, trigger) => {

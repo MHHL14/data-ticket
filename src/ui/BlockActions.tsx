@@ -14,12 +14,14 @@ import { useEstate } from './SessionContext'
  * one of the four. This is where they went: the block is where you are, and
  * the action is what you do there.
  *
- * **Four of the fifteen open something and eleven say they do not.** The
- * action shell arrives with the next task; until it does, an action that has
- * no answer behind it is named, described, and marked as not built — rather
- * than drawn as a button that lights up and does nothing, which does not read
- * as candid but as broken. The four that do have an answer open it in place,
- * inside the block, at an address that survives being forwarded.
+ * **An action that has an answer opens it; one that does not says so.** An
+ * action is answered either because it has been *declared* — the shell runs its
+ * sub-questions, its named agents and its result blocks — or because it still
+ * has a screen of its own from before the shell existed. The rest are named,
+ * described and marked as not built, rather than drawn as a button that lights
+ * up and does nothing, which does not read as candid but as broken. The ones
+ * that do open, open in place, inside the block, at an address that survives
+ * being forwarded.
  *
  * **The figure beside an action is the one that used to sit beside the nav
  * group**, and it is here for the reason it was there: it is a count of what
@@ -56,12 +58,14 @@ export function BlockActions({
             month — Run does — it asks it after it opens.
           */
           const waiting = action.answeredBy === null ? null : estate.wayInCount(action.answeredBy, CURRENT_PERIOD)
+          /* Declared, or answered by one of the four screens that predate the shell. */
+          const opens = action.runs !== undefined || action.answeredBy !== null
 
           return (
             <li className="actions__item" key={action.id}>
               <p className="actions__question">{action.question}</p>
 
-              {action.answeredBy === null ? (
+              {!opens ? (
                 <p className="actions__name">
                   <span className="actions__label">{action.button}</span>
                   <span className="tag tag--warn">not built yet</span>
@@ -78,7 +82,22 @@ export function BlockActions({
                       heard of — the same rule the nav follows across a block
                       change.
                     */
-                    onClick={() => onChange({ ...view, do: action.answeredBy!, selected: null, path: undefined })}
+                    onClick={() =>
+                      onChange({
+                        ...view,
+                        do: action.trigger,
+                        selected: null,
+                        path: undefined,
+                        /*
+                          A demand left over from a run of this action a moment
+                          ago would resume that run rather than starting the one
+                          the visitor just asked for.
+                        */
+                        demand: undefined,
+                        flow: undefined,
+                        step: undefined,
+                      })
+                    }
                   >
                     {action.button}
                   </button>

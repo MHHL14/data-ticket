@@ -201,6 +201,28 @@ export function Action({
             answers={answers}
             key={ask.id}
             onSet={(fieldId, value) => setAnswers((current) => ({ ...current, [fieldId]: value }))}
+            /*
+              EVERY TOGGLE IS A FUNCTION OF WHAT IS THERE, NOT OF WHAT WAS RENDERED.
+
+              A chip cannot compute its own next list from the render it was
+              drawn in: two chips pressed inside one tick both start from the
+              same list, so the second silently discards the first. Not a
+              theoretical race — the basis offers twenty articles side by side
+              and picking two quickly is the ordinary way to use it, and a
+              selection that vanished would be the environment losing what
+              somebody supplied on the one screen whose whole claim is that the
+              answer was derived from exactly what they supplied. The session
+              layer already learned this once; see `SessionContext`.
+            */
+            onToggle={(fieldId, option) =>
+              setAnswers((current) => {
+                const chosen = Array.isArray(current[fieldId]) ? (current[fieldId] as string[]) : []
+                return {
+                  ...current,
+                  [fieldId]: chosen.includes(option) ? chosen.filter((entry) => entry !== option) : [...chosen, option],
+                }
+              })
+            }
             /* Once the agents have run, what was supplied is shown back rather than edited under the answer. */
             settled={run !== null}
           />
@@ -259,8 +281,16 @@ export function Action({
                   {capability.name}
                   {capability.status === 'to-build' && <ToBuild />}
                   <span className="action__block-reads">
-                    Read {agent.reads} — {capability.reads.map((id) => registerById(id).name).join(' · ')}, of which{' '}
-                    {capability.reads.filter((id) => registerById(id).status === 'to-build').length} do not exist today.
+                    Read {agent.reads} — {capability.reads.map((id) => registerById(id).name).join(' · ')}.{' '}
+                    {/*
+                      Said as a sentence rather than as a count with a nought in
+                      it. "of which 0 do not exist today" is a double negative
+                      over an empty set, and a reader has to stop and work out
+                      that it means everything is there.
+                    */}
+                    {missingRegisters(capability.reads) === 0
+                      ? 'All of those exist today.'
+                      : `${missingRegisters(capability.reads)} of those ${missingRegisters(capability.reads) === 1 ? 'does' : 'do'} not exist today.`}
                   </span>
                 </p>
                 <p className="action__lead">{agent.lead}</p>
@@ -334,6 +364,32 @@ export function Action({
         </section>
       )}
 
+      {/* ------------------------------------- where this answer goes on to */}
+      {finished && declaration.seeAlso !== undefined && (
+        <section className="action__onward" data-testid="action-stage-onward">
+          <h2 className="action__section-title">Where this goes on to</h2>
+          <p className="action__lead">
+            The same chain, entered somewhere else. Each of these is a different question about the same estate rather
+            than a longer version of this one.
+          </p>
+          <div className="action__onward-list">
+            {declaration.seeAlso.map((onward) => (
+              <section className="action__onward-door" key={onward.label}>
+                <h3 className="action__onward-title">{onward.label}</h3>
+                <p className="action__lead">{onward.detail}</p>
+                <button
+                  className="button button--quiet"
+                  type="button"
+                  onClick={() => onChange({ ...view, ...onward.go })}
+                >
+                  {onward.label}
+                </button>
+              </section>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* ------------------------------------------------------------- 8 · export */}
       {finished && (
         <section className="action__export" data-testid="action-stage-export">
@@ -353,6 +409,11 @@ export function Action({
       )}
     </section>
   )
+}
+
+/** How many of the registers a capability reads are still to be built. */
+function missingRegisters(reads: readonly string[]): number {
+  return reads.filter((id) => registerById(id).status === 'to-build').length
 }
 
 /* ------------------------------------------------------------ what you supply */
@@ -378,11 +439,13 @@ function Ask({
   ask,
   answers,
   onSet,
+  onToggle,
   settled,
 }: {
   ask: SubQuestion
   answers: Record<string, string | string[]>
   onSet: (fieldId: string, value: string | string[]) => void
+  onToggle: (fieldId: string, option: string) => void
   settled: boolean
 }) {
   return (
@@ -392,7 +455,13 @@ function Ask({
 
       <div className="action__fields">
         {ask.fields.map((field) => (
-          <Field field={field} value={answers[field.id] ?? ''} key={field.id} onSet={(value) => onSet(field.id, value)} />
+          <Field
+            field={field}
+            value={answers[field.id] ?? ''}
+            key={field.id}
+            onSet={(value) => onSet(field.id, value)}
+            onToggle={(option) => onToggle(field.id, option)}
+          />
         ))}
       </div>
     </fieldset>
@@ -403,10 +472,13 @@ function Field({
   field,
   value,
   onSet,
+  onToggle,
 }: {
   field: ActionField
   value: string | string[]
   onSet: (value: string | string[]) => void
+  /** Named apart from `onSet` because it must not be computed from this render's list. */
+  onToggle: (option: string) => void
 }) {
   const id = `field-${field.id}`
   const text = Array.isArray(value) ? '' : value
@@ -437,7 +509,7 @@ function Field({
 
         {groups.map((group) => (
           <div className="action__group" key={group || 'ungrouped'}>
-            {group !== '' && <h4 className="action__group-title">{group}</h4>}
+            {group !== '' && <h3 className="action__group-title">{group}</h3>}
             <div className="action__chips">
               {options
                 .filter((option) => (option.group ?? '') === group)
@@ -447,13 +519,7 @@ function Field({
                     type="button"
                     key={option.value}
                     aria-pressed={chosen.includes(option.value)}
-                    onClick={() =>
-                      onSet(
-                        chosen.includes(option.value)
-                          ? chosen.filter((entry) => entry !== option.value)
-                          : [...chosen, option.value],
-                      )
-                    }
+                    onClick={() => onToggle(option.value)}
                   >
                     {option.label}
                     {option.detail !== undefined && <span className="action__chip-detail">{option.detail}</span>}

@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Action } from './Action'
 import { SessionProvider } from './SessionContext'
@@ -285,6 +285,52 @@ describe('the shape does not change with the size', () => {
   })
 })
 
+/* ------------------------------------------- two chips inside one tick */
+
+describe('what a person supplies', () => {
+  /**
+   * FOUND IN A BROWSER, NOT IN A TEST.
+   *
+   * `user-event` waits a frame between clicks, so every chip in every other
+   * test here is pressed in a render of its own and the bug could not appear.
+   * Two chips pressed inside one tick both computed their next list from the
+   * same render, and the second silently discarded the first — on the one
+   * screen whose whole claim is that the answer was derived from exactly what
+   * the person supplied. The basis offers twenty articles side by side and
+   * picking two quickly is the ordinary way to use it.
+   */
+  test('two chips pressed inside one tick both survive', () => {
+    show(FIVE_SUB_QUESTIONS)
+    const basis = screen.getByRole('group', { name: 'Articles' })
+    const [first, second] = within(basis).getAllByRole('button')
+
+    act(() => {
+      first!.click()
+      second!.click()
+    })
+
+    expect(first).toHaveAttribute('aria-pressed', 'true')
+    expect(second).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  test('and pressing one again puts it down without disturbing the other', () => {
+    show(FIVE_SUB_QUESTIONS)
+    const basis = screen.getByRole('group', { name: 'Articles' })
+    const [first, second] = within(basis).getAllByRole('button')
+
+    act(() => {
+      first!.click()
+      second!.click()
+    })
+    act(() => {
+      first!.click()
+    })
+
+    expect(first).toHaveAttribute('aria-pressed', 'false')
+    expect(second).toHaveAttribute('aria-pressed', 'true')
+  })
+})
+
 /* -------------------------------------------------------------- the gate */
 
 describe('the sub-questions gate the run', () => {
@@ -421,5 +467,30 @@ describe('an action the shell has never seen', () => {
     expect(await screen.findByTestId('result-block-pdm-functional-mapping')).toHaveTextContent(
       'Nothing in the estate carries that name',
     )
+  })
+})
+/* -------------------------------------------------- every declared action is whole */
+
+describe('every declaration the environment ships', () => {
+  const declared = ACTIONS.filter((action): action is ActionRecord & { runs: ActionRun } => action.runs !== undefined)
+
+  test('asks at least one sub-question and names at least one agent', () => {
+    expect(declared.length).toBeGreaterThan(0)
+    for (const action of declared) {
+      expect(action.runs.asks.length).toBeGreaterThan(0)
+      expect(action.runs.agents.length).toBeGreaterThan(0)
+    }
+  })
+
+  test('every agent it names is a capability in the catalogue, with a block of its own', () => {
+    for (const action of declared) {
+      const seen = new Set<string>()
+      for (const agent of action.runs.agents) {
+        expect(seen.has(agent.capabilityId)).toBe(false)
+        seen.add(agent.capabilityId)
+        expect(agent.reads.trim()).not.toBe('')
+        expect(agent.emptyBecause.trim()).not.toBe('')
+      }
+    }
   })
 })
