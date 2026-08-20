@@ -1,4 +1,4 @@
-import type { BlockId } from './types'
+import type { BlockId, TriggerId } from './types'
 import { blockById, blocks } from './blocks'
 
 /**
@@ -25,8 +25,99 @@ import { blockById, blocks } from './blocks'
 
 export type UnderneathId = 'to-be-built' | 'architecture' | 'initiatives'
 
-/** What a hash route may name: one of the four blocks, or one of the three underneath them. */
-export type Destination = BlockId | UnderneathId
+/**
+ * A WAY IN — A REASON TO ARRIVE RATHER THAN A PART OF THE ESTATE.
+ *
+ * The blocks are the places; the triggers are the occasions. *Do we already
+ * have this* is not a fifth part of the estate, it is an approach to all four
+ * of them: Explore searches what exists, Run reads a period, Prove assembles
+ * from what happened, Change adds to it. Which is why they are a group of
+ * their own at the top of the nav rather than four more blocks — and why no
+ * block is the front door.
+ *
+ * Only the ways in that have a screen behind them are listed. A destination a
+ * URL accepts and no screen draws is the nav disagreeing with the screen,
+ * which is the one contradiction this environment cannot survive; the other
+ * three arrive with the plans that build them.
+ */
+export interface WayIn {
+  id: TriggerId
+  label: string
+  /** The question somebody arrives with. */
+  question: string
+  /** What it does, present tense, so nothing here promises a screen that is not there. */
+  holds: string
+}
+
+export const waysIn: readonly WayIn[] = [
+  {
+    id: 'explore',
+    label: 'Explore',
+    question: 'do we already have this',
+    holds: 'the whole estate searched at once — attributes, the lexicon terms behind them, the consumers asking and the entities delivering — answered in one of the seven degrees with the near miss named, and never with a bare no',
+  },
+  {
+    id: 'change',
+    label: 'Change',
+    question: 'something new is arriving',
+    holds: 'the three ways something new arrives — a report somebody wants, a change to a report that exists, and a change at the source that runs the chain backwards — and, in the first of them, the one thing a visitor can do that changes the estate: raise a reporting demand of their own and watch every figure recompute around it',
+  },
+  {
+    id: 'run',
+    label: 'Run',
+    question: 'how did last month go',
+    holds: 'a month read four ways — from the period, from a report, from a delivering entity and from a deviation — and the one handling that keeps it from being a dashboard: a break gets a decision, correct it, ask for the delivery again, or accept it with a reason said out loud',
+  },
+  {
+    id: 'prove',
+    label: 'Prove',
+    question: 'show me that this holds',
+    holds: 'the four questions an estate is finally judged on — where a figure came from, what the evidence behind a control is, what nothing is watching, and whether a close from two years ago can be recomputed and every difference explained — three of which cannot be answered in this bank today, which is why the markers here are dense',
+  },
+]
+
+export function wayInById(id: TriggerId): WayIn {
+  const found = waysIn.find((candidate) => candidate.id === id)
+  if (!found) throw new Error(`Unknown way in: ${id}`)
+  return found
+}
+
+export function isWayIn(value: string): value is TriggerId {
+  return waysIn.some((candidate) => candidate.id === value)
+}
+
+/**
+ * WHERE THE VISITOR COMES OUT.
+ *
+ * Not a way in, not a part of the estate, and not a view of the environment: it
+ * is a view of *them* — what they decided, what it did, and what they would be
+ * taking on. On a link shared around a management team that is the strongest
+ * possible ending, because it is about their own choices rather than about the
+ * demonstration.
+ *
+ * It is its own kind for the reason `UnderneathId` is: widening one of the
+ * existing groups to swallow it would put a screen with no population to count
+ * into a list whose entries all carry counts of a population, and every later
+ * reader of the word would have to know which of two things it meant here.
+ */
+export const CLOSING_ID = 'decided'
+
+export type ClosingId = typeof CLOSING_ID
+
+export const closing = {
+  id: CLOSING_ID,
+  label: 'What you decided',
+  question: 'and what would you be taking on',
+  holds:
+    'every decision this visitor took, the figures each one moved, what is now on somebody else’s desk because of it, and what would have to be built for any of it to be real work rather than clicking',
+} as const
+
+export function isClosing(value: string): value is ClosingId {
+  return value === CLOSING_ID
+}
+
+/** What a hash route may name: a way in, a block, one of the three underneath, or the closing screen. */
+export type Destination = BlockId | UnderneathId | TriggerId | ClosingId
 
 export interface Underneath {
   id: UnderneathId
@@ -69,9 +160,11 @@ export function isUnderneath(value: string): value is UnderneathId {
 }
 
 export function isDestination(value: string): value is Destination {
-  return isUnderneath(value) || blocks.some((block) => block.id === value)
+  return isWayIn(value) || isUnderneath(value) || isClosing(value) || blocks.some((block) => block.id === value)
 }
 
 export function destinationLabel(destination: Destination): string {
+  if (isWayIn(destination)) return wayInById(destination).label
+  if (isClosing(destination)) return closing.label
   return isUnderneath(destination) ? underneathById(destination).label : blockById(destination).label
 }

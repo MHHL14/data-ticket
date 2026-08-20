@@ -1,6 +1,6 @@
 import type { AvailabilityDegree } from '../model/types'
 import { attributeById } from '../model/attributes'
-import { termById, approvedAsAt, existsAsAt } from '../model/terms'
+import { termById, approvedAsAt, existsAsAt, type TermOverlay } from '../model/terms'
 import { requirementsForUseCase } from '../model/requirements'
 import { isSourced } from '../model/sources'
 import { conflictForTerm } from './conflicts'
@@ -173,7 +173,7 @@ export interface AvailabilityBasis {
  * over a coverage table reading 90-odd per cent, which is what this did at
  * January 2022, states the opposite of what the table below it shows.
  */
-export function availabilityBasis(attributeId: string, period: Period): AvailabilityBasis {
+export function availabilityBasis(attributeId: string, period: Period, overlay?: TermOverlay): AvailabilityBasis {
   const attribute = attributeById(attributeId)
   const rows = coverageForAttribute(attributeId, period)
   const onboarding = rows.filter((row) => row.onboarding)
@@ -200,7 +200,7 @@ export function availabilityBasis(attributeId: string, period: Period): Availabi
 
   const term = attribute.orphan ? null : termById(attribute.termId)
   const exists = term !== null && existsAsAt(term, period)
-  const settled = exists && approvedAsAt(term, period)
+  const settled = exists && approvedAsAt(term, period, overlay)
   const delivered = best !== null && best.fraction >= MEANINGFUL_PRESENCE
 
   /**
@@ -251,11 +251,15 @@ export function availabilityBasis(attributeId: string, period: Period): Availabi
   return basis(weakest.fraction >= FULL_PRESENCE ? 'have-it' : 'have-it-partially', 'weakest-entity')
 }
 
-export function availabilityFor(attributeId: string, period: Period): AvailabilityDegree {
-  return availabilityBasis(attributeId, period).degree
+export function availabilityFor(attributeId: string, period: Period, overlay?: TermOverlay): AvailabilityDegree {
+  return availabilityBasis(attributeId, period, overlay).degree
 }
 
-export function portfolioAvailability(useCaseId: string, period: Period): Record<AvailabilityDegree, number> {
+export function portfolioAvailability(
+  useCaseId: string,
+  period: Period,
+  overlay?: TermOverlay,
+): Record<AvailabilityDegree, number> {
   const counts: Record<AvailabilityDegree, number> = {
     'have-it': 0,
     'have-it-partially': 0,
@@ -267,7 +271,7 @@ export function portfolioAvailability(useCaseId: string, period: Period): Record
   }
 
   for (const requirement of requirementsForUseCase(useCaseId, period)) {
-    counts[availabilityFor(requirement.attributeId, period)] += 1
+    counts[availabilityFor(requirement.attributeId, period, overlay)] += 1
   }
 
   return counts

@@ -1,5 +1,5 @@
 import { periodLabel, type Period } from '../model/periods'
-import { assuranceOf } from '../derive/quality'
+import { useEstate } from '../ui/SessionContext'
 
 /**
  * THE FOURTH SECTION, IN ONE PLACE, FOR EVERY OBJECT THAT HAS ATTRIBUTES.
@@ -32,7 +32,8 @@ export function Assurance({
   period: Period
   carries: string
 }) {
-  const summary = assuranceOf(attributeIds, period)
+  const estate = useEstate()
+  const summary = estate.assuranceOf(attributeIds, period)
 
   if (summary.attributes === 0) {
     return (

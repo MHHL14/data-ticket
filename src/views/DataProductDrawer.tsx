@@ -1,4 +1,5 @@
 import type { DomainId, Touchpoint } from '../model/types'
+import { touchpoints } from './dataProductTouchpoints'
 import { periodLabel, recordDateLabel, type Period } from '../model/periods'
 import { attributeById } from '../model/attributes'
 import { agreements, agreementInForceAsAt } from '../model/agreements'
@@ -16,10 +17,10 @@ import {
 import { chainTo } from '../model/transformations'
 import { lastRebuild } from '../model/rebuilds'
 import { DOMAIN_LABELS } from '../model/domains'
-import { consumersServed, dataSetsDrawingOn, sourcesFeeding } from '../derive/build'
 import { DrawerHead, ObjectDrawer } from '../ui/ObjectDrawer'
 import { Assurance } from './Assurance'
 import { BuildChain, chainSummary } from './BuildChain'
+import { useEstate } from '../ui/SessionContext'
 
 /**
  * One data product — or one consumer data set drawn from several — answering
@@ -52,7 +53,7 @@ import { BuildChain, chainSummary } from './BuildChain'
  * way is that a screen able to answer a question does not claim it cannot. An
  * empty list here is worth more than three plausible entries.
  */
-export const touchpoints: Touchpoint[] = []
+export { touchpoints } from './dataProductTouchpoints'
 
 function domainList(domains: DomainId[]): string {
   const labels = domains.map((domain) => DOMAIN_LABELS[domain])
@@ -82,6 +83,7 @@ export function DataProductDrawer({
    */
   onOpenLineage?: (nodeId: string) => void
 }) {
+  const estate = useEstate()
   /* Its own guard, like every other drawer's: the id originates in a URL. */
   const product = findDataProduct(dataProductId)
   if (product === null) {
@@ -99,13 +101,13 @@ export function DataProductDrawer({
   }
 
   const held = attributesIn(product.id, period).map((attributeId) => attributeById(attributeId))
-  const consumers = consumersServed(product.id, period)
+  const consumers = estate.consumersServed(product.id, period)
   const chain = chainTo(product.id, period)
-  const registers = sourcesFeeding(product.id, period).map((sourceId) => sourceById(sourceId))
+  const registers = estate.sourcesFeeding(product.id, period).map((sourceId) => sourceById(sourceId))
   /* Registers the chain still reads after the estate retired them. See below. */
   const retired = registers.filter((register) => !sourceInForceAsAt(register, period))
   const rebuild = lastRebuild(product.id, period)
-  const feeds = dataSetsDrawingOn(product.id, period)
+  const feeds = estate.dataSetsDrawingOn(product.id, period)
   const drawnFrom = drawsFromAsAt(product.id, period)
   const crossing = crossesDomains(product.id, period)
 

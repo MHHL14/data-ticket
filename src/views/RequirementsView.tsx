@@ -1,26 +1,18 @@
 import { useState } from 'react'
-import type { Attribute, TermStatus, Touchpoint } from '../model/types'
+import type { Attribute, Term, TermStatus, Touchpoint } from '../model/types'
+import { touchpoints } from './requirementsTouchpoints'
 import type { ViewState } from '../routes'
 import { periodLabel, periods, type Period } from '../model/periods'
 import { attributes, orphanAttributes } from '../model/attributes'
 import { unsourcedAttributes } from '../model/sources'
-import { termById, existsAsAt, approvedAsAt } from '../model/terms'
-import { useCaseById } from '../model/useCases'
+import { termById, existsAsAt } from '../model/terms'
 import { entities } from '../model/entities'
-import { conflicts, conflictCount } from '../derive/conflicts'
-import { requirementTotal, termTotal, termTotalAsAt } from '../derive/counts'
-import { useCases } from '../model/useCases'
 import { DOMAIN_LABELS } from '../model/domains'
-import { sortByDemand } from '../derive/attributeOrder'
-import {
-  neverRequestedAttributes,
-  requestedAttributeCount,
-  unrequestedAttributeCount,
-  useCasesForAttribute,
-} from '../model/requirements'
-import { overallCoverage } from '../derive/coverage'
-import { availabilityFor, availabilityLabel } from '../derive/availability'
+import { neverRequestedAttributes } from '../model/requirements'
+import type { Conflict } from '../derive/conflicts'
 import { ObjectList } from '../ui/ObjectList'
+import type { Estate } from '../derive/withSession'
+import { useEstate } from '../ui/SessionContext'
 
 /**
  * A table, not an article. The people this is built for spend their working
@@ -73,64 +65,7 @@ import { ObjectList } from '../ui/ObjectList'
  * declaring them would buy a bigger number at the cost of the only thing that
  * makes the number worth anything.
  */
-export const touchpoints: Touchpoint[] = [
-  {
-    capabilityId: 'structured-lexicon-index',
-    blockId: 'requirements',
-    triggerId: 'explore',
-    place: 'requirements-view:search',
-    need: 'Whether the word somebody typed is already an agreed term — which today means reading documents rather than searching anything.',
-  },
-  {
-    capabilityId: 'frim-bldm-proposal',
-    blockId: 'requirements',
-    triggerId: 'explore',
-    place: 'requirements-view:term-status',
-    need: 'Which term a row without one should be carrying, and whether the one it has still fits what is being asked for.',
-  },
-  {
-    capabilityId: 'availability-readiness',
-    blockId: 'sourcing',
-    triggerId: 'explore',
-    place: 'requirements-view:availability',
-    need: 'Whether the bank already has this data, has part of it, or has none of it — the answer this column gives for every row, and the one people wait weeks for today.',
-  },
-  {
-    capabilityId: 'cross-report-conflict-detection',
-    blockId: 'requirements',
-    triggerId: 'explore',
-    place: 'requirements-view:conflicts-figure',
-    need: 'Which settled terms a consumer is quietly reading its own way, and from which month.',
-  },
-  {
-    capabilityId: 'coverage-analysis',
-    blockId: 'requirements',
-    triggerId: 'prove',
-    place: 'requirements-view:orphans-figure',
-    need: 'How many attributes sit in the store with no lexicon term against them at all.',
-  },
-  {
-    capabilityId: 'coverage-analysis',
-    blockId: 'sourcing',
-    triggerId: 'prove',
-    place: 'requirements-view:unsourced-figure',
-    need: 'How many attributes are modelled and agreed with no source registered behind them.',
-  },
-  {
-    capabilityId: 'coverage-analysis',
-    blockId: 'requirements',
-    triggerId: 'prove',
-    place: 'requirements-view:unrequested-figure',
-    need: `How many attributes are still sourced, stored and rebuilt every month although nobody has asked for them in any of the ${periods.length} months — the line in the table saying nothing today notices that.`,
-  },
-  {
-    capabilityId: 'provenance-log',
-    blockId: 'requirements',
-    triggerId: 'change',
-    place: 'requirements-view:handover',
-    need: 'What was searched, what was found missing and what the person decided to do about it, kept where the next person asking the same question can find it instead of starting over.',
-  },
-]
+export { touchpoints } from './requirementsTouchpoints'
 
 /** Exported so a test can name a status without re-typing its wording here. */
 export const TERM_STATUS_LABELS: Record<TermStatus, string> = {
@@ -144,8 +79,8 @@ export const TERM_STATUS_LABELS: Record<TermStatus, string> = {
  * whole conflict set two hundred times over. It is derived once per render
  * and looked up per row — still counted, never stored.
  */
-function conflictedTermIds(period: Period): Set<string> {
-  return new Set(conflicts(period).map((conflict) => conflict.termId))
+function conflictedTermIds(conflicts: Conflict[]): Set<string> {
+  return new Set(conflicts.map((conflict) => conflict.termId))
 }
 
 /**
@@ -156,12 +91,17 @@ function conflictedTermIds(period: Period): Set<string> {
  * been requested yet was not in the lexicon, and one still in the approval
  * queue was not either.
  */
-function termStatusFor(attribute: Attribute, conflicted: Set<string>, period: Period): { label: string; tone: string } {
+function termStatusFor(
+  attribute: Attribute,
+  conflicted: Set<string>,
+  period: Period,
+  approved: (term: Term, period: Period) => boolean,
+): { label: string; tone: string } {
   if (attribute.orphan) return { label: 'No term', tone: 'bad' }
 
   const term = termById(attribute.termId)
   if (!existsAsAt(term, period)) return { label: 'No term yet', tone: 'bad' }
-  if (!approvedAsAt(term, period)) return { label: 'In approval', tone: 'warn' }
+  if (!approved(term, period)) return { label: 'In approval', tone: 'warn' }
   if (conflicted.has(attribute.termId)) return { label: 'Conflict', tone: 'warn' }
 
   return { label: TERM_STATUS_LABELS[term.status], tone: term.status === 'in-lexicon' ? 'good' : 'warn' }
@@ -173,19 +113,26 @@ function termStatusFor(attribute: Attribute, conflicted: Set<string>, period: Pe
  * is not built, and the empty state says so rather than pretending to have
  * looked.
  */
-function matchesQuery(attribute: Attribute, query: string, period: Period): boolean {
+function matchesQuery(attribute: Attribute, query: string, period: Period, estate: Estate): boolean {
   if (attribute.name.toLowerCase().includes(query)) return true
   if (!attribute.orphan && termById(attribute.termId).name.toLowerCase().includes(query)) return true
-  return useCasesForAttribute(attribute.id, period).some((useCaseId) =>
-    useCaseById(useCaseId).name.toLowerCase().includes(query),
-  )
+  /*
+    Through the session layer, so a consumer the visitor raised themselves is
+    searchable by name exactly like the ten that shipped. Reading the record
+    directly here would leave one consumer in this environment that the one
+    screen listing demand cannot find.
+  */
+  return estate
+    .useCasesForAttribute(attribute.id, period)
+    .some((useCaseId) => estate.useCaseById(useCaseId, period).name.toLowerCase().includes(query))
 }
 
 export function RequirementsView({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
+  const estate = useEstate()
   const query = view.query.trim().toLowerCase()
-  const matched = query ? attributes.filter((attribute) => matchesQuery(attribute, query, view.period)) : attributes
-  const rows = sortByDemand(matched, view.period)
-  const conflicted = conflictedTermIds(view.period)
+  const matched = query ? attributes.filter((attribute) => matchesQuery(attribute, query, view.period, estate)) : attributes
+  const rows = estate.sortByDemand(matched, view.period)
+  const conflicted = conflictedTermIds(estate.conflicts(view.period))
   const namedEntity = query ? (entities.find((entity) => entity.name.toLowerCase().includes(query)) ?? null) : null
 
   /**
@@ -196,7 +143,7 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
   const [handoverOpen, setHandoverOpen] = useState(false)
 
   /** Counted, not stated: the terms two consumers each read their own way. */
-  const twoSided = conflicts(view.period).filter((conflict) => conflict.deviations.length > 1).length
+  const twoSided = estate.conflicts(view.period).filter((conflict) => conflict.deviations.length > 1).length
 
   /**
    * What the table holds that reading down it will not show. Each of these
@@ -250,7 +197,7 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
     {
       id: 'caption-conflicts',
       what: `Read by at least one consumer in a way that departs from the agreed definition as at ${periodLabel(view.period)}`,
-      figure: `${conflictCount(view.period)} of the ${termTotalAsAt(view.period)} terms then in force`,
+      figure: `${estate.conflictCount(view.period)} of the ${estate.termTotalAsAt(view.period)} terms then in force`,
       note: `A deviating consumer is a second definition on a settled term: the consumer’s reading, and the lexicon’s${
         twoSided > 0
           ? `. ${twoSided} of them ${twoSided === 1 ? 'carries' : 'carry'} a third, read by two consumers at once`
@@ -293,9 +240,9 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
           id: 'caption-demand',
           body: (
             <>
-              <strong>{requirementTotal(view.period)} requirements</strong> raised as at {periodLabel(view.period)}{' '}
-              resolve to {requestedAttributeCount(view.period)} distinct attributes:{' '}
-              {requirementTotal(view.period) - requestedAttributeCount(view.period)} of them ask for a datum somebody
+              <strong>{estate.requirementTotal(view.period)} requirements</strong> raised as at {periodLabel(view.period)}{' '}
+              resolve to {estate.requestedAttributeCount(view.period)} distinct attributes:{' '}
+              {estate.requirementTotal(view.period) - estate.requestedAttributeCount(view.period)} of them ask for a datum somebody
               else had already asked for.
             </>
           ),
@@ -320,9 +267,9 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
           id: 'caption-total',
           body: (
             <>
-              The estate holds {requestedAttributeCount(view.period) + unrequestedAttributeCount(view.period)}{' '}
-              attributes in all — the {requestedAttributeCount(view.period)} asked for by at least one consumer as at{' '}
-              {periodLabel(view.period)}, and {unrequestedAttributeCount(view.period)} nobody had asked for.
+              The estate holds {estate.requestedAttributeCount(view.period) + estate.unrequestedAttributeCount(view.period)}{' '}
+              attributes in all — the {estate.requestedAttributeCount(view.period)} asked for by at least one consumer as at{' '}
+              {periodLabel(view.period)}, and {estate.unrequestedAttributeCount(view.period)} nobody had asked for.
             </>
           ),
         },
@@ -349,8 +296,8 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
       selected={view.selected}
       query={view.query}
       renderRow={(attribute) => {
-        const status = termStatusFor(attribute, conflicted, view.period)
-        const consumers = useCasesForAttribute(attribute.id, view.period).length
+        const status = termStatusFor(attribute, conflicted, view.period, estate.approvedAsAt)
+        const consumers = estate.useCasesForAttribute(attribute.id, view.period).length
 
         return (
           <>
@@ -382,9 +329,9 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
               {consumers === 0 ? <span className="table__none">0 · asked for by nobody</span> : consumers}
             </td>
             <td className="table__num" data-testid="coverage-cell">
-              {Math.round(overallCoverage(attribute.id, view.period) * 100)}%
+              {Math.round(estate.overallCoverage(attribute.id, view.period) * 100)}%
             </td>
-            <td>{availabilityLabel(availabilityFor(attribute.id, view.period))}</td>
+            <td>{estate.availabilityLabel(estate.availabilityFor(attribute.id, view.period))}</td>
           </>
         )
       }}
@@ -469,8 +416,8 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
                   <strong>The reporting period</strong> — {periodLabel(view.period)}
                 </li>
                 <li>
-                  <strong>What was already searched</strong> — {attributes.length} attributes, {termTotal()} lexicon
-                  terms and {useCases.length} consumers, none of them carrying this name
+                  <strong>What was already searched</strong> — {attributes.length} attributes, {estate.termTotal()} lexicon
+                  terms and {estate.consumers(view.period).length} consumers, none of them carrying this name
                 </li>
                 <li>
                   <strong>Who would pick it up</strong> — the term proposal queue, if it turns out to need a new
@@ -490,6 +437,21 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
               Start a request for it
             </button>
           )}
+          {/*
+            And the way out of the block altogether. This box filters *this
+            table*, which is browsing and is worth keeping — but a name absent
+            from two hundred attributes may well be a consumer, an entity or a
+            register, and the seven-degree answer with the near miss stated is
+            a question rather than a filter. Explore is where that is asked,
+            and the wording goes with the visitor so nothing is typed twice.
+          */}
+          <button
+            className="button button--quiet"
+            type="button"
+            onClick={() => onChange({ ...view, destination: 'explore', selected: null })}
+          >
+            Ask the whole estate instead
+          </button>
         </>
       )}
     />

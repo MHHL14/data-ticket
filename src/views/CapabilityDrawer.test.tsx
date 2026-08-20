@@ -114,9 +114,14 @@ describe('CapabilityDrawer', () => {
    * A capability no screen has declared yet must say zero here too, and say
    * why it is zero. Rounding it up in the drawer would undo the honesty the
    * list is built on.
+   *
+   * The subject was the snapshot store until Prove declared it — which is
+   * exactly how this count is meant to move, and why the test now names a
+   * capability nothing has reached for yet rather than asserting a smaller
+   * number about the one that has.
    */
   test('a count of zero says so, and says what the zero is', () => {
-    render(<CapabilityDrawer capabilityId="snapshot-store" onClose={() => {}} onOpen={() => {}} />)
+    render(<CapabilityDrawer capabilityId="agent-orchestration" onClose={() => {}} onOpen={() => {}} />)
     const places = screen.getByTestId('places')
 
     expect(places).toHaveTextContent('0')

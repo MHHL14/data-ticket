@@ -14,8 +14,7 @@ import {
 import { blockById, blocks } from '../model/blocks'
 import { capabilities, capabilitiesToBuild } from '../model/capabilities'
 import { initiatives } from '../model/initiatives'
-import { waves } from '../derive/investment'
-import { bandUsage, coverageOfBands } from '../derive/architecture'
+import { useEstate } from '../ui/SessionContext'
 
 /**
  * The bank's own architecture drawing, with this programme laid over it.
@@ -290,6 +289,7 @@ function Layer({
 }
 
 export function ArchitectureView({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
+  const estate = useEstate()
   /**
    * The switch and the filters are component state rather than URL state, and
    * that is a deliberate limit rather than an oversight: the URL carries where
@@ -303,7 +303,7 @@ export function ArchitectureView({ view, onChange }: { view: ViewState; onChange
   const [wave, setWave] = useState('all')
   const [toBuildOnly, setToBuildOnly] = useState(false)
 
-  const coverage = coverageOfBands()
+  const coverage = estate.coverageOfBands()
   const missing = coverage.blocksNotOnTheDrawing.map((blockId) => blockById(blockId).label)
   const onDrawing = registersOnTheDrawing()
   const onDrawingExisting = onDrawing.filter((register) => register.status === 'exists')
@@ -333,7 +333,7 @@ export function ArchitectureView({ view, onChange }: { view: ViewState; onChange
           })
           if (!owners.includes(person)) return false
         }
-        if (wave !== 'all' && !waves.some((entry) => entry.number === Number(wave) && entry.capabilityIds.includes(capability.id)))
+        if (wave !== 'all' && !estate.waves.some((entry) => entry.number === Number(wave) && entry.capabilityIds.includes(capability.id)))
           return false
         if (toBuildOnly && capability.status !== 'to-build') return false
         return true
@@ -470,7 +470,7 @@ export function ArchitectureView({ view, onChange }: { view: ViewState; onChange
               onChange={(event) => setWave(event.target.value)}
             >
               <option value="all">Every wave</option>
-              {waves.map((entry) => (
+              {estate.waves.map((entry) => (
                 <option key={entry.number} value={String(entry.number)}>
                   {entry.number} · {entry.name}
                 </option>
@@ -550,7 +550,7 @@ export function ArchitectureView({ view, onChange }: { view: ViewState; onChange
           its registers would already be a different picture.
         */}
         <div className="arch__bands">
-          {bandUsage().map((band) => {
+          {estate.bandUsage().map((band) => {
             const definition = bands.find((candidate) => candidate.id === band.bandId)!
             const visible = band.registers.filter((register) => shownRegisters.includes(register))
 

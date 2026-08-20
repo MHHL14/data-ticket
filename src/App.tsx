@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { parseHash, toHash, type ViewState } from './routes'
 import { PasswordGate } from './gate/PasswordGate'
 import { Shell } from './ui/Shell'
+import { SessionProvider } from './ui/SessionContext'
 import { RequirementsView } from './views/RequirementsView'
 import { SourcingView } from './views/SourcingView'
 import { IntegrationView } from './views/IntegrationView'
@@ -10,6 +11,11 @@ import { ToBeBuiltView } from './views/ToBeBuiltView'
 import { ArchitectureView } from './views/ArchitectureView'
 import { InitiativeView } from './views/InitiativeView'
 import { ProvenancePanel } from './views/ProvenancePanel'
+import { DecidedView } from './views/DecidedView'
+import { ExploreView } from './views/triggers/ExploreView'
+import { ChangeView } from './views/triggers/ChangeView'
+import { RunView } from './views/triggers/RunView'
+import { ProveView } from './views/triggers/ProveView'
 import { AttributeDrawer } from './views/AttributeDrawer'
 import { SourceDrawer } from './views/SourceDrawer'
 import { EntityDrawer } from './views/EntityDrawer'
@@ -24,11 +30,11 @@ import { findDataProduct } from './model/dataProducts'
 import { findTransformation } from './model/transformations'
 import { findRule } from './model/dqRules'
 import { findControl } from './model/controls'
-import { parseLineageNodeId, type LineageNodeKind } from './derive/lineage'
+import { parseLineageNodeId, type LineageNodeKind } from './model/nodeIds'
 import { entities } from './model/entities'
 import { capabilities } from './model/capabilities'
 import { blockById } from './model/blocks'
-import { isUnderneath } from './model/destinations'
+import { isClosing, isUnderneath, isWayIn } from './model/destinations'
 
 /**
  * State flows one way. The view state lives here, in one place; every change
@@ -209,9 +215,13 @@ export function App() {
    * A selection only means something in a block that has rows to select, so
    * the drawer belongs to the built block alone.
    */
-  const where = isUnderneath(view.destination)
-    ? ({ kind: 'underneath', id: view.destination } as const)
-    : ({ kind: 'block', id: view.destination } as const)
+  const where = isWayIn(view.destination)
+    ? ({ kind: 'way-in', id: view.destination } as const)
+    : isClosing(view.destination)
+      ? ({ kind: 'closing', id: view.destination } as const)
+      : isUnderneath(view.destination)
+        ? ({ kind: 'underneath', id: view.destination } as const)
+        : ({ kind: 'block', id: view.destination } as const)
   const built = where.kind === 'block' && blockById(where.id).built
   /*
     Which block decides which kind of selection means anything. Two blocks have
@@ -292,7 +302,14 @@ export function App() {
 
   return (
     <PasswordGate>
-      <Shell view={view} onChange={change}>
+      {/*
+        Everything inside here counts the visitor's decisions. The provider
+        wraps the whole shell rather than one screen, because a decision taken
+        in one place has to have moved every figure that depends on it by the
+        time somebody clicks through to the next — see `derive/withSession.ts`.
+      */}
+      <SessionProvider>
+        <Shell view={view} onChange={change}>
         <div className={drawerOpen ? 'workspace workspace--split' : 'workspace'}>
           <div className="workspace__list">
             {unknownSelection !== null && (
@@ -304,6 +321,28 @@ export function App() {
             )}
             {view.about ? (
               <ProvenancePanel view={view} onChange={change} />
+            ) : where.kind === 'way-in' ? (
+              /*
+                The ways in. Neither of them is a block and neither renders as
+                one: Explore answers a question over all four rather than
+                listing any one of them, and Change adds to all four at once.
+              */
+              where.id === 'explore' ? (
+                <ExploreView view={view} onChange={change} />
+              ) : where.id === 'change' ? (
+                <ChangeView view={view} onChange={change} />
+              ) : where.id === 'run' ? (
+                <RunView view={view} onChange={change} />
+              ) : (
+                <ProveView view={view} onChange={change} />
+              )
+            ) : where.kind === 'closing' ? (
+              /*
+                Where the visitor comes out. Not a way in and not a part of the
+                estate: a view of what they decided, what it did, and what they
+                would be taking on.
+              */
+              <DecidedView view={view} onChange={change} />
             ) : where.kind === 'underneath' ? (
               /*
                 All three underneath have their own screen now, and each renders
@@ -462,8 +501,9 @@ export function App() {
               onOpen={(capabilityId) => change({ ...view, selected: capabilityId })}
             />
           )}
-        </div>
-      </Shell>
+          </div>
+        </Shell>
+      </SessionProvider>
     </PasswordGate>
   )
 }

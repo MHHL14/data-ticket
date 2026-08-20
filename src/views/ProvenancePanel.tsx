@@ -1,12 +1,19 @@
 import type { ViewState } from '../routes'
 import { destinationLabel } from '../model/destinations'
-import { useCaseById, useCases } from '../model/useCases'
-import { requirementsForUseCase } from '../model/requirements'
+import { useCaseById } from '../model/useCases'
+
+/*
+  Requirements and the consumer list both come through the session layer now.
+  This is the screen whose whole subject is that every figure here reconciles
+  with every other one, so it is the last place that may go on counting ten
+  consumers while the nav, the requirements screen and the lineage anchor list
+  all count eleven.
+*/
 import { attributes } from '../model/attributes'
 import { entities } from '../model/entities'
 import { periods, periodLabel } from '../model/periods'
-import { requirementTotal, termTotal } from '../derive/counts'
-import { PROVENANCE_CLAIMS, PROVENANCE_LABELS, PROVENANCE_TIERS, useCasesInTier } from '../model/provenance'
+import { PROVENANCE_CLAIMS, PROVENANCE_LABELS, PROVENANCE_TIERS } from '../model/provenance'
+import { useEstate } from '../ui/SessionContext'
 
 /**
  * The page that exists so that it can be found.
@@ -23,6 +30,7 @@ import { PROVENANCE_CLAIMS, PROVENANCE_LABELS, PROVENANCE_TIERS, useCasesInTier 
  * down.
  */
 export function ProvenancePanel({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
+  const estate = useEstate()
   /*
     The way back is to wherever the visitor was, which since this environment
     grew a second group in the nav is not necessarily a block. Naming it by
@@ -30,6 +38,7 @@ export function ProvenancePanel({ view, onChange }: { view: ViewState; onChange:
     Architecture" from being an exception somebody has to remember to add.
   */
   const back = destinationLabel(view.destination)
+  const consumers = estate.consumers(view.period)
 
   return (
     <section className="list">
@@ -38,13 +47,13 @@ export function ProvenancePanel({ view, onChange }: { view: ViewState; onChange:
         <hr className="list__rule" />
         <p className="list__caption">
           Nothing here is stored. Every figure on every screen is counted at the moment it is shown, from a model of{' '}
-          <strong>{attributes.length} attributes</strong>, {termTotal()} lexicon terms, {useCases.length} consumers and{' '}
+          <strong>{attributes.length} attributes</strong>, {estate.termTotal()} lexicon terms, {consumers.length} consumers and{' '}
           {entities.length} delivering entities over {periods.length} month-ends. The requirements raised as at{' '}
-          {periodLabel(view.period)} number {requirementTotal(view.period)} — a figure that climbs across the history,
+          {periodLabel(view.period)} number {estate.requirementTotal(view.period)} — a figure that climbs across the history,
           because requirements accumulate and this counts the ones that had been raised by the period you chose.
         </p>
         <p className="list__caption">
-          That makes the figures consistent. It does not make them true. So each of the {useCases.length} consumers
+          That makes the figures consistent. It does not make them true. So each of the {consumers.length} consumers
           carries one of {PROVENANCE_TIERS.length} provenance tiers, and the tier is printed next to its name wherever the consumer appears
           — in a drawer, in a conflict, in a list. The label is always there, which is the point of it.
         </p>
@@ -57,27 +66,29 @@ export function ProvenancePanel({ view, onChange }: { view: ViewState; onChange:
         */}
         <p className="list__caption">
           The figure beside each consumer below is what that consumer had raised as at {periodLabel(view.period)}, so
-          the {useCases.length} of them add up to the {requirementTotal(view.period)} above.
+          the {consumers.length} of them add up to the {estate.requirementTotal(view.period)} above.
         </p>
       </header>
 
       <div className="tiers">
         {PROVENANCE_TIERS.map((tier) => {
-          const inTier = useCasesInTier(tier)
+          const inTier = consumers.filter((useCase) => useCase.provenance === tier)
 
           return (
             <section className="tier" key={tier} data-testid={`tier-${tier}`}>
               <h2 className="tier__name">
                 <span className={`tag tag--tier tag--tier-${tier}`}>{PROVENANCE_LABELS[tier]}</span>
                 <span className="tier__count">
-                  {inTier.length} of {useCases.length} consumers
+                  {inTier.length} of {consumers.length} consumers
                 </span>
               </h2>
               <p className="tier__claim">{PROVENANCE_CLAIMS[tier]}</p>
               <ul className="tier__list">
                 {inTier.map((useCase) => (
                   <li key={useCase.id}>
-                    {useCase.name} — {requirementsForUseCase(useCase.id, view.period).length} requirements
+                    {useCase.name}
+                    {useCase.userCreated === true && <span className="tag tag--build">you raised this</span>} —{' '}
+                    {estate.requirementsForUseCase(useCase.id, view.period).length} requirements
                   </li>
                 ))}
               </ul>
@@ -90,7 +101,7 @@ export function ProvenancePanel({ view, onChange }: { view: ViewState; onChange:
       <div className="placeholder">
         <p className="placeholder__line placeholder__line--plain">
           <strong>One verifiable anchor does more than a hundred plausible figures.</strong> That is the whole reason
-          the other {useCases.length - useCasesInTier('established').length} are allowed to be estimates rather than a
+          the other {consumers.length - consumers.filter((useCase) => useCase.provenance === 'established').length} are allowed to be estimates rather than a
           reason to distrust them — and the reason each one says which it is.
         </p>
         <p className="placeholder__line">

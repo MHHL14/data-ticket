@@ -1,29 +1,34 @@
 import type { Touchpoint } from '../model/types'
-import { touchpoints as requirementsView } from './RequirementsView'
-import { touchpoints as attributeDrawer } from './AttributeDrawer'
-import { touchpoints as sourcingView } from './SourcingView'
-import { touchpoints as sourceDrawer } from './SourceDrawer'
-import { touchpoints as entityDrawer } from './EntityDrawer'
+import { touchpoints as requirementsView } from './requirementsTouchpoints'
+import { touchpoints as attributeDrawer } from './attributeTouchpoints'
+import { touchpoints as sourcingView } from './sourcingTouchpoints'
+import { touchpoints as sourceDrawer } from './sourceTouchpoints'
+import { touchpoints as entityDrawer } from './entityTouchpoints'
 /*
-  Gathered from a file beside the view rather than from the view itself. The
-  integration screen is the first that both declares what it cannot answer and
-  counts the total, and importing it here while it imported the count from here
-  is a cycle that resolves differently depending on which module loaded first.
-  See `integrationTouchpoints.ts`.
+  Every one of them is gathered from a file beside the view rather than from
+  the view itself, and the integration screen was only the first to need it.
+  Once every screen read its figures through the session layer — which reads
+  this count — a declaration living in a view module put the whole environment
+  in a cycle that resolved differently depending on which module the browser
+  loaded first. See `integrationTouchpoints.ts` for the argument in full.
 */
 import { integrationTouchpoints as integrationView } from './integrationTouchpoints'
-import { touchpoints as transformationDrawer } from './TransformationDrawer'
+import { touchpoints as transformationDrawer } from './transformationTouchpoints'
 /*
   The data product drawer declares nothing and is listed all the same. An
   absent import and a deliberate empty list read identically in a diff, and one
   of them is a screen that forgot — which is the whole reason this file exists
   as a list somebody can look at rather than as a scan.
 */
-import { touchpoints as dataProductDrawer } from './DataProductDrawer'
-import { touchpoints as qualityView } from './QualityView'
-import { touchpoints as ruleDrawer } from './RuleDrawer'
-import { touchpoints as controlDrawer } from './ControlDrawer'
-import { touchpoints as lineageView } from './LineageView'
+import { touchpoints as dataProductDrawer } from './dataProductTouchpoints'
+import { touchpoints as qualityView } from './qualityTouchpoints'
+import { touchpoints as ruleDrawer } from './ruleTouchpoints'
+import { touchpoints as controlDrawer } from './controlTouchpoints'
+import { touchpoints as lineageView } from './lineageTouchpoints'
+import { touchpoints as exploreView } from './triggers/exploreTouchpoints'
+import { touchpoints as changeView } from './triggers/changeTouchpoints'
+import { touchpoints as runView } from './triggers/runTouchpoints'
+import { touchpoints as proveView } from './triggers/proveTouchpoints'
 
 /**
  * Every view's declarations, gathered in one file on purpose.
@@ -51,4 +56,8 @@ export const declaredTouchpoints: readonly Touchpoint[] = [
   ...ruleDrawer,
   ...controlDrawer,
   ...lineageView,
+  ...exploreView,
+  ...changeView,
+  ...runView,
+  ...proveView,
 ]

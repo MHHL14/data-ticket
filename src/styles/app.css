@@ -112,6 +112,54 @@
   padding: var(--space-2xs) var(--space-xs);
 }
 
+/* ------------------------------------------------------------- SESSION
+   What this visitor has decided, and the three things they can do with it.
+   Beside the period switch because those are the two controls that change
+   what every figure on every screen says.
+
+   Set apart by a rule rather than by a colour: it is not a fifth navigation
+   item and it is not a warning, it is the state of the visitor's own session.
+   The count carries the accent so that a decision landing is visible from
+   anywhere on the screen without anything moving. */
+.shell__session {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  border-left: var(--border-default) solid var(--border-on-dark);
+  padding-left: var(--space-md);
+}
+
+.shell__session-count {
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-normal);
+  color: var(--yellow);
+  white-space: nowrap;
+}
+
+.shell__session-link {
+  font: inherit;
+  font-size: var(--fs-label-sm);
+  color: var(--text-on-dark-muted);
+  background: transparent;
+  border: 0;
+  border-bottom: var(--border-default) solid transparent;
+  padding: 0;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.shell__session-link:hover {
+  color: var(--text-on-dark);
+  border-bottom-color: var(--border-on-dark-accent);
+}
+
+.shell__session-link:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 2px;
+}
+
 /* The option list is drawn by the platform on a light menu surface, so its
    text has to be the body colour rather than the on-dark one. */
 .shell__period option {
@@ -2332,4 +2380,706 @@
   font-size: var(--fs-body-sm);
   color: var(--text-body);
   margin: var(--space-2xs) 0 var(--space-sm);
+}
+
+/* ================================================================== PROPOSAL
+   One proposal, its basis, its uncertainty, and the three things a person can
+   do with it. The one card in the environment that asks for something back,
+   so it carries the accent bar on the left that the notice does — this is not
+   a statement about the estate, it is the estate asking.
+
+   The order down the card is the order of the argument: what is proposed,
+   what it rests on, where it is unsure, and only then the buttons. A card
+   that led with the buttons would be asking for a decision before it had
+   given the grounds for one.
+   ============================================================================ */
+.proposal {
+  background: var(--white);
+  border: var(--border-default) solid var(--surface-border);
+  border-left: var(--accent-bar-w) solid var(--green);
+  padding: var(--space-sm);
+}
+
+.proposal + .proposal {
+  margin-top: var(--space-sm);
+}
+
+.proposal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.proposal__kicker {
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* Three weights of one shape rather than three colours: how sure an agent is
+   is not a red/amber/green judgement about the estate, and borrowing the
+   status palette would have a reader believe "low" means "bad news". */
+.tag--confidence-high {
+  color: var(--white);
+  background: var(--green-dark);
+  border-color: var(--green-dark);
+}
+
+.tag--confidence-medium {
+  color: var(--green-dark);
+  background: var(--green-lighter);
+  border-color: var(--green-light);
+}
+
+.tag--confidence-low {
+  color: var(--text-body);
+  background: var(--white);
+  border-color: var(--surface-border);
+  border-style: dashed;
+}
+
+.proposal__proposes {
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+  margin-top: var(--space-xs);
+}
+
+.proposal__basis {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin-top: var(--space-xs);
+}
+
+.proposal__basis-line {
+  display: grid;
+  grid-template-columns: 20ch 1fr;
+  gap: var(--space-sm);
+}
+
+.proposal__basis-line + .proposal__basis-line {
+  margin-top: var(--space-2xs);
+}
+
+.proposal__basis dt {
+  color: var(--text-muted);
+}
+
+.proposal__confidence,
+.proposal__open,
+.proposal__as-at {
+  max-width: 86ch;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin-top: var(--space-xs);
+}
+
+/* Where the agent does not know, in the dashed treatment the environment uses
+   everywhere for something that does not exist yet. */
+.proposal__open {
+  background: var(--yellow-vlight);
+  border: var(--border-default) dashed var(--yellow-light);
+  padding: var(--space-xs);
+}
+
+.proposal__as-at {
+  color: var(--text-muted);
+}
+
+.proposal__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-top: var(--space-sm);
+}
+
+.proposal__ask {
+  margin-top: var(--space-sm);
+}
+
+.proposal__label {
+  display: block;
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+}
+
+.proposal__field {
+  width: 100%;
+  max-width: 86ch;
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  background: var(--white);
+  border: var(--border-default) solid var(--surface-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-xs);
+  margin-top: var(--space-2xs);
+}
+
+.proposal__field:focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: 1px;
+}
+
+.button:disabled {
+  color: var(--text-muted);
+  background: var(--surface-card);
+  border-color: var(--surface-border);
+  cursor: not-allowed;
+}
+
+.proposal__decision {
+  max-width: 86ch;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  background: var(--green-vlight);
+  border: var(--border-default) solid var(--green-light);
+  padding: var(--space-xs);
+  margin-top: var(--space-sm);
+}
+
+/* =================================================================== EXPLORE
+   The way in. Below the results table rather than inside it, because these
+   are not more rows: they are what the estate has to say about the answer —
+   the near misses, the way on, and what is waiting on somebody.
+
+   Same padding as the list header so the two read as one column, and the same
+   measure so nothing here becomes a wall of text beside a table.
+   ============================================================================ */
+.explore__after {
+  padding: 0 var(--space-md) var(--space-xl);
+}
+
+.explore__heading {
+  font-size: var(--fs-subheading);
+  color: var(--text-heading);
+  margin-top: var(--space-lg);
+}
+
+.explore__lead {
+  max-width: 86ch;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin-top: var(--space-2xs);
+}
+
+/* The near miss carries the accent, because it is the answer this screen
+   exists to give: not "no", but "we have something very like it, and here is
+   how it differs". */
+.explore__near-list {
+  max-width: 96ch;
+  list-style: none;
+  margin-top: var(--space-xs);
+  padding: 0;
+}
+
+.explore__near-list li {
+  border-left: var(--accent-bar-w) solid var(--yellow);
+  background: var(--yellow-vlight);
+  padding: var(--space-xs) var(--space-sm);
+}
+
+.explore__near-list li + li {
+  margin-top: var(--space-2xs);
+}
+
+.explore__near-says {
+  display: block;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin-top: var(--space-2xs);
+}
+
+/* The four ways in, for somebody who has not asked anything yet. Two columns
+   at this width so all four are on the screen at once: a way in below the
+   fold is not a way in. */
+.explore__ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(32ch, 1fr));
+  gap: var(--space-md);
+  text-align: left;
+}
+
+.explore__way {
+  border-top: var(--border-default) solid var(--surface-border);
+  padding-top: var(--space-xs);
+}
+
+.explore__way .explore__heading {
+  margin-top: 0;
+}
+
+.explore__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs);
+  margin-top: var(--space-xs);
+}
+
+.explore__focus,
+.explore__queue,
+.explore__near,
+.explore__exit {
+  max-width: 96ch;
+}
+
+.explore__exit .handover__list {
+  max-width: 86ch;
+  margin-bottom: var(--space-sm);
+}
+
+/* ==================================================================== CHANGE
+   The one trigger a visitor acts inside rather than reads. Three doors, and
+   behind the first an eleven-step intake.
+
+   The shape follows the argument: the panels the person fills in look like a
+   form, and everything derived from them looks like the rest of the
+   environment — tables, tags, proposal cards. A derived answer dressed as an
+   input, or an input dressed as an answer, would blur exactly the line this
+   path exists to draw.
+   ============================================================================ */
+.change {
+  padding-bottom: var(--space-xl);
+}
+
+.change__head {
+  padding: var(--space-md) var(--space-md) 0;
+}
+
+.change__body {
+  padding: 0 var(--space-md);
+}
+
+/* The three doors. Side by side at laptop width so none of them is below the
+   fold: a way in you have to scroll to is not one. */
+.change__doors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(30ch, 1fr));
+  gap: var(--space-md);
+  padding: var(--space-md);
+}
+
+.change__door {
+  border-top: var(--accent-bar-w) solid var(--green-dark);
+  background: var(--surface-card);
+  padding: var(--space-sm);
+}
+
+.change__door-title {
+  font-size: var(--fs-subheading);
+  color: var(--text-heading);
+}
+
+/* The eleven, as a rail. Numbered, because "step 5 of 11" is a fact about how
+   much is left and a row of unnumbered labels is not. */
+.change__steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs);
+  list-style: none;
+  margin: var(--space-sm) 0 0;
+  padding: 0;
+  counter-reset: none;
+}
+
+.change__step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  background: var(--white);
+  border: var(--border-default) solid var(--surface-border);
+  padding: var(--space-2xs) var(--space-xs);
+  cursor: pointer;
+}
+
+.change__step:hover:not(:disabled) {
+  border-color: var(--green-dark);
+}
+
+.change__step:focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: 1px;
+}
+
+.change__step[aria-current='step'] {
+  color: var(--white);
+  background: var(--green-dark);
+  border-color: var(--green-dark);
+}
+
+.change__step:disabled {
+  color: var(--text-muted);
+  background: var(--surface-card);
+  cursor: not-allowed;
+}
+
+.change__step-n {
+  font-weight: var(--fw-bold);
+}
+
+.change__question {
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  margin-top: var(--space-xs);
+}
+
+.change__panel {
+  max-width: 104ch;
+  border-top: var(--border-default) solid var(--surface-border);
+  padding-top: var(--space-sm);
+  margin-top: var(--space-lg);
+}
+
+.change__panel-title,
+.change__door-title {
+  font-size: var(--fs-subheading);
+  color: var(--text-heading);
+}
+
+.change__lead,
+.change__note {
+  max-width: 86ch;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin-top: var(--space-2xs);
+}
+
+.change__note {
+  color: var(--text-muted);
+}
+
+.change__subheading {
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+  margin-top: var(--space-md);
+}
+
+/* What the person supplies. A grid rather than a stack, so step one is one
+   screen: a form that scrolls reads as an interrogation. */
+.change__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(28ch, 1fr));
+  gap: var(--space-sm);
+  margin-top: var(--space-sm);
+}
+
+.change__field {
+  display: block;
+}
+
+/*
+  A field standing on its own rather than inside the grid still needs the gap
+  the grid was giving it. Without this the long text fields ran straight into
+  the label of the next one, and step one read as one undifferentiated block
+  rather than as four questions.
+*/
+.change__panel > .change__field,
+.change__panel > .change__field + .change__field {
+  margin-top: var(--space-sm);
+}
+
+.change__field-label {
+  display: block;
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+  margin-bottom: var(--space-2xs);
+}
+
+.change__input {
+  width: 100%;
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  background: var(--white);
+  border: var(--border-default) solid var(--surface-border);
+  padding: var(--space-2xs) var(--space-xs);
+}
+
+.change__input--wide {
+  max-width: 86ch;
+}
+
+.change__input:focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: 1px;
+}
+
+.change__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs);
+  margin-top: var(--space-xs);
+}
+
+.change__add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-top: var(--space-sm);
+}
+
+.change__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-lg) 0 0;
+}
+
+.change__hint {
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+}
+
+/* The basis, listed back with its citation. Green where it can be cited,
+   yellow where it cannot — the same pair the whole environment uses for
+   "counted" against "not there yet". */
+.change__basis {
+  max-width: 96ch;
+  list-style: none;
+  margin-top: var(--space-sm);
+  padding: 0;
+}
+
+.change__basis li {
+  border-left: var(--accent-bar-w) solid var(--surface-border);
+  background: var(--surface-card);
+  padding: var(--space-xs) var(--space-sm);
+}
+
+.change__basis li + li {
+  margin-top: var(--space-2xs);
+}
+
+.change__basis-where {
+  display: block;
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  margin-top: var(--space-2xs);
+}
+
+/* The three piles. Their widths are equal on purpose: the new-term pile is
+   usually the shortest and is always the most expensive, and sizing the
+   columns by their contents would put the cheapest answer in the widest
+   column. */
+.change__piles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(26ch, 1fr));
+  gap: var(--space-md);
+  margin-top: var(--space-sm);
+}
+
+.change__pile {
+  border-top: var(--border-default) solid var(--surface-border);
+  padding-top: var(--space-xs);
+}
+
+.change__pile-name {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+}
+
+.change__pile-count {
+  font-size: var(--fs-heading);
+  color: var(--text-heading);
+}
+
+.change__pile-list {
+  list-style: none;
+  margin-top: var(--space-xs);
+  padding: 0;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+}
+
+.change__pile-list li + li {
+  margin-top: var(--space-2xs);
+}
+
+/* THE CONFLICT. The one thing on this path that gets the accent bar and the
+   loudest treatment the environment has, because it is the moment the whole
+   argument lands. */
+.change__conflict {
+  border-left: var(--accent-bar-w) solid var(--yellow);
+  background: var(--yellow-vlight);
+  padding: var(--space-sm) var(--space-md);
+  margin-top: var(--space-sm);
+}
+
+.change__conflict-says {
+  font-size: var(--fs-heading);
+  font-weight: var(--fw-bold);
+  color: var(--text-heading);
+}
+
+.change__conflict .minitable {
+  margin-top: var(--space-sm);
+  background: var(--white);
+}
+
+.change__breaks {
+  max-width: 96ch;
+  list-style: none;
+  margin-top: var(--space-xs);
+  padding: 0;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+}
+
+.change__breaks li {
+  border-top: var(--border-default) solid var(--surface-border);
+  padding: var(--space-xs) 0;
+}
+
+.change__headline {
+  max-width: 86ch;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+  margin-top: var(--space-sm);
+}
+
+.change__warning,
+.change__draft {
+  max-width: 86ch;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  background: var(--yellow-vlight);
+  border: var(--border-default) dashed var(--yellow-light);
+  padding: var(--space-xs);
+  margin-top: var(--space-sm);
+}
+
+.change__gap + .change__gap {
+  margin-top: var(--space-md);
+}
+
+.change__reads {
+  display: block;
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  margin-top: var(--space-2xs);
+}
+
+/* ===================================================================== QUEUE
+   What waits on whom. There is deliberately no control anywhere in here: the
+   next move belongs to somebody else, and a button would say otherwise.
+   ============================================================================ */
+.queue {
+  max-width: 96ch;
+  margin-top: var(--space-sm);
+}
+
+.queue__desk + .queue__desk {
+  margin-top: var(--space-md);
+}
+
+.queue__role {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+  border-bottom: var(--border-default) solid var(--surface-border);
+  padding-bottom: var(--space-2xs);
+}
+
+.queue__count {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-regular);
+  color: var(--text-muted);
+}
+
+.queue__list {
+  list-style: none;
+  margin-top: var(--space-xs);
+  padding: 0;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+}
+
+.queue__list li + li {
+  margin-top: var(--space-xs);
+}
+
+.queue__says {
+  display: block;
+  color: var(--text-muted);
+  margin-top: var(--space-2xs);
+}
+
+.queue__empty {
+  max-width: 86ch;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  background: var(--surface-card);
+  border: var(--border-default) solid var(--surface-border);
+  padding: var(--space-sm);
+  margin-top: var(--space-sm);
+}
+
+/* ======================================================================= RUN
+   Four ways into one month. The paths are the same quiet buttons the rest of
+   the environment uses, with the current one pressed — a tab strip of its own
+   would be a third navigation idiom on a screen that already sits under two.
+
+   The delivery history is a row of cells rather than the twelve-column grid
+   the sourcing strip uses: an entity that onboarded five months ago has five
+   deliveries, and laying five cells across a year's worth of columns would
+   draw seven empty months that never existed. */
+.button--quiet[aria-pressed='true'] {
+  color: var(--white);
+  background: var(--green-dark);
+  border-color: var(--green-dark);
+}
+
+.run__strip {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-top: var(--space-sm);
+  padding: 0;
+}
+
+.run__strip .strip__cell {
+  flex: 0 0 auto;
+  width: 14px;
+}
+
+/* ===================================================================== PROVE
+   The artefact is shown as what it is: a monospaced block of plain text that
+   somebody is going to download, forward and open in something else. Rendering
+   it as styled prose would flatter it into looking like a document this
+   environment produced, when the point is that it is a file anybody can read
+   without it. */
+.artefact {
+  font-family: ui-monospace, 'SFMono-Regular', 'Consolas', monospace;
+  font-size: var(--fs-label-sm);
+  line-height: 1.45;
+  color: var(--text-body);
+  background: var(--surface-card);
+  border: var(--border-default) solid var(--surface-border);
+  padding: var(--space-sm);
+  margin-top: var(--space-xs);
+  max-height: 32em;
+  overflow: auto;
+  white-space: pre-wrap;
 }

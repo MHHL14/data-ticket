@@ -1,4 +1,5 @@
 import type { Touchpoint } from '../model/types'
+import { touchpoints } from './transformationTouchpoints'
 import { periodLabel, recordDateLabel, type Period } from '../model/periods'
 import { entityById } from '../model/entities'
 import { sourceById, sourceInForceAsAt } from '../model/sources'
@@ -40,15 +41,7 @@ import { Assurance } from './Assurance'
  * capability marker under an answer the screen has already given is a claim on
  * an investment case that has not been earned.
  */
-export const touchpoints: Touchpoint[] = [
-  {
-    capabilityId: 'semantic-bridge',
-    blockId: 'integration',
-    triggerId: 'explore',
-    place: 'transformation-drawer:meaning',
-    need: 'What a step that nobody documented actually does to the data, in words a person who cannot read transformation code is able to check.',
-  },
-]
+export { touchpoints } from './transformationTouchpoints'
 
 export function TransformationDrawer({
   transformationId,

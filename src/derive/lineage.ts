@@ -1,7 +1,8 @@
 import type { BlockId } from '../model/types'
 import { periodLabel, type Period } from '../model/periods'
-import { attributeById, attributes } from '../model/attributes'
+import { attributeById, attributes, findAttribute } from '../model/attributes'
 import { existsAsAt as termExistsAsAt, termById, terms } from '../model/terms'
+import { lineageNodeId, parseLineageNodeId, type LineageNodeKind } from '../model/nodeIds'
 import { useCaseById, useCases } from '../model/useCases'
 import { requirementsAsAt, useCasesForAttribute } from '../model/requirements'
 import { registrationsAsAt, sourceById, sourcesAsAt } from '../model/sources'
@@ -14,14 +15,15 @@ import {
   existsAsAt as productExistsAsAt,
 } from '../model/dataProducts'
 import {
+  findTransformation,
   inputsAsAt,
   transformationById,
   transformationsAsAt,
   type Transformation,
 } from '../model/transformations'
-import { ruleById, rulesAsAt } from '../model/dqRules'
+import { findRule, ruleById, rulesAsAt } from '../model/dqRules'
 import { runsIn } from '../model/dqRuns'
-import { controlById, controlsAsAt, regimeLabel } from '../model/controls'
+import { controlById, controlsAsAt, findControl, regimeLabel } from '../model/controls'
 import { packFor } from '../model/evidence'
 import { consumersServed, productHolding } from './build'
 
@@ -65,19 +67,16 @@ import { consumersServed, productHolding } from './build'
 
 /* ========================================================== NODES AND EDGES */
 
-export type LineageNodeKind =
-  | 'term'
-  | 'attribute'
-  | 'use-case'
-  | 'delivery'
-  | 'entity'
-  | 'source'
-  | 'transformation'
-  | 'data-product'
-  | 'rule'
-  | 'run'
-  | 'control'
-  | 'evidence'
+/*
+  The node kinds and the two functions that build and read a node id live in
+  `model/nodeIds.ts` and are re-exported here, where every existing caller
+  already looks for them. An id names an object; it counts nothing and no
+  decision can change what one says — which is why it is the one thing a
+  screen may reach for without going through the session layer, and why it
+  had to stop living inside a derivation for that to be a rule with no
+  exceptions in it.
+*/
+export { lineageNodeId, parseLineageNodeId, type LineageNodeKind } from '../model/nodeIds'
 
 /**
  * Which of the four blocks a node belongs to. It is a property of the object
@@ -146,19 +145,6 @@ export interface LineageGraph {
   edges: LineageEdge[]
 }
 
-export function lineageNodeId(kind: LineageNodeKind, modelId: string): string {
-  return `${kind}:${modelId}`
-}
-
-/**
- * Split on the first colon and no others. Rule, control, run and evidence ids
- * carry colons of their own — `days-past-due:r1` — and a split on every colon
- * would hand back a model id the model has never heard of.
- */
-export function parseLineageNodeId(id: string): { kind: LineageNodeKind; modelId: string } {
-  const at = id.indexOf(':')
-  return { kind: id.slice(0, at) as LineageNodeKind, modelId: id.slice(at + 1) }
-}
 
 /* ================================================================ COLLECTION */
 
@@ -809,7 +795,18 @@ export function servedThrough(attributeId: string, period: Period): string[] {
   return product === null ? [] : consumersServed(product.id, period)
 }
 
-/** The step behind a node id, for a caller holding only the id. */
+/**
+ * The step behind a node id, for a caller holding only the id.
+ *
+ * A node the graph does not hold at this period may still be something the
+ * model knows the name of — an attribute that had not been requested yet, a
+ * control that came into force later — so the model is asked second.
+ *
+ * And where the model does not hold it either, the id itself. Node ids arrive
+ * from URLs now that Prove walks a chain from an address, and a label lookup
+ * that threw on a hand-edited hash would take the whole screen down rather than
+ * say that nothing goes by that name.
+ */
 export function labelFor(nodeId: string, period: Period): string {
   const node = findLineageNode(nodeId, period)
   if (node !== null) return node.label
@@ -817,13 +814,15 @@ export function labelFor(nodeId: string, period: Period): string {
   const { kind, modelId } = parseLineageNodeId(nodeId)
   switch (kind) {
     case 'attribute':
-      return attributeById(modelId).name
+      return findAttribute(modelId)?.name ?? modelId
     case 'transformation':
-      return transformationById(modelId).name
+      return findTransformation(modelId)?.name ?? modelId
     case 'rule':
-      return ruleById(modelId).checks
-    case 'control':
-      return regimeLabel(controlById(modelId).regime)
+      return findRule(modelId)?.checks ?? modelId
+    case 'control': {
+      const control = findControl(modelId)
+      return control === null ? modelId : regimeLabel(control.regime)
+    }
     default:
       return modelId
   }

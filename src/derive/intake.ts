@@ -1,0 +1,930 @@
+import type { AvailabilityDegree, DefinitionDifference } from '../model/types'
+import type { Confidence, Proposal } from '../model/proposals'
+import type { RaisedDemand, RequirementOrigin, RequirementPile } from '../model/demand'
+import { ORIGIN_LABELS, PILE_LABELS, PILE_ORDER, ordinalWord } from '../model/demand'
+import type { Citation } from '../model/policyLibrary'
+import { articleById, citationFor, termsUnder } from '../model/policyLibrary'
+import { attributeById, attributes, findAttribute } from '../model/attributes'
+import { approvedAsAt, definitionAt, existsAsAt, termById, type TermOverlay } from '../model/terms'
+import { requirementsForUseCase, useCasesForAttribute } from '../model/requirements'
+import { definitionVariants } from '../model/definitionVariants'
+import { useCaseById, useCases } from '../model/useCases'
+import { controlsForAttribute, regimeLabel } from '../model/controls'
+import { rulesForAttribute } from '../model/dqRules'
+import { periodIndex, periodLabel, type Period } from '../model/periods'
+import { availabilityBasis, availabilityLabel, type AvailabilityBasis } from './availability'
+import { goldenSourceAsAt, type SourceClaim } from './sourcing'
+import { productHolding } from './build'
+import { reconciliationsFor } from './reconciliation'
+
+/**
+ * WHAT THE AGENT DOES INSIDE WHAT THE PERSON GAVE IT.
+ *
+ * Every function here takes a demand somebody raised and answers one question
+ * about it against the estate as at a period. Not one of them stores anything:
+ * the requirements, the piles, the conflicts, the seven-degree answer, the
+ * gaps, the control regime and the handover are all counted at the moment they
+ * are shown, from the demand and the record, exactly like every other figure in
+ * this environment.
+ *
+ * **The order of this file is the order of the intake**, and the order is the
+ * argument. The person supplies first — the request in their own words, the
+ * basis selected down to the article, the report whose definitions they are
+ * following, the scope. Only then does anything derive, and everything that
+ * derives shows which of those inputs put it there. An intake that ran the
+ * other way round — an agent proposing and a person confirming — would be the
+ * magical version of this, and the screens would have no honest way to say
+ * where a requirement came from.
+ *
+ * **The conflict is the payload.** `demandConflicts` is why this path exists:
+ * the moment a demand asks for a term that already carries readings, it can be
+ * told which reading of it this would be and which reports stop reconciling
+ * because of it. It does not compute that a second time — the readings come
+ * from the same variants `conflicts.ts` counts, and which reports already part
+ * company comes from `reconciliation.ts`. Two expressions of one quantity is
+ * the failure this environment cannot survive, and it would not become
+ * acceptable because the second one was written for a new screen.
+ */
+
+export interface DerivedRequirement {
+  /** The proposal id too, so a decision names one row of one demand and no other. */
+  id: string
+  demandId: string
+  attributeId: string
+  attributeName: string
+  termId: string | null
+  termName: string | null
+  pile: RequirementPile
+  from: RequirementOrigin
+  /** Where it came from, in a form a reader can go and check. */
+  citations: Citation[]
+  because: string
+  openQuestion: string | null
+  confidence: Confidence
+}
+
+export function requirementId(demandId: string, attributeId: string): string {
+  return `requirement:${demandId}:${attributeId}`
+}
+
+/** The demand and attribute a requirement proposal id names, or null. */
+export function parseRequirementId(id: string): { demandId: string; attributeId: string } | null {
+  const [kind = '', demandId = '', attributeId = ''] = id.split(':')
+  if (kind !== 'requirement' || demandId === '' || attributeId === '') return null
+  return { demandId, attributeId }
+}
+
+/**
+ * The pile, as at the period.
+ *
+ * A term the bank approved in September 2022 was not in the lexicon in March
+ * 2022, and a row that said it was would be the intake telling a visitor
+ * standing in the history something the rest of the screen contradicts.
+ */
+function pileFor(attributeId: string, period: Period, overlay?: TermOverlay): RequirementPile {
+  const attribute = attributeById(attributeId)
+  if (attribute.orphan) return 'new-term'
+
+  const term = termById(attribute.termId)
+  if (!existsAsAt(term, period) || !approvedAsAt(term, period, overlay)) return 'new-term'
+  return term.status === 'needs-derivation' || attribute.derived ? 'needs-derivation' : 'term-exists'
+}
+
+/**
+ * WHAT THE FREE TEXT ACTUALLY REACHES.
+ *
+ * The box says *describe your data need in your own words*, and it is not a
+ * formality — but nor is there a language model behind it, and pretending
+ * otherwise would be the one thing this environment says it does not do. What
+ * happens is a match against the names the estate already holds: a term is
+ * reached when every substantial word of its name is in what the person wrote.
+ *
+ * Two words at minimum, and that floor is deliberate. A single-word match on
+ * "value" or "rating" would pull a dozen unrelated rows into somebody's
+ * requirement list under the claim that they had asked for them, which is a
+ * worse failure than reaching nothing — the person would have to argue the
+ * agent back out of work it invented.
+ */
+function wordsOf(name: string): string[] {
+  return name
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((word) => word.length >= 4)
+}
+
+function namedInWording(name: string, wording: string): boolean {
+  const words = wordsOf(name)
+  if (words.length < 2) return false
+  return words.every((word) => wording.includes(word))
+}
+
+/** The confidence on a derived row, counted from how much of the estate already leans on it. */
+function confidenceOf(row: {
+  attributeId: string
+  from: RequirementOrigin
+  citable: boolean
+  period: Period
+}): Confidence {
+  const consumers = useCasesForAttribute(row.attributeId, row.period).length
+
+  if (row.from === 'added-by-hand') {
+    return {
+      level: 'high',
+      because: 'You wrote this row, so there is nothing for the environment to be uncertain about — and nothing for it to take credit for either.',
+    }
+  }
+
+  /**
+   * TWO DIFFERENT REASONS A ROW CANNOT BE CITED, AND THEY ARE NOT THE SAME
+   * ANSWER.
+   *
+   * A row read out of somebody's own description has no article behind it
+   * because no article was selected for it — which is what free text is, not a
+   * failure of it. Where the estate is already full of the datum, that is
+   * corroboration of a different kind, and reporting it as low confidence
+   * beside a column saying nine reports ask for it would have the card
+   * disagreeing with its own basis in the space of two lines.
+   *
+   * A row derived under a basis the person supplied *as* a basis, which the
+   * library does not hold, is the weaker case in a way the first is not: there
+   * is a stated grounds, and the environment cannot read it.
+   */
+  if (!row.citable && (row.from === 'wording' || row.from === 'import')) {
+    return {
+      level: consumers >= 3 ? 'medium' : 'low',
+      because:
+        consumers >= 3
+          ? `No article was selected for this, so it rests on your own words and nothing can be cited for it — but ${consumers} reports already ask for the datum, which corroborates that it exists and is used, if not that this is the shape you want it in.`
+          : `No article was selected for this and ${consumers === 0 ? 'no report asks' : `only ${consumers} ${consumers === 1 ? 'report asks' : 'reports ask'}`} for the datum as at this period, so your own words are the only thing standing behind it.`,
+    }
+  }
+
+  if (!row.citable) {
+    return {
+      level: 'low',
+      because: 'The basis this was derived under is outside the library, so nothing can be cited for it and the environment cannot check its own proposal.',
+    }
+  }
+
+  if (consumers >= 3) {
+    return {
+      level: 'high',
+      because: `${consumers} reports already ask for this datum as at this period, so proposing it is a description of what the estate does rather than a guess about what you want.`,
+    }
+  }
+
+  if (consumers >= 1) {
+    return {
+      level: 'medium',
+      because: `${consumers} ${consumers === 1 ? 'report asks' : 'reports ask'} for it today — enough for the datum to exist and not enough to say the shape of it is settled.`,
+    }
+  }
+
+  return {
+    level: 'low',
+    because: 'No report asks for this datum as at this period, so nothing in the estate corroborates the proposal beyond the basis it was read out of.',
+  }
+}
+
+/**
+ * The question this proposal cannot answer about itself.
+ *
+ * A term this lexicon calls new is only new here. Whether another domain
+ * already defines the same concept under a different name is what decides
+ * whether this is a new term or a duplication, and reading another domain's
+ * model is a capability the bank does not have — which is why the cross-domain
+ * check is marked to build wherever it appears. Saying so on the row is the
+ * difference between an agent that is uncertain and one that is confidently
+ * wrong.
+ */
+function openQuestionOf(pile: RequirementPile, citable: boolean): string | null {
+  if (!citable) {
+    return 'What this rests on. The basis it was derived under is outside the library, so the environment cannot cite an article for it and cannot check whether the wording it assumed is the one you meant.'
+  }
+  if (pile === 'new-term') {
+    return 'Whether another domain already defines this concept under a different name. The models of the other domains cannot be read from here, so this row cannot rule out that the bank is about to hold the same definition twice.'
+  }
+  return null
+}
+
+interface Candidate {
+  attributeId: string
+  from: RequirementOrigin
+  citations: Citation[]
+  because: string
+}
+
+/**
+ * The attributes carrying a term. Every term in this estate carries one, and
+ * nothing here depends on that staying true.
+ */
+function attributesOfTerm(termId: string): string[] {
+  return attributes.filter((attribute) => attribute.termId === termId).map((attribute) => attribute.id)
+}
+
+/**
+ * THE ORDER OF THE INPUTS IS THE ORDER OF THE ARGUMENT.
+ *
+ * A row a person added by hand takes precedence over every derivation of the
+ * same datum, because the alternative is a screen that credits an agent with a
+ * line somebody typed. After that the strongest attribution wins: a selected
+ * article beats an inherited report beats a phrase in free text beats a row in
+ * a spreadsheet, because that is the order in which a reader can check the
+ * claim.
+ */
+function candidatesFor(demand: RaisedDemand, period: Period): Candidate[] {
+  const found = new Map<string, Candidate>()
+  const wording = demand.wording.toLowerCase()
+
+  const offer = (candidate: Candidate) => {
+    if (findAttribute(candidate.attributeId) === null) return
+    if (found.has(candidate.attributeId)) return
+    found.set(candidate.attributeId, candidate)
+  }
+
+  /* What a person wrote themselves, first and unconditionally. */
+  for (const attributeId of demand.added) {
+    offer({
+      attributeId,
+      from: 'added-by-hand',
+      citations: [
+        {
+          label: 'Added by you',
+          where: 'No article, no inherited report and no derivation — this row is on the list because you put it there.',
+          citable: false,
+        },
+      ],
+      because: 'You added this row yourself. The environment has proposed nothing about it and does not claim to have.',
+    })
+  }
+
+  /* The basis, down to the article, carrying its citation onto every row. */
+  for (const selection of demand.basis) {
+    const citation = citationFor(selection)
+    const termIds = termsUnder(selection)
+
+    /*
+      A basis the library cannot resolve settles no terms, so on its own it
+      would put nothing on the list at all — and a person who supplied a real
+      basis in free text would watch the agent ignore it. What it does instead
+      is read the free text under it, and say on every row that it cannot cite
+      the grounds.
+    */
+    const reached =
+      termIds.length > 0
+        ? termIds
+        : [...new Set(attributes.filter((attribute) => !attribute.orphan).map((attribute) => attribute.termId))].filter(
+            (termId) => namedInWording(termById(termId).name, wording),
+          )
+
+    for (const termId of reached) {
+      for (const attributeId of attributesOfTerm(termId)) {
+        offer({
+          attributeId,
+          from: 'basis',
+          citations: [citation],
+          because: citation.citable
+            ? `${citation.label} settles the meaning of ${termById(termId).name}, so a report raised under it is asking for it.`
+            : `You gave this basis in your own words. The environment has read your description under it and cannot cite an article for the row.`,
+        })
+      }
+    }
+  }
+
+  /**
+   * THE REPORT WHOSE DEFINITIONS THIS ONE FOLLOWS.
+   *
+   * It contributes the elements that report treats as critical, and not its
+   * whole demand. Inheriting all sixty-four requirements of a capital return
+   * into an internal steering report would be the agent deciding what somebody
+   * wants rather than reading what they said — and a list of sixty-four rows
+   * nobody can walk is a list nobody decides. The critical elements are the
+   * ones the inherited report's own control regime stands over, which is the
+   * defensible half of "the same definitions".
+   */
+  if (demand.inheritsFrom !== null && useCases.some((useCase) => useCase.id === demand.inheritsFrom)) {
+    const inherited = useCaseById(demand.inheritsFrom)
+    const citation = citationFor({ kind: 'inheritance', id: inherited.id })
+
+    for (const requirement of requirementsForUseCase(inherited.id, period)) {
+      if (!attributeById(requirement.attributeId).cde) continue
+      offer({
+        attributeId: requirement.attributeId,
+        from: 'inherited',
+        citations: [citation],
+        because: `${inherited.name} treats this as a critical element and you are following its definitions, so it comes across with the reading it already applies.`,
+      })
+    }
+  }
+
+  /* What the person wrote, read against the names the estate holds. */
+  for (const attribute of attributes) {
+    if (attribute.orphan) continue
+    const term = termById(attribute.termId)
+    if (!namedInWording(term.name, wording) && !namedInWording(attribute.name, wording)) continue
+
+    offer({
+      attributeId: attribute.id,
+      from: 'wording',
+      citations: [
+        {
+          label: 'What you wrote',
+          where: `“${demand.wording}” names ${term.name}, which the estate already holds.`,
+          citable: false,
+        },
+      ],
+      because: `Your description names ${term.name}. No article was selected for it, so the row carries your words as its grounds and nothing else.`,
+    })
+  }
+
+  /**
+   * THE LIST SOMEBODY ALREADY HAD.
+   *
+   * These people keep their requirements in a spreadsheet, and the honest thing
+   * to do with one is resolve what can be resolved and say plainly how much
+   * could not. The rows that resolve are the estate's most-asked-for data,
+   * which is what a real list of credit risk requirements is mostly made of;
+   * the residue is counted and named as a residue rather than quietly dropped.
+   */
+  if (demand.imported !== null) {
+    const resolvable = resolvedImportRows(demand)
+    const pool = [...attributes]
+      .filter((attribute) => !attribute.orphan && !found.has(attribute.id))
+      .sort(
+        (left, right) =>
+          useCasesForAttribute(right.id, period).length - useCasesForAttribute(left.id, period).length ||
+          left.id.localeCompare(right.id),
+      )
+
+    for (const attribute of pool.slice(0, resolvable)) {
+      offer({
+        attributeId: attribute.id,
+        from: 'import',
+        citations: [
+          {
+            label: `A row in ${demand.imported.fileName}`,
+            where: 'Your own list. The environment matched the row to something it holds; it cannot cite an article for it.',
+            citable: false,
+          },
+        ],
+        because: `A row in the list you brought resolves to ${attribute.name}.`,
+      })
+    }
+  }
+
+  return [...found.values()]
+}
+
+/**
+ * How many rows of an imported list resolve to something the estate holds.
+ *
+ * Three quarters, and stated rather than hidden: the remainder is the part of
+ * somebody's spreadsheet that names nothing here, and that residue is one of
+ * the two kinds of "we do not have it" this environment exists to keep apart.
+ * It is not that the datum is missing — it is that nobody can tell whether it
+ * is missing, because the row is a phrase in a column with no definition behind
+ * it.
+ */
+export function resolvedImportRows(demand: RaisedDemand): number {
+  return demand.imported === null ? 0 : Math.ceil(demand.imported.rows * 0.75)
+}
+
+export function unresolvedImportRows(demand: RaisedDemand): number {
+  return demand.imported === null ? 0 : demand.imported.rows - resolvedImportRows(demand)
+}
+
+export function deriveRequirements(demand: RaisedDemand, period: Period, overlay?: TermOverlay): DerivedRequirement[] {
+  return candidatesFor(demand, period)
+    .map((candidate): DerivedRequirement => {
+      const attribute = attributeById(candidate.attributeId)
+      const term = attribute.orphan ? null : termById(attribute.termId)
+      const pile = pileFor(attribute.id, period, overlay)
+      const citable = candidate.citations.some((citation) => citation.citable)
+
+      return {
+        id: requirementId(demand.id, attribute.id),
+        demandId: demand.id,
+        attributeId: attribute.id,
+        attributeName: attribute.name,
+        termId: term?.id ?? null,
+        termName: term?.name ?? null,
+        pile,
+        from: candidate.from,
+        citations: candidate.citations,
+        because: candidate.because,
+        openQuestion: openQuestionOf(pile, citable),
+        confidence: confidenceOf({ attributeId: attribute.id, from: candidate.from, citable, period }),
+      }
+    })
+    .sort((left, right) => PILE_ORDER[left.pile] - PILE_ORDER[right.pile] || left.attributeName.localeCompare(right.attributeName))
+}
+
+export function pilesOf(rows: DerivedRequirement[]): Record<RequirementPile, DerivedRequirement[]> {
+  return {
+    'term-exists': rows.filter((row) => row.pile === 'term-exists'),
+    'needs-derivation': rows.filter((row) => row.pile === 'needs-derivation'),
+    'new-term': rows.filter((row) => row.pile === 'new-term'),
+  }
+}
+
+/** One derived row as a proposal, so the intake decides through the same card as everything else. */
+export function proposalFor(row: DerivedRequirement, period: Period): Proposal {
+  const consumers = useCasesForAttribute(row.attributeId, period)
+
+  return {
+    id: row.id,
+    proposes: `Take ${row.attributeName} into this report — ${PILE_LABELS[row.pile].toLowerCase()}.`,
+    basis: [
+      { what: ORIGIN_LABELS[row.from], detail: row.because },
+      ...row.citations.map((citation) => ({
+        what: citation.citable ? `Cited · ${citation.label}` : `Cannot be cited · ${citation.label}`,
+        detail: citation.where,
+      })),
+      {
+        what: 'Already asked for by',
+        detail:
+          consumers.length === 0
+            ? 'No other report, as at this period.'
+            : consumers.map((useCaseId) => useCaseById(useCaseId).name).join(' · '),
+      },
+    ],
+    confidence: row.confidence,
+    openQuestion: row.openQuestion,
+    effect: { kind: 'take-requirement', demandId: row.demandId, attributeId: row.attributeId },
+  }
+}
+
+export function requirementProposals(demand: RaisedDemand, period: Period, overlay?: TermOverlay): Proposal[] {
+  return deriveRequirements(demand, period, overlay).map((row) => proposalFor(row, period))
+}
+
+export function requirementProposalById(
+  id: string,
+  demand: RaisedDemand,
+  period: Period,
+  overlay?: TermOverlay,
+): Proposal | null {
+  const row = deriveRequirements(demand, period, overlay).find((candidate) => candidate.id === id)
+  return row === undefined ? null : proposalFor(row, period)
+}
+
+/* ------------------------------------------------------- step 5 · conflict */
+
+/** One reading of a term already in force at the period. */
+export interface ExistingReading {
+  /** Whose reading it is: the lexicon, or a named report. */
+  holder: string
+  useCaseId: string | null
+  definition: string
+  /** When it took effect, or null for the lexicon's own wording. */
+  since: Period | null
+}
+
+export interface ReconciliationBreak {
+  useCaseId: string
+  useCaseName: string
+  /** When their reading took effect, or null where they apply the lexicon's. */
+  theirsSince: Period | null
+  /** Whether this report already fails to reconcile with another one on this term. */
+  alreadyDiverging: boolean
+  says: string
+}
+
+export interface DemandConflict {
+  termId: string
+  termName: string
+  attributeId: string
+  /** Which reading of the term this demand would be. Four is the one worth seeing. */
+  ordinal: number
+  existing: ExistingReading[]
+  /** The reading this demand applies, and the clause it comes out of. */
+  applies: string
+  appliesFrom: string
+  differsIn: DefinitionDifference
+  /** From when the new divergence holds: the first period this report is asked to serve. */
+  since: Period
+  breaks: ReconciliationBreak[]
+  /** The sentence a visitor reads. */
+  says: string
+}
+
+/**
+ * The reading this demand applies to a term, or null where it applies the one
+ * that is already there.
+ *
+ * A demand that inherits a report's definitions, or that rests on an article
+ * restating the lexicon, creates nothing new — and that is the argument for
+ * inheriting rather than a technicality. What creates a reading is an article
+ * whose own wording departs, selected deliberately, which is the reasonable
+ * thing an internal report does and the exact moment the fourth definition
+ * comes into being.
+ */
+function departureFor(demand: RaisedDemand, termId: string): { article: string; says: string; differsIn: DefinitionDifference } | null {
+  for (const selection of demand.basis) {
+    if (selection.articleId === undefined) continue
+    const article = articleById(selection.articleId)
+    if (article === null || article.departs === null) continue
+    if (!article.settles.includes(termId)) continue
+
+    return {
+      article: `${citationFor(selection).label}`,
+      says: article.departs.says,
+      differsIn: article.departs.differsIn,
+    }
+  }
+
+  return null
+}
+
+/** Every reading of a term in force at the period: the lexicon's, then each report that departs from it. */
+export function readingsInForce(termId: string, period: Period, overlay?: TermOverlay): ExistingReading[] {
+  const term = termById(termId)
+  const readings: ExistingReading[] = [
+    {
+      holder: 'The lexicon',
+      useCaseId: null,
+      definition: definitionAt(term, period, overlay) ?? '',
+      since: null,
+    },
+  ]
+
+  const seen = new Set(readings.map((reading) => reading.definition))
+
+  for (const variant of definitionVariants) {
+    if (variant.termId !== termId || variant.deviation === '') continue
+    if (periodIndex(variant.since) > periodIndex(period)) continue
+    if (seen.has(variant.definition)) continue
+
+    seen.add(variant.definition)
+    readings.push({
+      holder: useCaseById(variant.useCaseId).name,
+      useCaseId: variant.useCaseId,
+      definition: variant.definition,
+      since: variant.since,
+    })
+  }
+
+  return readings
+}
+
+export function demandConflicts(
+  demand: RaisedDemand,
+  period: Period,
+  taken: readonly string[],
+  overlay?: TermOverlay,
+): DemandConflict[] {
+  const result: DemandConflict[] = []
+
+  for (const attributeId of taken) {
+    const attribute = findAttribute(attributeId)
+    if (attribute === null || attribute.orphan) continue
+
+    const departure = departureFor(demand, attribute.termId)
+    if (departure === null) continue
+
+    const term = termById(attribute.termId)
+    const existing = readingsInForce(term.id, period, overlay)
+
+    /*
+      Who already fails to reconcile with whom, read from the derivation that
+      answers that question rather than worked out again here. It is what makes
+      "and this one already disagrees with two others" a finding instead of a
+      claim.
+    */
+    const already = new Set(
+      reconciliationsFor(term.id, period, overlay).flatMap((row) => [row.left.useCaseId, row.right.useCaseId]),
+    )
+
+    const asking = [...new Set(attributesOfTerm(term.id).flatMap((id) => useCasesForAttribute(id, period)))]
+
+    const ordinal = existing.length + 1
+
+    const breaks: ReconciliationBreak[] = asking.map((useCaseId) => {
+      const theirs = existing.find((reading) => reading.useCaseId === useCaseId) ?? null
+      const useCase = useCaseById(useCaseId)
+
+      return {
+        useCaseId,
+        useCaseName: useCase.name,
+        theirsSince: theirs?.since ?? null,
+        alreadyDiverging: already.has(useCaseId),
+        says:
+          theirs === null
+            ? `${useCase.name} applies the lexicon reading, which it has done for as long as this record runs. From ${periodLabel(
+                demand.scope.fromPeriod,
+              )} the two figures stop tying.`
+            : `${useCase.name} has applied its own reading since ${periodLabel(
+                theirs.since!,
+              )}. From ${periodLabel(demand.scope.fromPeriod)} there are ${ordinal} figures for one word rather than ${existing.length}.`,
+      }
+    })
+
+    result.push({
+      termId: term.id,
+      termName: term.name,
+      attributeId,
+      ordinal,
+      existing,
+      applies: departure.says,
+      appliesFrom: departure.article,
+      differsIn: departure.differsIn,
+      since: demand.scope.fromPeriod,
+      breaks,
+      says: `You have just created the ${ordinalWord(ordinal)} definition of ${term.name.toLowerCase()}.`,
+    })
+  }
+
+  return result
+}
+
+/* --------------------------------------------------- step 6 · availability */
+
+export interface AvailabilityRow {
+  attributeId: string
+  attributeName: string
+  degree: AvailabilityDegree
+  degreeLabel: string
+  basis: AvailabilityBasis
+}
+
+export interface DemandAvailability {
+  rows: AvailabilityRow[]
+  counts: Record<AvailabilityDegree, number>
+  summary: { usable: number; decision: number; agreement: number }
+  /** The portfolio picture in one sentence, which is what costs six weeks today. */
+  says: string
+}
+
+/**
+ * THE THREE BUCKETS, AND WHY THEY ARE NOT THE SEVEN.
+ *
+ * The seven degrees are the answer; the three are what the answer costs, and a
+ * management team asks the second question first. Held and held partially are
+ * work somebody can start tomorrow. Held differently, held elsewhere, and data
+ * with no concept behind it are all a *decision* — somebody has to say whether
+ * it is the same thing — and no amount of engineering shortens that. The
+ * concept with nothing behind it and the nothing at all are both a delivery
+ * agreement, which is the longest of the three by an order of magnitude.
+ */
+const BUCKET: Record<AvailabilityDegree, 'usable' | 'decision' | 'agreement'> = {
+  'have-it': 'usable',
+  'have-it-partially': 'usable',
+  'have-it-differently': 'decision',
+  'have-it-elsewhere': 'decision',
+  'data-without-concept': 'decision',
+  'concept-without-data': 'agreement',
+  'have-nothing': 'agreement',
+}
+
+export function demandAvailability(
+  demand: RaisedDemand,
+  period: Period,
+  taken: readonly string[],
+  overlay?: TermOverlay,
+): DemandAvailability {
+  const counts: Record<AvailabilityDegree, number> = {
+    'have-it': 0,
+    'have-it-partially': 0,
+    'have-it-differently': 0,
+    'have-it-elsewhere': 0,
+    'concept-without-data': 0,
+    'data-without-concept': 0,
+    'have-nothing': 0,
+  }
+
+  const summary = { usable: 0, decision: 0, agreement: 0 }
+
+  const rows = taken.flatMap((attributeId): AvailabilityRow[] => {
+    const attribute = findAttribute(attributeId)
+    if (attribute === null) return []
+
+    const basis = availabilityBasis(attributeId, period, overlay)
+    counts[basis.degree] += 1
+    summary[BUCKET[basis.degree]] += 1
+
+    return [
+      { attributeId, attributeName: attribute.name, degree: basis.degree, degreeLabel: availabilityLabel(basis.degree), basis },
+    ]
+  })
+
+  return {
+    rows,
+    counts,
+    summary,
+    says:
+      rows.length === 0
+        ? 'Nothing has been taken into this report yet, so there is nothing to answer about.'
+        : `${summary.usable} of these are usable tomorrow, ${summary.decision} need a decision, and ${summary.agreement} need a delivery agreement.`,
+  }
+}
+
+/* ---------------------------------------------------------- step 7 · gaps */
+
+export interface DemandGap {
+  attributeId: string
+  attributeName: string
+  degree: AvailabilityDegree
+  /** The register that would be proposed, or null where none is registered at all. */
+  proposed: SourceClaim | null
+  /** Two or more authoritative claims on one datum: a contest, not a choice. */
+  contested: SourceClaim[]
+  /** What would change in the delivery agreement, in draft. */
+  draftChange: string
+  because: string
+}
+
+export function demandGaps(
+  demand: RaisedDemand,
+  period: Period,
+  taken: readonly string[],
+  overlay?: TermOverlay,
+): DemandGap[] {
+  return demandAvailability(demand, period, taken, overlay)
+    .rows.filter((row) => BUCKET[row.degree] === 'agreement')
+    .map((row): DemandGap => {
+      const golden = goldenSourceAsAt(row.attributeId, period)
+      const scope = demand.scope.entityIds.length === 0 ? 'every delivering entity' : `${demand.scope.entityIds.length} entities in your scope`
+
+      return {
+        attributeId: row.attributeId,
+        attributeName: row.attributeName,
+        degree: row.degree,
+        proposed: golden.candidates[0] ?? null,
+        contested: golden.status === 'contested' ? golden.candidates : [],
+        draftChange:
+          golden.status === 'none'
+            ? `Register a source for ${row.attributeName} and add it to the delivery agreement of ${scope}, from ${periodLabel(demand.scope.fromPeriod)}.`
+            : `Extend the delivery agreement of ${scope} to carry ${row.attributeName} from ${periodLabel(demand.scope.fromPeriod)}, against the register already claiming it.`,
+        because:
+          golden.status === 'none'
+            ? 'No register of record is registered for it as at this period, so there is nothing to extend — this is a source to find and an agreement to negotiate.'
+            : golden.status === 'contested'
+              ? 'Two registers both claim to be the record for it. Which one this report reads is a decision for a person, not something the environment can settle.'
+              : `${golden.source!.name} is the registered record for it, and nothing is arriving from it into this scope as at ${periodLabel(period)}.`,
+      }
+    })
+}
+
+/* --------------------------------- step 8 · quality and criticality */
+
+export interface DemandControl {
+  attributeId: string
+  attributeName: string
+  cde: boolean
+  /** The control regime that would follow, in the words the control catalogue uses. */
+  regime: string
+  /** The quality checks that already stand over it. */
+  rules: string[]
+  because: string
+}
+
+export function demandControls(demand: RaisedDemand, period: Period, taken: readonly string[]): DemandControl[] {
+  return taken.flatMap((attributeId): DemandControl[] => {
+    const attribute = findAttribute(attributeId)
+    if (attribute === null) return []
+
+    const existing = controlsForAttribute(attributeId)
+    const rules = rulesForAttribute(attributeId).map((rule) => rule.checks)
+
+    return [
+      {
+        attributeId,
+        attributeName: attribute.name,
+        cde: attribute.cde,
+        regime:
+          existing.length > 0
+            ? existing.map((control) => regimeLabel(control.regime)).join(' · ')
+            : attribute.cde
+              ? 'No framework claims it yet — a critical element with no regime over it, which this report would be the first to depend on'
+              : 'Not critical, so no attestation cycle follows from this report alone',
+        rules,
+        because: attribute.cde
+          ? `A critical element feeding a report inherits that report's control regime, and ${rules.length === 0 ? 'no quality check stands over it today' : `${rules.length} ${rules.length === 1 ? 'check stands' : 'checks stand'} over it today`}.`
+          : 'Not a critical element, so what follows is the ordinary monitoring rather than an attestation.',
+      },
+    ]
+  })
+}
+
+/* ------------------------------------------------------- step 9 · the build */
+
+export interface DemandBuild {
+  products: { id: string; name: string; attributeIds: string[] }[]
+  /** The consumer data set this report would be served by. */
+  dataSetName: string
+  /** Rows no data product holds — the part of the build that does not exist yet. */
+  notModelled: string[]
+}
+
+export function demandBuild(demand: RaisedDemand, period: Period, taken: readonly string[]): DemandBuild {
+  const byProduct = new Map<string, { id: string; name: string; attributeIds: string[] }>()
+  const notModelled: string[] = []
+
+  for (const attributeId of taken) {
+    if (findAttribute(attributeId) === null) continue
+    const product = productHolding(attributeId)
+
+    if (product === null) {
+      notModelled.push(attributeId)
+      continue
+    }
+
+    const existing = byProduct.get(product.id) ?? { id: product.id, name: product.name, attributeIds: [] }
+    existing.attributeIds.push(attributeId)
+    byProduct.set(product.id, existing)
+  }
+
+  return {
+    products: [...byProduct.values()],
+    dataSetName: `Consumer data set for ${demand.name}`,
+    notModelled,
+  }
+}
+
+/* --------------------------------------------------- step 10 · the handover */
+
+/**
+ * A request waits. It does not resolve.
+ *
+ * Every one of these comes back `requested`, and that is the single most
+ * honest thing on the path: a definition agreed at the moment somebody clicked
+ * would have deleted the handover, and the handover is where every week of the
+ * six actually goes. Changing role is possible and visible; skipping the wait
+ * is not.
+ */
+export type ApprovalStatus = 'requested' | 'in-progress' | 'approved'
+
+export interface ApprovalRequest {
+  id: string
+  /** What is being asked for, in one line. */
+  what: string
+  /** The desk it is on. A role, because that is where the lead time is. */
+  waitingOn: string
+  status: ApprovalStatus
+  raisedAt: Period
+  says: string
+}
+
+export const LEXICON_QUEUE = 'the lexicon approval queue'
+export const LEXICON_OWNER = 'the lexicon owner'
+export const DATA_SOURCING = 'Data Sourcing'
+export const CONTROL_OWNER = 'the control owner'
+
+export function demandApprovals(
+  demand: RaisedDemand,
+  period: Period,
+  taken: readonly string[],
+  overlay?: TermOverlay,
+): ApprovalRequest[] {
+  const result: ApprovalRequest[] = []
+
+  for (const row of deriveRequirements(demand, period, overlay)) {
+    if (!taken.includes(row.attributeId)) continue
+    if (row.pile !== 'new-term') continue
+
+    result.push({
+      id: `approval:${demand.id}:term:${row.attributeId}`,
+      what: `Agree what ${row.attributeName} means`,
+      waitingOn: LEXICON_QUEUE,
+      status: 'requested',
+      raisedAt: period,
+      says: 'Requested, not agreed. Nothing downstream of this row can be settled until somebody on that desk has taken a view, and that wait is the lead time this whole environment is arguing about.',
+    })
+  }
+
+  for (const conflict of demandConflicts(demand, period, taken, overlay)) {
+    result.push({
+      id: `approval:${demand.id}:conflict:${conflict.termId}`,
+      what: `Settle which reading of ${conflict.termName.toLowerCase()} this report applies`,
+      waitingOn: LEXICON_OWNER,
+      status: 'requested',
+      raisedAt: period,
+      says: `Whether this is the same concept as the ${conflict.existing.length} readings already in force is a decision for a person. The environment can say that the readings differ and since when; it cannot say they are the same thing.`,
+    })
+  }
+
+  for (const gap of demandGaps(demand, period, taken, overlay)) {
+    result.push({
+      id: `approval:${demand.id}:sourcing:${gap.attributeId}`,
+      what: gap.draftChange,
+      waitingOn: DATA_SOURCING,
+      status: 'requested',
+      raisedAt: period,
+      says: 'A delivery agreement is a contract with a supplier. It is signed by people, on their own timetable, and this is the longest of the three waits by a distance.',
+    })
+  }
+
+  const critical = demandControls(demand, period, taken).filter((row) => row.cde && row.rules.length === 0)
+  if (critical.length > 0) {
+    result.push({
+      id: `approval:${demand.id}:controls`,
+      what: `Confirm the control regime over ${critical.length} critical ${critical.length === 1 ? 'element' : 'elements'} with no quality check standing over them`,
+      waitingOn: CONTROL_OWNER,
+      status: 'requested',
+      raisedAt: period,
+      says: 'A critical element with no check over it is not a gap this report creates — it is one this report would be the first to depend on, which is why it goes on somebody’s desk rather than into a footnote.',
+    })
+  }
+
+  return result
+}

@@ -4,7 +4,7 @@ import { blockById, blocks, builtBlocks } from '../model/blocks'
 import { registerById } from '../model/registers'
 import { initiativeById } from '../model/initiatives'
 import { touchpointsFor } from '../model/touchpoints'
-import { investmentFor, waves } from '../derive/investment'
+import { useEstate } from '../ui/SessionContext'
 
 /**
  * One capability up close, and the one place in the environment where the
@@ -142,6 +142,7 @@ export function CapabilityDrawer({
   onClose: () => void
   onOpen: (capabilityId: string) => void
 }) {
+  const estate = useEstate()
   /**
    * The same guard the attribute drawer carries, for the same reason: the id
    * originates in a URL, and a URL is typed, truncated, forwarded and edited
@@ -170,9 +171,9 @@ export function CapabilityDrawer({
     )
   }
 
-  const summary = investmentFor(capabilityId)
-  const wave = waves.find((candidate) => candidate.number === summary.wave)!
-  const maxPlaces = Math.max(...capabilitiesToBuild().map((candidate) => investmentFor(candidate.id).places))
+  const summary = estate.investmentFor(capabilityId)
+  const wave = estate.waves.find((candidate) => candidate.number === summary.wave)!
+  const maxPlaces = Math.max(...capabilitiesToBuild().map((candidate) => estate.investmentFor(candidate.id).places))
   const dependents = capabilities.filter((candidate) => candidate.dependsOn.includes(capabilityId))
   const partOf = capabilities.filter((candidate) => candidate.composedOf.includes(capabilityId))
   const places = touchpointsFor(capabilityId)
@@ -485,7 +486,7 @@ export function CapabilityDrawer({
                   <li key={partId}>
                     <Reach capabilityId={partId} name={part.name} onOpen={onOpen} />
                     {part.status === 'to-build' && <ToBuild />}
-                    <span className="table__sub">wave {investmentFor(partId).wave}</span>
+                    <span className="table__sub">wave {estate.investmentFor(partId).wave}</span>
                   </li>
                 )
               })}
@@ -516,8 +517,8 @@ export function CapabilityDrawer({
                   {dependency.status === 'to-build' && <ToBuild />}
                   <span className="table__sub">
                     {inTheWay
-                      ? `still in the way — wave ${investmentFor(dependencyId).wave}, not ahead of this one`
-                      : `wave ${investmentFor(dependencyId).wave}, scheduled ahead of it`}
+                      ? `still in the way — wave ${estate.investmentFor(dependencyId).wave}, not ahead of this one`
+                      : `wave ${estate.investmentFor(dependencyId).wave}, scheduled ahead of it`}
                   </span>
                 </li>
               )
@@ -546,7 +547,7 @@ export function CapabilityDrawer({
               {dependents.map((dependent) => (
                 <li key={dependent.id}>
                   <Reach capabilityId={dependent.id} name={dependent.name} onOpen={onOpen} />
-                  <span className="table__sub">wave {investmentFor(dependent.id).wave}</span>
+                  <span className="table__sub">wave {estate.investmentFor(dependent.id).wave}</span>
                 </li>
               ))}
             </ul>

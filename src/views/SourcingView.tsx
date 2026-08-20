@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Touchpoint } from '../model/types'
+import { touchpoints } from './sourcingTouchpoints'
 import type { ViewState } from '../routes'
 import type { Source } from '../model/sources'
 import type { DeliveringEntity } from '../model/types'
@@ -10,9 +11,8 @@ import { contestedAttributeIds, registrationsForSource, sourcesAsAt } from '../m
 import { agreements, agreementFor, agreementInForceAsAt, amendmentsAsAt, scopeAsAt } from '../model/agreements'
 import { entities, deliversIn, historyDepth, stillOnboarding } from '../model/entities'
 import { DOMAIN_LABELS, domains } from '../model/domains'
-import { contestedSources, dependencyOnSource, driftingAgreementCount, estateDrift, sourcingGapCount } from '../derive/sourcing'
-import { entitiesBelowStandard, estateLatenessPatterns, timelinessFor } from '../derive/timeliness'
 import { ObjectList } from '../ui/ObjectList'
+import { useEstate } from '../ui/SessionContext'
 
 /**
  * Where it comes from, asked twice, because it is two questions.
@@ -52,36 +52,7 @@ import { ObjectList } from '../ui/ObjectList'
  * itself, how many attributes have no register at all, and that a delivery
  * arrived short of what was signed for without anybody noticing.
  */
-export const touchpoints: Touchpoint[] = [
-  {
-    capabilityId: 'golden-source',
-    blockId: 'sourcing',
-    triggerId: 'explore',
-    place: 'sourcing-view:contested',
-    need: 'That two registers of record both claim the same attribute, each counting it from a different event — which nothing today reports until two reports disagree.',
-  },
-  {
-    capabilityId: 'sourcing-agreement-consistency',
-    blockId: 'sourcing',
-    triggerId: 'change',
-    place: 'sourcing-view:agreements',
-    need: 'Which delivery agreements authorise a register at all, and whether one of them still names a register whose registration was withdrawn.',
-  },
-  {
-    capabilityId: 'coverage-analysis',
-    blockId: 'sourcing',
-    triggerId: 'prove',
-    place: 'sourcing-view:gaps',
-    need: 'How many attributes are modelled and agreed with no register of record behind them at all.',
-  },
-  {
-    capabilityId: 'delivery-monitoring-orchestration',
-    blockId: 'sourcing',
-    triggerId: 'run',
-    place: 'sourcing-view:delivery',
-    need: 'That a delivery arrived short of what the agreement asks for, or after the deadline it sets — noticed by the system rather than by whoever happens to open the file.',
-  },
-]
+export { touchpoints } from './sourcingTouchpoints'
 
 const BLOCK = blockById('sourcing')
 
@@ -168,15 +139,16 @@ interface TabProps {
 }
 
 function SourcesTab({ view, onChange, tabs, query }: TabProps) {
+  const estate = useEstate()
   const standing = sourcesAsAt(view.period)
   const rows = query ? standing.filter((source) => matchesSource(source, query)) : standing
 
   const registersOfRecord = standing.filter((source) => source.authoritative)
   const copies = standing.length - registersOfRecord.length
-  const sourced = attributes.length - sourcingGapCount()
-  const contested = contestedSources(view.period)
+  const sourced = attributes.length - estate.sourcingGapCount()
+  const contested = estate.contestedSources(view.period)
   const authorised = standing.filter((source) => agreementsAuthorising(source.id, view.period).length > 0)
-  const withdrawn = estateDrift(view.period).filter((drift) => drift.kind === 'authorised-source-withdrawn')
+  const withdrawn = estate.estateDrift(view.period).filter((drift) => drift.kind === 'authorised-source-withdrawn')
 
   return (
     <ObjectList
@@ -212,8 +184,8 @@ function SourcesTab({ view, onChange, tabs, query }: TabProps) {
           body: (
             <>
               <strong>{sourced} of the {attributes.length} attributes</strong> have a register behind them.{' '}
-              {sourcingGapCount()} do not: modelled, agreed, and nobody ever went and got them — the same{' '}
-              {sourcingGapCount()} the requirements block counts as unsourced.
+              {estate.sourcingGapCount()} do not: modelled, agreed, and nobody ever went and got them — the same{' '}
+              {estate.sourcingGapCount()} the requirements block counts as unsourced.
             </>
           ),
         },
@@ -236,7 +208,7 @@ function SourcesTab({ view, onChange, tabs, query }: TabProps) {
         {
           id: 'finding-gaps',
           what: 'Carrying no register of record at all',
-          figure: `${sourcingGapCount()} attributes`,
+          figure: `${estate.sourcingGapCount()} attributes`,
           note: 'Modelled and agreed, with nothing arriving from anybody — which is why they read 0% coverage rather than low: there is no feed there to be incomplete about.',
         },
         {
@@ -282,7 +254,7 @@ function SourcesTab({ view, onChange, tabs, query }: TabProps) {
           the estate — truthful, and a column whose every row says the same
           thing spends width on nothing while telling a reader nothing.
         */
-        const attributeCount = dependencyOnSource(source.id, view.period).attributeCount
+        const attributeCount = estate.dependencyOnSource(source.id, view.period).attributeCount
         const contestedHere = contestedAttributesOf(source, view.period)
         const authorising = agreementsAuthorising(source.id, view.period).length
 
@@ -343,6 +315,7 @@ function SourcesTab({ view, onChange, tabs, query }: TabProps) {
 }
 
 function EntitiesTab({ view, onChange, tabs, query }: TabProps) {
+  const estate = useEstate()
   const live = entities.filter((entity) => deliversIn(entity, view.period))
   const rows = query ? live.filter((entity) => entity.name.toLowerCase().includes(query)) : live
 
@@ -355,9 +328,9 @@ function EntitiesTab({ view, onChange, tabs, query }: TabProps) {
   */
   const steady = live.filter((entity) => !stillOnboarding(entity, view.period))
   const onboarding = live.length - steady.length
-  const below = entitiesBelowStandard(view.period)
-  const late = live.filter((entity) => (timelinessFor(entity.id, view.period)?.daysLate ?? 0) > 0)
-  const recurring = estateLatenessPatterns(view.period).filter((pattern) => pattern.kind !== 'isolated')
+  const below = estate.entitiesBelowStandard(view.period)
+  const late = live.filter((entity) => (estate.timelinessFor(entity.id, view.period)?.daysLate ?? 0) > 0)
+  const recurring = estate.estateLatenessPatterns(view.period).filter((pattern) => pattern.kind !== 'isolated')
 
   return (
     <ObjectList
@@ -425,7 +398,7 @@ function EntitiesTab({ view, onChange, tabs, query }: TabProps) {
         {
           id: 'finding-drift',
           what: 'Agreements disagreeing with another document describing the same delivery',
-          figure: `${driftingAgreementCount(view.period)} of ${live.length}`,
+          figure: `${estate.driftingAgreementCount(view.period)} of ${live.length}`,
           note: 'Three artefacts describe one delivery — the agreement, the authorised source list and the feed definition — kept by hand by three people. The disagreement is derived by comparing them, never recorded, which is why it moves with the period.',
         },
       ]}
@@ -446,7 +419,7 @@ function EntitiesTab({ view, onChange, tabs, query }: TabProps) {
       query={view.query}
       renderRow={(entity: DeliveringEntity) => {
         const agreement = agreementFor(entity.id)
-        const timeliness = timelinessFor(entity.id, view.period)
+        const timeliness = estate.timelinessFor(entity.id, view.period)
         const depth = historyDepth(entity, view.period)
 
         return (

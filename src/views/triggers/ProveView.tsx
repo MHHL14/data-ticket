@@ -1,0 +1,486 @@
+import type { ViewState, ProvePath } from '../../routes'
+import { PROVE_PATHS } from '../../routes'
+import { touchpoints } from './proveTouchpoints'
+import { attributes } from '../../model/attributes'
+import { controlsAsAt } from '../../model/controls'
+import { lineageNodeId } from '../../model/nodeIds'
+import { periodLabel, periods, periodIndex } from '../../model/periods'
+import { Queue } from '../../ui/Queue'
+import { useSession } from '../../ui/SessionContext'
+import { capabilityAt } from '../../ui/ObjectDrawer'
+
+export { touchpoints } from './proveTouchpoints'
+
+/**
+ * SHOW IT, AND SHOW THAT IT HOLDS.
+ *
+ * Four paths, and they are the four questions an estate is finally judged on
+ * rather than four views of one. Where did this come from. Show me the evidence
+ * behind this control. What is nothing watching at all. And — the one this
+ * whole environment is finally judged on — reproduce what you reported two
+ * years ago and explain the difference.
+ *
+ * **The markers on this screen are dense, and that is the honest picture rather
+ * than a failure.** Three of the four cannot be answered today at all: the
+ * chain is walkable only by somebody who can read a graph, the pack is
+ * assembled by hand or not at all, and reproducing a close needs a snapshot of
+ * it that nobody has ever taken. The fourth, coverage, is set arithmetic over
+ * registers the bank already has — the cheapest real win in the catalogue. The
+ * contrast between them is what this screen is for.
+ *
+ * **What reproduce does not do is stated as plainly as what it does.** There is
+ * no snapshot store, so nothing anywhere holds the figure as it stood at a
+ * close. This screen therefore names every reason the figure would come out
+ * differently, each evidenced from the record, and says out loud that the
+ * arithmetic itself would need something nobody has built. Two numbers side by
+ * side would mean inventing the one on the left, which is the behaviour this
+ * environment exists to argue against.
+ */
+
+const PATH_LABELS: Record<ProvePath, string> = {
+  origin: 'Show the origin',
+  pack: 'Assemble an evidence pack',
+  coverage: 'Coverage',
+  reproduce: 'Reproduce and compare',
+}
+
+/** How many figures, controls or differences to put on the screen at once. */
+const SHOWN = 12
+
+/** An artefact as a file, without an object URL to create and forget to revoke. */
+function download(name: string, text: string): string {
+  return `data:text/plain;charset=utf-8,${encodeURIComponent(text)}`
+}
+
+export function ProveView({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
+  const path = (PROVE_PATHS.includes(view.path as ProvePath) ? view.path : 'origin') as ProvePath
+
+  return (
+    <section className="change" data-testid="prove-view">
+      <header className="change__head">
+        <h1 className="list__title">Prove · {periodLabel(view.period)}</h1>
+        <hr className="list__rule" />
+        <p className="list__caption">
+          Four questions an estate is judged on, and three of them cannot be answered in this bank today. Where a figure
+          came from. What the evidence behind a control actually is. What nothing is watching. And whether a close from
+          two years ago can be recomputed and explained — which is the one model validation asks for.
+        </p>
+      </header>
+
+      <div className="change__chips" data-testid="prove-paths">
+        {PROVE_PATHS.map((candidate) => (
+          <button
+            className="button button--quiet"
+            type="button"
+            key={candidate}
+            aria-pressed={candidate === path}
+            onClick={() => onChange({ ...view, path: candidate, selected: null })}
+          >
+            {PATH_LABELS[candidate]}
+          </button>
+        ))}
+      </div>
+
+      {path === 'origin' && <Origin view={view} onChange={onChange} />}
+      {path === 'pack' && <Pack view={view} onChange={onChange} />}
+      {path === 'coverage' && <Coverage view={view} onChange={onChange} />}
+      {path === 'reproduce' && <Reproduce view={view} onChange={onChange} />}
+    </section>
+  )
+}
+
+/* ============================================================ 1 · the origin */
+
+function Origin({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
+  const { estate } = useSession()
+
+  const critical = attributes.filter((attribute) => attribute.cde).slice(0, SHOWN)
+  const nodeId = view.selected ?? null
+  const chain = nodeId === null ? null : estate.originOf(nodeId, view.period)
+
+  return (
+    <div className="change__body" data-testid="prove-origin">
+      <section className="change__panel">
+        <h2 className="change__panel-title">Where did this figure come from?</h2>
+        <p className="change__lead">
+          Pick a reported figure and the environment walks it back to the register it originated in, across all four
+          blocks, with the breaks left in rather than smoothed over. These are the critical elements — the ones somebody
+          eventually has to sign for.
+        </p>
+        <div className="change__chips">
+          {critical.map((attribute) => (
+            <button
+              className="button button--quiet"
+              type="button"
+              key={attribute.id}
+              onClick={() => onChange({ ...view, selected: lineageNodeId('attribute', attribute.id) })}
+            >
+              {attribute.name}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {chain !== null && (
+        <>
+          <section className="change__panel">
+            <h2 className="change__panel-title">{chain.label}</h2>
+            <p className="change__headline">{chain.says}</p>
+
+            <ul className="chain" data-testid="prove-chain">
+              {chain.walk.steps.map((step) => (
+                <li key={step.node.id} style={{ paddingLeft: `${Math.min(step.depth, 8) * 12}px` }}>
+                  <span className="chain__name">{step.node.label}</span>
+                  <span className="chain__what">
+                    {step.node.sub}
+                    {step.via !== null && ` · ${step.via.says}`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+
+            {chain.walk.breaks.length > 0 && (
+              <>
+                <h3 className="change__subheading">Where it cannot be read</h3>
+                <ul className="change__breaks">
+                  {chain.walk.breaks.map((gap) => (
+                    <li key={`${gap.kind}-${gap.nodeId}`}>
+                      <strong>{gap.label}</strong> — {gap.says}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+
+            <p className="callout__requires">
+              Requires · {capabilityAt(touchpoints, 'prove-view:origin').name}
+              <span className="tag tag--build">to build</span>
+            </p>
+            <p className="callout__requires">
+              Requires · {capabilityAt(touchpoints, 'prove-view:origin-article').name}
+              <span className="tag tag--build">to build</span>
+            </p>
+          </section>
+
+          <section className="change__panel">
+            <h2 className="change__panel-title">And as something you can file</h2>
+            <p className="change__lead">
+              Plain text, because an artefact whose whole purpose is to be forwarded and read by somebody two years
+              later should not need this environment to open it.
+            </p>
+            <a
+              className="button"
+              download={`origin-${chain.nodeId.replace(':', '-')}-${view.period}.txt`}
+              href={download('origin', estate.originArtefact(chain))}
+            >
+              Export it
+            </a>
+            <details className="findings">
+              <summary className="findings__summary">What would be exported</summary>
+              <pre className="artefact" data-testid="prove-artefact">
+                {estate.originArtefact(chain)}
+              </pre>
+            </details>
+          </section>
+        </>
+      )}
+    </div>
+  )
+}
+
+/* =============================================================== 2 · the pack */
+
+function Pack({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
+  const { estate } = useSession()
+
+  const standing = controlsAsAt(view.period)
+  const assembly = view.selected === null ? null : estate.packAssembly(view.selected, view.period)
+
+  return (
+    <div className="change__body" data-testid="prove-pack">
+      <section className="change__panel">
+        <h2 className="change__panel-title">Show me the evidence behind this control</h2>
+        <p className="change__lead">
+          {standing.length} controls stood over this estate as at {periodLabel(view.period)}. Everything a pack contains
+          is already here — the runs, what they read, what they found, the role that has to sign. What does not exist is
+          anybody putting it together, which is why most of the {periods.length} closes in this record have nothing
+          behind them at all.
+        </p>
+        <div className="change__chips">
+          {standing.slice(0, SHOWN).map((control) => (
+            <button
+              className="button button--quiet"
+              type="button"
+              key={control.id}
+              onClick={() => onChange({ ...view, selected: control.id })}
+            >
+              {estate.controlName(control.id)}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {assembly !== null && (
+        <>
+          <section className="change__panel">
+            <h2 className="change__panel-title">{assembly.controlName}</h2>
+            <p className="change__headline" data-testid="prove-pack-says">
+              {assembly.says}
+            </p>
+            <p className="change__note" data-testid="prove-runs">
+              {assembly.runs.length} runs under it in {periodLabel(assembly.period)} — {assembly.passed} passed,{' '}
+              {assembly.deviated} deviated, {assembly.notRun} could not run.
+            </p>
+            <p className="change__lead" data-testid="prove-signoff">
+              The pack is assembled and it is not signed: it is {assembly.signedOffBy} who signs it, and nothing here
+              can do that on their behalf — which is the whole reason a pack is worth anything.
+            </p>
+            <p className="callout__requires">
+              Requires · {capabilityAt(touchpoints, 'prove-view:pack').name}
+              <span className="tag tag--build">to build</span>
+            </p>
+            <p className="callout__requires">
+              Requires · {capabilityAt(touchpoints, 'prove-view:pack-store').name}
+              <span className="tag tag--build">to build</span>
+            </p>
+          </section>
+
+          {/*
+            A pack is not evidence until somebody signs it, and nothing here can
+            sign on their behalf. So the path ends where every other path in this
+            environment ends: on a named desk, with the wait stated rather than
+            skipped.
+          */}
+          <section className="change__panel" data-testid="prove-queue">
+            <h2 className="change__panel-title">And then it waits</h2>
+            <Queue
+              entries={[
+                {
+                  id: `signature:${assembly.controlId}:${assembly.period}`,
+                  what: `Sign the evidence pack behind ${assembly.controlName} for ${periodLabel(assembly.period)}`,
+                  waitingOn: assembly.signedOffBy,
+                  status: assembly.assembled === null ? ('requested' as const) : ('approved' as const),
+                  says:
+                    assembly.assembled === null
+                      ? `Assembling it is ${assembly.cost === null ? 'not possible — nothing ran under it this month' : `${assembly.cost.gatherDays} working days of gathering`}, and then it sits for ${assembly.cost?.signOffDays ?? 0} more waiting for a signature. The agent assembles and never signs.`
+                      : `Signed on working day ${assembly.assembled.signedOffOnDay} after the close, ${assembly.assembled.signedOffOnDay - assembly.assembled.assembledOnDay} days after the pack was complete.`,
+                },
+              ]}
+              empty="Nothing to sign."
+            />
+          </section>
+
+          <section className="change__panel">
+            <h2 className="change__panel-title">The pack itself</h2>
+            <a
+              className="button"
+              download={`evidence-${assembly.controlId}-${assembly.period}.txt`}
+              href={download('pack', estate.packArtefact(assembly))}
+            >
+              Export it
+            </a>
+            <details className="findings">
+              <summary className="findings__summary">What would be exported</summary>
+              <pre className="artefact" data-testid="prove-artefact">
+                {estate.packArtefact(assembly)}
+              </pre>
+            </details>
+          </section>
+        </>
+      )}
+    </div>
+  )
+}
+
+/* ============================================================= 3 · coverage */
+
+function Coverage({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
+  const { estate } = useSession()
+
+  const summary = estate.coverageOfControlsAsAt(view.period)
+  const uncovered = estate.uncoveredAsAt(view.period)
+  const priority = estate.controlPriorityAsAt(view.period)
+
+  return (
+    <div className="change__body" data-testid="prove-coverage">
+      <section className="change__panel">
+        <h2 className="change__panel-title">What is nothing watching?</h2>
+        <p className="change__headline">
+          <span data-testid="prove-uncovered">{summary.uncovered}</span> of {summary.criticalElements} critical elements
+          have no control standing over them as at {periodLabel(view.period)}. {summary.stacked} have two or more, which
+          is the same evidence assembled twice by two signatories.
+        </p>
+        <p className="change__lead">
+          A priority list rather than a feeling, and the one judgement in the order is stated rather than scored: an
+          element nothing is watching comes before an element two frameworks are both watching, because the first is a
+          risk and the second is a cost. Inside each group the order is how many consumers asked for the datum —
+          counted, not weighted.
+        </p>
+        <p className="callout__requires">
+          Requires · {capabilityAt(touchpoints, 'prove-view:coverage').name}
+          <span className="tag tag--build">to build</span>
+        </p>
+      </section>
+
+      <section className="change__panel">
+        <h2 className="change__panel-title">Nothing stands over these</h2>
+        <ul className="change__breaks">
+          {uncovered.map((element) => (
+            <li key={element.attributeId} data-testid={`uncovered-${element.attributeId}`}>
+              <button
+                className="table__name"
+                type="button"
+                onClick={() =>
+                  onChange({ ...view, path: 'origin', selected: lineageNodeId('attribute', element.attributeId) })
+                }
+              >
+                {element.name}
+              </button>
+              <span className="change__basis-where">
+                {element.says} {element.whatItWouldTake}{' '}
+                {element.consumers.length === 0
+                  ? 'No consumer asks for it as at this period.'
+                  : `${element.consumers.length} ${element.consumers.length === 1 ? 'consumer asks' : 'consumers ask'} for it.`}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="change__panel">
+        <h2 className="change__panel-title">And the order to take them in</h2>
+        <table className="minitable">
+          <thead>
+            <tr>
+              <th>Element</th>
+              <th>What is wrong</th>
+              <th className="table__num">Consumers exposed</th>
+            </tr>
+          </thead>
+          <tbody>
+            {priority.slice(0, SHOWN).map((row) => (
+              <tr key={`${row.kind}-${row.attributeId}`}>
+                <td>{row.name}</td>
+                <td>
+                  <span className="table__sub">{row.says}</span>
+                </td>
+                <td className="table__num">{row.exposure}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    </div>
+  )
+}
+
+/* ========================================================== 4 · reproducing */
+
+function Reproduce({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
+  const { estate } = useSession()
+
+  const consumers = estate.consumers(view.period)
+  const chosen = consumers.find((useCase) => useCase.id === view.selected) ?? null
+  const reproduction = chosen === null ? null : estate.reproduce(chosen.id, view.period)
+
+  return (
+    <div className="change__body" data-testid="prove-reproduce">
+      <section className="change__panel">
+        <h2 className="change__panel-title">Recompute a close, and explain what moved</h2>
+        <p className="change__lead">
+          Pick a report and a period — the period switch at the top of the screen walks {periods.length} of them — and
+          the environment recomputes it with the definitions that held then, then names every reason the answer would
+          differ from what was reported at the time. This is the requirement model validation actually has.
+        </p>
+        <div className="change__chips">
+          {consumers.map((useCase) => (
+            <button
+              className="button button--quiet"
+              type="button"
+              key={useCase.id}
+              onClick={() => onChange({ ...view, selected: useCase.id })}
+            >
+              {useCase.name}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/*
+        The limit is stated before the answer rather than in a footnote after
+        it. A reader who has already looked at a list of differences and then
+        finds out what was not compared has been led somewhere; a reader told
+        first is being levelled with.
+      */}
+      <section className="change__panel">
+        <h2 className="change__panel-title">What this can and cannot reproduce</h2>
+        <p className="change__lead" data-testid="prove-limit">
+          {estate.reproduce(chosen?.id ?? consumers[0]!.id, view.period).reproduces}
+        </p>
+        <p className="callout__requires" data-testid="prove-limit-requires">
+          Requires · {capabilityAt(touchpoints, 'prove-view:reproduce').name}
+          <span className="tag tag--build">to build</span>
+        </p>
+        <p className="callout__requires">
+          Requires · {capabilityAt(touchpoints, 'prove-view:reproduce-trail').name}
+          <span className="tag tag--build">to build</span>
+        </p>
+      </section>
+
+      {reproduction !== null && (
+        <section className="change__panel">
+          <h2 className="change__panel-title">
+            {reproduction.useCaseName}, as at {periodLabel(view.period)}
+          </h2>
+
+          {reproduction.identical ? (
+            <p className="change__headline" data-testid="prove-identical">
+              {reproduction.says}
+            </p>
+          ) : (
+            <>
+              <p className="change__headline">{reproduction.says}</p>
+              {reproduction.differences.map((difference, index) => (
+                <div
+                  className="change__conflict"
+                  key={`${difference.cause}-${difference.what}-${index}`}
+                  data-testid={`difference-${index}`}
+                >
+                  <h3 className="change__subheading">
+                    <span className="tag tag--warn">{estate.causeLabel(difference.cause)}</span> {difference.what}
+                  </h3>
+                  <dl className="proposal__basis">
+                    <div className="proposal__basis-line" data-testid="as-reported">
+                      <dt>As reported at the time</dt>
+                      <dd>{difference.asReported}</dd>
+                    </div>
+                    <div className="proposal__basis-line" data-testid="as-recomputed">
+                      <dt>As it would recompute now</dt>
+                      <dd>{difference.asRecomputed}</dd>
+                    </div>
+                    <div className="proposal__basis-line" data-testid="because">
+                      <dt>Why it moved</dt>
+                      <dd>
+                        {difference.because}{' '}
+                        {periodIndex(difference.since) > periodIndex(view.period) &&
+                          `Dated ${periodLabel(difference.since)}, after this close.`}
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
+              ))}
+            </>
+          )}
+
+          <button
+            className="button button--quiet"
+            type="button"
+            onClick={() => onChange({ ...view, selected: null })}
+          >
+            Another report
+          </button>
+        </section>
+      )}
+    </div>
+  )
+}

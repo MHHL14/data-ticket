@@ -1,27 +1,20 @@
 import type { ReactNode } from 'react'
 import type { Touchpoint } from '../model/types'
+import { touchpoints } from './lineageTouchpoints'
 import type { ViewState } from '../routes'
 import { MAX_DEPTH } from '../routes'
 import { periodLabel } from '../model/periods'
 import { attributes, attributeById } from '../model/attributes'
 import { blockById } from '../model/blocks'
 import { termById } from '../model/terms'
-import { useCases } from '../model/useCases'
-import { useCasesForAttribute } from '../model/requirements'
+/* Consumers come through the session layer: a raised report is a consumer. */
 import { capabilityById } from '../model/capabilities'
-import {
-  brokenChains,
-  lineageNodeId,
-  parseLineageNodeId,
-  walk,
-  type LineageBreakKind,
-  type LineageDirection,
-  type LineageNodeKind,
-  type LineageWalk,
-} from '../derive/lineage'
-import { reconciliationsFor } from '../derive/reconciliation'
+import type { LineageBreakKind, LineageDirection, LineageNodeKind, LineageWalk } from '../derive/lineage'
 import { CapabilityName } from '../ui/ObjectDrawer'
 import { Graph, type GraphEdge, type GraphNode } from '../ui/Graph'
+import { lineageNodeId, parseLineageNodeId } from '../model/nodeIds'
+import type { Estate } from '../derive/withSession'
+import { useEstate } from '../ui/SessionContext'
 
 /**
  * THE CHAIN FROM A REPORTED FIGURE BACK TO THE SOURCE IT CAME FROM — AND
@@ -52,42 +45,7 @@ import { Graph, type GraphEdge, type GraphNode } from '../ui/Graph'
  * chain it draws is assembled from relations four blocks hold separately, and
  * nothing in the bank reads them together today.
  */
-export const touchpoints: Touchpoint[] = [
-  {
-    capabilityId: 'regulatory-lineage',
-    blockId: 'quality',
-    triggerId: 'prove',
-    place: 'lineage-view:upstream',
-    need: 'The chain from a reported figure back to the register it originated in, in a form somebody can hand to an examiner.',
-  },
-  {
-    capabilityId: 'impact-analysis',
-    blockId: 'quality',
-    triggerId: 'change',
-    place: 'lineage-view:downstream',
-    need: 'Everything that would have to move with a change to this datum — including the consumers reached by an extract, who are invisible from the built paths.',
-  },
-  {
-    capabilityId: 'chain-gap-detection',
-    blockId: 'quality',
-    triggerId: 'prove',
-    place: 'lineage-view:missing',
-    need: 'Where the chain simply stops — a step nobody wrote down, an attribute nothing feeds, a close with no evidence behind it.',
-  },
-  {
-    /*
-      The block whose question is being asked, not the screen it is drawn on.
-      Why two reports on one term do not tie is a question about what the term
-      means, so it belongs to Requirements & Definitions even though it is
-      answered here, at the far end of the chain.
-    */
-    capabilityId: 'reconciliation-explanation',
-    blockId: 'requirements',
-    triggerId: 'prove',
-    place: 'lineage-view:reconciliation',
-    need: 'Why two reports on one term produce figures that will not tie, located at the definition, the window, the population or the close.',
-  },
-]
+export { touchpoints } from './lineageTouchpoints'
 
 const BLOCK = blockById('quality')
 
@@ -131,10 +89,16 @@ const BREAK_LABELS: Record<LineageBreakKind, string> = {
   'extract-not-modelled': 'an extract nobody models',
 }
 
-/** The anchors worth offering: the ten consumers, and the most-asked-for attributes. */
-function anchorOptions(period: string): { attributes: { id: string; name: string }[] } {
+/**
+ * The anchors worth offering: every consumer, and the most-asked-for
+ * attributes. The estate is handed in rather than read from a module, because
+ * "every consumer" now includes any report the visitor raised themselves — and
+ * a dropdown that could not offer their own report would be the one place in
+ * the environment where it is visibly not one of the others.
+ */
+function anchorOptions(period: string, estate: Estate): { attributes: { id: string; name: string }[] } {
   const asked = attributes
-    .map((attribute) => ({ attribute, consumers: useCasesForAttribute(attribute.id, period).length }))
+    .map((attribute) => ({ attribute, consumers: estate.useCasesForAttribute(attribute.id, period).length }))
     .filter((row) => row.consumers > 0)
     .sort((left, right) => right.consumers - left.consumers || left.attribute.name.localeCompare(right.attribute.name))
     .slice(0, 20)
@@ -151,11 +115,12 @@ export function LineageView({
   onChange: (next: ViewState) => void
   tabs: ReactNode
 }) {
+  const estate = useEstate()
   const anchor = view.node ?? DEFAULT_ANCHOR
   const direction = view.direction ?? 'upstream'
   const depth = view.depth ?? DEFAULT_DEPTH[direction]
-  const chain = walk(anchor, direction, view.period, depth)
-  const options = anchorOptions(view.period)
+  const chain = estate.walk(anchor, direction, view.period, depth)
+  const options = anchorOptions(view.period, estate)
 
   const controls = (
     <div className="lineage__controls">
@@ -167,7 +132,7 @@ export function LineageView({
           onChange={(event) => onChange({ ...view, node: event.target.value, selected: null })}
         >
           <optgroup label="A report">
-            {useCases.map((useCase) => (
+            {estate.consumers(view.period).map((useCase) => (
               <option value={lineageNodeId('use-case', useCase.id)} key={useCase.id}>
                 {useCase.name}
               </option>
@@ -264,7 +229,7 @@ export function LineageView({
                 {chain.breaks.length} {chain.breaks.length === 1 ? 'break' : 'breaks'} on this chain
               </strong>{' '}
               — {[...new Set(chain.breaks.map((row) => BREAK_LABELS[row.kind]))].join(', ')}. Across the estate,{' '}
-              {brokenChains(view.period).length} of the {useCases.length} consumers have a chain with at least one break
+              {estate.brokenChains(view.period).length} of the {estate.consumers(view.period).length} consumers have a chain with at least one break
               in it. A percentage would be a figure nobody can act on; the list below names them.
             </>
           )}
@@ -396,13 +361,14 @@ function Chain({
  * so what separates the two figures is upstream of every register.
  */
 function Reconciliation({ view, anchor }: { view: ViewState; anchor: string }) {
+  const estate = useEstate()
   const { kind, modelId } = parseLineageNodeId(anchor)
   if (kind !== 'attribute') return null
 
   const attribute = attributes.some((candidate) => candidate.id === modelId) ? attributeById(modelId) : null
   if (attribute === null || attribute.orphan) return null
 
-  const rows = reconciliationsFor(attribute.termId, view.period)
+  const rows = estate.reconciliationsFor(attribute.termId, view.period)
   if (rows.length === 0) return null
 
   const reconciliation = capabilityById('reconciliation-explanation')

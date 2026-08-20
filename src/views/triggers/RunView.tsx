@@ -1,0 +1,576 @@
+import type { ViewState, RunPath } from '../../routes'
+import type { Deviation } from '../../derive/quality'
+import { RUN_PATHS } from '../../routes'
+import { touchpoints } from './runTouchpoints'
+import { attributeById } from '../../model/attributes'
+import { entities, deliversIn } from '../../model/entities'
+import { periodLabel } from '../../model/periods'
+import { BOOKS_CLOSE_DAY } from '../../model/rebuilds'
+import { ProposalCard } from '../../ui/ProposalCard'
+import { Queue } from '../../ui/Queue'
+import { useSession } from '../../ui/SessionContext'
+import { capabilityAt } from '../../ui/ObjectDrawer'
+
+export { touchpoints } from './runTouchpoints'
+
+/**
+ * HOW DID LAST MONTH GO — AND WHAT ARE YOU GOING TO DO ABOUT IT.
+ *
+ * Four ways into one month. From the period, because that is how somebody who
+ * runs the close arrives. From a report, because that is how the person who has
+ * to file it arrives, and their question is not "what failed" but "can I send
+ * it". From an entity, because a late January is worth a conversation only if it
+ * is the fourth late January. From a deviation, because that is where all three
+ * of the others end up.
+ *
+ * **And they all end in the same place on purpose.** Every path here finishes
+ * at a break with three things a person can do about it, and that is the whole
+ * argument of this screen: an environment that reported the month back and
+ * stopped would be the fifth dashboard in an estate that already has four.
+ *
+ * **The count in the header is the one that moves.** Deviations found is what
+ * the checks said and it does not move for anybody — none of the three actions
+ * makes a check stop failing. What moves is how many of them are still sitting
+ * on a desk, and it moves in the nav two inches to the left at the same moment,
+ * because it is the same figure read through the same layer.
+ */
+
+const PATH_LABELS: Record<RunPath, string> = {
+  period: 'From the period',
+  report: 'From a report',
+  entity: 'From an entity',
+  deviation: 'From a deviation',
+}
+
+/** How many of the month's breaks to put on the screen at once. */
+const SHOWN = 6
+
+function percent(share: number): string {
+  return `${(share * 100).toFixed(1)}%`
+}
+
+export function RunView({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
+  const { estate, decide } = useSession()
+
+  const path = (RUN_PATHS.includes(view.path as RunPath) ? view.path : 'period') as RunPath
+  const month = estate.periodRun(view.period)
+  const waiting = estate.undecidedDeviations(view.period)
+
+  /* The way through from anywhere on this screen to the decision it ends in. */
+  const openDeviation = (deviation: Deviation) =>
+    onChange({ ...view, path: 'deviation', selected: estate.deviationId(deviation) })
+
+  return (
+    <section className="change" data-testid="run-view">
+      <header className="change__head">
+        <h1 className="list__title">Run · {periodLabel(view.period)}</h1>
+        <hr className="list__rule" />
+        <p className="list__caption">{month.says}</p>
+        <p className="change__headline">
+          <span data-testid="run-found">{month.deviations.length}</span> deviations found this month, of which{' '}
+          <strong data-testid="run-waiting">{waiting.length}</strong> are still waiting on somebody to decide what
+          happens next. That second figure is the one you can move from here, and it is the figure in the nav beside
+          this screen.
+        </p>
+      </header>
+
+      <div className="change__chips" data-testid="run-ways-in">
+        {RUN_PATHS.map((candidate) => (
+          <button
+            className="button button--quiet"
+            type="button"
+            key={candidate}
+            aria-pressed={candidate === path}
+            onClick={() => onChange({ ...view, path: candidate, selected: null })}
+          >
+            {PATH_LABELS[candidate]}
+          </button>
+        ))}
+      </div>
+
+      {path === 'period' && <FromThePeriod view={view} onOpen={openDeviation} />}
+      {path === 'report' && <FromAReport view={view} onChange={onChange} onOpen={openDeviation} />}
+      {path === 'entity' && <FromAnEntity view={view} onChange={onChange} onOpen={openDeviation} />}
+      {path === 'deviation' && (
+        <section className="change__body" data-testid="run-deviation">
+          <div className="change__panel">
+            <h2 className="change__panel-title">
+              {view.selected === null
+                ? `The ${Math.min(SHOWN, month.deviations.length)} largest breaks of ${periodLabel(view.period)}`
+                : 'This break'}
+            </h2>
+            <p className="change__lead">
+              Ordered by the records behind them, because nothing in this estate assigns a severity and inventing one
+              here would be the environment taking a judgement away from the person whose job it is. Three things can be
+              done with each: correct the records at the source, ask for the delivery again, or accept it — out loud,
+              with the reason recorded.
+            </p>
+
+            {month.deviations.length === 0 ? (
+              <p className="change__note" data-testid="run-no-deviations">
+                Not one check deviated in {periodLabel(view.period)}. There is nothing here to decide, which is the one
+                state this screen is glad to be in.
+              </p>
+            ) : (
+              (view.selected === null
+                ? estate.deviationProposals(view.period).slice(0, SHOWN)
+                : [estate.deviationProposalById(view.selected, view.period)].filter(
+                    (proposal): proposal is NonNullable<typeof proposal> => proposal !== null,
+                  )
+              ).map((proposal) => (
+                <ProposalCard
+                  key={proposal.id}
+                  proposal={proposal}
+                  decision={estate.decisionFor(proposal.id)}
+                  period={view.period}
+                  onDecide={(action, detail) => decide(proposal, action, detail, view.period)}
+                />
+              ))
+            )}
+
+            {view.selected !== null && (
+              <button
+                className="button button--quiet"
+                type="button"
+                onClick={() => onChange({ ...view, selected: null })}
+              >
+                See the rest of the month
+              </button>
+            )}
+
+            <p className="callout__requires">
+              Requires · {capabilityAt(touchpoints, 'run-view:decision').name}
+              <span className="tag tag--build">to build</span>
+            </p>
+          </div>
+
+          {/*
+            The other half of the decision, and the screen is worth less without
+            it. Correcting a break is not correcting it: the work moves from a
+            queue nobody has looked at onto a named desk, and it sits there for
+            as long as it sits. Accepting it with a reason is the one of the
+            three that ends here, which is why this list is shorter than the
+            decisions above it.
+          */}
+          <div className="change__panel" data-testid="run-handed-on">
+            <h2 className="change__panel-title">And what that handed to somebody else</h2>
+            <Queue
+              entries={estate.waitingOn(view.period).filter((entry) => entry.id.startsWith('handover:'))}
+              empty={
+                <>
+                  Nothing has been handed on. Either nothing has been decided here yet, or what was decided was accepted
+                  with a reason — which is the one of the three actions that is settled by the person taking it.
+                </>
+              }
+            />
+          </div>
+
+          <div className="change__panel">
+            <h2 className="change__panel-title">What no check was ever written for</h2>
+            <p className="change__lead">
+              Everything above is a rule somebody thought to write. A figure that moved this month for a reason nobody
+              anticipated is invisible here, and it is invisible everywhere else in the bank too — which is the honest
+              limit of a screen built entirely out of checks.
+            </p>
+            <p className="callout__requires">
+              Requires · {capabilityAt(touchpoints, 'run-view:deviation').name}
+              <span className="tag tag--build">to build</span>
+            </p>
+          </div>
+        </section>
+      )}
+    </section>
+  )
+}
+
+/* ============================================================ the period */
+
+/**
+ * The month in the order it happened in: the deliveries land, the products
+ * rebuild, the checks run. A screen that led with the pass rate would report
+ * the last consequence first, and a bad month almost always has its cause
+ * several steps upstream of where anybody notices it.
+ */
+function FromThePeriod({ view, onOpen }: { view: ViewState; onOpen: (deviation: Deviation) => void }) {
+  const { estate } = useSession()
+  const month = estate.periodRun(view.period)
+  const lead = month.leadTime
+
+  return (
+    <div className="change__body" data-testid="run-period">
+      <section className="change__panel" data-testid="run-arrivals">
+        <h2 className="change__panel-title">What arrived</h2>
+        <p className="change__lead">
+          Six delivery agreements, six deadlines, and what actually happened against each. The day is working days after
+          the close; the books shut on day {BOOKS_CLOSE_DAY}.
+        </p>
+        <table className="minitable">
+          <thead>
+            <tr>
+              <th>Entity</th>
+              <th className="table__num">Landed on day</th>
+              <th className="table__num">Agreed by day</th>
+              <th className="table__num">Completeness</th>
+              <th>Against the agreement</th>
+            </tr>
+          </thead>
+          <tbody>
+            {month.arrivals.map((arrival) => (
+              <tr key={arrival.entityId}>
+                <td>{arrival.entityName}</td>
+                <td className="table__num">{arrival.landedOnDay}</td>
+                <td className="table__num">{arrival.deadlineDay}</td>
+                <td className="table__num">{percent(arrival.completeness)}</td>
+                <td>
+                  {arrival.onTime ? (
+                    <span className="tag tag--good">inside the window</span>
+                  ) : (
+                    <span className="tag tag--bad">
+                      {arrival.daysLate} working {arrival.daysLate === 1 ? 'day' : 'days'} late
+                    </span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="callout__requires">
+          Requires · {capabilityAt(touchpoints, 'run-view:arrivals').name}
+          <span className="tag tag--build">to build</span>
+        </p>
+      </section>
+
+      <section className="change__panel" data-testid="run-products">
+        <h2 className="change__panel-title">What was rebuilt</h2>
+        <p className="change__lead">
+          {month.missedTheClose.length === 0
+            ? 'Every run of the month published before the books closed.'
+            : `${month.missedTheClose.length} of ${month.products.length} runs did not publish before the books closed on day ${BOOKS_CLOSE_DAY}. A product that publishes after it has missed the month rather than merely run late.`}
+        </p>
+        <table className="minitable">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th className="table__num">Ran on day</th>
+              <th>Outcome</th>
+              <th>What held it up</th>
+            </tr>
+          </thead>
+          <tbody>
+            {month.products.map((product) => (
+              <tr key={product.productId}>
+                <td>{product.productName}</td>
+                <td className="table__num">{product.ranOnDay ?? '—'}</td>
+                <td>
+                  {product.withinClose ? (
+                    <span className="tag tag--good">published</span>
+                  ) : (
+                    <span className="tag tag--bad">missed the close</span>
+                  )}
+                </td>
+                <td>
+                  <span className="table__sub">{product.because}</span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="change__panel" data-testid="run-checks">
+        <h2 className="change__panel-title">What ran, and what it found</h2>
+        <p className="change__headline">
+          {month.quality.checked.toLocaleString('en-GB')} checks ran, {month.quality.passed.toLocaleString('en-GB')}{' '}
+          passed and {month.quality.deviated.toLocaleString('en-GB')} deviated — {percent(month.quality.passRate)} of
+          what ran. {month.quality.notRun} could not run at all.
+        </p>
+        <p className="change__lead">
+          {month.standing.length} of those breaks were already there before this month. A check that has deviated every
+          month for two years reads exactly like one that broke this morning on any screen showing only the current
+          month, which is why they are counted apart.
+        </p>
+        {lead !== null && (
+          <p className="change__note">
+            The close took {lead.totalDays} working days: {lead.waitingDays} waiting for the last delivery and{' '}
+            {lead.computingDays} building once everything had arrived. It published on day {lead.lastPublishedDay}, which
+            is {lead.withinClose ? 'inside' : 'past'} the day the books shut.
+          </p>
+        )}
+
+        <h3 className="change__subheading">The largest of them</h3>
+        <ul className="change__breaks">
+          {month.deviations
+            .slice()
+            .sort((left, right) => right.recordsDeviating - left.recordsDeviating)
+            .slice(0, SHOWN)
+            .map((deviation) => (
+              <li key={estate.deviationId(deviation)}>
+                <strong>{attributeById(deviation.attributeId).name}</strong> —{' '}
+                {deviation.recordsDeviating.toLocaleString('en-GB')} records failing at{' '}
+                {entities.find((entity) => entity.id === deviation.entityId)?.name ?? deviation.entityId}, deviating
+                since {periodLabel(deviation.deviatingSince)}
+                <button className="button button--quiet" type="button" onClick={() => onOpen(deviation)}>
+                  Decide what happens to it
+                </button>
+              </li>
+            ))}
+        </ul>
+      </section>
+    </div>
+  )
+}
+
+/* ============================================================ a report */
+
+function FromAReport({
+  view,
+  onChange,
+  onOpen,
+}: {
+  view: ViewState
+  onChange: (next: ViewState) => void
+  onOpen: (deviation: Deviation) => void
+}) {
+  const { estate } = useSession()
+  const consumers = estate.consumers(view.period)
+  const chosen = consumers.find((useCase) => useCase.id === view.selected) ?? null
+
+  if (chosen === null) {
+    return (
+      <div className="change__body">
+        <section className="change__panel">
+          <h2 className="change__panel-title">Is my report all right this month?</h2>
+          <p className="change__lead">
+            Not "what failed" but "can I send it" — which is a different question with a different answer, and the one
+            nobody can get today without tracing a batch log by hand. Every consumer answers it, including one you
+            raised yourself.
+          </p>
+          <div className="change__chips">
+            {consumers.map((useCase) => (
+              <button
+                className="button button--quiet"
+                type="button"
+                key={useCase.id}
+                onClick={() => onChange({ ...view, selected: useCase.id })}
+              >
+                {useCase.name}
+              </button>
+            ))}
+          </div>
+        </section>
+      </div>
+    )
+  }
+
+  const run = estate.reportRun(chosen.id, view.period)
+
+  return (
+    <div className="change__body" data-testid="run-report">
+      <section className="change__panel">
+        <h2 className="change__panel-title">{run.useCaseName}</h2>
+        <p className="change__headline" data-testid="run-delivered">
+          {run.delivered
+            ? `It could be delivered for ${periodLabel(view.period)}.`
+            : `It could not be delivered for ${periodLabel(view.period)}.`}
+        </p>
+        <ul className="change__breaks" data-testid="run-because">
+          {run.because.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+        <p className="callout__requires">
+          Requires · {capabilityAt(touchpoints, 'run-view:report').name}
+          <span className="tag tag--build">to build</span>
+        </p>
+      </section>
+
+      <section className="change__panel">
+        <h2 className="change__panel-title">What it rests on</h2>
+        <table className="minitable">
+          <thead>
+            <tr>
+              <th>Run</th>
+              <th className="table__num">Ran on day</th>
+              <th>Outcome</th>
+            </tr>
+          </thead>
+          <tbody>
+            {run.products.map((product) => (
+              <tr key={product.productId}>
+                <td>{product.productName}</td>
+                <td className="table__num">{product.ranOnDay ?? '—'}</td>
+                <td>
+                  {product.withinClose ? (
+                    <span className="tag tag--good">published</span>
+                  ) : (
+                    <span className="tag tag--bad">missed the close</span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="change__note">
+          {run.checks} checks stand over the data behind it as at {periodLabel(view.period)}, and{' '}
+          {run.deviations.length} of them deviated.
+        </p>
+      </section>
+
+      <section className="change__panel">
+        <h2 className="change__panel-title">And what is open under it</h2>
+        {run.deviations.length === 0 ? (
+          <p className="change__note">Nothing standing over this report's data deviated this month.</p>
+        ) : (
+          <ul className="change__breaks">
+            {run.deviations.slice(0, SHOWN).map((deviation) => (
+              <li key={estate.deviationId(deviation)}>
+                <strong>{attributeById(deviation.attributeId).name}</strong> —{' '}
+                {deviation.recordsDeviating.toLocaleString('en-GB')} records failing at{' '}
+                {entities.find((entity) => entity.id === deviation.entityId)?.name ?? deviation.entityId}, deviating
+                since {periodLabel(deviation.deviatingSince)}
+                <button className="button button--quiet" type="button" onClick={() => onOpen(deviation)}>
+                  Decide what happens to it
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <button
+          className="button button--quiet"
+          type="button"
+          onClick={() => onChange({ ...view, selected: null })}
+        >
+          Another report
+        </button>
+      </section>
+    </div>
+  )
+}
+
+/* ============================================================ an entity */
+
+function FromAnEntity({
+  view,
+  onChange,
+  onOpen,
+}: {
+  view: ViewState
+  onChange: (next: ViewState) => void
+  onOpen: (deviation: Deviation) => void
+}) {
+  const { estate } = useSession()
+  const live = entities.filter((entity) => deliversIn(entity, view.period))
+  const chosen = live.find((entity) => entity.id === view.selected) ?? null
+
+  if (chosen === null) {
+    return (
+      <div className="change__body">
+        <section className="change__panel">
+          <h2 className="change__panel-title">What does this supplier's history actually look like?</h2>
+          <p className="change__lead">
+            {live.length} entities were delivering as at {periodLabel(view.period)}. A late January is worth a
+            conversation only when it is the fourth late January, and that is a thing to be seen rather than described.
+          </p>
+          <div className="change__chips">
+            {live.map((entity) => (
+              <button
+                className="button button--quiet"
+                type="button"
+                key={entity.id}
+                onClick={() => onChange({ ...view, selected: entity.id })}
+              >
+                {entity.name}
+              </button>
+            ))}
+          </div>
+        </section>
+      </div>
+    )
+  }
+
+  const run = estate.entityRun(chosen.id, view.period)
+
+  return (
+    <div className="change__body" data-testid="run-entity">
+      <section className="change__panel">
+        <h2 className="change__panel-title">{run.entityName}</h2>
+        <p className="change__headline">{run.says}</p>
+
+        <h3 className="change__subheading">Every delivery, in order</h3>
+        <ul className="run__strip" data-testid="run-history">
+          {run.history.map((row) => (
+            <li
+              className={`strip__cell strip__cell--${row.daysLate > 0 ? 'late' : row.meetsStandard ? 'met' : 'short'}`}
+              key={row.period}
+              title={`${periodLabel(row.period)} — ${percent(row.completeness)} complete, ${
+                row.daysLate === 0 ? 'inside the window' : `${row.daysLate} working days late`
+              }`}
+            >
+              <span className="shell__sr-only">
+                {periodLabel(row.period)} — {percent(row.completeness)} complete,{' '}
+                {row.daysLate === 0 ? 'inside the window' : `${row.daysLate} working days late`}
+              </span>
+            </li>
+          ))}
+        </ul>
+        {/*
+          The swatch is the span and the words sit beside it, which is what the
+          class is for. Putting the text inside a ten-pixel square stacked three
+          labels on top of each other — the browser found it, and no test would
+          have, because the markup was perfectly valid and read correctly to a
+          screen reader.
+        */}
+        <p className="strip__legend">
+          <span className="strip__key strip__key--met" /> met the agreed completeness{' '}
+          <span className="strip__key strip__key--short" /> arrived short of it{' '}
+          <span className="strip__key strip__key--late" /> arrived late
+        </p>
+
+        {run.patterns.length > 0 && (
+          <>
+            <h3 className="change__subheading">What recurs</h3>
+            <ul className="change__breaks">
+              {run.patterns.map((pattern) => (
+                <li key={`${pattern.kind}-${pattern.occurrences.join('-')}`}>{pattern.what}</li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
+
+      <section className="change__panel">
+        <h2 className="change__panel-title">And what its book failed on this month</h2>
+        <p className="change__note">
+          {run.quality.checked.toLocaleString('en-GB')} checks ran against this book in {periodLabel(view.period)} and{' '}
+          {run.quality.deviated.toLocaleString('en-GB')} deviated — {percent(run.quality.passRate)} of what ran. The
+          estate-wide figure is an average over six books in wildly different health, and is true of none of them.
+        </p>
+        {run.deviations.length > 0 && (
+          <ul className="change__breaks">
+            {run.deviations
+              .slice()
+              .sort((left, right) => right.recordsDeviating - left.recordsDeviating)
+              .slice(0, SHOWN)
+              .map((deviation) => (
+                <li key={estate.deviationId(deviation)}>
+                  <strong>{attributeById(deviation.attributeId).name}</strong> —{' '}
+                  {deviation.recordsDeviating.toLocaleString('en-GB')} records failing, deviating since{' '}
+                  {periodLabel(deviation.deviatingSince)}
+                  <button className="button button--quiet" type="button" onClick={() => onOpen(deviation)}>
+                    Decide what happens to it
+                  </button>
+                </li>
+              ))}
+          </ul>
+        )}
+        <button
+          className="button button--quiet"
+          type="button"
+          onClick={() => onChange({ ...view, selected: null })}
+        >
+          Another entity
+        </button>
+      </section>
+    </div>
+  )
+}
