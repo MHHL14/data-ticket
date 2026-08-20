@@ -1,3 +1,38 @@
+/* ================================================================== FOCUS
+   A VISIBLE RING ON EVERYTHING, INCLUDING THE THINGS NOBODY REMEMBERED.
+
+   Every control in this environment already carried its own :focus-visible
+   rule, which is exactly the arrangement that fails: the ring is present on
+   every control somebody thought about and absent on the next one added. A
+   reader driving this from the keyboard does not lose a ring, they lose their
+   place — and there is no recovering it except by tabbing from the top again.
+
+   So the floor is set once, here, for anything focusable, and the bespoke
+   rules below override it wherever a surface needs a different colour. A class
+   selector plus a pseudo-class beats a bare pseudo-class, so every existing
+   rule keeps winning without being touched: the dark bar keeps its yellow,
+   because a dark-green ring on dark green is a ring nobody can see.
+
+   `--focus-ring` rather than a literal, because a focus ring is part of the
+   design system and not a decision each rule gets to take again.
+   ============================================================================ */
+:focus-visible {
+  outline: var(--focus-ring-w) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* A list beside a drawer is one tab stop, with the arrows walking it — see
+   ui/ObjectList.tsx. The stop is the row's own name button, so the ring lands
+   on the control rather than on the row; the row it sits in is tinted as well,
+   because a two-word ring nine columns from the right edge is easy to lose on
+   a wide table. Tinted-and-focused and tinted-and-selected are the same colour
+   on purpose: on a list where the selection follows the arrows they are almost
+   always the same row, and two tints competing for the same row would be a
+   distinction with nothing behind it. */
+.table tbody tr:focus-within {
+  background: var(--green-vlight);
+}
+
 /* ================================================================== SHELL
    The frame every screen sits in. Two rows and two columns: a dark green bar
    across the full width, the four blocks down a fixed left column, and the

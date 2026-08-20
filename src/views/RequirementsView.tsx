@@ -294,6 +294,7 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
       rows={rows}
       rowKey={(attribute) => attribute.id}
       selected={view.selected}
+      onSelect={(attribute) => onChange({ ...view, selected: attribute.id })}
       query={view.query}
       renderRow={(attribute) => {
         const status = termStatusFor(attribute, conflicted, view.period, estate.approvedAsAt)

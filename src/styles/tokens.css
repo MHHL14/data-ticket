@@ -154,6 +154,20 @@
   --border-default: 1px;
   --border-strong: 1.5px;
   --border-accent: 2.5px; /* highlighted / selected cards */
+
+  /* ------------------------------------------------------------- FOCUS
+     Where the keyboard is. Part of the design system rather than a decision
+     each rule takes again — a ring that is 2px green here and 3px yellow
+     four rules down is a ring a reader has to re-learn on every screen.
+
+     Dark green on the light surfaces, which is where all but one of these
+     controls live; the dark application bar overrides it with the yellow,
+     because a dark-green ring on dark green cannot be seen at all. The
+     offset keeps the ring clear of the control's own border rather than
+     sitting on top of it and reading as a thicker border. */
+  --focus-ring: var(--green-dark);
+  --focus-ring-w: 2px;
+  --focus-ring-offset: 2px;
 }
 
 /* ============================================================ RESET & BASE */

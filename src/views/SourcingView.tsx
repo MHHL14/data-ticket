@@ -245,6 +245,7 @@ function SourcesTab({ view, onChange, tabs, query }: TabProps) {
       rows={rows}
       rowKey={(source) => source.id}
       selected={view.selected}
+      onSelect={(source) => onChange({ ...view, selected: source.id })}
       query={view.query}
       renderRow={(source) => {
         /*
@@ -416,6 +417,7 @@ function EntitiesTab({ view, onChange, tabs, query }: TabProps) {
       rows={rows}
       rowKey={(entity) => entity.id}
       selected={view.selected}
+      onSelect={(entity) => onChange({ ...view, selected: entity.id })}
       query={view.query}
       renderRow={(entity: DeliveringEntity) => {
         const agreement = agreementFor(entity.id)
