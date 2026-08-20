@@ -106,9 +106,9 @@ function waitedForSays(waited: WaitedFor): string {
  * assembled here rather than on the screen: the same sentence is wanted on the
  * period screen, on the report screen and inside the reproduce-and-compare
  * path, and three screens composing it from the same three fields is three
- * chances to compose it differently.
+ * chances to compose it differently. Exported for the third of those.
  */
-function toProductRun(productId: string, period: Period): ProductRun {
+export function productRunFor(productId: string, period: Period): ProductRun {
   const product = dataProductById(productId)
   const rebuild = rebuildFor(productId, period)
   const ranOnDay = rebuild?.ranOnDay ?? null
@@ -175,7 +175,7 @@ export function periodRun(period: Period): PeriodRun {
     .sort((left, right) => left.landedOnDay - right.landedOnDay)
 
   const products = rebuildsIn(period)
-    .map((rebuild) => toProductRun(rebuild.productId, period))
+    .map((rebuild) => productRunFor(rebuild.productId, period))
     .sort((left, right) => (left.ranOnDay ?? Number.MAX_SAFE_INTEGER) - (right.ranOnDay ?? Number.MAX_SAFE_INTEGER))
 
   const late = arrivals.filter((arrival) => !arrival.onTime)
@@ -234,7 +234,7 @@ export interface ReportRun {
  * proposes one and nobody has built it, so claiming otherwise here would be the
  * one place an eleventh consumer was flattered against the ten that shipped.
  */
-function productsBehind(useCaseId: string, attributeIds: readonly string[], period: Period): string[] {
+export function productsBehind(useCaseId: string, attributeIds: readonly string[], period: Period): string[] {
   const holding = attributeIds
     .map((attributeId) => productHolding(attributeId))
     .filter((product): product is NonNullable<typeof product> => product !== null)
@@ -262,7 +262,7 @@ export function reportRun(
   attributeIds: readonly string[],
   period: Period,
 ): ReportRun {
-  const products = productsBehind(useCaseId, attributeIds, period).map((productId) => toProductRun(productId, period))
+  const products = productsBehind(useCaseId, attributeIds, period).map((productId) => productRunFor(productId, period))
   const restsOn = entities.filter((entity) => deliversIn(entity, period)).map((entity) => toArrival(entity.id, period))
 
   const checks = attributeIds.reduce((total, attributeId) => total + rulesForAttributeAsAt(attributeId, period).length, 0)

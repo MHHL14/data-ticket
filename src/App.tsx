@@ -14,6 +14,7 @@ import { ProvenancePanel } from './views/ProvenancePanel'
 import { ExploreView } from './views/triggers/ExploreView'
 import { ChangeView } from './views/triggers/ChangeView'
 import { RunView } from './views/triggers/RunView'
+import { ProveView } from './views/triggers/ProveView'
 import { AttributeDrawer } from './views/AttributeDrawer'
 import { SourceDrawer } from './views/SourceDrawer'
 import { EntityDrawer } from './views/EntityDrawer'
@@ -327,8 +328,10 @@ export function App() {
                 <ExploreView view={view} onChange={change} />
               ) : where.id === 'change' ? (
                 <ChangeView view={view} onChange={change} />
-              ) : (
+              ) : where.id === 'run' ? (
                 <RunView view={view} onChange={change} />
+              ) : (
+                <ProveView view={view} onChange={change} />
               )
             ) : where.kind === 'underneath' ? (
               /*

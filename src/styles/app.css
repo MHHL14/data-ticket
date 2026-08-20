@@ -3063,3 +3063,23 @@
   flex: 0 0 auto;
   width: 14px;
 }
+
+/* ===================================================================== PROVE
+   The artefact is shown as what it is: a monospaced block of plain text that
+   somebody is going to download, forward and open in something else. Rendering
+   it as styled prose would flatter it into looking like a document this
+   environment produced, when the point is that it is a file anybody can read
+   without it. */
+.artefact {
+  font-family: ui-monospace, 'SFMono-Regular', 'Consolas', monospace;
+  font-size: var(--fs-label-sm);
+  line-height: 1.45;
+  color: var(--text-body);
+  background: var(--surface-card);
+  border: var(--border-default) solid var(--surface-border);
+  padding: var(--space-sm);
+  margin-top: var(--space-xs);
+  max-height: 32em;
+  overflow: auto;
+  white-space: pre-wrap;
+}

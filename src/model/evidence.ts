@@ -142,33 +142,84 @@ function occasionFor(control: Control, period: Period): string | null {
   return `The checks under this control deviated at ${deviating} entities over the quarter, and somebody was asked to show the evidence.`
 }
 
+/**
+ * WHAT ASSEMBLING ONE WOULD COST, WHETHER OR NOT ANYBODY EVER DID.
+ *
+ * The same arithmetic the packs themselves are built from, exposed so that the
+ * Prove trigger can answer the question a control owner actually asks — *how
+ * long would it take to produce the evidence for this month* — for the fifty
+ * closes that have nothing behind them as readily as for the four that do.
+ *
+ * One function rather than two, and the packs below are built out of it. A
+ * second expression of "two hours a run and five days for a signature" would
+ * have the environment quoting two costs for one job, and the whole force of
+ * the figure is that it is derived from the work rather than asserted.
+ *
+ * Null where there is nothing to assemble: a control that was not in force, or
+ * a month in which not one of its checks ran. A pack of nothing is worse than
+ * no pack, because it would read as evidence.
+ */
+export interface AssemblyCost {
+  /** How many runs would have to be found, printed and explained. */
+  runs: number
+  /** The working day the month published for this control's element and assembly could start. */
+  dataReadyOnDay: number
+  /** Working days of gathering, at two hours a run. */
+  gatherDays: number
+  /** The day it would be complete. */
+  assembledOnDay: number
+  /** Working days it then waits for a signature. */
+  signOffDays: number
+  /** The day it would be signed, which is the whole cost from the close. */
+  signedOffOnDay: number
+}
+
+export function assemblyCostFor(controlId: string, period: Period): AssemblyCost | null {
+  const control = controls.find((candidate) => candidate.id === controlId)
+  if (control === undefined) return null
+  if (!inForceAsAt(control.since, period)) return null
+
+  const runs = runsUnder(control, period).length
+  if (runs === 0) return null
+
+  const dataReadyOnDay = dataReadyOn(control, period)
+  const gatherDays = Math.ceil((runs * HOURS_PER_RUN) / WORKING_HOURS_PER_DAY)
+  const assembledOnDay = dataReadyOnDay + gatherDays
+
+  return {
+    runs,
+    dataReadyOnDay,
+    gatherDays,
+    assembledOnDay,
+    signOffDays: SIGN_OFF_DAYS,
+    signedOffOnDay: assembledOnDay + SIGN_OFF_DAYS,
+  }
+}
+
 function build(): EvidencePack[] {
   const result: EvidencePack[] = []
 
   for (const control of controls) {
     for (const period of periods) {
-      if (!inForceAsAt(control.since, period)) continue
-
       const occasion = occasionFor(control, period)
       if (occasion === null) continue
 
-      const runs = runsUnder(control, period).length
-      // A control standing over a month in which nothing ran has nothing to
-      // assemble, and a pack of nothing is worse than no pack: it would read
-      // as evidence.
-      if (runs === 0) continue
-
-      const dataReadyOnDay = dataReadyOn(control, period)
-      const gatherDays = Math.ceil((runs * HOURS_PER_RUN) / WORKING_HOURS_PER_DAY)
-      const assembledOnDay = dataReadyOnDay + gatherDays
+      /*
+        The cost function carries the two refusals that used to sit here — a
+        control not yet in force, and a month in which nothing ran — so that
+        the packs and the Prove trigger cannot come apart on which months are
+        assemblable.
+      */
+      const cost = assemblyCostFor(control.id, period)
+      if (cost === null) continue
 
       result.push({
         id: `${control.id}:${period}`,
         controlId: control.id,
         period,
-        dataReadyOnDay,
-        assembledOnDay,
-        signedOffOnDay: assembledOnDay + SIGN_OFF_DAYS,
+        dataReadyOnDay: cost.dataReadyOnDay,
+        assembledOnDay: cost.assembledOnDay,
+        signedOffOnDay: cost.signedOffOnDay,
         assembledBy: 'assembled by hand, in the reporting team, from the run records of the month',
         signedOffBy: control.signedBy,
         occasion,

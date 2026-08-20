@@ -44,6 +44,7 @@ import {
   coverageOfControlsAsAt,
   duplicatedControlsAsAt,
   monthsWithNoEvidence,
+  uncoveredAsAt,
 } from './coverageOfControls'
 import { investmentFor, rankedToBuild, unblocked, waves } from './investment'
 import { bandUsage, coverageOfBands } from './architecture'
@@ -97,6 +98,15 @@ import {
   periodRun,
   reportRun,
 } from './run'
+import {
+  causeLabel,
+  controlName,
+  originArtefact,
+  originOf,
+  packArtefact,
+  packAssembly,
+  reproduce,
+} from './prove'
 
 /**
  * THE ESTATE AS THIS VISITOR HAS LEFT IT.
@@ -311,6 +321,13 @@ const PASSED_THROUGH = {
   coverageOfControlsAsAt,
   duplicatedControlsAsAt,
   monthsWithNoEvidence,
+  /*
+    The critical elements nothing stands over, listed. Plan 5's derivation
+    asked rather than a second count of it — the moment the Prove screen
+    counted this population itself, the estate's most quotable number would
+    have two values.
+  */
+  uncoveredAsAt,
 
   /*
     A conflict is two consumers reading one term differently, dated from the
@@ -331,6 +348,22 @@ const PASSED_THROUGH = {
   */
   periodRun,
   entityRun,
+
+  /*
+    What can be shown, and what it would cost to show it. The chain is the
+    graph's walk, the pack is the evidence model's arithmetic and the
+    reproduction reads periods — none of which a decision this session can hold
+    is able to move. The reproduction is session-aware below, because a visitor
+    who reworded a term has changed what a past period would recompute to, and
+    that is the one of the three a decision does reach.
+  */
+  originOf,
+  originArtefact,
+  packAssembly,
+  packArtefact,
+  controlName,
+  causeLabel,
+
   /*
     Naming a deviation is not counting one. It is here because the rule that
     nothing under `views/` reads `derive/` directly is mechanical rather than
@@ -506,6 +539,12 @@ interface SessionAware {
   undecidedDeviations: (period: Period) => ReturnType<typeof openDeviations>
   /** The ones this visitor settled, with what they decided about each. */
   decidedDeviations: (period: Period) => { deviation: ReturnType<typeof openDeviations>[number]; decision: Decision }[]
+
+  /**
+   * A past close set beside what was reported at the time, read through the
+   * wordings this visitor has settled.
+   */
+  reproduce: (useCaseId: string, period: Period) => ReturnType<typeof reproduce>
 }
 
 export type Estate = typeof PASSED_THROUGH & SessionAware
@@ -738,6 +777,33 @@ export function estateWith(session: Session): Estate {
     },
     deviationProposals,
     deviationProposalById,
+    /*
+      Reproducing reads the wording that held at the period, so it reads the
+      overlay: a visitor who rewrote a definition in this session has changed
+      what a close from 2023 would recompute to, and a screen that reproduced
+      past their own adjustment would be the one place a decision did not land.
+    */
+    reproduce: (useCaseId, period) => {
+      const raised = demand(useCaseId)
+
+      return raised === null
+        ? reproduce(
+            useCaseId,
+            useCaseById(useCaseId).name,
+            requirementsForUseCase(useCaseId, period).map((requirement) => requirement.attributeId),
+            period,
+            overlay,
+          )
+        : reproduce(
+            useCaseId,
+            raised.name,
+            demandRequirements(session, period)
+              .filter((requirement) => requirement.useCaseId === useCaseId)
+              .map((requirement) => requirement.attributeId),
+            period,
+            overlay,
+          )
+    },
     undecidedDeviations: (period) =>
       openDeviations(period).filter((deviation) => decisionFor(session, deviationId(deviation)) === null),
     decidedDeviations: (period) =>
@@ -768,7 +834,14 @@ export function estateWith(session: Session): Estate {
           )
         : id === 'run'
           ? openDeviations(period).filter((deviation) => decisionFor(session, deviationId(deviation)) === null).length
-          : wayInCount(id, period, overlay),
+          : /*
+              Prove counts the critical elements nothing is watching, which is
+              the population its coverage path lists — and it is plan 5's own
+              figure asked rather than a second count of it.
+            */
+            id === 'prove'
+            ? coverageOfControlsAsAt(period).uncovered
+            : wayInCount(id, period, overlay),
     lookUp: (query, period) => lookUp(query, period, overlay),
     availabilityBasis: (attributeId, period) => availabilityBasis(attributeId, period, overlay),
     availabilityFor: (attributeId, period) => availabilityFor(attributeId, period, overlay),

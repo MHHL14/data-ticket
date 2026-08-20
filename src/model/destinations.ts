@@ -68,6 +68,12 @@ export const waysIn: readonly WayIn[] = [
     question: 'how did last month go',
     holds: 'a month read four ways — from the period, from a report, from a delivering entity and from a deviation — and the one handling that keeps it from being a dashboard: a break gets a decision, correct it, ask for the delivery again, or accept it with a reason said out loud',
   },
+  {
+    id: 'prove',
+    label: 'Prove',
+    question: 'show me that this holds',
+    holds: 'the four questions an estate is finally judged on — where a figure came from, what the evidence behind a control is, what nothing is watching, and whether a close from two years ago can be recomputed and every difference explained — three of which cannot be answered in this bank today, which is why the markers here are dense',
+  },
 ]
 
 export function wayInById(id: TriggerId): WayIn {
