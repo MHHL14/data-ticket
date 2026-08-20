@@ -5,6 +5,7 @@ import { deviationProposals } from './run'
 import { openDeviations } from './quality'
 import { findLineageNode } from './lineage'
 import { agreementAmendmentProposal, goldenSourceProposal } from './sourcing'
+import { mappingProposal } from './build'
 import { attributes } from '../model/attributes'
 import { entities } from '../model/entities'
 import { CURRENT_PERIOD, periodIndex, periods, type Period } from '../model/periods'
@@ -96,6 +97,10 @@ function everyProposal(period: Period, overlay?: TermOverlay): Proposal[] {
         return proposal === null ? [] : [proposal]
       }),
     ),
+    ...attributes.flatMap((attribute) => {
+      const proposal = mappingProposal(attribute.id, period)
+      return proposal === null ? [] : [proposal]
+    }),
   ]
 }
 
@@ -276,5 +281,35 @@ describe('changing what a proposal turns on changes the proposal', () => {
 
     expect(provided.length, 'every agreement in this record needs amending for every datum').toBeGreaterThan(0)
     expect(amended.length, 'no agreement in this record needs amending for anything').toBeGreaterThan(0)
+  })
+
+  /**
+   * The mapping's, flipped through the chain it turns on.
+   *
+   * A datum nothing publishes is proposed into the product the register of
+   * record for it already feeds, and the counterfactual says that had the
+   * register fed nothing, a product would have had to be stood up instead. The
+   * record reaches that state on its own: the lending register fed nothing that
+   * ran in the first months of this record, so the same datum read there must
+   * not come back proposed into a chain that did not exist yet.
+   */
+  test('a datum whose register fed nothing yet is not proposed into a chain that did not exist', () => {
+    const landings = attributes
+      .map((attribute) => mappingProposal(attribute.id, AT))
+      .filter((proposal): proposal is Proposal => proposal !== null)
+      .filter((proposal) => proposal.wouldChange.turnsOn.startsWith('source:'))
+
+    expect(landings.length, 'no datum in this record is waiting to be mapped').toBeGreaterThan(0)
+
+    const moved = landings.filter((proposal) => {
+      const attributeId = proposal.effect.kind === 'settle-mapping' ? proposal.effect.attributeId : ''
+      return periods.some((earlier) => {
+        if (periodIndex(earlier) >= periodIndex(AT)) return false
+        const then = mappingProposal(attributeId, earlier)
+        return then === null || then.proposes !== proposal.proposes
+      })
+    })
+
+    expect(moved.length, 'no mapping proposal turns on a chain that arrives inside the record').toBeGreaterThan(0)
   })
 })

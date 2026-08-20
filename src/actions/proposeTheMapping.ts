@@ -78,13 +78,24 @@ export const proposeTheMapping: ActionRun = {
 
     /* -------------------------------------------------- the mapping agent */
 
+    /**
+     * The mapping itself, where there is one to make.
+     *
+     * Two of the three states this datum can be in are decisions — nothing
+     * publishes it, or something does through steps nobody wrote down — and the
+     * third is an answer: it is mapped, the chain reads end to end, and there is
+     * nothing here to settle. See `derive/build.ts` for which is which and why
+     * the product follows the register.
+     */
+    const proposed = estate.mappingProposal(attributeId, period)
+
     const landing: ResultRow[] =
       build.product === null
         ? [
             {
               id: 'nowhere',
               says: `Nothing publishes ${attribute.name.toLowerCase()} as at ${periodLabel(period)}.`,
-              proposal: null,
+              proposal: proposed,
               notes: [{ tone: 'warn', says: 'There is nothing to map it into yet.', detail: build.absence }],
             },
           ]
@@ -92,7 +103,7 @@ export const proposeTheMapping: ActionRun = {
             {
               id: `product:${build.product.id}`,
               says: `${attribute.name} would land in ${build.product.name}, which is rebuilt every month and already carries ${build.product.attributeIds.length} attributes.`,
-              proposal: null,
+              proposal: proposed,
               notes: [
                 {
                   tone: 'plain',

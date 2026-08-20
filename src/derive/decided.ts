@@ -4,6 +4,7 @@ import type { Session } from '../model/session'
 import { attributeById } from '../model/attributes'
 import { capabilityById } from '../model/capabilities'
 import { entityById } from '../model/entities'
+import { dataProductById } from '../model/dataProducts'
 import { ruleById } from '../model/dqRules'
 import { sourceById } from '../model/sources'
 import { termById } from '../model/terms'
@@ -278,6 +279,28 @@ export function handovers(session: Session): Handover[] {
           waitingOn: `data sourcing and ${entity.name} — a delivery agreement is a contract with a supplier, and it is signed on the supplier's own timetable`,
           status: 'requested' as const,
           says: 'Nothing is signed by deciding it. The amendment goes out as a draft against three prose documents kept by three people, and this is the longest of the three waits this environment records.',
+          raisedAt: decision.period,
+          blocking: blockedBy(decision.effect.attributeId, decision.period),
+        },
+      ]
+    }
+
+    if (decision.effect.kind === 'settle-mapping') {
+      const product = dataProductById(decision.effect.productId)
+      const element = attributeById(decision.effect.attributeId).name
+      const built = product.attributeIds.includes(decision.effect.attributeId)
+
+      return [
+        {
+          id: `handover:${decision.proposalId}`,
+          what: built
+            ? `Write down what the undescribed steps building ${product.name} do, for ${element}${decision.action === 'adjust' && decision.adjustment !== undefined ? ` — ${decision.adjustment}` : ''}`
+            : `Map ${element} into ${product.name}${decision.action === 'adjust' && decision.adjustment !== undefined ? ` — ${decision.adjustment}` : ''}`,
+          waitingOn: `the owner of ${product.name} — the chain is theirs, and so is the month it would first be rebuilt in`,
+          status: 'requested' as const,
+          says: built
+            ? 'The step runs either way. What is waiting is somebody reading it and writing down what it does, which is the only thing that turns a chain that runs into a chain that can be explained.'
+            : 'Deciding where a datum should land is not landing it. The build runs on the product owner’s own release, and until it does every consumer of this datum goes on taking an extract nothing records.',
           raisedAt: decision.period,
           blocking: blockedBy(decision.effect.attributeId, decision.period),
         },

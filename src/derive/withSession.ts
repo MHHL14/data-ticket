@@ -29,6 +29,7 @@ import {
   consumersServed,
   consumersWithADataSet,
   dataSetsDrawingOn,
+  mappingProposal,
   productsFedBy,
   productsFeedingNoDataSet,
   sourcesFeeding,
@@ -348,6 +349,13 @@ const PASSED_THROUGH = {
   productsFeedingNoDataSet,
   sourcesFeeding,
   stepsReading,
+  /*
+    And where a datum should be built, where nothing builds it — or what would
+    have to be written down for the chain that does to be readable. A function
+    of the products, the steps and the register of record at a period, so it
+    passes through with them.
+  */
+  mappingProposal,
   leadTimeFor,
   runsAfterTheClose,
 
@@ -1228,6 +1236,13 @@ export function estateWith(session: Session): Estate {
           from: cachedOpenDeviations(period).length,
           to: undecided,
           because: 'None of the three actions makes a check stop failing. What changes is that the break is no longer sitting on a desk with nobody’s view on it.',
+        },
+        {
+          what: 'Mappings waiting on a data product owner',
+          from: 0,
+          to: handedOn('settle-mapping'),
+          because:
+            'Nothing here builds a chain or writes a description. What a decision moves is that the mapping — or the account of a step that has run undescribed for years — is on the desk of the people whose chain it is.',
         },
         {
           what: 'Sourcing changes waiting to be registered or signed',

@@ -403,6 +403,60 @@ describe('propose the mapping', () => {
   test('asks one sub-question, because one is all it needs', () => {
     expect(declared('propose-the-mapping').runs.asks).toHaveLength(1)
   })
+
+  /**
+   * AND IT PROPOSES A MAPPING, WHICH IS THE NAME OF THE CELL.
+   *
+   * A datum nothing publishes is the case the action exists for, and the
+   * proposal has to name a product rather than describe an absence. Which one
+   * follows the register: the product this datum should land in is the one the
+   * register of record for it already feeds, because that chain runs every
+   * month and the alternative is building a second one.
+   */
+  test('proposes where a datum nothing publishes should land', () => {
+    const { outcome } = work('propose-the-mapping', { attribute: 'suspense-amount' })
+    const row = outcome['pdm-functional-mapping']!.rows.find((candidate) => candidate.proposal !== null)
+
+    expect(row, 'a datum in no product comes back with nothing to settle').toBeDefined()
+    const proposal = row!.proposal!
+
+    expect(proposal.effect).toEqual({
+      kind: 'settle-mapping',
+      attributeId: 'suspense-amount',
+      productId: 'forbearance-and-workout',
+    })
+    expect(proposal.wouldChange.turnsOn).toBe('source:lending-register')
+    expect(proposal.openQuestion).not.toBeNull()
+  })
+
+  /**
+   * And where the datum already lands somewhere but the chain into it cannot be
+   * read, the proposal is the description of the steps that exist only as code
+   * — which is the payload of this block and the answer an examiner is given
+   * today. It says what it cannot do: nothing here holds the logic, so the
+   * environment can put the work on a desk and cannot draft the words.
+   */
+  test('and proposes the description where the chain into the product cannot be read', () => {
+    const { outcome } = work('propose-the-mapping', { attribute: 'collateral-value' })
+    const row = outcome['pdm-functional-mapping']!.rows.find((candidate) => candidate.proposal !== null)
+
+    expect(row, 'an unreadable chain comes back with nothing to settle').toBeDefined()
+    expect(row!.proposal!.proposes).toMatch(/Realign the pledge identifiers/)
+    expect(row!.proposal!.basis.map((line) => `${line.what} ${line.detail}`).join(' ')).toMatch(
+      /cannot do.*Draft the description/is,
+    )
+  })
+
+  test('a decision on the mapping moves a counted figure through the session layer', () => {
+    const { outcome, session } = work('propose-the-mapping', { attribute: 'suspense-amount' })
+    const row = outcome['pdm-functional-mapping']!.rows.find((candidate) => candidate.proposal !== null)!
+
+    const before = estateWith(session)
+    const after = estateWith(withDecision(session, decide(row.proposal!, 'accept', {}, AT)))
+
+    expect(after.waitingOn(AT).length).toBe(before.waitingOn(AT).length + 1)
+    expect(after.whatYouDecided(AT).moved.some((moved) => /[Mm]apping/.test(moved.what))).toBe(true)
+  })
 })
 
 /* ================================================ 4 · the DQ requirements */

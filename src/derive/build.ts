@@ -1,7 +1,18 @@
 import type { Attribute } from '../model/types'
-import type { Period } from '../model/periods'
+import { periodLabel, type Period } from '../model/periods'
 import { attributes, findAttribute } from '../model/attributes'
-import { isSourced } from '../model/sources'
+import { isSourced, registrationsForSource } from '../model/sources'
+import { lineageNodeId } from '../model/nodeIds'
+import { DESKS, SETTLES, type Proposal } from '../model/proposals'
+/*
+  Where a datum comes from decides where it should be built, so the mapping
+  proposal below asks the sourcing derivation rather than reading the
+  registrations itself. One answer to "which register is the record for this",
+  not two — the sourcing block prints it and the mapping follows it, and a
+  second reading here is exactly how two screens come to tell one visitor two
+  stories about one datum.
+*/
+import { goldenSourceAsAt } from './sourcing'
 import {
   consumerDataSets,
   dataProducts,
@@ -225,4 +236,194 @@ export function stepsReading(sourceId: string, period: Period): Transformation[]
 /** The products no consumer data set draws from, as at the period. */
 export function productsFeedingNoDataSet(period: Period): DataProduct[] {
   return products().filter((product) => existsAsAt(product, period) && dataSetsDrawingOn(product.id, period).length === 0)
+}
+
+/* ============================================ what is proposed, and to whom */
+
+/**
+ * HOW DOES THIS GET FROM SOURCE TO DATA PRODUCT — PROPOSED RATHER THAN
+ * DESCRIBED.
+ *
+ * The Integration block owns no capability of its own and this is its Change
+ * action, so what it proposes is borrowed from its neighbours: where a datum
+ * should land is the translation initiative's mapping agent, and what the steps
+ * between the register and the product actually do is the lineage initiative's
+ * semantic bridge. The block is served by the people either side of it, which
+ * is the finding the environment exists to make about it.
+ *
+ * **Two states propose and the third does not.** A datum nothing publishes is a
+ * mapping to make. A datum that lands somewhere through a chain nobody wrote
+ * down is a mapping that runs and cannot be read, which is what an examiner is
+ * told today. A datum that lands somewhere through steps that are all described
+ * has been mapped, and offering three buttons under that would be asking for a
+ * decision nobody has to take.
+ *
+ * **The product follows the register.** Which product a datum should land in is
+ * not a matter of taste here: the chain that already reads the register this
+ * datum is the record for runs every month, and landing it anywhere else means
+ * standing up a second chain to read a register something already reads. Where
+ * that register feeds more than one product, the one already publishing most of
+ * what it is the record for is proposed and the others are named as the open
+ * question rather than silently dropped.
+ */
+
+/** The register of record for a datum feeds these products, best candidate first. */
+function landingCandidates(sourceId: string, period: Period): DataProduct[] {
+  const held = new Set(registrationsForSource(sourceId, period).map((registration) => registration.attributeId))
+
+  return productsFedBy(sourceId, period).sort((left, right) => {
+    const carries = (product: DataProduct): number =>
+      product.attributeIds.filter((attributeId) => held.has(attributeId)).length
+    return carries(right) - carries(left) || left.name.localeCompare(right.name)
+  })
+}
+
+/**
+ * What this environment cannot say about a mapping it proposes.
+ *
+ * It holds which registers a chain reads and which attributes a product
+ * publishes. It does not hold the logic of a single step — that absence is the
+ * block's own finding — so it cannot say whether landing one more datum in a
+ * product costs a column or a new step, and an agent that costed it would be
+ * inventing the one number somebody would plan against.
+ */
+const LANDING_QUESTION =
+  'What it would take to carry it, in that chain. This estate records which registers a chain reads and which attributes a product publishes; it does not hold the logic of the steps in between, so it cannot say whether this is one more column on a step that already runs or a step that has to be written.'
+
+const DESCRIPTION_QUESTION =
+  'What the step actually does. That nothing here holds its logic is the finding rather than a gap in this answer, so the description has to come from whoever runs it — no proposal made here can draft the words, because the words would have to be read out of code this cannot see.'
+
+export function mappingProposal(attributeId: string, period: Period): Proposal | null {
+  const attribute = findAttribute(attributeId)
+  if (attribute === null) return null
+
+  const built = buildFor(attributeId, period)
+
+  /* ------------------------------------- a datum nothing publishes yet */
+  if (built.product === null) {
+    const golden = goldenSourceAsAt(attributeId, period)
+    /*
+      No register, no mapping. Sourcing comes before building and saying so is
+      the answer — a proposal to land a datum nothing delivers would be a chain
+      built to carry nothing, which is the fifth of the seven degrees dressed up
+      as the second.
+    */
+    if (golden.source === null) return null
+
+    const candidates = landingCandidates(golden.source.id, period)
+    if (candidates.length === 0) return null
+
+    const landing = candidates[0]!
+    const others = candidates.slice(1)
+
+    return {
+      id: `mapping:${attributeId}`,
+      proposes: `Land ${attribute.name.toLowerCase()} in ${landing.name}, which the chain out of ${golden.source.name} already builds every month.`,
+      basis: [
+        {
+          what: 'Where it comes from',
+          detail: `${golden.source.name} is the register of record for it as at ${periodLabel(period)}, and ${candidates.length === 1 ? 'one product reads that register' : `${candidates.length} products read that register`}.`,
+        },
+        {
+          what: 'Why this product rather than another',
+          detail:
+            others.length === 0
+              ? `${landing.name} is the only thing built on that register, so there is no second chain to choose between. It already publishes ${landing.attributeIds.length} attributes.`
+              : `${landing.name} already publishes more of what ${golden.source.name} is the record for than ${others.map((product) => product.name).join(' or ')} does. That is a reason to prefer it and not a finding — the alternatives are named above rather than dropped.`,
+        },
+        {
+          what: 'What would be rebuilt with it',
+          detail:
+            dataSetsDrawingOn(landing.id, period).length === 0
+              ? `No consumer data set is drawn from ${landing.name} as at ${periodLabel(period)}. Anybody reading this datum afterwards would be taking an extract nothing records, which is how a change reaches a report nobody thought to tell.`
+              : `${dataSetsDrawingOn(landing.id, period).map((set) => set.name).join(' · ')} — each rebuilt with the mapping in it.`,
+        },
+        {
+          what: 'Why nothing publishes it today',
+          detail: built.absence,
+        },
+      ],
+      confidence:
+        others.length === 0
+          ? {
+              level: 'high',
+              because: `Exactly one chain in this estate reads ${golden.source.name}, so there is nothing to get wrong about where this lands. What it would cost to carry is a different question and it is left open below.`,
+            }
+          : {
+              level: 'medium',
+              because: `${candidates.length} products are built on ${golden.source.name} and this is the one already carrying most of what that register is the record for. That is a preference with a reason under it, not a fact about where the datum belongs.`,
+            },
+      openQuestion: LANDING_QUESTION,
+      wouldChange: {
+        hinges: `${golden.source.name} is the register of record for ${attribute.name.toLowerCase()}, and a chain that reads it already runs into ${landing.name}.`,
+        otherwise: `Had ${golden.source.name} fed nothing that runs today, there would be no chain to land this in and what came back would have been a product to stand up rather than a mapping to add — which is a different order of work, on a different desk, at a different price.`,
+        turnsOn: lineageNodeId('source', golden.source.id),
+      },
+      settles: { question: SETTLES.build, desk: DESKS.product },
+      effect: { kind: 'settle-mapping', attributeId, productId: landing.id },
+      wording: {
+        accept: 'Take the mapping',
+        adjust: 'Take it into another product',
+        reject: 'Leave it unmapped',
+        askAdjust: 'Which product should carry it, and why?',
+        askReject: 'Why should it stay out of the model?',
+        decided: {
+          accept: 'You took the mapping as proposed',
+          adjust: 'You mapped it elsewhere',
+          reject: 'You left it unmapped',
+        },
+      },
+    }
+  }
+
+  /* ------------------------- a chain that runs and cannot be read end to end */
+  const dark = built.chain.undocumented
+  if (dark.length === 0) return null
+
+  const first = dark[0]!
+
+  return {
+    id: `mapping:${attributeId}`,
+    proposes: `Record what ${dark.length === 1 ? 'the step' : `the ${dark.length} steps`} between the register and ${built.product.name} ${dark.length === 1 ? 'does' : 'do'} — ${dark.map((step) => step.name).join(' · ')} — so that the mapping of ${attribute.name.toLowerCase()} can be read as well as run.`,
+    basis: [
+      {
+        what: 'Where it lands',
+        detail: `${built.product.name}, rebuilt every month, fed by ${built.sourceIds.length} ${built.sourceIds.length === 1 ? 'register' : 'registers'} and carrying ${built.product.attributeIds.length} attributes.`,
+      },
+      {
+        what: `${dark.length} of ${built.chain.steps.length} steps exist only as code`,
+        detail: `${dark.map((step) => `${step.name} has run since ${step.since === 'in-force-at-open' ? 'before this record opens' : periodLabel(step.since)}`).join('; ')}. The chain runs; nobody can say what it does to the numbers passing through it.`,
+      },
+      {
+        what: 'What this proposal cannot do',
+        detail:
+          'Draft the description. Nothing in this estate holds the logic of a step — which is the finding rather than a shortcoming of this answer — so what is being proposed is that somebody who can read it writes it down, not that the environment writes it for them.',
+      },
+    ],
+    confidence: {
+      level: 'high',
+      because:
+        'There is no judgement in it. The steps run every month, nothing anywhere describes them, and the only thing being proposed is that what they do is written down — which is what an examiner asks for and what a definition change has to be reasoned through today without.',
+    },
+    openQuestion: DESCRIPTION_QUESTION,
+    wouldChange: {
+      hinges: `${first.name} runs between the register and ${built.product.name} every month, and nobody ever wrote down what it does.`,
+      otherwise: `Had every step in this chain been described, the mapping would already be readable end to end and there would be nothing here to propose — the answer would have been that ${attribute.name.toLowerCase()} is mapped, which is the rarer half of this estate.`,
+      turnsOn: lineageNodeId('transformation', first.id),
+    },
+    settles: { question: SETTLES.build, desk: DESKS.product },
+    effect: { kind: 'settle-mapping', attributeId, productId: built.product.id },
+    wording: {
+      accept: 'Commission the description',
+      adjust: 'Commission it on different terms',
+      reject: 'Leave it undescribed',
+      askAdjust: 'What should be described, and by whom?',
+      askReject: 'Why can this stay unreadable?',
+      decided: {
+        accept: 'You put the description on a desk',
+        adjust: 'You put it there on your own terms',
+        reject: 'You left the chain unreadable',
+      },
+    },
+  }
 }
