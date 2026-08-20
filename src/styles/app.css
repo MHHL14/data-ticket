@@ -2541,3 +2541,93 @@
   padding: var(--space-xs);
   margin-top: var(--space-sm);
 }
+
+/* =================================================================== EXPLORE
+   The way in. Below the results table rather than inside it, because these
+   are not more rows: they are what the estate has to say about the answer —
+   the near misses, the way on, and what is waiting on somebody.
+
+   Same padding as the list header so the two read as one column, and the same
+   measure so nothing here becomes a wall of text beside a table.
+   ============================================================================ */
+.explore__after {
+  padding: 0 var(--space-md) var(--space-xl);
+}
+
+.explore__heading {
+  font-size: var(--fs-subheading);
+  color: var(--text-heading);
+  margin-top: var(--space-lg);
+}
+
+.explore__lead {
+  max-width: 86ch;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin-top: var(--space-2xs);
+}
+
+/* The near miss carries the accent, because it is the answer this screen
+   exists to give: not "no", but "we have something very like it, and here is
+   how it differs". */
+.explore__near-list {
+  max-width: 96ch;
+  list-style: none;
+  margin-top: var(--space-xs);
+  padding: 0;
+}
+
+.explore__near-list li {
+  border-left: var(--accent-bar-w) solid var(--yellow);
+  background: var(--yellow-vlight);
+  padding: var(--space-xs) var(--space-sm);
+}
+
+.explore__near-list li + li {
+  margin-top: var(--space-2xs);
+}
+
+.explore__near-says {
+  display: block;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin-top: var(--space-2xs);
+}
+
+/* The four ways in, for somebody who has not asked anything yet. Two columns
+   at this width so all four are on the screen at once: a way in below the
+   fold is not a way in. */
+.explore__ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(32ch, 1fr));
+  gap: var(--space-md);
+  text-align: left;
+}
+
+.explore__way {
+  border-top: var(--border-default) solid var(--surface-border);
+  padding-top: var(--space-xs);
+}
+
+.explore__way .explore__heading {
+  margin-top: 0;
+}
+
+.explore__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs);
+  margin-top: var(--space-xs);
+}
+
+.explore__focus,
+.explore__queue,
+.explore__near,
+.explore__exit {
+  max-width: 96ch;
+}
+
+.explore__exit .handover__list {
+  max-width: 86ch;
+  margin-bottom: var(--space-sm);
+}

@@ -1,7 +1,7 @@
 import type { ViewState } from '../routes'
 import type { Destination } from '../model/destinations'
 import { blocks } from '../model/blocks'
-import { underneath } from '../model/destinations'
+import { underneath, waysIn } from '../model/destinations'
 import { useEstate } from './SessionContext'
 
 /**
@@ -50,7 +50,7 @@ export function SideNav({ view, onChange }: { view: ViewState; onChange: (next: 
   }
 
   return (
-    <nav className="shell__side" aria-label="Blocks and what sits underneath them">
+    <nav className="shell__side" aria-label="Ways in, the blocks, and what sits underneath them">
       {/*
         Both groups in one element on purpose. The column spaces its children
         apart so the note sits at the bottom, and adding the second group as a
@@ -58,6 +58,24 @@ export function SideNav({ view, onChange }: { view: ViewState; onChange: (next: 
         group heading marooned in the middle of the gap.
       */}
       <div className="shell__nav">
+        {/*
+          The ways in come first, and they are a group rather than four more
+          blocks. A trigger is an occasion to arrive, not a part of the estate:
+          run the two lists together and a visitor reads "Explore" as a fifth
+          part of the ecosystem, which it is not — and one of the blocks
+          becomes the front door, which the design says none of them is.
+
+          The figure beside a way in is a population its screen lists, under
+          the same rule the blocks follow. Explore shows the approval queue, so
+          the number is the terms waiting on somebody — and it is the one
+          number in this nav a visitor can move themselves.
+        */}
+        <p className="shell__group">Ways in</p>
+        <ul className="shell__blocks">
+          {waysIn.map((way) => entry(way.id, way.label, estate.wayInCount(way.id, view.period)))}
+        </ul>
+
+        <p className="shell__group">The estate</p>
         <ul className="shell__blocks">
           {blocks.map((block) => entry(block.id, block.label, estate.blockCount(block.id, view.period)))}
         </ul>

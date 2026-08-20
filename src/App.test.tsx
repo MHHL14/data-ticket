@@ -25,6 +25,12 @@ describe('App', () => {
   beforeEach(() => {
     clearUnlock()
     window.location.hash = ''
+    /*
+      A session survives a reload, which is the point of it — and would
+      otherwise survive from one test into the next, so that a decision taken
+      in one of them quietly moved the figures another one asserts on.
+    */
+    window.localStorage.clear()
   })
 
   test('the gate stands in front of the environment', () => {
@@ -453,5 +459,92 @@ describe('App', () => {
 
     expect(window.location.hash).toContain('sel=structured-lexicon-index')
     expect(screen.getByRole('complementary', { name: 'Structured lexicon index' })).toBeInTheDocument()
+  })
+})
+
+/**
+ * THE ONE THAT PROVES THE SESSION LAYER FROM THE OUTSIDE.
+ *
+ * Every test of `withSession` proves a decision moves a figure. None of them
+ * proves a *visitor* moves one: that they can take a decision on one screen
+ * and find that three other screens have moved because of it. That is the
+ * whole difference between a decision landing and a button lighting up, and
+ * it is only observable end to end.
+ */
+describe('a decision taken in one place', () => {
+  beforeEach(() => {
+    clearUnlock()
+    window.location.hash = ''
+    window.localStorage.clear()
+  })
+
+  const NUMBERS = /\D/g
+
+  function navCount(label: RegExp): number {
+    return Number((screen.getByRole('button', { name: label }).textContent ?? '').replace(NUMBERS, ''))
+  }
+
+  function termsInForce(): number {
+    return Number((screen.getByTestId('caption-conflicts').textContent ?? '').match(/of the (\d+) terms/)![1])
+  }
+
+  test('moves every figure that depends on it, on every screen that shows one', async () => {
+    const user = await enter()
+
+    /* Where the estate stands before anybody decides anything. */
+    await user.type(screen.getByLabelText('Search attributes, terms and consumers'), 'IFRS 9 lifetime')
+    const before = within(estateTable()).getAllByRole('row')[1]!
+    expect(before).toHaveTextContent('In approval')
+    expect(before).toHaveTextContent('Have the data, not the concept')
+
+    const inForceBefore = termsInForce()
+    const waitingBefore = navCount(/^Explore/)
+    expect(waitingBefore).toBeGreaterThan(0)
+
+    /* The decision, taken on the way in, beside the answer that prompted it. */
+    await user.click(screen.getByRole('button', { name: /^Explore/ }))
+    await user.click(within(screen.getByTestId('explore-focus')).getByRole('button', { name: 'Accept' }))
+
+    /* One: the queue in the nav, which is the first figure a visitor sees. */
+    expect(navCount(/^Explore/)).toBe(waitingBefore - 1)
+
+    /* Two: the answer on the screen the decision was taken on. */
+    expect(screen.queryByTestId('near-not-agreed')).not.toBeInTheDocument()
+    expect(screen.getByTestId('session-count')).toHaveTextContent('1 decision')
+
+    /* Three: the requirements list — the lexicon in force, the row's status, and its degree. */
+    await user.click(screen.getByRole('button', { name: /^Requirements & Definitions/ }))
+    expect(termsInForce()).toBe(inForceBefore + 1)
+
+    const after = within(estateTable()).getAllByRole('row')[1]!
+    expect(after).not.toHaveTextContent('In approval')
+    expect(after).not.toHaveTextContent('Have the data, not the concept')
+
+    /* Four: the drawer behind the row, which answers the same question in words. */
+    await user.click(within(after).getByRole('button', { name: /PD — IFRS 9 lifetime/ }))
+    const drawer = screen.getByRole('complementary', { name: /PD — IFRS 9 lifetime/ })
+    expect(drawer).not.toHaveTextContent('the term sat in the approval queue at this period')
+  })
+
+  /**
+   * And reset puts every one of them back, which is what makes a shared link
+   * usable by the next person who opens it.
+   */
+  test('and reset returns every one of them to where it started', async () => {
+    const user = await enter()
+    await user.type(screen.getByLabelText('Search attributes, terms and consumers'), 'IFRS 9 lifetime')
+    const inForceBefore = termsInForce()
+    const waitingBefore = navCount(/^Explore/)
+
+    await user.click(screen.getByRole('button', { name: /^Explore/ }))
+    await user.click(within(screen.getByTestId('explore-focus')).getByRole('button', { name: 'Accept' }))
+    expect(navCount(/^Explore/)).toBe(waitingBefore - 1)
+
+    await user.click(screen.getByRole('button', { name: 'Reset' }))
+    await user.click(screen.getByRole('button', { name: 'Discard them' }))
+
+    expect(navCount(/^Explore/)).toBe(waitingBefore)
+    await user.click(screen.getByRole('button', { name: /^Requirements & Definitions/ }))
+    expect(termsInForce()).toBe(inForceBefore)
   })
 })

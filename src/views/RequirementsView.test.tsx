@@ -336,6 +336,25 @@ describe('RequirementsView', () => {
     expect(handover).toHaveTextContent(/to build/i)
   })
 
+  /**
+   * The dead end hands over rather than ending. This box filters this table,
+   * which is browsing; asking the whole estate — consumers, entities,
+   * registers, and the seven-degree answer with the near miss named — is a
+   * different question with a screen of its own, and the query goes with the
+   * visitor so nothing is typed twice.
+   */
+  test('the empty state offers the whole estate, carrying what was typed', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<RequirementsView view={{ ...DEFAULT_VIEW, query: 'zzzz-nothing' }} onChange={onChange} />)
+
+    await user.click(screen.getByRole('button', { name: /Ask the whole estate/ }))
+
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({ destination: 'explore', query: 'zzzz-nothing', selected: null }),
+    )
+  })
+
   test('selecting a row reports it', async () => {
     const user = userEvent.setup()
     const onChange = vi.fn()

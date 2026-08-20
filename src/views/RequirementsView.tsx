@@ -437,6 +437,21 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
               Start a request for it
             </button>
           )}
+          {/*
+            And the way out of the block altogether. This box filters *this
+            table*, which is browsing and is worth keeping — but a name absent
+            from two hundred attributes may well be a consumer, an entity or a
+            register, and the seven-degree answer with the near miss stated is
+            a question rather than a filter. Explore is where that is asked,
+            and the wording goes with the visitor so nothing is typed twice.
+          */}
+          <button
+            className="button button--quiet"
+            type="button"
+            onClick={() => onChange({ ...view, destination: 'explore', selected: null })}
+          >
+            Ask the whole estate instead
+          </button>
         </>
       )}
     />

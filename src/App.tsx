@@ -11,6 +11,7 @@ import { ToBeBuiltView } from './views/ToBeBuiltView'
 import { ArchitectureView } from './views/ArchitectureView'
 import { InitiativeView } from './views/InitiativeView'
 import { ProvenancePanel } from './views/ProvenancePanel'
+import { ExploreView } from './views/triggers/ExploreView'
 import { AttributeDrawer } from './views/AttributeDrawer'
 import { SourceDrawer } from './views/SourceDrawer'
 import { EntityDrawer } from './views/EntityDrawer'
@@ -29,7 +30,7 @@ import { parseLineageNodeId, type LineageNodeKind } from './model/nodeIds'
 import { entities } from './model/entities'
 import { capabilities } from './model/capabilities'
 import { blockById } from './model/blocks'
-import { isUnderneath } from './model/destinations'
+import { isUnderneath, isWayIn } from './model/destinations'
 
 /**
  * State flows one way. The view state lives here, in one place; every change
@@ -210,9 +211,11 @@ export function App() {
    * A selection only means something in a block that has rows to select, so
    * the drawer belongs to the built block alone.
    */
-  const where = isUnderneath(view.destination)
-    ? ({ kind: 'underneath', id: view.destination } as const)
-    : ({ kind: 'block', id: view.destination } as const)
+  const where = isWayIn(view.destination)
+    ? ({ kind: 'way-in', id: view.destination } as const)
+    : isUnderneath(view.destination)
+      ? ({ kind: 'underneath', id: view.destination } as const)
+      : ({ kind: 'block', id: view.destination } as const)
   const built = where.kind === 'block' && blockById(where.id).built
   /*
     Which block decides which kind of selection means anything. Two blocks have
@@ -312,6 +315,13 @@ export function App() {
             )}
             {view.about ? (
               <ProvenancePanel view={view} onChange={change} />
+            ) : where.kind === 'way-in' ? (
+              /*
+                The first of the four ways in. It is not a block and does not
+                render as one: it answers a question over all four rather than
+                listing any one of them.
+              */
+              <ExploreView view={view} onChange={change} />
             ) : where.kind === 'underneath' ? (
               /*
                 All three underneath have their own screen now, and each renders

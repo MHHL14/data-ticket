@@ -1,5 +1,6 @@
-import type { BlockId, TermStatus } from '../model/types'
+import type { BlockId, TermStatus, TriggerId } from '../model/types'
 import type { UnderneathId } from '../model/destinations'
+import { termsAwaitingApproval } from '../model/proposals'
 import { capabilitiesToBuild } from '../model/capabilities'
 import { initiatives } from '../model/initiatives'
 import { requirementsAsAt } from '../model/requirements'
@@ -170,5 +171,30 @@ export function underneathCount(id: UnderneathId): number | null {
       return null
     case 'initiatives':
       return initiatives.length
+  }
+}
+
+/**
+ * The same for the ways in, under the same rule: a number only where the
+ * screen behind it lists the population it counts.
+ *
+ * Explore counts the terms sitting in the approval queue at the period, which
+ * is exactly what that screen puts in front of a visitor who has not asked
+ * anything yet — one proposal per row, each with three buttons on it. It is
+ * the one figure in the nav a visitor can move themselves: approve a term and
+ * it falls by one, here and on every screen that reads the queue, which is
+ * what tells them the decision landed rather than lit up.
+ */
+export function wayInCount(id: TriggerId, period: Period, overlay?: TermOverlay): number | null {
+  switch (id) {
+    case 'explore':
+      return termsAwaitingApproval(period, overlay).length
+    /*
+      The other three have no screen yet, so they are not in the nav to be
+      counted. A figure beside a destination that draws nothing would be the
+      environment counting a room nobody can walk into.
+    */
+    default:
+      return null
   }
 }

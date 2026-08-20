@@ -1,11 +1,12 @@
-import type { Term } from '../model/types'
+import type { Term, TriggerId } from '../model/types'
 import { approvedAsAt, definitionAt, type TermOverlay } from '../model/terms'
 import { decisionFor, type Session } from '../model/session'
+import type { Decision } from '../model/proposals'
 import { proposalById, termApprovalProposals, termsAwaitingApproval } from '../model/proposals'
 import type { Period } from '../model/periods'
 
 import { availabilityBasis, availabilityFor, availabilityLabel, portfolioAvailability, MEANINGFUL_PRESENCE } from './availability'
-import { blockCount, requirementTotal, termTotal, termTotalAsAt, underneathCount } from './counts'
+import { blockCount, requirementTotal, termTotal, termTotalAsAt, underneathCount, wayInCount } from './counts'
 import { conflictCount, conflictForTerm, conflicts } from './conflicts'
 import { coverageForAttribute, overallCoverage } from './coverage'
 import { sortByDemand } from './attributeOrder'
@@ -65,6 +66,7 @@ import {
 } from './timeliness'
 import { brokenChains, lineageNodeId, parseLineageNodeId, walk } from './lineage'
 import { reconciliationsFor } from './reconciliation'
+import { lookUp } from './lookup'
 
 /**
  * THE ESTATE AS THIS VISITOR HAS LEFT IT.
@@ -251,6 +253,14 @@ const PASSED_THROUGH = {
 interface SessionAware {
   /** The lexicon in force at the period, this visitor's own approvals included. */
   termTotalAsAt: (period: Period) => number
+  /**
+   * The figure in the nav beside Explore: the terms still waiting on somebody.
+   * The one count a visitor can move themselves, which is exactly why it has
+   * to be read through here.
+   */
+  wayInCount: (id: TriggerId, period: Period) => number | null
+  /** The whole estate asked one question, with the near miss stated as one. */
+  lookUp: (query: string, period: Period) => ReturnType<typeof lookUp>
   availabilityBasis: (attributeId: string, period: Period) => ReturnType<typeof availabilityBasis>
   availabilityFor: (attributeId: string, period: Period) => ReturnType<typeof availabilityFor>
   portfolioAvailability: (useCaseId: string, period: Period) => ReturnType<typeof portfolioAvailability>
@@ -261,6 +271,19 @@ interface SessionAware {
   termsAwaitingApproval: (period: Period) => Term[]
   termApprovalProposals: (period: Period) => ReturnType<typeof termApprovalProposals>
   proposalById: (id: string, period: Period) => ReturnType<typeof proposalById>
+  /**
+   * The proposals this visitor has already settled, resolved as they stood
+   * when they settled them.
+   *
+   * A separate reader rather than a looser `proposalById`, and the reason is
+   * the difference between two questions a screen asks. *What is still on
+   * offer* must not include a term the visitor approved a minute ago — that is
+   * the queue falling by one, which is the whole point. *What did I decide*
+   * must still be able to draw the thing that was decided, or the card
+   * vanishes at the moment of the decision and the visitor is shown nothing
+   * for having acted.
+   */
+  decidedProposals: (period: Period) => { proposal: NonNullable<ReturnType<typeof proposalById>>; decision: Decision }[]
   /** What this visitor already decided about a proposal, or null. */
   decisionFor: (proposalId: string) => ReturnType<typeof decisionFor>
   /** The session itself, for the screens whose subject is what the visitor did. */
@@ -284,6 +307,8 @@ export function estateWith(session: Session): Estate {
     ...PASSED_THROUGH,
     session,
     termTotalAsAt: (period) => termTotalAsAt(period, overlay),
+    wayInCount: (id, period) => wayInCount(id, period, overlay),
+    lookUp: (query, period) => lookUp(query, period, overlay),
     availabilityBasis: (attributeId, period) => availabilityBasis(attributeId, period, overlay),
     availabilityFor: (attributeId, period) => availabilityFor(attributeId, period, overlay),
     portfolioAvailability: (useCaseId, period) => portfolioAvailability(useCaseId, period, overlay),
@@ -293,6 +318,12 @@ export function estateWith(session: Session): Estate {
     termsAwaitingApproval: (period) => termsAwaitingApproval(period, overlay),
     termApprovalProposals: (period) => termApprovalProposals(period, overlay),
     proposalById: (id, period) => proposalById(id, period, overlay),
+    decidedProposals: (period) =>
+      session.decisions.flatMap((decision) => {
+        /* Resolved without the overlay, which is exactly what makes it resolvable. */
+        const proposal = proposalById(decision.proposalId, period)
+        return proposal === null ? [] : [{ proposal, decision }]
+      }),
     decisionFor: (proposalId) => decisionFor(session, proposalId),
   }
 }

@@ -1,4 +1,4 @@
-import type { BlockId } from './types'
+import type { BlockId, TriggerId } from './types'
 import { blockById, blocks } from './blocks'
 
 /**
@@ -25,8 +25,51 @@ import { blockById, blocks } from './blocks'
 
 export type UnderneathId = 'to-be-built' | 'architecture' | 'initiatives'
 
-/** What a hash route may name: one of the four blocks, or one of the three underneath them. */
-export type Destination = BlockId | UnderneathId
+/**
+ * A WAY IN — A REASON TO ARRIVE RATHER THAN A PART OF THE ESTATE.
+ *
+ * The blocks are the places; the triggers are the occasions. *Do we already
+ * have this* is not a fifth part of the estate, it is an approach to all four
+ * of them: Explore searches what exists, Run reads a period, Prove assembles
+ * from what happened, Change adds to it. Which is why they are a group of
+ * their own at the top of the nav rather than four more blocks — and why no
+ * block is the front door.
+ *
+ * Only the ways in that have a screen behind them are listed. A destination a
+ * URL accepts and no screen draws is the nav disagreeing with the screen,
+ * which is the one contradiction this environment cannot survive; the other
+ * three arrive with the plans that build them.
+ */
+export interface WayIn {
+  id: TriggerId
+  label: string
+  /** The question somebody arrives with. */
+  question: string
+  /** What it does, present tense, so nothing here promises a screen that is not there. */
+  holds: string
+}
+
+export const waysIn: readonly WayIn[] = [
+  {
+    id: 'explore',
+    label: 'Explore',
+    question: 'do we already have this',
+    holds: 'the whole estate searched at once — attributes, the lexicon terms behind them, the consumers asking and the entities delivering — answered in one of the seven degrees with the near miss named, and never with a bare no',
+  },
+]
+
+export function wayInById(id: TriggerId): WayIn {
+  const found = waysIn.find((candidate) => candidate.id === id)
+  if (!found) throw new Error(`Unknown way in: ${id}`)
+  return found
+}
+
+export function isWayIn(value: string): value is TriggerId {
+  return waysIn.some((candidate) => candidate.id === value)
+}
+
+/** What a hash route may name: a way in, one of the four blocks, or one of the three underneath them. */
+export type Destination = BlockId | UnderneathId | TriggerId
 
 export interface Underneath {
   id: UnderneathId
@@ -69,9 +112,10 @@ export function isUnderneath(value: string): value is UnderneathId {
 }
 
 export function isDestination(value: string): value is Destination {
-  return isUnderneath(value) || blocks.some((block) => block.id === value)
+  return isWayIn(value) || isUnderneath(value) || blocks.some((block) => block.id === value)
 }
 
 export function destinationLabel(destination: Destination): string {
+  if (isWayIn(destination)) return wayInById(destination).label
   return isUnderneath(destination) ? underneathById(destination).label : blockById(destination).label
 }
