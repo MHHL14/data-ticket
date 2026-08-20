@@ -138,6 +138,31 @@ describe('asking for something the estate does not hold', () => {
     expect(raised).toHaveTextContent('zzzz-nothing-carries-this')
     expect(screen.queryByRole('button', { name: 'Start a request for it' })).not.toBeInTheDocument()
   })
+
+  /**
+   * AND THE BRIDGE, WHICH IS WHAT MAKES THE EXIT AN EXIT.
+   *
+   * A request that is recorded and goes nowhere is a better dead end than a
+   * bare no, and it is still a dead end. This screen used to say the intake was
+   * the next thing to be built, which was true when it was; it is built, so the
+   * way through has to be a button rather than a sentence.
+   */
+  test('leads on into the intake, carrying what was asked', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(
+      <SessionProvider storage={null}>
+        <ExploreView view={asked} onChange={onChange} />
+      </SessionProvider>,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Start a request for it' }))
+    await user.click(screen.getByRole('button', { name: 'Take it into the intake' }))
+
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({ destination: 'change', flow: 'new', step: 1 }),
+    )
+  })
 })
 
 /**

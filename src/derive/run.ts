@@ -334,7 +334,9 @@ export function entityRun(entityId: string, period: Period): EntityRun {
       : `${history.length} deliveries as at ${periodLabel(period)}: ${late} arrived past the deadline and ${short} fell short of the completeness the agreement asks for. ${
           patterns.length === 0
             ? 'Nothing in that history recurs.'
-            : `${patterns.length} of those lateness${patterns.length === 1 ? ' is' : 'es are'} a pattern rather than an accident.`
+            : patterns.length === 1
+              ? 'One of those late deliveries is a pattern rather than an accident.'
+              : `${patterns.length} of those late deliveries are patterns rather than accidents.`
         }`
 
   return { entityId, entityName: entity.name, history, patterns, quality, deviations, says }

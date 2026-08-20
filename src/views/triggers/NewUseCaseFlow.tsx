@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import type { ViewState } from '../../routes'
 import type { RaisedDemand } from '../../model/demand'
+import type { RaisedRequest } from '../../model/session'
 import type { UseCaseKind } from '../../model/types'
 import {
   ORIGIN_LABELS,
@@ -121,12 +122,30 @@ export function NewUseCaseFlow({ view, onChange }: { view: ViewState; onChange: 
   const step = view.step ?? 1
 
   /**
+   * WHAT EXPLORE ALREADY KNEW, AND THE REASON IT IS NOT TYPED AGAIN.
+   *
+   * A search that came back short and was raised as a request is the ordinary
+   * way somebody arrives here: they asked whether the bank already had a thing,
+   * were told it did not, and pressed on. Making them retype the sentence they
+   * had just typed would be the environment doing to them exactly what it
+   * argues the bank does to everybody — and the request already holds their
+   * wording, so it is carried.
+   *
+   * Read from the session rather than from the URL. The request is the thing
+   * that was raised, and a half-filled form is not a finding to forward, so
+   * neither of them belongs in an address.
+   */
+  const carried = estate.session.requests[estate.session.requests.length - 1] ?? null
+
+  /**
    * The half-filled form. Component state rather than URL state, and
    * deliberately: a partly typed report is not a finding anybody sends to a
    * colleague, and it should not survive a shared link. Everything that *is*
    * worth sending — which report, which step — is in the address.
    */
-  const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT)
+  const [draft, setDraft] = useState<Draft>(() =>
+    carried === null ? EMPTY_DRAFT : { ...EMPTY_DRAFT, wording: carried.wording },
+  )
   const set = (patch: Partial<Draft>) => setDraft((current) => ({ ...current, ...patch }))
 
   const go = (next: number) => onChange({ ...view, step: next })
@@ -203,7 +222,7 @@ export function NewUseCaseFlow({ view, onChange }: { view: ViewState; onChange: 
       </header>
 
       <div className="change__body">
-        {step === 1 && <RequestStep draft={draft} set={set} onNext={() => go(2)} demand={demand} />}
+        {step === 1 && <RequestStep draft={draft} set={set} onNext={() => go(2)} demand={demand} carried={carried} />}
         {step === 2 && (
           <ScopeStep
             draft={draft}
@@ -241,11 +260,14 @@ function RequestStep({
   set,
   onNext,
   demand,
+  carried,
 }: {
   draft: Draft
   set: (patch: Partial<Draft>) => void
   onNext: () => void
   demand: RaisedDemand | null
+  /** The request this intake was opened out of, where it was. */
+  carried: RaisedRequest | null
 }) {
   const [documentId, setDocumentId] = useState(library[0]!.id)
   const [articleId, setArticleId] = useState(library[0]!.articles[0]!.id)
@@ -321,6 +343,14 @@ function RequestStep({
             placeholder="A monthly view of default status and collateral value across the book, with days past due behind it."
           />
         </Field>
+
+        {carried !== null && (
+          <p className="change__note" data-testid="carried-in">
+            Carried in from a search that came back short, so that none of it is typed twice: “{carried.wording}”,
+            asked as at {periodLabel(carried.period)}, now waiting on {carried.waitingOn}. Change any of it — this is
+            your report and the search was only where it started.
+          </p>
+        )}
       </Panel>
 
       <Panel

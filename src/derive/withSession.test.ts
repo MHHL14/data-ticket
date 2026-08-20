@@ -314,6 +314,53 @@ describe('a use case the visitor raised', () => {
 })
 
 /**
+ * THE NAV FIGURE AND THE LIST BEHIND IT, WHICH THE BROWSER CAUGHT OUT.
+ *
+ * The queue on the Change screen is one queue, whichever door the work came
+ * through — a search raised out of Explore, an approval raised out of the
+ * intake, a break sent back to be corrected out of Run. The figure beside
+ * Change in the nav counted only the first two, so a visitor who corrected a
+ * deviation saw a list of three under a figure that said two. That is the nav
+ * disagreeing with the screen behind it, which is the single contradiction this
+ * environment cannot survive, and it is exactly the shape it always takes:
+ * something composed in one place and counted in another.
+ */
+describe('what waits on somebody', () => {
+  const DEVIATION = estateWith(EMPTY_SESSION).deviationProposals(AT_2026)[0]!
+
+  const corrected = withDecision(EMPTY_SESSION, decide(DEVIATION, 'accept', {}, AT_2026))
+
+  test('the figure beside Change counts exactly the queue its screen lists', () => {
+    for (const session of [EMPTY_SESSION, accepted(), corrected]) {
+      const estate = estateWith(session)
+      expect(estate.wayInCount('change', AT_2026)).toBe(estate.waitingOn(AT_2026).length)
+    }
+  })
+
+  test('a break sent back to be corrected lands on a named desk', () => {
+    const waiting = estateWith(corrected).waitingOn(AT_2026)
+
+    expect(waiting).toHaveLength(1)
+    expect(waiting[0]!.waitingOn).not.toBe('')
+    expect(waiting[0]!.status).toBe('requested')
+  })
+
+  /**
+   * And accepting it with a reason does not, because that is the one of the
+   * three actions the person taking it settles. A queue that grew by one for
+   * every decision would be saying that deciding never resolves anything.
+   */
+  test('a break accepted with a reason lands on nobody’s desk', () => {
+    const session = withDecision(EMPTY_SESSION, decide(DEVIATION, 'reject', { reason: 'The book is right.' }, AT_2026))
+
+    expect(estateWith(session).waitingOn(AT_2026)).toEqual([])
+    expect(estateWith(session).undecidedDeviations(AT_2026)).toHaveLength(
+      estateWith(EMPTY_SESSION).undecidedDeviations(AT_2026).length - 1,
+    )
+  })
+})
+
+/**
  * THE ONE THAT KEEPS THE OTHERS TRUE.
  *
  * Every test above proves the session layer moves a figure. None of them

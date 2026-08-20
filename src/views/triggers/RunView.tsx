@@ -2,6 +2,7 @@ import type { ViewState, RunPath } from '../../routes'
 import type { Deviation } from '../../derive/quality'
 import { RUN_PATHS } from '../../routes'
 import { touchpoints } from './runTouchpoints'
+import { attributeById } from '../../model/attributes'
 import { entities, deliversIn } from '../../model/entities'
 import { periodLabel } from '../../model/periods'
 import { BOOKS_CLOSE_DAY } from '../../model/rebuilds'
@@ -304,6 +305,7 @@ function FromThePeriod({ view, onOpen }: { view: ViewState; onOpen: (deviation: 
             .slice(0, SHOWN)
             .map((deviation) => (
               <li key={estate.deviationId(deviation)}>
+                <strong>{attributeById(deviation.attributeId).name}</strong> —{' '}
                 {deviation.recordsDeviating.toLocaleString('en-GB')} records failing at{' '}
                 {entities.find((entity) => entity.id === deviation.entityId)?.name ?? deviation.entityId}, deviating
                 since {periodLabel(deviation.deviatingSince)}
@@ -422,6 +424,7 @@ function FromAReport({
           <ul className="change__breaks">
             {run.deviations.slice(0, SHOWN).map((deviation) => (
               <li key={estate.deviationId(deviation)}>
+                <strong>{attributeById(deviation.attributeId).name}</strong> —{' '}
                 {deviation.recordsDeviating.toLocaleString('en-GB')} records failing at{' '}
                 {entities.find((entity) => entity.id === deviation.entityId)?.name ?? deviation.entityId}, deviating
                 since {periodLabel(deviation.deviatingSince)}
@@ -510,10 +513,17 @@ function FromAnEntity({
             </li>
           ))}
         </ul>
+        {/*
+          The swatch is the span and the words sit beside it, which is what the
+          class is for. Putting the text inside a ten-pixel square stacked three
+          labels on top of each other — the browser found it, and no test would
+          have, because the markup was perfectly valid and read correctly to a
+          screen reader.
+        */}
         <p className="strip__legend">
-          <span className="strip__key strip__key--met">met the standard</span>
-          <span className="strip__key strip__key--short">short of it</span>
-          <span className="strip__key strip__key--late">arrived late</span>
+          <span className="strip__key strip__key--met" /> met the agreed completeness{' '}
+          <span className="strip__key strip__key--short" /> arrived short of it{' '}
+          <span className="strip__key strip__key--late" /> arrived late
         </p>
 
         {run.patterns.length > 0 && (
@@ -543,6 +553,7 @@ function FromAnEntity({
               .slice(0, SHOWN)
               .map((deviation) => (
                 <li key={estate.deviationId(deviation)}>
+                  <strong>{attributeById(deviation.attributeId).name}</strong> —{' '}
                   {deviation.recordsDeviating.toLocaleString('en-GB')} records failing, deviating since{' '}
                   {periodLabel(deviation.deviatingSince)}
                   <button className="button button--quiet" type="button" onClick={() => onOpen(deviation)}>

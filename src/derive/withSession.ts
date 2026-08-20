@@ -611,6 +611,36 @@ export function estateWith(session: Session): Estate {
   const demand = (id: string): RaisedDemand | null => demandById(session, id)
 
   /**
+   * EVERYTHING ON A DESK, WHICHEVER DOOR IT CAME THROUGH.
+   *
+   * One queue and not three. A search that came back short and was raised out
+   * of Explore, an approval the intake put on the lexicon owner, and a break
+   * somebody sent back to be corrected out of Run are all the same thing — a
+   * piece of work handed to a person, sitting until that person gets to it —
+   * and that is where the whole lead time of this estate lives.
+   *
+   * Composed once, above the object, because three readers need it and one of
+   * them is the figure in the nav. It was composed on the Change screen and
+   * counted here, and the browser caught what always happens next: a visitor
+   * who corrected a deviation saw a list of three under a figure that said two.
+   * A nav figure the screen behind it cannot account for is the single
+   * contradiction this environment cannot survive, so the figure is now the
+   * length of the list rather than a second count of the same population.
+   */
+  const waitingOn = (period: Period): Waiting[] => [
+    ...session.requests.map((request) => ({
+      id: `request:${request.id}`,
+      what: `“${request.wording}” — raised out of a search that came back short`,
+      waitingOn: request.waitingOn,
+      status: 'requested' as const,
+      says: `Raised as at ${periodLabel(request.period)}, carrying ${request.carried.length} things the search already knew so that none of them is typed twice.`,
+      raisedAt: request.period,
+    })),
+    ...session.demands.flatMap((raised) => demandApprovals(raised, period, takenBy(session, raised.id), overlay)),
+    ...handovers(session),
+  ]
+
+  /**
    * The step derivations all take the same shape: resolve the demand, or
    * answer as if it held nothing. Null rather than a throw, because a demand id
    * arrives from a URL, and a link to a report the visitor has since reset away
@@ -850,33 +880,7 @@ export function estateWith(session: Session): Estate {
 
     /* ------------------------------------------- what is waiting, and on whom */
 
-    /**
-     * EVERYTHING ON A DESK, WHICHEVER DOOR IT CAME THROUGH.
-     *
-     * One queue and not three. A search that came back short and was raised, an
-     * approval the intake put on the lexicon owner, and a break somebody sent
-     * back to be corrected are all the same thing — a piece of work handed to a
-     * person, sitting until that person gets to it — and that is where the whole
-     * lead time of this estate lives.
-     *
-     * Composed here rather than on each screen, because the figure in the nav
-     * beside Change counts the first two and a screen composing its own list
-     * would eventually disagree with it.
-     */
-    waitingOn: (period) => [
-      ...session.requests.map((request) => ({
-        id: `request:${request.id}`,
-        what: `“${request.wording}” — raised out of a search that came back short`,
-        waitingOn: request.waitingOn,
-        status: 'requested' as const,
-        says: `Raised as at ${periodLabel(request.period)}, carrying ${request.carried.length} things the search already knew so that none of them is typed twice.`,
-        raisedAt: request.period,
-      })),
-      ...session.demands.flatMap((raised) =>
-        demandApprovals(raised, period, takenBy(session, raised.id), overlay),
-      ),
-      ...handovers(session),
-    ],
+    waitingOn,
 
     whatYouDecided: (period) => {
       /*
@@ -936,16 +940,7 @@ export function estateWith(session: Session): Estate {
       return {
         acts: acts(session),
         moved,
-        waiting: [
-          ...session.requests.map((request) => ({ id: request.id, waitingOn: request.waitingOn })),
-          ...session.demands.flatMap((raised) =>
-            demandApprovals(raised, period, takenBy(session, raised.id), overlay).map((approval) => ({
-              id: approval.id,
-              waitingOn: approval.waitingOn,
-            })),
-          ),
-          ...handovers(session).map((handover) => ({ id: handover.id, waitingOn: handover.waitingOn })),
-        ],
+          waiting: waitingOn(period).map((entry) => ({ id: entry.id, waitingOn: entry.waitingOn })),
         takingOn: takingOn(session),
         empty: isEmptySession(session),
       }
@@ -953,11 +948,10 @@ export function estateWith(session: Session): Estate {
 
     termTotalAsAt: (period) => termTotalAsAt(period, overlay),
     /*
-      Change counts what is waiting on somebody as a result of what this
-      visitor raised — which is exactly the population its screen lists, under
-      the rule every other figure in the nav follows. It starts at nought and
-      not at a dash: a way in with nothing waiting on it and a way in with
-      nothing to count are different statements, and this one has a count.
+      Change counts what is waiting on somebody, which is exactly the population
+      its screen lists — the same call, not a second count of it. It starts at
+      nought and not at a dash: a way in with nothing waiting on it and a way in
+      with nothing to count are different statements, and this one has a count.
     */
     /*
       Run counts what its screen lists and nobody has settled: the deviations of
@@ -967,10 +961,7 @@ export function estateWith(session: Session): Estate {
     */
     wayInCount: (id, period) =>
       id === 'change'
-        ? session.demands.reduce(
-            (total, raised) => total + demandApprovals(raised, period, takenBy(session, raised.id), overlay).length,
-            session.requests.length,
-          )
+        ? waitingOn(period).length
         : id === 'run'
           ? openDeviations(period).filter((deviation) => decisionFor(session, deviationId(deviation)) === null).length
           : /*

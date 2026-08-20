@@ -306,8 +306,13 @@ export function ExploreView({ view, onChange }: { view: ViewState; onChange: (ne
                   <strong>{waitingOn(answer.degree)}</strong> — and that handover is where the lead time is.
                 </p>
                 <ul className="handover__list">
-                  {carried.map((line) => (
-                    <li key={line.what}>
+                  {/*
+                    Keyed by position, not by the label. Two near misses carry
+                    the same label — that is what a near miss is, one of
+                    several — and React was dropping the second of them.
+                  */}
+                  {carried.map((line, index) => (
+                    <li key={`${line.what}-${index}`}>
                       <strong>{line.what}</strong> — {line.detail}
                     </li>
                   ))}
@@ -334,17 +339,35 @@ export function ExploreView({ view, onChange }: { view: ViewState; onChange: (ne
                   Raised as at {periodLabel(raised.period)}. It waits on {raised.waitingOn}.
                 </p>
                 <ul className="handover__list">
-                  {raised.carried.map((line) => (
-                    <li key={line.what}>
+                  {raised.carried.map((line, index) => (
+                    <li key={`${line.what}-${index}`}>
                       <strong>{line.what}</strong> — {line.detail}
                     </li>
                   ))}
                 </ul>
                 <p className="handover__note">
-                  The eleven-step intake that turns this into a use case is the next thing to be built. Saying so costs
-                  less than a button that quietly does nothing — what has happened is real: the request is in your
-                  session, it is counted in the bar above, and it names the desk it is on.
+                  What has happened is real: the request is in your session, it is counted in the bar above, and it
+                  names the desk it is on. The next move is the intake — eleven steps that turn a request into a
+                  reporting demand the estate can answer — and it opens with what you have already said in it, so that
+                  none of this is typed twice.
                 </p>
+                <button
+                  className="button"
+                  type="button"
+                  onClick={() =>
+                    onChange({
+                      ...view,
+                      destination: 'change',
+                      flow: 'new',
+                      step: 1,
+                      demand: undefined,
+                      selected: null,
+                      query: '',
+                    })
+                  }
+                >
+                  Take it into the intake
+                </button>
                 <p className="callout__requires">
                   Requires · {capabilityAt(touchpoints, 'explore-view:exit').name}
                   <span className="tag tag--build">to build</span>

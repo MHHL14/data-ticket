@@ -232,8 +232,8 @@ function Pack({ view, onChange }: { view: ViewState; onChange: (next: ViewState)
               {assembly.deviated} deviated, {assembly.notRun} could not run.
             </p>
             <p className="change__lead" data-testid="prove-signoff">
-              The pack is assembled and it is not signed. {assembly.signedOffBy} signs it, and nothing here can do that
-              on their behalf — which is the whole reason a pack is worth anything.
+              The pack is assembled and it is not signed: it is {assembly.signedOffBy} who signs it, and nothing here
+              can do that on their behalf — which is the whole reason a pack is worth anything.
             </p>
             <p className="callout__requires">
               Requires · {capabilityAt(touchpoints, 'prove-view:pack').name}
