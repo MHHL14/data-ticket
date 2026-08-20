@@ -51,6 +51,7 @@ import {
   monthsWithNoEvidence,
   uncoveredAsAt,
 } from './coverageOfControls'
+import { dqCheckProposals, dqDrafts, draftChecks } from './dqRequirements'
 import { byRung, investmentFor, rankedToBuild, unblocked, waves } from './investment'
 import { bandUsage, coverageOfBands } from './architecture'
 import {
@@ -381,6 +382,16 @@ const PASSED_THROUGH = {
     have two values.
   */
   uncoveredAsAt,
+  /*
+    The checks that follow from a definition and a criticality. Neither the
+    drafting nor which of them are still wanted moves with a decision — a
+    visitor's approval settles a wording, it does not write a rule — so both
+    pass through. The *proposals* built on top of them do move, because a
+    wording somebody has just approved changes what a validity check would be
+    written against; they are session-aware below.
+  */
+  draftChecks,
+  dqDrafts,
 
   /*
     A conflict is two consumers reading one term differently, dated from the
@@ -532,6 +543,19 @@ interface SessionAware {
   termsAwaitingApproval: (period: Period) => Term[]
   termApprovalProposals: (period: Period) => ReturnType<typeof termApprovalProposals>
   proposalById: (id: string, period: Period) => ReturnType<typeof proposalById>
+  /**
+   * THE CHECKS A DATUM STILL WANTS, PROPOSED — AND READ THROUGH THIS VISITOR'S
+   * OWN APPROVALS.
+   *
+   * Session-aware for one reason, and it is the reason the counterfactual on
+   * these proposals is worth anything: a validity check written against a
+   * wording the bank has agreed is a control, and the same check against a
+   * wording still in the approval queue is a placeholder. Approving that term
+   * is two clicks away in another action, so the proposal has to be able to
+   * change when they do it — and a reader that skipped the overlay would go on
+   * calling it a placeholder after the visitor had settled the wording.
+   */
+  dqCheckProposals: (attributeId: string, period: Period) => ReturnType<typeof dqCheckProposals>
   /**
    * The proposals this visitor has already settled, resolved as they stood
    * when they settled them.
@@ -1238,6 +1262,13 @@ export function estateWith(session: Session): Estate {
           because: 'None of the three actions makes a check stop failing. What changes is that the break is no longer sitting on a desk with nobody’s view on it.',
         },
         {
+          what: 'Quality checks waiting on a control owner',
+          from: 0,
+          to: handedOn('settle-check'),
+          because:
+            'Nothing here writes a rule. A drafted check that nobody has taken a view on is a suggestion; one somebody has settled is on the desk of whoever would have to sign it, which is the only thing that turns a draft into work.',
+        },
+        {
           what: 'Mappings waiting on a data product owner',
           from: 0,
           to: handedOn('settle-mapping'),
@@ -1314,6 +1345,7 @@ export function estateWith(session: Session): Estate {
     termsAwaitingApproval: (period) => termsAwaitingApproval(period, overlay),
     termApprovalProposals: (period) => termApprovalProposals(period, overlay),
     proposalById: (id, period) => proposalById(id, period, overlay),
+    dqCheckProposals: (attributeId, period) => dqCheckProposals(attributeId, period, overlay),
     decidedProposals: (period) =>
       session.decisions.flatMap((decision) => {
         /* Resolved without the overlay, which is exactly what makes it resolvable. */

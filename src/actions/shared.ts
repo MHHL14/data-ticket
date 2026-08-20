@@ -1,11 +1,10 @@
 import type { FieldOption } from '../model/actions'
-import type { Attribute } from '../model/types'
 import { attributeById, attributes } from '../model/attributes'
 import { controls, regimeLabel } from '../model/controls'
 import { entities } from '../model/entities'
 import { PORTFOLIOS } from '../model/demand'
 import { library } from '../model/policyLibrary'
-import { termById, terms } from '../model/terms'
+import { terms } from '../model/terms'
 import { transformations } from '../model/transformations'
 import { periods } from '../model/periods'
 
@@ -122,75 +121,14 @@ export function many(answers: Readonly<Record<string, string | string[]>>, id: s
   return Array.isArray(value) ? value : value.trim() === '' ? [] : [value.trim()]
 }
 
-/* ------------------------------------------------- drafting quality checks */
+/*
+  THE DRAFTED CHECKS MOVED OUT OF HERE, TO `derive/dqRequirements.ts`.
 
-/**
- * THE CHECKS THAT FOLLOW FROM A DEFINITION AND A CRITICALITY.
- *
- * Spec §5.4's Change action in one function, and the requirements block's
- * quality agent reads the same one — because *which quality demands follow from
- * this* is one question, and two implementations of it would eventually give a
- * requirement two different regimes depending on which screen somebody asked
- * from.
- *
- * Nothing here is invented from prose. A check is proposed because of something
- * the record says about the datum: that it is derived, that it is critical,
- * that a term is defined for it at all, that something already arrives for it.
- * An agent that read the sentence of a definition and produced a rule would be
- * claiming a language model this environment does not have.
- */
-export interface DraftCheck {
-  category: 'completeness' | 'validity' | 'consistency' | 'timeliness' | 'plausibility'
-  checks: string
-  /** What in the record put this check on the list. */
-  because: string
-}
-
-export function draftChecks(attribute: Attribute, alreadyChecked: readonly string[]): DraftCheck[] {
-  const drafted: DraftCheck[] = []
-  const term = attribute.orphan ? null : termById(attribute.termId)
-
-  drafted.push({
-    category: 'completeness',
-    checks: `Every instrument in scope carries a value for ${attribute.name.toLowerCase()} at the reporting reference date.`,
-    because:
-      'Completeness follows from the requirement itself rather than from the definition: a datum asked for at a reference date either arrived for every row or it did not, and that is checkable before anybody has agreed what it means.',
-  })
-
-  if (term !== null) {
-    drafted.push({
-      category: 'validity',
-      checks: `Every value falls inside what “${term.name}” admits, on the wording in force at the reporting date.`,
-      because: `The lexicon settles ${term.name.toLowerCase()}, so a value outside that reading is wrong against a definition somebody signed rather than against a convention somebody assumed.`,
-    })
-  }
-
-  if (attribute.derived) {
-    drafted.push({
-      category: 'consistency',
-      checks: `Recomputing ${attribute.name.toLowerCase()} from its inputs reproduces the delivered value, within the tolerance the calculation owner sets.`,
-      because:
-        'It is a computed value, so it is never better than what it is computed from — and a change at the source moves the inputs without moving the derivation, which is the failure that surfaces as a reconciliation break months later.',
-    })
-  }
-
-  if (attribute.cde) {
-    drafted.push({
-      category: 'timeliness',
-      checks: `It arrives before the close it is reported at, for every entity in scope, and a late arrival is reported as late rather than absorbed.`,
-      because:
-        'It is a critical data element, so it inherits the attestation cycle of the returns that read it — and an attestation over a figure that arrived after the close was struck attests to the wrong month.',
-    })
-  }
-
-  if (term === null) {
-    drafted.push({
-      category: 'plausibility',
-      checks: `Values move within the range the previous twelve closes established, and a step outside it is reported rather than smoothed.`,
-      because:
-        'No lexicon term names this, so nothing can be validated against a definition. What is left is the shape of the data over time, which is the only check available where the meaning has never been settled — and saying so is better than proposing a validity rule against nothing.',
-    })
-  }
-
-  return drafted.filter((check) => !alreadyChecked.includes(check.category))
-}
+  They were a derivation living in the actions' shared file, which was harmless
+  until the drafts had to carry proposals: a proposal has to be built out of the
+  same branch that produced the check it is about, or it goes on saying *no
+  lexicon term names this* months after somebody approved one. Written down here
+  because the next reader will look for `draftChecks` in this file, and because
+  a derivation that lives beside the declarations is a derivation a declaration
+  will eventually be tempted to reimplement.
+*/

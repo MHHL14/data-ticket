@@ -6,6 +6,7 @@ import { openDeviations } from './quality'
 import { findLineageNode } from './lineage'
 import { agreementAmendmentProposal, goldenSourceProposal } from './sourcing'
 import { mappingProposal } from './build'
+import { dqCheckProposals } from './dqRequirements'
 import { attributes } from '../model/attributes'
 import { entities } from '../model/entities'
 import { CURRENT_PERIOD, periodIndex, periods, type Period } from '../model/periods'
@@ -101,6 +102,7 @@ function everyProposal(period: Period, overlay?: TermOverlay): Proposal[] {
       const proposal = mappingProposal(attribute.id, period)
       return proposal === null ? [] : [proposal]
     }),
+    ...attributes.flatMap((attribute) => dqCheckProposals(attribute.id, period, overlay)),
   ]
 }
 
@@ -311,5 +313,38 @@ describe('changing what a proposal turns on changes the proposal', () => {
     })
 
     expect(moved.length, 'no mapping proposal turns on a chain that arrives inside the record').toBeGreaterThan(0)
+  })
+
+  /**
+   * The drafted check's, flipped by the visitor themselves.
+   *
+   * A validity check written against a wording the bank has agreed is a
+   * control; the same check against a wording still in the approval queue is a
+   * placeholder that will have to be rewritten if the definition moves. The
+   * counterfactual says exactly that and says approving it is two clicks away —
+   * so approving it has to change the proposal, or the sentence was an
+   * invitation to do something that makes no difference.
+   */
+  test('approving the wording a drafted check turns on changes what is proposed', () => {
+    const onATerm = attributes
+      .flatMap((attribute) => dqCheckProposals(attribute.id, AT))
+      .filter((proposal) => proposal.wouldChange.turnsOn.startsWith('term:'))
+
+    expect(onATerm.length, 'no drafted check turns on a lexicon term').toBeGreaterThan(0)
+
+    const moved = onATerm.filter((proposal) => {
+      const termId = proposal.wouldChange.turnsOn.slice('term:'.length)
+      const overlay: TermOverlay = { approvedFrom: { [termId]: periods[0]! }, redefinedFrom: {} }
+      const attributeId = proposal.effect.kind === 'settle-check' ? proposal.effect.attributeId : ''
+      const after = dqCheckProposals(attributeId, AT, overlay).find((candidate) => candidate.id === proposal.id)
+
+      return (
+        after !== undefined &&
+        after.confidence.level !== proposal.confidence.level &&
+        after.wouldChange.otherwise !== proposal.wouldChange.otherwise
+      )
+    })
+
+    expect(moved.length, 'no drafted check changes when the term it turns on is approved').toBeGreaterThan(0)
   })
 })

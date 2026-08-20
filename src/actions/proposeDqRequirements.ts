@@ -4,7 +4,7 @@ import { termById } from '../model/terms'
 import { controlsForAttribute, regimeLabel, whyNoControlAsAt } from '../model/controls'
 import { rulesForAttributeAsAt } from '../model/dqRules'
 import { periodLabel } from '../model/periods'
-import { attributeOptions, draftChecks, one } from './shared'
+import { attributeOptions, one } from './shared'
 
 /**
  * WHICH QUALITY DEMANDS FOLLOW FROM THIS?
@@ -79,14 +79,28 @@ export const proposeDqRequirements: ActionRun = {
     const term = attribute.orphan ? null : termById(attribute.termId)
     const existing = rulesForAttributeAsAt(attributeId, period)
     const controls = controlsForAttribute(attributeId)
-    const drafts = draftChecks(attribute, existing.map((rule) => rule.category))
+    const drafts = estate.dqDrafts(attributeId, period)
 
     /* ------------------------------------------- the quality requirements agent */
+
+    /**
+     * One proposal per drafted check, matched to its draft by category.
+     *
+     * Both come out of the same derivation — see `derive/dqRequirements.ts` —
+     * so the row and the card cannot come to disagree about what was drafted.
+     * A declaration that drafted the checks itself and asked for the proposals
+     * separately would be two answers to one question, which is the failure
+     * this project has now found six times.
+     */
+    const proposals = estate.dqCheckProposals(attributeId, period)
 
     const proposed: ResultRow[] = drafts.map((draft) => ({
       id: `draft:${draft.category}`,
       says: `${draft.category} — ${draft.checks}`,
-      proposal: null,
+      proposal:
+        proposals.find(
+          (proposal) => proposal.effect.kind === 'settle-check' && proposal.effect.category === draft.category,
+        ) ?? null,
       notes: [{ tone: 'plain', says: 'Why this one, and not one somebody thought of.', detail: draft.because }],
     }))
 

@@ -477,6 +477,56 @@ describe('propose DQ requirements', () => {
     const { outcome } = work('propose-dq-requirements', { attribute: 'default-status' })
     expect(outcome['coverage-analysis']!.found.trim()).not.toBe('')
   })
+
+  /**
+   * A DRAFT IS SOMETHING TO TAKE, NOT SOMETHING TO READ.
+   *
+   * Every check drafted from the definition and the criticality carries its own
+   * proposal, one per category, because a category is what the coverage
+   * analysis counts by and what stops one click settling five checks at once.
+   */
+  test('every drafted check is a proposal in its own right', () => {
+    const { outcome } = work('propose-dq-requirements', { attribute: 'default-status' })
+    const rows = outcome['control-quality-requirements']!.rows
+
+    expect(rows.length).toBeGreaterThan(0)
+    for (const row of rows) {
+      expect(row.proposal, `${row.id} drafts a check and offers nothing to do with it`).not.toBeNull()
+      expect(row.proposal!.effect.kind).toBe('settle-check')
+      expect(row.proposal!.wouldChange.hinges.trim()).not.toBe('')
+      expect(row.proposal!.openQuestion).not.toBeNull()
+    }
+
+    /* One per category, and no category proposed twice. */
+    const categories = rows.map((row) => (row.proposal!.effect.kind === 'settle-check' ? row.proposal!.effect.category : ''))
+    expect(new Set(categories).size).toBe(categories.length)
+  })
+
+  /**
+   * And the validity check turns on the wording it would be written against —
+   * a term nobody has approved is a definition that may still move, and a check
+   * written against it is a placeholder rather than a control. That is a fact
+   * the visitor can flip two clicks away, in the approval queue.
+   */
+  test('a check drafted against a wording nobody has agreed says so, and turns on the term', () => {
+    const { outcome } = work('propose-dq-requirements', { attribute: 'pd-ifrs9-lifetime' })
+    const validity = outcome['control-quality-requirements']!.rows.find((row) => row.id.includes('validity'))
+
+    expect(validity, 'no validity check is drafted for a term nobody has approved').toBeDefined()
+    expect(validity!.proposal!.wouldChange.turnsOn).toBe('term:pd-ifrs9-lifetime')
+    expect(validity!.proposal!.confidence.level).not.toBe('high')
+  })
+
+  test('a decision on a drafted check moves a counted figure through the session layer', () => {
+    const { outcome, session } = work('propose-dq-requirements', { attribute: 'default-status' })
+    const row = outcome['control-quality-requirements']!.rows[0]!
+
+    const before = estateWith(session)
+    const after = estateWith(withDecision(session, decide(row.proposal!, 'accept', {}, AT)))
+
+    expect(after.waitingOn(AT).length).toBe(before.waitingOn(AT).length + 1)
+    expect(after.whatYouDecided(AT).moved.some((moved) => /check/i.test(moved.what))).toBe(true)
+  })
 })
 
 /* ============================================ the four, as a family */

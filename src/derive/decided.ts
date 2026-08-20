@@ -285,6 +285,23 @@ export function handovers(session: Session): Handover[] {
       ]
     }
 
+    if (decision.effect.kind === 'settle-check') {
+      const element = attributeById(decision.effect.attributeId).name
+
+      return [
+        {
+          id: `handover:${decision.proposalId}`,
+          what: `Write the ${decision.effect.category} check over ${element}${decision.action === 'adjust' && decision.adjustment !== undefined ? ` — ${decision.adjustment}` : ''}`,
+          waitingOn:
+            'the control owner — a check is written, signed and put into the monthly run by them, and nothing in this environment writes a rule',
+          status: 'requested' as const,
+          says: 'A drafted check nobody has taken a view on is a suggestion. This one has been settled, so it is on the desk of whoever would have to sign it — and until they do, nothing is watching this datum that was not watching it before.',
+          raisedAt: decision.period,
+          blocking: blockedBy(decision.effect.attributeId, decision.period),
+        },
+      ]
+    }
+
     if (decision.effect.kind === 'settle-mapping') {
       const product = dataProductById(decision.effect.productId)
       const element = attributeById(decision.effect.attributeId).name

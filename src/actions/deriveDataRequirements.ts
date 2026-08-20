@@ -14,7 +14,6 @@ import { rulesForAttribute } from '../model/dqRules'
 import {
   LAST_PERIOD,
   articleOptions,
-  draftChecks,
   entityOptions,
   inheritableOptions,
   many,
@@ -345,7 +344,7 @@ export const deriveDataRequirements: ActionRun = {
     const quality: ResultRow[] = controls.map((row) => {
       const attribute = attributeById(row.attributeId)
       const already = rulesForAttribute(row.attributeId).map((rule) => rule.category)
-      const drafts = draftChecks(attribute, already)
+      const drafts = estate.draftChecks(attribute, already)
 
       const notes: ResultNote[] =
         row.cde && row.rules.length === 0
