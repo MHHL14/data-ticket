@@ -30,6 +30,30 @@ import { isPeriod, type Period } from './periods'
  * in front of the people it is being shown to.
  */
 
+/**
+ * WHAT THIS VISITOR BELIEVES A COVERAGE FIGURE ACTUALLY IS.
+ *
+ * The coverage each entity delivers is an assumption — the spec labels it as
+ * one, and the provenance page prints the label. An assumption somebody can
+ * only disagree with is a wall; an assumption somebody can *set* is a
+ * contribution, and turning an objection into a contribution is the single
+ * most valuable thing that can happen in the room this is shown in.
+ *
+ * It lives here, beside the decisions, because it is the same kind of thing: a
+ * fact about the visitor rather than a fact about the estate, and the one kind
+ * of fact this environment does not derive. The estate re-counted over it is
+ * `estateWith` and nowhere else, which is what keeps *reset* one line and keeps
+ * "counted, never stored" literally true.
+ *
+ * Keyed by entity, valued as the share of the book that entity is believed to
+ * deliver — the same 0-to-1 scale the record's own target is written on, so
+ * that what a visitor types is directly comparable with what they are
+ * replacing. Nothing about the shape of the history changes: the onboarding
+ * ramp, the noise and the late deliveries are all still there, moved to a
+ * different level. See `derive/coverage.ts`.
+ */
+export type AssumedCoverage = Readonly<Record<string, number>>
+
 /** One request the visitor raised, carrying everything the environment already knew. */
 export interface RaisedRequest {
   id: string
@@ -68,11 +92,32 @@ export interface Session {
    * it at all.
    */
   demands: RaisedDemand[]
+  /**
+   * THE ASSUMPTIONS THIS VISITOR SET TO WHAT THEY BELIEVE.
+   *
+   * Held here for the reason a decision is: it cannot be derived, because it
+   * did not come from the estate. What is stored is only the number the person
+   * supplied; everything counted from it — every coverage cell, every
+   * seven-degree answer, every portfolio picture resting on those — is counted
+   * at the moment it is shown, in `derive/coverage.ts` and above it.
+   *
+   * **The version is not bumped for it**, under exactly the argument the
+   * demands field carries: a session written before this existed is a session
+   * in which nothing was adjusted, which is precisely what it means, and an
+   * older reader does not read the field at all.
+   */
+  assumedCoverage: AssumedCoverage
 }
 
 export const SESSION_VERSION = 1
 
-export const EMPTY_SESSION: Session = { version: SESSION_VERSION, decisions: [], requests: [], demands: [] }
+export const EMPTY_SESSION: Session = {
+  version: SESSION_VERSION,
+  decisions: [],
+  requests: [],
+  demands: [],
+  assumedCoverage: {},
+}
 
 export const SESSION_KEY = 'fr-ecosystem-session'
 
@@ -134,9 +179,44 @@ export function demandById(session: Session, demandId: string): RaisedDemand | n
   return session.demands.find((demand) => demand.id === demandId) ?? null
 }
 
+/**
+ * An assumption set to what the visitor believes, or set back.
+ *
+ * Setting it back removes the key rather than writing the record's own figure
+ * into it. The two look identical on screen and are not the same thing: a key
+ * holding 0.98 is somebody who considered the figure and agreed with it, and a
+ * missing key is the record speaking for itself — and only the second may
+ * quietly follow the record if the record ever changes.
+ */
+export function withAssumedCoverage(session: Session, entityId: string, coverage: number): Session {
+  return { ...session, assumedCoverage: { ...session.assumedCoverage, [entityId]: coverage } }
+}
+
+export function withoutAssumedCoverage(session: Session, entityId: string): Session {
+  const { [entityId]: _removed, ...rest } = session.assumedCoverage
+  return { ...session, assumedCoverage: rest }
+}
+
+/** Every assumption back to the record's own, in one act. */
+export function withoutAssumptions(session: Session): Session {
+  return { ...session, assumedCoverage: {} }
+}
+
 /** Whether the visitor has done anything at all, for the screens that say so. */
 export function isEmptySession(session: Session): boolean {
-  return session.decisions.length === 0 && session.requests.length === 0 && session.demands.length === 0
+  return (
+    session.decisions.length === 0 &&
+    session.requests.length === 0 &&
+    session.demands.length === 0 &&
+    /*
+      An adjusted assumption counts. It moves several hundred figures across
+      the environment, and a session holding one that reported itself empty
+      would be cleared from storage on the next write — a visitor's adjustment
+      quietly discarded on reload, which is the one thing this layer exists to
+      prevent.
+    */
+    Object.keys(session.assumedCoverage).length === 0
+  )
 }
 
 export function serialiseSession(session: Session): string {
@@ -234,6 +314,32 @@ function readRequest(value: unknown): RaisedRequest | null {
 }
 
 /**
+ * The assumptions in a stored or imported file, with anything unusable
+ * dropped entry by entry.
+ *
+ * A share of a book is a number between nought and one. Anything else — a
+ * percentage somebody hand-edited into the file as 85, a NaN, a string, a
+ * negative — is not a coverage figure this environment can count with, and
+ * carrying it through would put a percentage above 100 or below 0 in a table
+ * cell on a screen whose whole claim is that its arithmetic holds. Dropped
+ * per entry rather than whole, for the reason one bad decision does not
+ * discard the other nine.
+ */
+function readAssumedCoverage(value: unknown): AssumedCoverage {
+  if (!isRecord(value)) return {}
+
+  const read: Record<string, number> = {}
+  for (const [entityId, coverage] of Object.entries(value)) {
+    if (entityId === '') continue
+    if (typeof coverage !== 'number' || !Number.isFinite(coverage)) continue
+    if (coverage < 0 || coverage > 1) continue
+    read[entityId] = coverage
+  }
+
+  return read
+}
+
+/**
  * A stored or imported session, with everything unreadable dropped.
  *
  * Two different failures, treated differently on purpose. A thing that is not
@@ -306,6 +412,8 @@ export function readSession(raw: string | null): SessionRead {
       demands: (Array.isArray(parsed.demands) ? parsed.demands : [])
         .map(readDemand)
         .filter((demand): demand is RaisedDemand => demand !== null),
+      /* Absent means nothing was adjusted, under the same rule as the demands. */
+      assumedCoverage: readAssumedCoverage(parsed.assumedCoverage),
     },
   }
 }

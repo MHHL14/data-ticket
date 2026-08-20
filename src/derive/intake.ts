@@ -6,6 +6,7 @@ import type { Citation } from '../model/policyLibrary'
 import { articleById, citationFor, termsUnder } from '../model/policyLibrary'
 import { attributeById, attributes, findAttribute } from '../model/attributes'
 import { approvedAsAt, definitionAt, existsAsAt, termById, type TermOverlay } from '../model/terms'
+import type { AssumedCoverage } from '../model/session'
 import { requirementsForUseCase, useCasesForAttribute } from '../model/requirements'
 import { definitionVariants } from '../model/definitionVariants'
 import { useCaseById, useCases } from '../model/useCases'
@@ -681,6 +682,7 @@ export function demandAvailability(
   period: Period,
   taken: readonly string[],
   overlay?: TermOverlay,
+  assumed?: AssumedCoverage,
 ): DemandAvailability {
   const counts: Record<AvailabilityDegree, number> = {
     'have-it': 0,
@@ -698,7 +700,7 @@ export function demandAvailability(
     const attribute = findAttribute(attributeId)
     if (attribute === null) return []
 
-    const basis = availabilityBasis(attributeId, period, overlay)
+    const basis = availabilityBasis(attributeId, period, overlay, assumed)
     counts[basis.degree] += 1
     summary[BUCKET[basis.degree]] += 1
 

@@ -3293,3 +3293,124 @@
   overflow: auto;
   white-space: pre-wrap;
 }
+
+/* ============================================================== ASSUMPTIONS
+   The six boxes on the provenance page a reader who disagrees can type into.
+
+   Same square card as the tiers directly above it and the same left accent
+   bar, because it is the third thing in one reading and a different shape here
+   would read as a different kind of claim. The bar is yellow rather than green
+   — the environment's own marker for something a person has to look at — since
+   this is the one block on the page that is not a statement but an invitation.
+   ------------------------------------------------------------------------- */
+.assume {
+  background: var(--surface-card);
+  border: var(--border-default) solid var(--surface-border);
+  border-left: var(--accent-bar-w) solid var(--yellow);
+  max-width: 72ch;
+  margin: var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+}
+
+.assume__title {
+  font-size: var(--fs-subheading);
+  color: var(--text-heading);
+}
+
+.assume__lead {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin-top: var(--space-xs);
+}
+
+.assume__list {
+  list-style: none;
+  margin: var(--space-sm) 0 0;
+  padding: 0;
+}
+
+/*
+  A grid rather than a flex row, so that the six labels, the six boxes and the
+  six markers each line up in their own column. Read down, a stranger sees a
+  column of names, a column of numbers and a column of words — which is the
+  shape a spreadsheet reader is already fluent in.
+*/
+.assume__row {
+  display: grid;
+  grid-template-columns: 12ch auto 1fr;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-2xs) 0;
+}
+
+.assume__row + .assume__row {
+  border-top: var(--border-default) solid var(--surface-border-light);
+}
+
+.assume__label {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  font-weight: var(--fw-bold);
+}
+
+.assume__field {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2xs);
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+}
+
+.assume__input {
+  width: 6ch;
+  padding: var(--space-2xs);
+  border: var(--border-default) solid var(--surface-border);
+  background: var(--surface-white);
+  color: var(--text-body);
+  font-family: var(--font-base);
+  font-size: var(--fs-body-sm);
+  text-align: right;
+}
+
+.assume__input:focus-visible {
+  outline: var(--focus-ring-w) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.assume__moved {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2xs);
+}
+
+/*
+  The untouched state is muted and the adjusted one is not, so that a reader
+  scanning the column finds the ones they moved without reading any of them.
+  It is never colour alone: the adjusted row carries the words "you set this".
+*/
+.assume__moved--none {
+  color: var(--text-muted);
+}
+
+.assume__recount {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  border-top: var(--border-default) solid var(--surface-border);
+  margin-top: var(--space-sm);
+  padding-top: var(--space-xs);
+}
+
+.assume__adjusted {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  background: var(--status-amber-bg);
+  border: var(--border-default) solid var(--yellow-light);
+  margin-top: var(--space-xs);
+  padding: var(--space-xs);
+}
+
+.assume__adjusted .button {
+  margin-top: var(--space-xs);
+}

@@ -8,8 +8,10 @@ import {
   readSession,
   saveSession,
   serialiseSession,
+  withAssumedCoverage,
   withDecision,
   withDemand,
+  withoutAssumptions,
   withoutDemand,
   type RaisedRequest,
   type Session,
@@ -58,6 +60,22 @@ export interface SessionHandle {
   raiseDemand: (demand: RaisedDemand) => void
   /** The demand taken back, with every decision taken on its rows. */
   withdrawDemand: (demandId: string) => void
+  /**
+   * ONE OF THE STATED ASSUMPTIONS, SET TO WHAT THE VISITOR BELIEVES.
+   *
+   * It travels the same road a decision does — through the session, out
+   * through `estateWith`, and into every figure counted from it — because a
+   * second mechanism for the second kind of overlay is how the two of them
+   * eventually disagree on one screen.
+   */
+  adjustAssumption: (entityId: string, coverage: number) => void
+  /**
+   * Every assumption back to the record's own, leaving what the visitor
+   * decided alone. Narrower than `reset` on purpose: somebody who moved a
+   * coverage figure to see what happened should not have to throw away an
+   * afternoon of approvals to put it back.
+   */
+  resetAssumptions: () => void
   /** Back to the estate as it shipped. On a shared link this is a precondition, not a convenience. */
   reset: () => void
   /** The session as a file's worth of text, and the same read back in. */
@@ -85,6 +103,8 @@ const UNDECIDED: SessionHandle = {
   raise: () => {},
   raiseDemand: () => {},
   withdrawDemand: () => {},
+  adjustAssumption: () => {},
+  resetAssumptions: () => {},
   reset: () => {},
   exportText: () => serialiseSession(EMPTY_SESSION),
   importText: () => ({ ok: true, session: EMPTY_SESSION }),
@@ -162,6 +182,8 @@ export function SessionProvider({ children, storage }: { children: ReactNode; st
       raise: (request) => put((current) => raiseRequest(current, request)),
       raiseDemand: (demand) => put((current) => withDemand(current, demand)),
       withdrawDemand: (demandId) => put((current) => withoutDemand(current, demandId)),
+      adjustAssumption: (entityId, coverage) => put((current) => withAssumedCoverage(current, entityId, coverage)),
+      resetAssumptions: () => put((current) => withoutAssumptions(current)),
       reset: () => {
         setSession(EMPTY_SESSION)
         if (store !== null) clearSession(store)

@@ -2,12 +2,16 @@ import {
   EMPTY_SESSION,
   SESSION_KEY,
   decisionFor,
+  isEmptySession,
   loadSession,
   parseSession,
   raiseRequest,
   saveSession,
   serialiseSession,
+  withAssumedCoverage,
   withDecision,
+  withoutAssumedCoverage,
+  withoutAssumptions,
   type RaisedRequest,
 } from './session'
 import { decide, termApprovalProposals } from './proposals'
@@ -163,5 +167,85 @@ describe('a session that cannot be trusted', () => {
     }
 
     expect(loadSession(broken)).toEqual(EMPTY_SESSION)
+  })
+})
+
+/**
+ * AN ASSUMPTION SOMEBODY DISAGREED WITH.
+ *
+ * The coverage each entity delivers is labelled an assumption on the
+ * provenance page, and an assumption a reader can only disagree with is a
+ * wall. What is stored is the number the person supplied and nothing counted
+ * from it — the same rule every other thing in this file obeys.
+ */
+describe('an assumption set to what the visitor believes', () => {
+  test('starts with nothing adjusted', () => {
+    expect(EMPTY_SESSION.assumedCoverage).toEqual({})
+  })
+
+  test('holds the number the visitor supplied, per entity', () => {
+    const session = withAssumedCoverage(withAssumedCoverage(EMPTY_SESSION, 'mainbank', 0.6), 'ics', 0.5)
+    expect(session.assumedCoverage).toEqual({ mainbank: 0.6, ics: 0.5 })
+  })
+
+  /**
+   * Setting one back removes the key rather than writing the record's own
+   * figure into it. On screen the two look identical and they are not the same
+   * statement: a key holding the record's figure is somebody who considered it
+   * and agreed, a missing key is the record speaking for itself.
+   */
+  test('setting one back leaves the others, and leaves no key behind', () => {
+    const session = withoutAssumedCoverage(
+      withAssumedCoverage(withAssumedCoverage(EMPTY_SESSION, 'mainbank', 0.6), 'ics', 0.5),
+      'mainbank',
+    )
+
+    expect(session.assumedCoverage).toEqual({ ics: 0.5 })
+    expect('mainbank' in session.assumedCoverage).toBe(false)
+  })
+
+  test('every assumption back to the record in one act', () => {
+    const session = withAssumedCoverage(withAssumedCoverage(EMPTY_SESSION, 'mainbank', 0.6), 'ics', 0.5)
+    expect(withoutAssumptions(session).assumedCoverage).toEqual({})
+  })
+
+  /**
+   * It moves several hundred figures across the environment. A session holding
+   * one that reported itself empty would be cleared from storage on the next
+   * write, and the visitor's adjustment would be gone on reload.
+   */
+  test('counts as something the visitor did', () => {
+    expect(isEmptySession(EMPTY_SESSION)).toBe(true)
+    expect(isEmptySession(withAssumedCoverage(EMPTY_SESSION, 'mainbank', 0.6))).toBe(false)
+  })
+
+  test('survives being written out and read back', () => {
+    const session = withAssumedCoverage(EMPTY_SESSION, 'mainbank', 0.6)
+    expect(parseSession(serialiseSession(session)).assumedCoverage).toEqual({ mainbank: 0.6 })
+  })
+
+  /**
+   * A share of a book is a number between nought and one. A percentage
+   * hand-edited into the file as 85, a NaN or a string is not one, and
+   * carrying it through would put a cell reading 8500% on the screen whose
+   * whole claim is that its arithmetic holds. Dropped entry by entry, for the
+   * reason one bad decision does not discard the other nine.
+   */
+  test('drops a stored figure that is not a share of a book, and keeps the ones that are', () => {
+    const session = parseSession(
+      JSON.stringify({
+        version: 1,
+        decisions: [],
+        requests: [],
+        assumedCoverage: { mainbank: 0.6, ics: 85, new10: 'lots', neuflize: -0.2, aahg: Number.NaN, clearing: 1 },
+      }),
+    )
+
+    expect(session.assumedCoverage).toEqual({ mainbank: 0.6, clearing: 1 })
+  })
+
+  /** A session written before this existed is a session in which nothing was adjusted. */
+  test('a file without the field reads as nothing adjusted', () => {
+    expect(parseSession(JSON.stringify({ version: 1, decisions: [], requests: [] })).assumedCoverage).toEqual({})
   })
 })

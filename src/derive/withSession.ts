@@ -17,6 +17,7 @@ import { blockCount, requirementTotal, termTotal, termTotalAsAt, underneathCount
 import { attributes } from '../model/attributes'
 import { conflictCount, conflictForTerm, conflicts } from './conflicts'
 import { coverageForAttribute, overallCoverage } from './coverage'
+import { entities } from '../model/entities'
 import { sortByDemand } from './attributeOrder'
 import {
   attributesInNoProduct,
@@ -454,6 +455,17 @@ interface SessionAware {
    */
   coverageForAttribute: (attributeId: string, period: Period) => ReturnType<typeof coverageForAttribute>
   overallCoverage: (attributeId: string, period: Period) => number
+  /**
+   * THE ASSUMPTIONS THIS VISITOR HAS SET, AND WHAT THE RECORD SAYS.
+   *
+   * Both, in one reading, because the screen offering the adjustment has to
+   * show it *as* an adjustment: a control that silently replaced 98% with 60%
+   * would have turned a labelled assumption into an unannounced one, which is
+   * the exact failure the three provenance tiers exist to prevent. What comes
+   * back is the record's figure and the one in force, per entity, so that the
+   * page can print both without doing the arithmetic itself.
+   */
+  assumptions: () => Assumption[]
   conflicts: (period: Period) => ReturnType<typeof conflicts>
   conflictCount: (period: Period) => number
   openDeviations: (period: Period) => ReturnType<typeof openDeviations>
@@ -588,6 +600,25 @@ interface SessionAware {
   whatYouDecided: (period: Period) => WhatYouDecided
 }
 
+/**
+ * One adjustable assumption, as the provenance page reads it.
+ *
+ * `record` is what the environment shipped and `inForce` is what is being
+ * counted with; `adjusted` says whether a person put them apart. Three fields
+ * rather than two, because "adjusted to the same number" and "never touched"
+ * are different statements about the visitor and only one of them may follow
+ * the record if the record ever moves.
+ */
+export interface Assumption {
+  entityId: string
+  entityName: string
+  /** What the record assumes this entity delivers, as a share of its book. */
+  record: number
+  /** What is being counted with — the record's figure, or the visitor's. */
+  inForce: number
+  adjusted: boolean
+}
+
 /** One entry of the single queue. Shaped as the queue component reads it. */
 export interface Waiting {
   id: string
@@ -647,6 +678,17 @@ const EMPTY_DEGREES: Record<AvailabilityDegree, number> = {
 export function estateWith(session: Session): Estate {
   const overlay = overlayOf(session)
 
+  /**
+   * WHAT THIS VISITOR BELIEVES, THREADED THE SAME WAY THE OVERLAY IS.
+   *
+   * An adjusted assumption is a second overlay and not a second mechanism: it
+   * arrives as an argument to the pure derivations below, it is rebuilt with
+   * this estate, and the memo underneath it dies with the estate — so a figure
+   * counted before the adjustment cannot outlive it. That is the whole reason
+   * this belongs in the session layer rather than in a store of its own.
+   */
+  const assumed = session.assumedCoverage
+
   /** One of the visitor's reports, or null where the id names one of the ten. */
   const demand = (id: string): RaisedDemand | null => demandById(session, id)
 
@@ -660,14 +702,18 @@ export function estateWith(session: Session): Estate {
    * periods, because a memo that disagrees with the thing it memoises is the
    * one bug this environment could not survive.
    */
-  const cachedCoverageForAttribute = byIdAndPeriod(coverageForAttribute)
-  const cachedOverallCoverage = byIdAndPeriod(overallCoverage)
+  const cachedCoverageForAttribute = byIdAndPeriod((attributeId: string, period: Period) =>
+    coverageForAttribute(attributeId, period, assumed),
+  )
+  const cachedOverallCoverage = byIdAndPeriod((attributeId: string, period: Period) =>
+    overallCoverage(attributeId, period, assumed),
+  )
   const cachedConflicts = byPeriod(conflicts)
   const cachedConflictCount = byPeriod(conflictCount)
   const cachedOpenDeviations = byPeriod(openDeviations)
   const cachedBrokenChains = byPeriod(brokenChains)
   const cachedAvailabilityFor = byIdAndPeriod((attributeId: string, period: Period) =>
-    availabilityFor(attributeId, period, overlay),
+    availabilityFor(attributeId, period, overlay, assumed),
   )
   const cachedUseCasesForAttribute = byIdAndPeriod((attributeId: string, period: Period) => [
     ...useCasesForAttribute(attributeId, period),
@@ -725,6 +771,23 @@ export function estateWith(session: Session): Estate {
 
     coverageForAttribute: cachedCoverageForAttribute,
     overallCoverage: cachedOverallCoverage,
+    /*
+      Both figures per entity, because the page offering the adjustment has to
+      print the record beside the one in force. Not memoised and not needing to
+      be: it is six entities read straight off the record, and it is asked once
+      per rendering of one screen.
+    */
+    assumptions: () =>
+      entities.map((entity) => {
+        const believed = assumed[entity.id]
+        return {
+          entityId: entity.id,
+          entityName: entity.name,
+          record: entity.targetCoverage,
+          inForce: believed ?? entity.targetCoverage,
+          adjusted: believed !== undefined,
+        }
+      }),
     conflicts: cachedConflicts,
     conflictCount: cachedConflictCount,
     openDeviations: cachedOpenDeviations,
@@ -813,7 +876,7 @@ export function estateWith(session: Session): Estate {
       forDemand(
         id,
         period,
-        (found) => demandAvailability(found, period, takenBy(session, id), overlay),
+        (found) => demandAvailability(found, period, takenBy(session, id), overlay, assumed),
         { rows: [], counts: EMPTY_DEGREES, summary: { usable: 0, decision: 0, agreement: 0 }, says: '' },
       ),
     demandGaps: (id, period) =>
@@ -1051,8 +1114,8 @@ export function estateWith(session: Session): Estate {
             id === 'prove'
             ? coverageOfControlsAsAt(period).uncovered
             : wayInCount(id, period, overlay),
-    lookUp: (query, period) => lookUp(query, period, overlay),
-    availabilityBasis: (attributeId, period) => availabilityBasis(attributeId, period, overlay),
+    lookUp: (query, period) => lookUp(query, period, overlay, assumed),
+    availabilityBasis: (attributeId, period) => availabilityBasis(attributeId, period, overlay, assumed),
     availabilityFor: cachedAvailabilityFor,
     /*
       A visitor's report answers the seven degrees over its own demand, which
@@ -1062,7 +1125,7 @@ export function estateWith(session: Session): Estate {
       given would be the one screen where its use case is visibly not real.
     */
     portfolioAvailability: (useCaseId, period) => {
-      if (!isDemandId(useCaseId)) return portfolioAvailability(useCaseId, period, overlay)
+      if (!isDemandId(useCaseId)) return portfolioAvailability(useCaseId, period, overlay, assumed)
 
       const counts: Record<AvailabilityDegree, number> = { ...EMPTY_DEGREES }
       for (const requirement of demandRequirements(session, period)) {
