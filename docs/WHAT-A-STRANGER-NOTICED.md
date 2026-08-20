@@ -39,18 +39,78 @@ Under every finished action stood *"Nothing has moved yet. The agents have
 answered and you have settled none of it… **Take a row above and this fills
 in**."*
 
-Nine of the fifteen actions return rows that report rather than propose — a
-seven-degree answer, a step in a chain, a draft amendment the estate holds no
+Most of the fifteen actions return rows that report rather than propose — a
+seven-degree answer, a step in a chain, a draft amendment the estate held no
 proposal for — and on those there is no row above to take. *Propose the golden
-source*, *Propose the mapping* and *Propose DQ requirements* are all in that
-nine, so three of the four Change actions ended by asking for a decision the
+source*, *Propose the mapping* and *Propose DQ requirements* were all among
+them, so three of the four Change actions ended by asking for a decision the
 screen could not accept.
 
 It is the one instruction on the page a reader will actually try, and it is now
 told the truth: where nothing in the answer carries a proposal, the panel says
 so and says why. The shell works it out from the outcome it already has, so no
-declaration has to remember. That the three Change actions have nothing to
-settle is a real gap and is recorded below rather than papered over.
+declaration has to remember.
+
+The sentence is still needed — eight of the fifteen answer with readings and
+always will, because a seven-degree answer and a step in a chain are facts about
+the estate and there is nothing to accept about a fact — but the three Change
+actions are no longer among them. See the next item.
+
+### Three of the four Change actions had nothing to accept
+
+*This was on the accepted list. It should not have been, and the reason is
+worth more than the fix: a gap in the thing that answers the product's central
+criticism is not an imperfection to live with.* The owner's sharpest observation
+of the built environment was that it reads and does not act. A cell named
+**Propose** that proposes nothing is that same criticism surviving inside the
+answer to it — and the argument for leaving it, that closing it meant three new
+proposal kinds and that was out of scope for the walk-through, was a statement
+about the task rather than about the product.
+
+All three propose now, through the same card, the same session layer and the
+same four things that make a proposal trustworthy — what it read, where it is
+unsure, what would have changed its mind as a fact in the estate that resolves,
+and the comparable earlier decisions or the plain statement that there are none.
+
+- ***Propose the golden source*** proposes the register of record where two
+  contest it — the earlier-registered claimant, with precedence named as the
+  whole of the reasoning and *which system the datum is created in* named as the
+  thing this estate does not hold — and where nothing holds it at all, proposes
+  the search and names no register. Beside it, the amendment to each entity's
+  delivery agreement, compared across all three artefacts as at the month it
+  would run from, and absent where they already provide for the datum.
+- ***Propose the mapping*** proposes where a datum nothing publishes should land
+  — the product the register of record for it already feeds — and, where the
+  chain into it cannot be read, the account of the steps that exist only as
+  code, saying outright that it cannot draft the words because nothing here
+  holds a step's logic.
+- ***Propose DQ requirements*** proposes each drafted check as its own decision,
+  one per category, with the validity check turning on whether anybody has
+  approved the wording it would be written against — which the visitor can
+  change two clicks away, in the approval queue.
+
+**Nothing registers, builds or writes.** Rung six of the ladder is still empty
+and still says so. What a decision moves is which desk the work is on, counted
+three ways on the closing panel and in the queue the Change screen lists.
+
+The shell needed no special case: the three declarations changed and
+`ui/Action.tsx` did not, which is the property its last test exists to keep
+true.
+
+**And running the three at 1440×860 found six things the tests could not**,
+because every one of them is a fact said twice or a fact said in the model's
+words. A control reason reached a reader as `nothing-checks-it`. The contest
+between two registers printed under both claimants, so one finding read as two.
+Two paragraphs appeared as a note and again as the card's own basis two inches
+below. *2 of the three artefacts would have to change* was said over two edits
+to one document. A wording nobody has approved was called *the reading in
+force*, two lines above a card saying nobody had agreed it — and the validity
+check claimed to be written against *a definition somebody signed* whether or
+not anybody had. Three of the six were in text that predates this work. They
+are fixed, and pinned by tests that hold as properties rather than as strings:
+no row repeats its own basis as a note, and no reason identifier reaches a
+sentence — checked against the keys the record itself uses, so a fourth one
+cannot slip past.
 
 ### A panel that credited itself with somebody else's decision
 
@@ -247,22 +307,6 @@ why, is the next item.
 Each of these was noticed, considered, and left. The reason matters more than
 the item.
 
-### Three of the four Change actions have nothing to accept
-
-*Propose the golden source*, *Propose the mapping* and *Propose DQ requirements*
-return rows that all carry `proposal: null`. The spec's anatomy says every action
-ends in accept · adjust · reject per row; these three end in reading.
-
-**Left, and this is the one item on the page that is a gap rather than a
-choice.** Giving them a decision means the estate holding a proposal for a
-golden source, a mapping and a draft check — with its basis, its confidence, its
-counterfactual and its precedent class — which is a model this environment does
-not have, and adding one here would be growing the model inside a walk-through
-rather than in the design that should have carried it. What was fixed instead is
-the sentence that asked the reader for a decision the screen could not take. If
-this is picked up, the work is in `model/proposals.ts` and it is three new
-proposal kinds, not three new screens.
-
 ### `Show the origin` and `Assemble an evidence pack` answer a question an action answers better
 
 Two of `ProveView`'s four paths ask what *Trace to source* and *Assemble the
@@ -316,7 +360,7 @@ slightly awkwardly beats a written one that can go stale.
 ### The export blurb names columns that are empty where nothing proposes
 
 *"…where it was unsure, what would have changed its mind and what you decided"*
-is said under every action, including the nine that propose nothing.
+is said under every action, including the eight that propose nothing.
 
 **Left.** It describes the file's columns and the file genuinely has them; the
 line directly above it now says there was nothing to settle, so the two are read
