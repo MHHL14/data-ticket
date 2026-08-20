@@ -160,3 +160,42 @@ describe('toHash', () => {
     expect(parseHash('#/quality?tab=lineage&dir=upstream').direction).toBe('upstream')
   })
 })
+
+/**
+ * THE CHANGE TRIGGER PUTS THREE MORE THINGS IN AN ADDRESS.
+ *
+ * Which of the three ways something arrives, which report is being raised, and
+ * which of the eleven steps is open. All three ride in the URL under the rule
+ * everything else does — a visitor who cannot send a colleague the step they
+ * are standing on has nothing to send but a screenshot — and all three are
+ * written only on the screen that draws them, so that carrying view state
+ * across a nav click cannot leave `#/requirements?step=6` naming a control the
+ * requirements screen has never heard of.
+ */
+describe('the change trigger in the URL', () => {
+  test('carries the flow, the report and the step', () => {
+    const view = parseHash('#/change?flow=new&demand=user-1&step=5')
+
+    expect(view.destination).toBe('change')
+    expect(view.flow).toBe('new')
+    expect(view.demand).toBe('user-1')
+    expect(view.step).toBe(5)
+  })
+
+  test('round-trips', () => {
+    const view = { ...DEFAULT_VIEW, destination: 'change' as const, flow: 'delta' as const, demand: 'user-2', step: 3 }
+    expect(parseHash(toHash(view))).toEqual(view)
+  })
+
+  test('drops a flow that names none of the three, and a step outside the eleven', () => {
+    expect(parseHash('#/change?flow=sideways').flow).toBeUndefined()
+    expect(parseHash('#/change?step=99').step).toBeUndefined()
+    expect(parseHash('#/change?step=0').step).toBeUndefined()
+  })
+
+  test('is not written out on a screen that does not draw it', () => {
+    expect(toHash({ ...DEFAULT_VIEW, destination: 'requirements', flow: 'new', demand: 'user-1', step: 4 })).toBe(
+      '#/requirements',
+    )
+  })
+})

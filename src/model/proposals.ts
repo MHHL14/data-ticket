@@ -45,7 +45,18 @@ export const PROPOSAL_ACTIONS: readonly ProposalAction[] = ['accept', 'adjust', 
  * button that lit up rather than a decision that landed. One kind today; the
  * later triggers add theirs beside it.
  */
-export type ProposalEffect = { kind: 'approve-term'; termId: string }
+export type ProposalEffect =
+  | { kind: 'approve-term'; termId: string }
+  /**
+   * Take one derived requirement into a demand the visitor is raising.
+   *
+   * The second kind, and the one that makes the Change trigger's intake run
+   * through the same card as everything else. It names the demand as well as
+   * the attribute because a visitor may raise more than one, and a decision
+   * that named only the datum would move a row in whichever of them the screen
+   * happened to be showing.
+   */
+  | { kind: 'take-requirement'; demandId: string; attributeId: string }
 
 /** How sure, and — the part that matters — on what grounds. */
 export interface Confidence {

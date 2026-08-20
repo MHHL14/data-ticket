@@ -1,9 +1,12 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { estateWith, overlayOf } from './withSession'
-import { EMPTY_SESSION, parseSession, withDecision } from '../model/session'
+import { EMPTY_SESSION, parseSession, withDecision, withDemand } from '../model/session'
 import { decide, proposalById, termsAwaitingApproval } from '../model/proposals'
-import { termTotalAsAt } from './counts'
+import { requirementId } from './intake'
+import type { RaisedDemand } from '../model/demand'
+import { useCases } from '../model/useCases'
+import { blockCount, requirementTotal, termTotalAsAt } from './counts'
 import { availabilityFor } from './availability'
 import { approvedAsAt, definitionAt, termById, terms } from '../model/terms'
 
@@ -159,6 +162,154 @@ describe('resetting', () => {
   test('a stored session that cannot be read leaves the estate as it shipped', () => {
     const estate = estateWith(parseSession('{"version":1,"decisions":["nonsense"],"requests":[]}'))
     expect(estate.termTotalAsAt(AT_2026)).toBe(termTotalAsAt(AT_2026))
+  })
+})
+
+/**
+ * A USE CASE A VISITOR RAISED IS A USE CASE.
+ *
+ * This is the acceptance test of the whole Change trigger, and it is not about
+ * a screen: an eleventh consumer that the counted layer does not count is a
+ * consumer in name only, and every figure it is absent from is a figure that
+ * disagrees with the list it is missing from. So the session layer answers the
+ * same questions about it that it answers about the ten that shipped, and the
+ * decisions the visitor took on its rows move exactly the figures a
+ * requirement moves.
+ */
+describe('a use case the visitor raised', () => {
+  const DEMAND: RaisedDemand = {
+    id: 'user-1',
+    name: 'Internal credit risk MI — concentration and early warning',
+    kind: 'internal',
+    cadence: 'Monthly',
+    granularity: 'Portfolio',
+    purpose: 'Steering the book against the concentration limits.',
+    wording: 'A monthly view of default status and collateral value, with days past due behind it.',
+    basis: [{ kind: 'policy', id: 'credit-risk-definitions-policy', articleId: 'credit-risk-definitions-policy:cl-5-1' }],
+    inheritsFrom: null,
+    scope: { entityIds: ['mainbank'], portfolioIds: ['commercial-real-estate'], fromPeriod: '2026-01' },
+    imported: null,
+    added: [],
+    raisedAt: AT_2026,
+  }
+
+  const raised = withDemand(EMPTY_SESSION, DEMAND)
+
+  /** The same session with one derived row taken into the demand. */
+  function taking(attributeId: string) {
+    const proposal = estateWith(raised).requirementProposalById(requirementId(DEMAND.id, attributeId), AT_2026)!
+    return withDecision(raised, decide(proposal, 'accept', {}, AT_2026))
+  }
+
+  test('appears in the consumer list beside the ten that shipped', () => {
+    const consumers = estateWith(raised).consumers(AT_2026)
+
+    expect(consumers).toHaveLength(useCases.length + 1)
+    expect(consumers.find((useCase) => useCase.id === DEMAND.id)?.userCreated).toBe(true)
+    expect(estateWith(raised).useCaseById(DEMAND.id, AT_2026).name).toBe(DEMAND.name)
+  })
+
+  test('is not in the list before it is raised, and is gone again after a reset', () => {
+    expect(estateWith(EMPTY_SESSION).consumers(AT_2026)).toHaveLength(useCases.length)
+    expect(estateWith(EMPTY_SESSION).demandById(DEMAND.id)).toBeNull()
+  })
+
+  /**
+   * The figure the requirements screen leads with. A consumer whose rows did
+   * not move it would be a consumer the estate's own headline does not know
+   * about.
+   */
+  test('moves the requirement total the moment a row is taken', () => {
+    const before = estateWith(raised).requirementTotal(AT_2026)
+    expect(before).toBe(requirementTotal(AT_2026))
+
+    expect(estateWith(taking('default-status')).requirementTotal(AT_2026)).toBe(before + 1)
+  })
+
+  /**
+   * And the shared-attribute analysis, which is the estate's own argument:
+   * the same datum asked for again by somebody who could not see that anybody
+   * else had asked for it.
+   */
+  test('joins the reports already asking for the datum it took', () => {
+    expect(estateWith(raised).useCasesForAttribute('default-status', AT_2026)).not.toContain(DEMAND.id)
+
+    const after = estateWith(taking('default-status'))
+    expect(after.useCasesForAttribute('default-status', AT_2026)).toContain(DEMAND.id)
+    expect(after.requirementsForUseCase(DEMAND.id, AT_2026)).toHaveLength(1)
+    expect(after.consumers(AT_2026).find((useCase) => useCase.id === DEMAND.id)?.requirementCount).toBe(1)
+  })
+
+  /**
+   * THE FIRST NUMBER A VISITOR SEES, AND THE ONE THAT CAUGHT THIS OUT.
+   *
+   * The nav figure beside the requirements block read the register alone while
+   * the intake, two inches to the right of it, counted the visitor's own rows —
+   * so the two disagreed by exactly the number of decisions the person had just
+   * taken. Only that block moves: raising a report adds demand, and it onboards
+   * no entity, stands up no product and writes no rule.
+   */
+  test('moves the nav figure of the block it adds to, and no other', () => {
+    const after = estateWith(taking('default-status'))
+
+    expect(after.blockCount('requirements', AT_2026)).toBe(after.requirementTotal(AT_2026))
+    expect(after.blockCount('requirements', AT_2026)).toBe(blockCount('requirements', AT_2026)! + 1)
+    for (const other of ['sourcing', 'integration', 'quality'] as const) {
+      expect(after.blockCount(other, AT_2026)).toBe(blockCount(other, AT_2026))
+    }
+  })
+
+  test('answers the seven degrees over its own demand, like any other consumer', () => {
+    const counts = estateWith(taking('default-status')).portfolioAvailability(DEMAND.id, AT_2026)
+    expect(Object.values(counts).reduce((sum, count) => sum + count, 0)).toBe(1)
+  })
+
+  /** A rejected row is not taken. Reading a rejection as a quieter yes would make the three actions two. */
+  test('leaves a rejected row out of the report', () => {
+    const proposal = estateWith(raised).requirementProposalById(requirementId(DEMAND.id, 'default-status'), AT_2026)!
+    const rejected = withDecision(raised, decide(proposal, 'reject', { reason: 'Not this population.' }, AT_2026))
+
+    expect(estateWith(rejected).takenFor(DEMAND.id)).toEqual([])
+    expect(estateWith(rejected).requirementTotal(AT_2026)).toBe(requirementTotal(AT_2026))
+  })
+
+  test('leaves the record itself exactly as it shipped', () => {
+    const before = JSON.stringify(useCases)
+    estateWith(taking('default-status')).requirementTotal(AT_2026)
+
+    expect(JSON.stringify(useCases)).toBe(before)
+    expect(requirementTotal(AT_2026)).toBe(estateWith(taking('default-status')).requirementTotal(AT_2026) - 1)
+  })
+
+  /**
+   * THE MOMENT THE PATH EXISTS FOR.
+   *
+   * Taking default status under the internal steering clause creates a reading
+   * the bank does not already hold, and the environment says which one it is
+   * and who stops reconciling because of it — through the same derivation the
+   * rest of the estate's conflicts are counted with.
+   */
+  test('reports the conflict its own demand creates, dated', () => {
+    const conflicts = estateWith(taking('default-status')).demandConflicts(DEMAND.id, AT_2026)
+
+    expect(conflicts).toHaveLength(1)
+    expect(conflicts[0]!.ordinal).toBe(4)
+    expect(conflicts[0]!.since).toBe('2026-01')
+    expect(conflicts[0]!.breaks.length).toBeGreaterThan(2)
+  })
+
+  test('puts every approval on a named desk and leaves it there', () => {
+    const approvals = estateWith(taking('default-status')).demandApprovals(DEMAND.id, AT_2026)
+
+    expect(approvals.length).toBeGreaterThan(0)
+    expect(approvals.every((approval) => approval.status === 'requested')).toBe(true)
+    expect(approvals.every((approval) => approval.waitingOn !== '')).toBe(true)
+  })
+
+  test('survives a round trip through storage', () => {
+    const read = parseSession(JSON.stringify(taking('default-status')))
+    expect(estateWith(read).demandById(DEMAND.id)?.name).toBe(DEMAND.name)
+    expect(estateWith(read).takenFor(DEMAND.id)).toEqual(['default-status'])
   })
 })
 

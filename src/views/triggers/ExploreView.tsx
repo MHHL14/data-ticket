@@ -1,5 +1,6 @@
 import type { ViewState } from '../../routes'
 import type { Hit, NearMiss } from '../../derive/lookup'
+import type { ProposalEffect } from '../../model/proposals'
 import { touchpoints } from './exploreTouchpoints'
 import { attributes, findAttribute } from '../../model/attributes'
 import { entities, deliversIn } from '../../model/entities'
@@ -99,11 +100,18 @@ export function ExploreView({ view, onChange }: { view: ViewState; onChange: (ne
       .map((hit) => findAttribute(hit.id)?.termId)
       .filter((termId): termId is string => termId !== undefined && termId !== ''),
   )
+  /*
+    A proposal is about the thing that was asked for when it settles one of the
+    terms behind the answer. The effect carries its own kind now that the
+    Change trigger writes a second one, so the question is asked of the kind
+    rather than of a field that only one of them has.
+  */
+  const settlesAsked = (proposal: { effect: ProposalEffect }) =>
+    proposal.effect.kind === 'approve-term' && askedAbout.has(proposal.effect.termId)
+
   const focus = [
-    ...settled.filter(({ proposal }) => askedAbout.has(proposal.effect.termId)),
-    ...queue
-      .filter((proposal) => askedAbout.has(proposal.effect.termId))
-      .map((proposal) => ({ proposal, decision: estate.decisionFor(proposal.id) })),
+    ...settled.filter(({ proposal }) => settlesAsked(proposal)),
+    ...queue.filter(settlesAsked).map((proposal) => ({ proposal, decision: estate.decisionFor(proposal.id) })),
   ]
 
   /*
@@ -368,7 +376,7 @@ export function ExploreView({ view, onChange }: { view: ViewState; onChange: (ne
             </p>
           ) : (
             ranked
-              .filter((proposal) => !askedAbout.has(proposal.effect.termId))
+              .filter((proposal) => !settlesAsked(proposal))
               .slice(0, QUEUE_SHOWN)
               .map((proposal) => (
                 <ProposalCard

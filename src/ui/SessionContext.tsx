@@ -1,17 +1,21 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   EMPTY_SESSION,
   clearSession,
+  isEmptySession,
   loadSession,
   parseSession,
   raiseRequest,
   saveSession,
   serialiseSession,
   withDecision,
+  withDemand,
+  withoutDemand,
   type RaisedRequest,
   type Session,
   type SessionStorage,
 } from '../model/session'
+import type { RaisedDemand } from '../model/demand'
 import { decide, type DecisionDetail, type Proposal, type ProposalAction } from '../model/proposals'
 import { estateWith, type Estate } from '../derive/withSession'
 import type { Period } from '../model/periods'
@@ -42,6 +46,17 @@ export interface SessionHandle {
   estate: Estate
   decide: (proposal: Proposal, action: ProposalAction, detail: DecisionDetail, period: Period) => void
   raise: (request: RaisedRequest) => void
+  /**
+   * A reporting demand the visitor raised, or the same one amended.
+   *
+   * Amending replaces rather than appending, for the reason a second decision
+   * on one proposal replaces the first — see `withDemand`. It is the same call
+   * for both because from the screen's side they are one act: this is what the
+   * report is now.
+   */
+  raiseDemand: (demand: RaisedDemand) => void
+  /** The demand taken back, with every decision taken on its rows. */
+  withdrawDemand: (demandId: string) => void
   /** Back to the estate as it shipped. On a shared link this is a precondition, not a convenience. */
   reset: () => void
   /** The session as a file's worth of text, and the same read back in. */
@@ -59,6 +74,8 @@ const UNDECIDED: SessionHandle = {
   estate: estateWith(EMPTY_SESSION),
   decide: () => {},
   raise: () => {},
+  raiseDemand: () => {},
+  withdrawDemand: () => {},
   reset: () => {},
   exportText: () => serialiseSession(EMPTY_SESSION),
   importText: () => {},
@@ -89,20 +106,53 @@ export function SessionProvider({ children, storage }: { children: ReactNode; st
   const store = useMemo(() => (storage === undefined ? browserStorage() : storage), [storage])
   const [session, setSession] = useState<Session>(() => (store === null ? EMPTY_SESSION : loadSession(store)))
 
-  const put = useCallback(
-    (next: Session) => {
-      setSession(next)
-      if (store !== null) saveSession(store, next)
-    },
-    [store],
-  )
+  /**
+   * EVERY WRITE IS A FUNCTION OF WHAT IS THERE, NOT OF WHAT WAS RENDERED.
+   *
+   * This took the next session as a value, computed from the `session` the
+   * render had closed over — and two acts inside one tick therefore both
+   * started from the same state, so the second silently discarded the first.
+   * It is not a theoretical race: the intake puts a dozen proposal cards on one
+   * screen, and a visitor deciding two of them quickly is the ordinary way to
+   * use it. A decision that vanished would be the exact failure this whole
+   * layer exists to prevent, arriving through the door nobody was watching.
+   *
+   * Storage is written from an effect rather than from here, because a write to
+   * local storage inside a state updater runs twice under React's strict double
+   * invocation and would be a side effect in a function that is required to be
+   * pure. The effect sees the session that was actually applied.
+   */
+  const put = useCallback((next: (current: Session) => Session) => setSession(next), [])
+
+  useEffect(() => {
+    if (store === null) return
+    /*
+      An empty session is not stored; it is cleared. Writing it back would leave
+      a key behind that a reset had just removed — and *reset environment* on a
+      shared link is a precondition rather than a convenience, so it has to
+      leave nothing at all rather than leave an empty something.
+    */
+    if (isEmptySession(session)) clearSession(store)
+    else saveSession(store, session)
+  }, [store, session])
 
   const handle = useMemo<SessionHandle>(
     () => ({
       session,
       estate: estateWith(session),
-      decide: (proposal, action, detail, period) => put(withDecision(session, decide(proposal, action, detail, period))),
-      raise: (request) => put(raiseRequest(session, request)),
+      decide: (proposal, action, detail, period) => {
+        /*
+          The decision is built outside the updater on purpose: `decide` refuses
+          an adjustment with nothing changed and a rejection with no reason by
+          throwing, and a throw inside a state updater takes the screen down
+          rather than the action.
+        */
+        const decision = decide(proposal, action, detail, period)
+        put((current) => withDecision(current, decision))
+      },
+      raise: (request) => put((current) => raiseRequest(current, request)),
+      raiseDemand: (demand) => put((current) => withDemand(current, demand)),
+      withdrawDemand: (demandId) => put((current) => withoutDemand(current, demandId)),
       reset: () => {
         setSession(EMPTY_SESSION)
         if (store !== null) clearSession(store)
@@ -115,7 +165,10 @@ export function SessionProvider({ children, storage }: { children: ReactNode; st
         overruling somebody — on the one screen whose whole subject is what a
         person decided.
       */
-      importText: (text) => put(parseSession(text)),
+      importText: (text) => {
+        const imported = parseSession(text)
+        put(() => imported)
+      },
     }),
     [session, put, store],
   )

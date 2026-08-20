@@ -19,7 +19,7 @@ import {
 } from '../model/transformations'
 import { BOOKS_CLOSE_DAY, lastRebuild, rebuildsIn } from '../model/rebuilds'
 import { entities, entityById, joinedDuringTheRecord } from '../model/entities'
-import { useCaseById, useCases } from '../model/useCases'
+import { useCaseById } from '../model/useCases'
 import { capabilities, capabilityById, unownedCapabilities } from '../model/capabilities'
 import { blocksFor } from '../model/touchpoints'
 import { initiatives } from '../model/initiatives'
@@ -277,8 +277,8 @@ function ProductsTab({ view, onChange, tabs, query }: TabProps) {
         {
           id: 'finding-served',
           what: 'Consumers with a data set built for them',
-          figure: `${served.length} of ${useCases.length}`,
-          note: `The other ${useCases.length - served.length} take extracts from the products directly, each shaped by whoever needed it. That is where a figure acquires its seventh definition, and it is invisible from any one of them.`,
+          figure: `${served.length} of ${estate.consumers(view.period).length}`,
+          note: `The other ${estate.consumers(view.period).length - served.length} take extracts from the products directly, each shaped by whoever needed it. That is where a figure acquires its seventh definition, and it is invisible from any one of them.`,
         },
         {
           id: 'finding-orphan-products',

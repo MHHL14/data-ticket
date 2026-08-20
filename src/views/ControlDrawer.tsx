@@ -16,7 +16,7 @@ import {
 import { registrationsAsAt, sourceById } from '../model/sources'
 import { lastRebuild } from '../model/rebuilds'
 import { useCaseById } from '../model/useCases'
-import { useCasesForAttribute } from '../model/requirements'
+/* Through the session layer, so a report the visitor raised is counted here too. */
 import { DrawerHead, ObjectDrawer } from '../ui/ObjectDrawer'
 import { useEstate } from '../ui/SessionContext'
 
@@ -83,7 +83,7 @@ export function ControlDrawer({
   const build = estate.buildFor(control.attributeId, period)
   const rebuild = build.product === null ? null : lastRebuild(build.product.id, period)
   const alsoOver = controlsForAttribute(control.attributeId).filter((other) => other.id !== control.id)
-  const consumers = useCasesForAttribute(control.attributeId, period)
+  const consumers = estate.useCasesForAttribute(control.attributeId, period)
 
   return (
     <ObjectDrawer
@@ -148,7 +148,7 @@ export function ControlDrawer({
                   ? 'No consumer had asked for this element as at this period.'
                   : `${consumers.length} consumers ask for it, and this framework claims it on the strength of ${consumers
                       .slice(0, 3)
-                      .map((useCaseId) => useCaseById(useCaseId).name)
+                      .map((useCaseId) => estate.useCaseById(useCaseId, period).name)
                       .join(', ')}${consumers.length > 3 ? ' among others' : ''}. Which regime claims a datum is read from who asks for it; nothing is assigned by hand.`}
               </p>
             </>

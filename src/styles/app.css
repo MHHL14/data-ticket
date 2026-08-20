@@ -2631,3 +2631,406 @@
   max-width: 86ch;
   margin-bottom: var(--space-sm);
 }
+
+/* ==================================================================== CHANGE
+   The one trigger a visitor acts inside rather than reads. Three doors, and
+   behind the first an eleven-step intake.
+
+   The shape follows the argument: the panels the person fills in look like a
+   form, and everything derived from them looks like the rest of the
+   environment — tables, tags, proposal cards. A derived answer dressed as an
+   input, or an input dressed as an answer, would blur exactly the line this
+   path exists to draw.
+   ============================================================================ */
+.change {
+  padding-bottom: var(--space-xl);
+}
+
+.change__head {
+  padding: var(--space-md) var(--space-md) 0;
+}
+
+.change__body {
+  padding: 0 var(--space-md);
+}
+
+/* The three doors. Side by side at laptop width so none of them is below the
+   fold: a way in you have to scroll to is not one. */
+.change__doors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(30ch, 1fr));
+  gap: var(--space-md);
+  padding: var(--space-md);
+}
+
+.change__door {
+  border-top: var(--accent-bar-w) solid var(--green-dark);
+  background: var(--surface-card);
+  padding: var(--space-sm);
+}
+
+.change__door-title {
+  font-size: var(--fs-subheading);
+  color: var(--text-heading);
+}
+
+/* The eleven, as a rail. Numbered, because "step 5 of 11" is a fact about how
+   much is left and a row of unnumbered labels is not. */
+.change__steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs);
+  list-style: none;
+  margin: var(--space-sm) 0 0;
+  padding: 0;
+  counter-reset: none;
+}
+
+.change__step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  background: var(--white);
+  border: var(--border-default) solid var(--surface-border);
+  padding: var(--space-2xs) var(--space-xs);
+  cursor: pointer;
+}
+
+.change__step:hover:not(:disabled) {
+  border-color: var(--green-dark);
+}
+
+.change__step:focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: 1px;
+}
+
+.change__step[aria-current='step'] {
+  color: var(--white);
+  background: var(--green-dark);
+  border-color: var(--green-dark);
+}
+
+.change__step:disabled {
+  color: var(--text-muted);
+  background: var(--surface-card);
+  cursor: not-allowed;
+}
+
+.change__step-n {
+  font-weight: var(--fw-bold);
+}
+
+.change__question {
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  margin-top: var(--space-xs);
+}
+
+.change__panel {
+  max-width: 104ch;
+  border-top: var(--border-default) solid var(--surface-border);
+  padding-top: var(--space-sm);
+  margin-top: var(--space-lg);
+}
+
+.change__panel-title,
+.change__door-title {
+  font-size: var(--fs-subheading);
+  color: var(--text-heading);
+}
+
+.change__lead,
+.change__note {
+  max-width: 86ch;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin-top: var(--space-2xs);
+}
+
+.change__note {
+  color: var(--text-muted);
+}
+
+.change__subheading {
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+  margin-top: var(--space-md);
+}
+
+/* What the person supplies. A grid rather than a stack, so step one is one
+   screen: a form that scrolls reads as an interrogation. */
+.change__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(28ch, 1fr));
+  gap: var(--space-sm);
+  margin-top: var(--space-sm);
+}
+
+.change__field {
+  display: block;
+}
+
+/*
+  A field standing on its own rather than inside the grid still needs the gap
+  the grid was giving it. Without this the long text fields ran straight into
+  the label of the next one, and step one read as one undifferentiated block
+  rather than as four questions.
+*/
+.change__panel > .change__field,
+.change__panel > .change__field + .change__field {
+  margin-top: var(--space-sm);
+}
+
+.change__field-label {
+  display: block;
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+  margin-bottom: var(--space-2xs);
+}
+
+.change__input {
+  width: 100%;
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  background: var(--white);
+  border: var(--border-default) solid var(--surface-border);
+  padding: var(--space-2xs) var(--space-xs);
+}
+
+.change__input--wide {
+  max-width: 86ch;
+}
+
+.change__input:focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: 1px;
+}
+
+.change__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs);
+  margin-top: var(--space-xs);
+}
+
+.change__add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-top: var(--space-sm);
+}
+
+.change__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-lg) 0 0;
+}
+
+.change__hint {
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+}
+
+/* The basis, listed back with its citation. Green where it can be cited,
+   yellow where it cannot — the same pair the whole environment uses for
+   "counted" against "not there yet". */
+.change__basis {
+  max-width: 96ch;
+  list-style: none;
+  margin-top: var(--space-sm);
+  padding: 0;
+}
+
+.change__basis li {
+  border-left: var(--accent-bar-w) solid var(--surface-border);
+  background: var(--surface-card);
+  padding: var(--space-xs) var(--space-sm);
+}
+
+.change__basis li + li {
+  margin-top: var(--space-2xs);
+}
+
+.change__basis-where {
+  display: block;
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  margin-top: var(--space-2xs);
+}
+
+/* The three piles. Their widths are equal on purpose: the new-term pile is
+   usually the shortest and is always the most expensive, and sizing the
+   columns by their contents would put the cheapest answer in the widest
+   column. */
+.change__piles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(26ch, 1fr));
+  gap: var(--space-md);
+  margin-top: var(--space-sm);
+}
+
+.change__pile {
+  border-top: var(--border-default) solid var(--surface-border);
+  padding-top: var(--space-xs);
+}
+
+.change__pile-name {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+}
+
+.change__pile-count {
+  font-size: var(--fs-heading);
+  color: var(--text-heading);
+}
+
+.change__pile-list {
+  list-style: none;
+  margin-top: var(--space-xs);
+  padding: 0;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+}
+
+.change__pile-list li + li {
+  margin-top: var(--space-2xs);
+}
+
+/* THE CONFLICT. The one thing on this path that gets the accent bar and the
+   loudest treatment the environment has, because it is the moment the whole
+   argument lands. */
+.change__conflict {
+  border-left: var(--accent-bar-w) solid var(--yellow);
+  background: var(--yellow-vlight);
+  padding: var(--space-sm) var(--space-md);
+  margin-top: var(--space-sm);
+}
+
+.change__conflict-says {
+  font-size: var(--fs-heading);
+  font-weight: var(--fw-bold);
+  color: var(--text-heading);
+}
+
+.change__conflict .minitable {
+  margin-top: var(--space-sm);
+  background: var(--white);
+}
+
+.change__breaks {
+  max-width: 96ch;
+  list-style: none;
+  margin-top: var(--space-xs);
+  padding: 0;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+}
+
+.change__breaks li {
+  border-top: var(--border-default) solid var(--surface-border);
+  padding: var(--space-xs) 0;
+}
+
+.change__headline {
+  max-width: 86ch;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+  margin-top: var(--space-sm);
+}
+
+.change__warning,
+.change__draft {
+  max-width: 86ch;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  background: var(--yellow-vlight);
+  border: var(--border-default) dashed var(--yellow-light);
+  padding: var(--space-xs);
+  margin-top: var(--space-sm);
+}
+
+.change__gap + .change__gap {
+  margin-top: var(--space-md);
+}
+
+.change__reads {
+  display: block;
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  margin-top: var(--space-2xs);
+}
+
+/* ===================================================================== QUEUE
+   What waits on whom. There is deliberately no control anywhere in here: the
+   next move belongs to somebody else, and a button would say otherwise.
+   ============================================================================ */
+.queue {
+  max-width: 96ch;
+  margin-top: var(--space-sm);
+}
+
+.queue__desk + .queue__desk {
+  margin-top: var(--space-md);
+}
+
+.queue__role {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+  border-bottom: var(--border-default) solid var(--surface-border);
+  padding-bottom: var(--space-2xs);
+}
+
+.queue__count {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-regular);
+  color: var(--text-muted);
+}
+
+.queue__list {
+  list-style: none;
+  margin-top: var(--space-xs);
+  padding: 0;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+}
+
+.queue__list li + li {
+  margin-top: var(--space-xs);
+}
+
+.queue__says {
+  display: block;
+  color: var(--text-muted);
+  margin-top: var(--space-2xs);
+}
+
+.queue__empty {
+  max-width: 86ch;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  background: var(--surface-card);
+  border: var(--border-default) solid var(--surface-border);
+  padding: var(--space-sm);
+  margin-top: var(--space-sm);
+}

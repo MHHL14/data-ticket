@@ -59,6 +59,27 @@ export interface ViewState {
   /** Whether the parts of the chain the estate does not hold are drawn. */
   missing?: boolean
   /**
+   * THE THREE THE CHANGE TRIGGER ADDS.
+   *
+   * Which of the three ways something new arrives · which report the visitor is
+   * raising, where they are raising one · and which of the eleven steps of the
+   * intake is open. All three ride here for the reason everything else does: an
+   * eleven-step flow whose fifth step cannot be sent to a colleague is eleven
+   * screens nobody can point at, and the fifth step is the one worth pointing
+   * at.
+   *
+   * Written only on the screen that draws them, under the same rule the tab and
+   * the lineage controls follow. The nav carries view state across a
+   * destination change, so without it a visitor who was on step six and clicked
+   * Requirements would land on `#/requirements?step=6` — an address naming a
+   * control that screen has never heard of.
+   */
+  flow?: ChangeFlow
+  /** The demand being raised or opened, as a session id. */
+  demand?: string
+  /** Which of the eleven steps, one-based. Absent means the flow's own first. */
+  step?: number
+  /**
    * Whether the "where these numbers come from" panel is open. It rides in
    * the URL rather than in component state for the same reason everything
    * else does: the answer to "did you make these up?" is the one thing a
@@ -66,6 +87,19 @@ export interface ViewState {
    */
   about: boolean
 }
+
+/**
+ * The three ways something new arrives, as the URL names them. The type is
+ * here rather than in the view because a hash is typed and forwarded, and a
+ * flow the address accepted but no screen drew would be the nav disagreeing
+ * with the screen in a new place.
+ */
+export type ChangeFlow = 'new' | 'delta' | 'source'
+
+export const CHANGE_FLOWS: readonly ChangeFlow[] = ['new', 'delta', 'source']
+
+/** The eleven steps of the intake. A step outside them is dropped rather than honoured. */
+export const MAX_STEP = 11
 
 export const DEFAULT_VIEW: ViewState = {
   destination: 'requirements',
@@ -87,6 +121,10 @@ export function parseHash(hash: string): ViewState {
   const node = params.get('node')
   const direction = params.get('dir')
   const depth = Number(params.get('depth'))
+  const flow = params.get('flow')
+  const demand = params.get('demand')
+  const step = Number(params.get('step'))
+  const onChange = destination === 'change'
 
   return {
     destination,
@@ -122,6 +160,16 @@ export function parseHash(hash: string): ViewState {
       is the only thing keeping a forwarded link honest.
     */
     missing: isBlockTab(destination, 'lineage') && params.get('missing') === '1' ? true : undefined,
+    /*
+      Checked against the screen that draws them, exactly as the lineage
+      controls are. The step is bounded rather than trusted: `step=99` on an
+      eleven-step flow is an address naming a screen that does not exist, and
+      honouring it would leave a visitor on a blank panel under a URL claiming
+      otherwise.
+    */
+    flow: onChange && flow !== null && CHANGE_FLOWS.includes(flow as ChangeFlow) ? (flow as ChangeFlow) : undefined,
+    demand: onChange && demand !== null && demand !== '' ? demand : undefined,
+    step: onChange && Number.isInteger(step) && step >= 1 && step <= MAX_STEP ? step : undefined,
   }
 }
 
@@ -155,6 +203,13 @@ export function toHash(view: ViewState): string {
     if (view.direction === 'downstream') params.set('dir', view.direction)
     if (view.depth !== undefined) params.set('depth', String(view.depth))
     if (view.missing) params.set('missing', '1')
+  }
+
+  /* Only on the trigger that has them, under the rule above. */
+  if (view.destination === 'change') {
+    if (view.flow) params.set('flow', view.flow)
+    if (view.demand) params.set('demand', view.demand)
+    if (view.step !== undefined) params.set('step', String(view.step))
   }
 
   const search = params.toString()

@@ -1,4 +1,5 @@
 import { PROPOSAL_ACTIONS, type Decision, type ProposalAction, type ProposalEffect } from './proposals'
+import { readDemand, type RaisedDemand } from './demand'
 import { isPeriod, type Period } from './periods'
 
 /**
@@ -47,11 +48,31 @@ export interface Session {
   version: 1
   decisions: Decision[]
   requests: RaisedRequest[]
+  /**
+   * THE REPORTING DEMANDS THIS VISITOR RAISED THEMSELVES.
+   *
+   * The one thing in this environment a visitor adds rather than decides
+   * about, and it is held here for exactly the reason a decision is: it cannot
+   * be derived from the estate, because it did not come from the estate. What
+   * a demand stores is only what a person supplied — the request in their own
+   * words, the basis they selected, the scope they drew. Everything the agent
+   * makes of it is counted at the moment it is shown, from this and the record,
+   * in `derive/intake.ts`.
+   *
+   * **The version is not bumped for it.** A session written before this field
+   * existed is a session with no demands in it, which is precisely what it
+   * means, and discarding somebody's afternoon of decisions to record that
+   * they had raised nothing would be a version check doing harm rather than
+   * work. A field that could be *misread* by an older reader would be a
+   * different argument; this one cannot, because an older reader does not read
+   * it at all.
+   */
+  demands: RaisedDemand[]
 }
 
 export const SESSION_VERSION = 1
 
-export const EMPTY_SESSION: Session = { version: SESSION_VERSION, decisions: [], requests: [] }
+export const EMPTY_SESSION: Session = { version: SESSION_VERSION, decisions: [], requests: [], demands: [] }
 
 export const SESSION_KEY = 'fr-ecosystem-session'
 
@@ -76,9 +97,46 @@ export function raiseRequest(session: Session, request: RaisedRequest): Session 
   return { ...session, requests: [...session.requests, request] }
 }
 
+/**
+ * A demand the visitor raised, replacing any earlier version of the same one.
+ *
+ * Replacing rather than appending, for the reason a second decision on one
+ * proposal replaces the first: a visitor who goes back and changes the scope of
+ * a report they are still raising has one report with a new scope, not two
+ * reports. Two would put an eleventh and a twelfth consumer in the list for one
+ * act, and every count downstream would be double.
+ */
+export function withDemand(session: Session, demand: RaisedDemand): Session {
+  return {
+    ...session,
+    demands: [...session.demands.filter((existing) => existing.id !== demand.id), demand],
+  }
+}
+
+/**
+ * A demand withdrawn, and every decision taken on its rows with it.
+ *
+ * Leaving the decisions behind would keep a report's requirements in the
+ * session pointing at a report that no longer exists — counted by nothing,
+ * shown by nothing, and still sitting in the file the visitor exports.
+ */
+export function withoutDemand(session: Session, demandId: string): Session {
+  return {
+    ...session,
+    demands: session.demands.filter((demand) => demand.id !== demandId),
+    decisions: session.decisions.filter(
+      (decision) => decision.effect.kind !== 'take-requirement' || decision.effect.demandId !== demandId,
+    ),
+  }
+}
+
+export function demandById(session: Session, demandId: string): RaisedDemand | null {
+  return session.demands.find((demand) => demand.id === demandId) ?? null
+}
+
 /** Whether the visitor has done anything at all, for the screens that say so. */
 export function isEmptySession(session: Session): boolean {
-  return session.decisions.length === 0 && session.requests.length === 0
+  return session.decisions.length === 0 && session.requests.length === 0 && session.demands.length === 0
 }
 
 export function serialiseSession(session: Session): string {
@@ -99,9 +157,19 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  */
 function readEffect(value: unknown): ProposalEffect | null {
   if (!isRecord(value)) return null
-  if (value.kind !== 'approve-term') return null
-  if (typeof value.termId !== 'string' || value.termId === '') return null
-  return { kind: 'approve-term', termId: value.termId }
+
+  if (value.kind === 'approve-term') {
+    if (typeof value.termId !== 'string' || value.termId === '') return null
+    return { kind: 'approve-term', termId: value.termId }
+  }
+
+  if (value.kind === 'take-requirement') {
+    if (typeof value.demandId !== 'string' || value.demandId === '') return null
+    if (typeof value.attributeId !== 'string' || value.attributeId === '') return null
+    return { kind: 'take-requirement', demandId: value.demandId, attributeId: value.attributeId }
+  }
+
+  return null
 }
 
 /**
@@ -181,6 +249,14 @@ export function parseSession(raw: string | null): Session {
     version: SESSION_VERSION,
     decisions: parsed.decisions.map(readDecision).filter((decision): decision is Decision => decision !== null),
     requests: parsed.requests.map(readRequest).filter((request): request is RaisedRequest => request !== null),
+    /*
+      Absent rather than required, which is what makes the version check right
+      to leave alone: a session written before demands existed says the visitor
+      raised none, and that is exactly what it is read as.
+    */
+    demands: (Array.isArray(parsed.demands) ? parsed.demands : [])
+      .map(readDemand)
+      .filter((demand): demand is RaisedDemand => demand !== null),
   }
 }
 

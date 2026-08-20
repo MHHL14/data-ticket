@@ -56,6 +56,12 @@ export const waysIn: readonly WayIn[] = [
     question: 'do we already have this',
     holds: 'the whole estate searched at once — attributes, the lexicon terms behind them, the consumers asking and the entities delivering — answered in one of the seven degrees with the near miss named, and never with a bare no',
   },
+  {
+    id: 'change',
+    label: 'Change',
+    question: 'something new is arriving',
+    holds: 'the three ways something new arrives — a report somebody wants, a change to a report that exists, and a change at the source that runs the chain backwards — and, in the first of them, the one thing a visitor can do that changes the estate: raise a reporting demand of their own and watch every figure recompute around it',
+  },
 ]
 
 export function wayInById(id: TriggerId): WayIn {

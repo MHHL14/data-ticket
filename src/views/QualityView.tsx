@@ -17,7 +17,7 @@ import { runsIn, type DQRun } from '../model/dqRuns'
 import { controlsAsAt, controlsForAttribute, regimeLabel } from '../model/controls'
 import { medianDaysToEvidence } from '../model/evidence'
 import { entityById } from '../model/entities'
-import { useCaseById, useCases } from '../model/useCases'
+import { useCaseById } from '../model/useCases'
 import type { Deviation } from '../derive/quality'
 import type { PriorityRow } from '../derive/coverageOfControls'
 import { ObjectList } from '../ui/ObjectList'
@@ -403,7 +403,7 @@ function PeriodTab({ view, onChange, tabs, query }: TabProps) {
         {
           id: 'finding-extract',
           what: 'Consumers downstream of a deviation through an extract',
-          figure: `${extractOnly.length} of ${useCases.length}`,
+          figure: `${extractOnly.length} of ${estate.consumers(view.period).length}`,
           note: `${extractOnly
             .map((useCaseId) => useCaseById(useCaseId).name)
             .join(', ')} asked for an attribute that deviated this month and have no data set built for them. They are downstream of it through an extract nobody models — so an impact analysis run off the requirement register would warn them and miss everybody a data set carries it to by default.`,

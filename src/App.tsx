@@ -12,6 +12,7 @@ import { ArchitectureView } from './views/ArchitectureView'
 import { InitiativeView } from './views/InitiativeView'
 import { ProvenancePanel } from './views/ProvenancePanel'
 import { ExploreView } from './views/triggers/ExploreView'
+import { ChangeView } from './views/triggers/ChangeView'
 import { AttributeDrawer } from './views/AttributeDrawer'
 import { SourceDrawer } from './views/SourceDrawer'
 import { EntityDrawer } from './views/EntityDrawer'
@@ -317,11 +318,15 @@ export function App() {
               <ProvenancePanel view={view} onChange={change} />
             ) : where.kind === 'way-in' ? (
               /*
-                The first of the four ways in. It is not a block and does not
-                render as one: it answers a question over all four rather than
-                listing any one of them.
+                The ways in. Neither of them is a block and neither renders as
+                one: Explore answers a question over all four rather than
+                listing any one of them, and Change adds to all four at once.
               */
-              <ExploreView view={view} onChange={change} />
+              where.id === 'explore' ? (
+                <ExploreView view={view} onChange={change} />
+              ) : (
+                <ChangeView view={view} onChange={change} />
+              )
             ) : where.kind === 'underneath' ? (
               /*
                 All three underneath have their own screen now, and each renders

@@ -1,12 +1,20 @@
-import type { Term, TriggerId } from '../model/types'
+import type { AvailabilityDegree, BlockId, Requirement, Term, TriggerId, UseCase } from '../model/types'
 import { approvedAsAt, definitionAt, type TermOverlay } from '../model/terms'
-import { decisionFor, type Session } from '../model/session'
+import { decisionFor, demandById, type Session } from '../model/session'
+import { demandAsUseCase, isDemandId, type RaisedDemand } from '../model/demand'
+import { useCaseById, useCases } from '../model/useCases'
+import {
+  requirementsForUseCase,
+  unrequestedAttributeCount,
+  useCasesForAttribute,
+} from '../model/requirements'
 import type { Decision } from '../model/proposals'
 import { proposalById, termApprovalProposals, termsAwaitingApproval } from '../model/proposals'
-import type { Period } from '../model/periods'
+import { periodIndex, type Period } from '../model/periods'
 
 import { availabilityBasis, availabilityFor, availabilityLabel, portfolioAvailability, MEANINGFUL_PRESENCE } from './availability'
 import { blockCount, requirementTotal, termTotal, termTotalAsAt, underneathCount, wayInCount } from './counts'
+import { attributes } from '../model/attributes'
 import { conflictCount, conflictForTerm, conflicts } from './conflicts'
 import { coverageForAttribute, overallCoverage } from './coverage'
 import { sortByDemand } from './attributeOrder'
@@ -67,6 +75,18 @@ import {
 import { brokenChains, lineageNodeId, parseLineageNodeId, walk } from './lineage'
 import { reconciliationsFor } from './reconciliation'
 import { lookUp } from './lookup'
+import {
+  demandApprovals,
+  demandAvailability,
+  demandBuild,
+  demandConflicts,
+  demandControls,
+  demandGaps,
+  deriveRequirements,
+  parseRequirementId,
+  requirementProposalById,
+  requirementProposals,
+} from './intake'
 
 /**
  * THE ESTATE AS THIS VISITOR HAS LEFT IT.
@@ -137,6 +157,67 @@ export function overlayOf(session: Session): TermOverlay {
 }
 
 /**
+ * THE DEMAND THIS VISITOR ADDED, AS REQUIREMENTS.
+ *
+ * The rows they took, per report they raised. Rejections are not in here for
+ * exactly the reason they are not in the term overlay: a rejection is a
+ * decision that nothing changes, and reading it as a quieter yes would make the
+ * three actions two.
+ *
+ * An adjustment is a row taken on different terms — a granularity changed, a
+ * population narrowed — so it is taken, and what was changed is shown back on
+ * the card. What it is not is a *different attribute*: a person who meant
+ * another datum rejects this row and adds that one, which the flow offers, and
+ * an adjustment that silently swapped the attribute would put a requirement in
+ * a report for something nobody proposed.
+ */
+export function takenBy(session: Session, demandId: string): string[] {
+  return session.decisions.flatMap((decision) => {
+    if (decision.action === 'reject') return []
+    if (decision.effect.kind !== 'take-requirement') return []
+    if (decision.effect.demandId !== demandId) return []
+    return [decision.effect.attributeId]
+  })
+}
+
+/**
+ * The consumer a raised demand is, counted at the period it is asked about.
+ *
+ * The requirement count is the rows the visitor has actually taken, not the
+ * rows the agent proposed — which is what makes it move as they decide, and
+ * what stops the list claiming a report asks for forty things when its author
+ * has agreed to three.
+ */
+function demandConsumer(session: Session, demand: RaisedDemand, period: Period): UseCase {
+  return demandAsUseCase(
+    demand,
+    demandRequirements(session, period).filter((requirement) => requirement.useCaseId === demand.id).length,
+  )
+}
+
+/**
+ * A visitor's requirements in the shape the register uses, so that everything
+ * counting requirements counts these the same way.
+ *
+ * They are dated from the demand's first reporting period rather than from the
+ * moment of the click: a report asked to serve from January 2026 did not raise
+ * its requirements in 2022, and a visitor walking back through the history must
+ * not find their own report's demand in a month before they drew its scope.
+ */
+function demandRequirements(session: Session, period: Period): Requirement[] {
+  return session.demands.flatMap((demand) => {
+    if (periodIndex(demand.scope.fromPeriod) > periodIndex(period)) return []
+
+    return takenBy(session, demand.id).map((attributeId) => ({
+      id: `${demand.id}:${attributeId}`,
+      useCaseId: demand.id,
+      attributeId,
+      raisedAt: demand.scope.fromPeriod,
+    }))
+  })
+}
+
+/**
  * The counted functions no decision this environment can hold is able to
  * change, handed through unchanged.
  *
@@ -152,11 +233,23 @@ const PASSED_THROUGH = {
     not add to them — until the Change trigger does, and then these are the
     first entries to move out of this object.
   */
-  blockCount,
   underneathCount,
-  requirementTotal,
   termTotal,
   sortByDemand,
+  /*
+    THE REQUIREMENT REGISTER LEFT THIS OBJECT WHEN CHANGE ARRIVED, EXACTLY AS
+    THIS COMMENT SAID IT WOULD.
+
+    `requirementTotal`, `useCasesForAttribute` and the consumer list were all
+    passed straight through on the argument that a visitor decides *about* the
+    demand and does not add to it. That stopped being true the moment somebody
+    could raise a report of their own: an eleventh consumer whose requirements
+    the headline figure does not count is a consumer the estate's own argument
+    has never heard of, and the shared-attribute analysis — the one finding this
+    environment leads with — would go on saying that the same datum had been
+    asked for by ten reports while an eleventh sat one screen away asking for
+    it. They are session-aware below.
+  */
 
   /* What arrived, and how completely. History, and a decision cannot rewrite it. */
   coverageForAttribute,
@@ -251,6 +344,12 @@ const PASSED_THROUGH = {
  * overlay so that a caller cannot forget to pass it.
  */
 interface SessionAware {
+  /**
+   * The population each block's screen lists, at the period. The requirements
+   * block counts what the visitor added to it; the other three cannot be added
+   * to from here and answer exactly what the record does.
+   */
+  blockCount: (blockId: BlockId, period: Period) => number | null
   /** The lexicon in force at the period, this visitor's own approvals included. */
   termTotalAsAt: (period: Period) => number
   /**
@@ -288,6 +387,46 @@ interface SessionAware {
   decisionFor: (proposalId: string) => ReturnType<typeof decisionFor>
   /** The session itself, for the screens whose subject is what the visitor did. */
   session: Session
+
+  /* ---------------------------------------------- what the visitor raised */
+
+  /**
+   * EVERY CONSUMER, AND A VISITOR'S OWN AMONG THEM.
+   *
+   * Ten, or eleven, and nothing on any screen may be able to tell which is
+   * which except by the flag that says so. This is the acceptance test of the
+   * whole Change trigger written as an interface: a screen that read
+   * `useCases` directly would list ten while the nav counted eleven, which is
+   * the single contradiction this environment cannot survive.
+   */
+  consumers: (period: Period) => UseCase[]
+  /** One consumer by id, from the record or from the session, without the caller having to know. */
+  useCaseById: (id: string, period: Period) => UseCase
+  /** The reports asking for a datum — the visitor's own report included, once they have taken it. */
+  useCasesForAttribute: (attributeId: string, period: Period) => string[]
+  /** The requirements of one consumer, from either catalogue. */
+  requirementsForUseCase: (useCaseId: string, period: Period) => Requirement[]
+  /** The headline figure on the requirements screen, counting what the visitor added. */
+  requirementTotal: (period: Period) => number
+  /** The distinct attributes anybody asks for, which is the other half of the shared-attribute finding. */
+  requestedAttributeCount: (period: Period) => number
+  unrequestedAttributeCount: (period: Period) => number
+
+  demands: RaisedDemand[]
+  demandById: (id: string) => RaisedDemand | null
+  /** The rows the visitor has taken into one of their reports. */
+  takenFor: (demandId: string) => string[]
+
+  /* The eleven steps, each counted at the period it is asked about. */
+  derivedRequirements: (demandId: string, period: Period) => ReturnType<typeof deriveRequirements>
+  requirementProposals: (demandId: string, period: Period) => ReturnType<typeof requirementProposals>
+  requirementProposalById: (id: string, period: Period) => ReturnType<typeof requirementProposalById>
+  demandConflicts: (demandId: string, period: Period) => ReturnType<typeof demandConflicts>
+  demandAvailability: (demandId: string, period: Period) => ReturnType<typeof demandAvailability>
+  demandGaps: (demandId: string, period: Period) => ReturnType<typeof demandGaps>
+  demandControls: (demandId: string, period: Period) => ReturnType<typeof demandControls>
+  demandBuild: (demandId: string, period: Period) => ReturnType<typeof demandBuild>
+  demandApprovals: (demandId: string, period: Period) => ReturnType<typeof demandApprovals>
 }
 
 export type Estate = typeof PASSED_THROUGH & SessionAware
@@ -300,18 +439,169 @@ export type Estate = typeof PASSED_THROUGH & SessionAware
  * this environment is counted at the moment it is shown, and a session layer
  * that memoised results would be the first place that stopped being true.
  */
+/** Seven degrees, all at nought. One object, so a caller cannot forget one of them. */
+const EMPTY_DEGREES: Record<AvailabilityDegree, number> = {
+  'have-it': 0,
+  'have-it-partially': 0,
+  'have-it-differently': 0,
+  'have-it-elsewhere': 0,
+  'concept-without-data': 0,
+  'data-without-concept': 0,
+  'have-nothing': 0,
+}
+
 export function estateWith(session: Session): Estate {
   const overlay = overlayOf(session)
+
+  /** One of the visitor's reports, or null where the id names one of the ten. */
+  const demand = (id: string): RaisedDemand | null => demandById(session, id)
+
+  /**
+   * The step derivations all take the same shape: resolve the demand, or
+   * answer as if it held nothing. Null rather than a throw, because a demand id
+   * arrives from a URL, and a link to a report the visitor has since reset away
+   * is not a crash — it is a report that is not here.
+   */
+  const forDemand = <T,>(id: string, period: Period, answer: (found: RaisedDemand) => T, none: T): T => {
+    const found = demand(id)
+    return found === null ? none : answer(found)
+  }
 
   return {
     ...PASSED_THROUGH,
     session,
+
+    /* ------------------------------------- the estate, plus what was raised */
+
+    /**
+     * THE FIGURE IN THE NAV BESIDE THE REQUIREMENTS BLOCK.
+     *
+     * It counted the register alone, and the browser caught it: the intake
+     * said 560 requirements raised while the nav two inches to the left said
+     * 558. A nav figure that disagrees with the screen behind it is the single
+     * contradiction this environment cannot survive, and it is the first number
+     * a visitor sees.
+     *
+     * Only the requirements block moves. A visitor's report adds demand; it
+     * onboards no entity, stands up no data product and writes no quality rule,
+     * so the other three are the record's own counts and stay exactly as they
+     * were.
+     */
+    blockCount: (blockId, period) =>
+      blockId === 'requirements'
+        ? requirementTotal(period) + demandRequirements(session, period).length
+        : blockCount(blockId, period),
+
+    consumers: (period) => [...useCases, ...session.demands.map((raised) => demandConsumer(session, raised, period))],
+    useCaseById: (id, period) => {
+      const raised = demand(id)
+      return raised === null ? useCaseById(id) : demandConsumer(session, raised, period)
+    },
+    useCasesForAttribute: (attributeId, period) => [
+      ...useCasesForAttribute(attributeId, period),
+      ...demandRequirements(session, period)
+        .filter((requirement) => requirement.attributeId === attributeId)
+        .map((requirement) => requirement.useCaseId),
+    ],
+    requirementsForUseCase: (useCaseId, period) =>
+      isDemandId(useCaseId)
+        ? demandRequirements(session, period).filter((requirement) => requirement.useCaseId === useCaseId)
+        : requirementsForUseCase(useCaseId, period),
+    requirementTotal: (period) => requirementTotal(period) + demandRequirements(session, period).length,
+    /*
+      Counted over both catalogues at once rather than added together. A datum
+      the visitor's report asks for that four others already ask for is *one*
+      distinct attribute, and adding the two counts would have the screen say
+      the demand resolves to more attributes than the estate holds.
+    */
+    requestedAttributeCount: (period) =>
+      new Set([
+        ...attributes.map((attribute) => attribute.id).filter((id) => useCasesForAttribute(id, period).length > 0),
+        ...demandRequirements(session, period).map((requirement) => requirement.attributeId),
+      ]).size,
+    unrequestedAttributeCount: (period) =>
+      unrequestedAttributeCount(period) -
+      new Set(
+        demandRequirements(session, period)
+          .map((requirement) => requirement.attributeId)
+          .filter((id) => useCasesForAttribute(id, period).length === 0),
+      ).size,
+
+    demands: session.demands,
+    demandById: demand,
+    takenFor: (demandId) => takenBy(session, demandId),
+
+    derivedRequirements: (id, period) => forDemand(id, period, (found) => deriveRequirements(found, period, overlay), []),
+    requirementProposals: (id, period) => forDemand(id, period, (found) => requirementProposals(found, period, overlay), []),
+    /*
+      Resolved from the id itself rather than from a demand the caller had to
+      name, because a proposal id arrives from a decision that was taken before
+      the screen redrew — and a card that could not resolve what it had just
+      decided would vanish at the moment of the decision.
+    */
+    requirementProposalById: (id, period) => {
+      const parsed = parseRequirementId(id)
+      if (parsed === null) return null
+      return forDemand(parsed.demandId, period, (found) => requirementProposalById(id, found, period, overlay), null)
+    },
+    demandConflicts: (id, period) =>
+      forDemand(id, period, (found) => demandConflicts(found, period, takenBy(session, id), overlay), []),
+    demandAvailability: (id, period) =>
+      forDemand(
+        id,
+        period,
+        (found) => demandAvailability(found, period, takenBy(session, id), overlay),
+        { rows: [], counts: EMPTY_DEGREES, summary: { usable: 0, decision: 0, agreement: 0 }, says: '' },
+      ),
+    demandGaps: (id, period) =>
+      forDemand(id, period, (found) => demandGaps(found, period, takenBy(session, id), overlay), []),
+    demandControls: (id, period) =>
+      forDemand(id, period, (found) => demandControls(found, period, takenBy(session, id)), []),
+    demandBuild: (id, period) =>
+      forDemand(
+        id,
+        period,
+        (found) => demandBuild(found, period, takenBy(session, id)),
+        { products: [], dataSetName: '', notModelled: [] },
+      ),
+    demandApprovals: (id, period) =>
+      forDemand(id, period, (found) => demandApprovals(found, period, takenBy(session, id), overlay), []),
+
     termTotalAsAt: (period) => termTotalAsAt(period, overlay),
-    wayInCount: (id, period) => wayInCount(id, period, overlay),
+    /*
+      Change counts what is waiting on somebody as a result of what this
+      visitor raised — which is exactly the population its screen lists, under
+      the rule every other figure in the nav follows. It starts at nought and
+      not at a dash: a way in with nothing waiting on it and a way in with
+      nothing to count are different statements, and this one has a count.
+    */
+    wayInCount: (id, period) =>
+      id === 'change'
+        ? session.demands.reduce(
+            (total, raised) => total + demandApprovals(raised, period, takenBy(session, raised.id), overlay).length,
+            session.requests.length,
+          )
+        : wayInCount(id, period, overlay),
     lookUp: (query, period) => lookUp(query, period, overlay),
     availabilityBasis: (attributeId, period) => availabilityBasis(attributeId, period, overlay),
     availabilityFor: (attributeId, period) => availabilityFor(attributeId, period, overlay),
-    portfolioAvailability: (useCaseId, period) => portfolioAvailability(useCaseId, period, overlay),
+    /*
+      A visitor's report answers the seven degrees over its own demand, which
+      the record's function cannot do because the record does not hold its
+      requirements. Same counting, same degrees, read from the rows the visitor
+      took — because a portfolio picture the eleventh consumer could not be
+      given would be the one screen where its use case is visibly not real.
+    */
+    portfolioAvailability: (useCaseId, period) => {
+      if (!isDemandId(useCaseId)) return portfolioAvailability(useCaseId, period, overlay)
+
+      const counts: Record<AvailabilityDegree, number> = { ...EMPTY_DEGREES }
+      for (const requirement of demandRequirements(session, period)) {
+        if (requirement.useCaseId !== useCaseId) continue
+        counts[availabilityFor(requirement.attributeId, period, overlay)] += 1
+      }
+      return counts
+    },
     reconciliationsFor: (termId, period) => reconciliationsFor(termId, period, overlay),
     approvedAsAt: (term, period) => approvedAsAt(term, period, overlay),
     definitionAt: (term, period) => definitionAt(term, period, overlay),

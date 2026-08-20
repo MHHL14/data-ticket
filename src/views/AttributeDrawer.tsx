@@ -3,10 +3,15 @@ import { touchpoints } from './attributeTouchpoints'
 import { periodLabel, recordDateLabel, type Period } from '../model/periods'
 import { findAttribute } from '../model/attributes'
 import { termById } from '../model/terms'
-import { useCaseById, useCases } from '../model/useCases'
+import { useCaseById } from '../model/useCases'
 import { entityById } from '../model/entities'
 import { PROVENANCE_LABELS } from '../model/provenance'
-import { useCasesForAttribute } from '../model/requirements'
+/*
+  Not `useCasesForAttribute` from the register. The consumers asking for a
+  datum now include any report the visitor raised themselves, and a drawer that
+  read the register directly would list ten reports on a screen whose own
+  caption, one block away, counts eleven.
+*/
 import { DOMAIN_LABELS } from '../model/domains'
 import type { AvailabilityBasis } from '../derive/availability'
 import { CapabilityName, capabilityAt, DrawerHead, ObjectDrawer } from '../ui/ObjectDrawer'
@@ -158,7 +163,7 @@ export function AttributeDrawer({
   const term = attribute.orphan ? null : termById(attribute.termId)
   const conflict = term ? estate.conflictForTerm(term.id, period) : null
   const definition = term ? estate.definitionAt(term, period) : null
-  const consumers = useCasesForAttribute(attributeId, period)
+  const consumers = estate.useCasesForAttribute(attributeId, period)
   const coverage = estate.coverageForAttribute(attributeId, period)
   const basis = estate.availabilityBasis(attributeId, period)
   const build = estate.buildFor(attributeId, period)
@@ -239,7 +244,7 @@ export function AttributeDrawer({
                   </p>
                   <ul className="consumers">
                     {consumers.map((useCaseId) => {
-                      const useCase = useCaseById(useCaseId)
+                      const useCase = estate.useCaseById(useCaseId, period)
 
                       return (
                         <li key={useCaseId}>
@@ -404,7 +409,7 @@ export function AttributeDrawer({
                     ? 'No consumer data set draws on that product, so nothing downstream of it depends on this attribute being rebuilt.'
                     : `From there it reaches ${build.dataSets
                         .map((set) => set.name)
-                        .join(', ')}. Which of the ${useCases.length} consumers take it directly out of the product instead is not recorded anywhere.`}
+                        .join(', ')}. Which of the ${estate.consumers(period).length} consumers take it directly out of the product instead is not recorded anywhere.`}
                 </p>
 
                 {/*

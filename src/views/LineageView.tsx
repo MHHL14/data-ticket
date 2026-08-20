@@ -7,13 +7,13 @@ import { periodLabel } from '../model/periods'
 import { attributes, attributeById } from '../model/attributes'
 import { blockById } from '../model/blocks'
 import { termById } from '../model/terms'
-import { useCases } from '../model/useCases'
-import { useCasesForAttribute } from '../model/requirements'
+/* Consumers come through the session layer: a raised report is a consumer. */
 import { capabilityById } from '../model/capabilities'
 import type { LineageBreakKind, LineageDirection, LineageNodeKind, LineageWalk } from '../derive/lineage'
 import { CapabilityName } from '../ui/ObjectDrawer'
 import { Graph, type GraphEdge, type GraphNode } from '../ui/Graph'
 import { lineageNodeId, parseLineageNodeId } from '../model/nodeIds'
+import type { Estate } from '../derive/withSession'
 import { useEstate } from '../ui/SessionContext'
 
 /**
@@ -89,10 +89,16 @@ const BREAK_LABELS: Record<LineageBreakKind, string> = {
   'extract-not-modelled': 'an extract nobody models',
 }
 
-/** The anchors worth offering: the ten consumers, and the most-asked-for attributes. */
-function anchorOptions(period: string): { attributes: { id: string; name: string }[] } {
+/**
+ * The anchors worth offering: every consumer, and the most-asked-for
+ * attributes. The estate is handed in rather than read from a module, because
+ * "every consumer" now includes any report the visitor raised themselves — and
+ * a dropdown that could not offer their own report would be the one place in
+ * the environment where it is visibly not one of the others.
+ */
+function anchorOptions(period: string, estate: Estate): { attributes: { id: string; name: string }[] } {
   const asked = attributes
-    .map((attribute) => ({ attribute, consumers: useCasesForAttribute(attribute.id, period).length }))
+    .map((attribute) => ({ attribute, consumers: estate.useCasesForAttribute(attribute.id, period).length }))
     .filter((row) => row.consumers > 0)
     .sort((left, right) => right.consumers - left.consumers || left.attribute.name.localeCompare(right.attribute.name))
     .slice(0, 20)
@@ -114,7 +120,7 @@ export function LineageView({
   const direction = view.direction ?? 'upstream'
   const depth = view.depth ?? DEFAULT_DEPTH[direction]
   const chain = estate.walk(anchor, direction, view.period, depth)
-  const options = anchorOptions(view.period)
+  const options = anchorOptions(view.period, estate)
 
   const controls = (
     <div className="lineage__controls">
@@ -126,7 +132,7 @@ export function LineageView({
           onChange={(event) => onChange({ ...view, node: event.target.value, selected: null })}
         >
           <optgroup label="A report">
-            {useCases.map((useCase) => (
+            {estate.consumers(view.period).map((useCase) => (
               <option value={lineageNodeId('use-case', useCase.id)} key={useCase.id}>
                 {useCase.name}
               </option>
@@ -223,7 +229,7 @@ export function LineageView({
                 {chain.breaks.length} {chain.breaks.length === 1 ? 'break' : 'breaks'} on this chain
               </strong>{' '}
               — {[...new Set(chain.breaks.map((row) => BREAK_LABELS[row.kind]))].join(', ')}. Across the estate,{' '}
-              {estate.brokenChains(view.period).length} of the {useCases.length} consumers have a chain with at least one break
+              {estate.brokenChains(view.period).length} of the {estate.consumers(view.period).length} consumers have a chain with at least one break
               in it. A percentage would be a figure nobody can act on; the list below names them.
             </>
           )}

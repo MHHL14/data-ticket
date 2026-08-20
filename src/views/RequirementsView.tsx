@@ -6,18 +6,12 @@ import { periodLabel, periods, type Period } from '../model/periods'
 import { attributes, orphanAttributes } from '../model/attributes'
 import { unsourcedAttributes } from '../model/sources'
 import { termById, existsAsAt } from '../model/terms'
-import { useCaseById } from '../model/useCases'
 import { entities } from '../model/entities'
-import { useCases } from '../model/useCases'
 import { DOMAIN_LABELS } from '../model/domains'
-import {
-  neverRequestedAttributes,
-  requestedAttributeCount,
-  unrequestedAttributeCount,
-  useCasesForAttribute,
-} from '../model/requirements'
+import { neverRequestedAttributes } from '../model/requirements'
 import type { Conflict } from '../derive/conflicts'
 import { ObjectList } from '../ui/ObjectList'
+import type { Estate } from '../derive/withSession'
 import { useEstate } from '../ui/SessionContext'
 
 /**
@@ -119,18 +113,24 @@ function termStatusFor(
  * is not built, and the empty state says so rather than pretending to have
  * looked.
  */
-function matchesQuery(attribute: Attribute, query: string, period: Period): boolean {
+function matchesQuery(attribute: Attribute, query: string, period: Period, estate: Estate): boolean {
   if (attribute.name.toLowerCase().includes(query)) return true
   if (!attribute.orphan && termById(attribute.termId).name.toLowerCase().includes(query)) return true
-  return useCasesForAttribute(attribute.id, period).some((useCaseId) =>
-    useCaseById(useCaseId).name.toLowerCase().includes(query),
-  )
+  /*
+    Through the session layer, so a consumer the visitor raised themselves is
+    searchable by name exactly like the ten that shipped. Reading the record
+    directly here would leave one consumer in this environment that the one
+    screen listing demand cannot find.
+  */
+  return estate
+    .useCasesForAttribute(attribute.id, period)
+    .some((useCaseId) => estate.useCaseById(useCaseId, period).name.toLowerCase().includes(query))
 }
 
 export function RequirementsView({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
   const estate = useEstate()
   const query = view.query.trim().toLowerCase()
-  const matched = query ? attributes.filter((attribute) => matchesQuery(attribute, query, view.period)) : attributes
+  const matched = query ? attributes.filter((attribute) => matchesQuery(attribute, query, view.period, estate)) : attributes
   const rows = estate.sortByDemand(matched, view.period)
   const conflicted = conflictedTermIds(estate.conflicts(view.period))
   const namedEntity = query ? (entities.find((entity) => entity.name.toLowerCase().includes(query)) ?? null) : null
@@ -241,8 +241,8 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
           body: (
             <>
               <strong>{estate.requirementTotal(view.period)} requirements</strong> raised as at {periodLabel(view.period)}{' '}
-              resolve to {requestedAttributeCount(view.period)} distinct attributes:{' '}
-              {estate.requirementTotal(view.period) - requestedAttributeCount(view.period)} of them ask for a datum somebody
+              resolve to {estate.requestedAttributeCount(view.period)} distinct attributes:{' '}
+              {estate.requirementTotal(view.period) - estate.requestedAttributeCount(view.period)} of them ask for a datum somebody
               else had already asked for.
             </>
           ),
@@ -267,9 +267,9 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
           id: 'caption-total',
           body: (
             <>
-              The estate holds {requestedAttributeCount(view.period) + unrequestedAttributeCount(view.period)}{' '}
-              attributes in all — the {requestedAttributeCount(view.period)} asked for by at least one consumer as at{' '}
-              {periodLabel(view.period)}, and {unrequestedAttributeCount(view.period)} nobody had asked for.
+              The estate holds {estate.requestedAttributeCount(view.period) + estate.unrequestedAttributeCount(view.period)}{' '}
+              attributes in all — the {estate.requestedAttributeCount(view.period)} asked for by at least one consumer as at{' '}
+              {periodLabel(view.period)}, and {estate.unrequestedAttributeCount(view.period)} nobody had asked for.
             </>
           ),
         },
@@ -297,7 +297,7 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
       query={view.query}
       renderRow={(attribute) => {
         const status = termStatusFor(attribute, conflicted, view.period, estate.approvedAsAt)
-        const consumers = useCasesForAttribute(attribute.id, view.period).length
+        const consumers = estate.useCasesForAttribute(attribute.id, view.period).length
 
         return (
           <>
@@ -417,7 +417,7 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
                 </li>
                 <li>
                   <strong>What was already searched</strong> — {attributes.length} attributes, {estate.termTotal()} lexicon
-                  terms and {useCases.length} consumers, none of them carrying this name
+                  terms and {estate.consumers(view.period).length} consumers, none of them carrying this name
                 </li>
                 <li>
                   <strong>Who would pick it up</strong> — the term proposal queue, if it turns out to need a new
