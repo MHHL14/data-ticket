@@ -703,6 +703,93 @@
   margin-top: var(--space-md);
 }
 
+/* ============================================================== FIRST VISIT
+   The one-time explanation. A tinted block in the flow of the page, on the
+   same green tint as every other aside in this environment, with a square
+   border and one accent bar — not a card floating over the estate, not a
+   scrim, not a corner toast. It occupies room and then gives it back.
+
+   Every colour pairing below is one the contrast test already computes:
+   heading, body and muted text on the green tint behind a block.
+   ============================================================================ */
+.firstvisit {
+  max-width: 78ch;
+  background: var(--green-vlight);
+  border: var(--border-default) solid var(--green-light);
+  border-left: var(--accent-bar-w) solid var(--green);
+  padding: var(--space-sm) var(--space-md);
+  margin: var(--space-md) var(--space-md) 0;
+}
+
+.firstvisit__title {
+  font-size: var(--fs-heading);
+  color: var(--text-heading);
+}
+
+.firstvisit__lead {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin-top: var(--space-2xs);
+}
+
+.firstvisit__synthetic {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin-top: var(--space-xs);
+}
+
+/* Three across on a laptop, stacked below it. Never a scroller: three is a
+   number you read, and a row that scrolls is a menu with a fourth item
+   hidden in it. */
+.firstvisit__starts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(22ch, 1fr));
+  gap: var(--card-gap);
+  list-style: none;
+  margin-top: var(--space-sm);
+  padding: 0;
+}
+
+.firstvisit__start {
+  display: block;
+  width: 100%;
+  height: 100%;
+  text-align: left;
+  cursor: pointer;
+  background: var(--surface-white);
+  border: var(--border-default) solid var(--green-light);
+  border-radius: var(--radius-card);
+  padding: var(--space-xs) var(--space-sm);
+  font-family: inherit;
+}
+
+.firstvisit__start:hover {
+  border-color: var(--green);
+}
+
+.firstvisit__start:focus-visible {
+  outline: var(--border-strong) solid var(--green-dark);
+  outline-offset: 2px;
+}
+
+.firstvisit__start-label {
+  display: block;
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-heading);
+}
+
+.firstvisit__start-says {
+  display: block;
+  font-size: var(--fs-label);
+  color: var(--text-muted);
+  margin-top: var(--space-2xs);
+}
+
+.firstvisit__dismiss {
+  margin-top: var(--space-sm);
+}
+
 /* =============================================================== PLACEHOLDER
    What a block shows before it has a screen. Deliberately not styled as a
    warning: an unbuilt block is a statement of where the work is, not a fault,

@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { App } from './App'
 import { clearUnlock } from './gate/PasswordGate'
@@ -268,6 +268,35 @@ describe('App', () => {
 
     expect(screen.getByRole('complementary')).toBeInTheDocument()
     expect(window.location.hash).toContain('sel=source%3A')
+  })
+
+  /**
+   * ARRIVING WITHOUT A GUIDE.
+   *
+   * The unit tests in `ui/FirstVisit.test.tsx` pin what the note says and that
+   * the dismissal is written down. What only the whole application can show is
+   * the property the note lives or dies by: the estate is on screen behind it,
+   * at the same moment, with nothing to dismiss first.
+   */
+  test('a first visit is explained without anything standing in front of the estate', async () => {
+    await enter()
+
+    expect(screen.getByTestId('first-visit')).toBeInTheDocument()
+    expect(estateTable()).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  test('and the second visit is not explained at all', async () => {
+    const user = await enter()
+    await user.click(screen.getByRole('button', { name: /Start looking/i }))
+    expect(screen.queryByTestId('first-visit')).not.toBeInTheDocument()
+
+    /* A reload: the gate again, the environment again, and no explanation. */
+    cleanup()
+    clearUnlock()
+    await enter()
+    expect(screen.queryByTestId('first-visit')).not.toBeInTheDocument()
+    expect(estateTable()).toBeInTheDocument()
   })
 
   /**
