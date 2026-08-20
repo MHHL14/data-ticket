@@ -59,12 +59,15 @@ import {
   initiativeSummaries,
 } from './initiatives'
 import {
+  agreementAmendmentProposal,
   agreementDrift,
+  amendmentFor,
   contestedSources,
   dependencyOnSource,
   driftingAgreementCount,
   estateDrift,
   goldenSourceAsAt,
+  goldenSourceProposal,
   sourcingGapCount,
 } from './sourcing'
 import {
@@ -317,6 +320,22 @@ const PASSED_THROUGH = {
   estateDrift,
   goldenSourceAsAt,
   sourcingGapCount,
+  /*
+    AND THE TWO PROPOSALS THAT FOLLOW FROM THEM.
+
+    Both are functions of the record at a period and of nothing else — which
+    register is registered, what the three artefacts say — so they pass through
+    like the readings they are built on. They are here rather than imported by
+    the declaration for the reason everything else is: the estate is the one
+    door, and a declaration reaching past it would be the first place a figure
+    on a screen could disagree with the derivation under it.
+
+    What the *decision* on them does is session-aware and is counted below, in
+    `waitingOn` and in `whatYouDecided`.
+  */
+  goldenSourceProposal,
+  agreementAmendmentProposal,
+  amendmentFor,
 
   /* How it gets built. Products, steps and the monthly rebuild are state, not input. */
   attributesInNoProduct,
@@ -1145,6 +1164,34 @@ export function estateWith(session: Session): Estate {
         (deviation) => decisionFor(session, deviationId(deviation)) === null,
       ).length
 
+      /**
+       * WHAT A CHANGE DECISION MOVES, WHICH IS A DESK RATHER THAN A REGISTER.
+       *
+       * The three Change actions that propose a source, a mapping and a check
+       * all end in the same place, and it is not the estate: rung six of the
+       * ladder — an agent writing back to a register — is empty and stays
+       * empty, so no decision here registers a source, builds a chain or writes
+       * a rule. Counting one of those as moved would be the environment
+       * claiming a button had done somebody else's work.
+       *
+       * What genuinely moves is how much is now on a named desk, and that is
+       * the figure worth counting: it is where the lead time of this estate
+       * lives, it is the number beside Change in the nav, and it starts at
+       * nought because the record ships with nothing waiting.
+       *
+       * Counted per class rather than as one total, because *a contract to
+       * amend*, *a chain to build* and *a check to write* wait on three
+       * different people for three different lengths of time, and one figure
+       * over the three of them would hide exactly that.
+       */
+      const handedOn = (...kinds: readonly Decision['effect']['kind'][]): number =>
+        handovers(session).filter((handover) =>
+          session.decisions.some(
+            (decision) =>
+              handover.id === `handover:${decision.proposalId}` && kinds.includes(decision.effect.kind),
+          ),
+        ).length
+
       const moved: Moved[] = [
         {
           what: 'Terms in force in the lexicon',
@@ -1181,6 +1228,13 @@ export function estateWith(session: Session): Estate {
           from: cachedOpenDeviations(period).length,
           to: undecided,
           because: 'None of the three actions makes a check stop failing. What changes is that the break is no longer sitting on a desk with nobody’s view on it.',
+        },
+        {
+          what: 'Sourcing changes waiting to be registered or signed',
+          from: 0,
+          to: handedOn('settle-source', 'amend-agreement'),
+          because:
+            'Nothing here registers a source or signs an agreement, and the record ships with none of this waiting. What a decision moves is that the registration is on data sourcing’s desk and the amendment is with the supplier — which is the longest of the three waits this environment records.',
         },
       ].filter((row) => row.from !== row.to)
 

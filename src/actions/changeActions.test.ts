@@ -303,14 +303,87 @@ describe('propose the golden source', () => {
     expect(outcome['sourcing-agreement-consistency']!.rows.length).toBeGreaterThan(0)
   })
 
-  test('a datum no register claims says so rather than proposing one', () => {
+  /**
+   * A CELL CALLED *PROPOSE* PROPOSES.
+   *
+   * This test replaces one that read *"a datum no register claims says so
+   * rather than proposing one"*. That title was the gap rather than a property:
+   * the whole criticism this environment answers is that the built thing reads
+   * and does not act, and three of the four Change actions ended in reading.
+   * What the old test was defending is still defended below — an estate that
+   * holds no candidate may not invent one — and what has changed is that saying
+   * so is now a proposal somebody can take, with what it would need in order to
+   * name a register said out loud.
+   */
+  test('proposes which register should be the record where two of them claim it', () => {
+    const { outcome } = work('propose-the-golden-source', { ...ANSWERS, attribute: 'days-past-due' })
+    const row = outcome['golden-source']!.rows.find((candidate) => candidate.proposal !== null)
+
+    expect(row, 'the contest comes back with nothing to settle').toBeDefined()
+    const proposal = row!.proposal!
+
+    /* The earlier of the two claimants, and the reasoning said rather than implied. */
+    expect(proposal.proposes).toContain('arrears and past-due register')
+    expect(proposal.basis.length).toBeGreaterThan(1)
+    expect(proposal.openQuestion).not.toBeNull()
+    expect(proposal.settles.desk.trim()).not.toBe('')
+
+    /* And the fact it turns on is the other claimant's own registration, as a thing in the estate. */
+    expect(proposal.wouldChange.turnsOn).toBe('source:collections-register')
+    expect(proposal.wouldChange.otherwise).toContain('collections and recovery register')
+  })
+
+  test('a datum no register claims proposes the search, and names no register', () => {
     const estate = estateWith(EMPTY_SESSION)
     const unsourced = attributes.find((attribute) => estate.goldenSourceAsAt(attribute.id, AT).status === 'none')!
 
     const { outcome } = work('propose-the-golden-source', { ...ANSWERS, attribute: unsourced.id })
     const said = outcome['golden-source']!.rows.map((row) => row.says).join(' ')
-
     expect(said + outcome['golden-source']!.found).toMatch(/no register/i)
+
+    const proposal = outcome['golden-source']!.rows.find((row) => row.proposal !== null)?.proposal
+    expect(proposal, 'nothing to settle where the estate holds no source at all').toBeDefined()
+    /* It may not invent a candidate, and it has to say what naming one would need. */
+    expect(proposal!.basis.map((line) => `${line.what} ${line.detail}`).join(' ')).toMatch(/would need/i)
+    expect(proposal!.effect).toEqual({ kind: 'settle-source', attributeId: unsourced.id, sourceId: null })
+  })
+
+  /**
+   * The amendment is the other half of the answer and it is a draft, so it is
+   * something to take rather than something to read. Mainbank's authorised
+   * source list still names the register that was retired in May 2024 and has
+   * never been told about the one that replaced it — which is the drift the
+   * record authors and the change this proposal would write through.
+   */
+  test('drafts the amendment as a proposal where the artefacts do not already provide for it', () => {
+    const { outcome } = work('propose-the-golden-source', ANSWERS)
+    const row = outcome['sourcing-agreement-consistency']!.rows.find((candidate) => candidate.proposal !== null)
+
+    expect(row, 'the amendment comes back with nothing to settle').toBeDefined()
+    expect(row!.proposal!.proposes).toContain('Mainbank')
+    expect(row!.proposal!.effect).toEqual({
+      kind: 'amend-agreement',
+      entityId: 'mainbank',
+      attributeId: 'collateral-value',
+    })
+  })
+
+  /**
+   * And a decision on either flows through the session layer, so a counted
+   * figure moves. Nothing here writes to a register — rung six of the ladder
+   * stays empty — so what moves is whose desk the change is on, which is the
+   * figure beside Change in the nav and the one the closing panel counts.
+   */
+  test('a decision on either moves a counted figure through the session layer', () => {
+    const { outcome, session } = work('propose-the-golden-source', ANSWERS)
+    const row = outcome['sourcing-agreement-consistency']!.rows.find((candidate) => candidate.proposal !== null)!
+
+    const before = estateWith(session)
+    const after = estateWith(withDecision(session, decide(row.proposal!, 'accept', {}, AT)))
+
+    expect(after.waitingOn(AT).length).toBe(before.waitingOn(AT).length + 1)
+    expect(after.wayInCount('change', AT)).toBe(after.waitingOn(AT).length)
+    expect(after.whatYouDecided(AT).moved.length).toBeGreaterThan(before.whatYouDecided(AT).moved.length)
   })
 })
 
