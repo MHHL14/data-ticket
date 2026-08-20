@@ -13,6 +13,7 @@ import { InitiativeView } from './views/InitiativeView'
 import { ProvenancePanel } from './views/ProvenancePanel'
 import { ExploreView } from './views/triggers/ExploreView'
 import { ChangeView } from './views/triggers/ChangeView'
+import { RunView } from './views/triggers/RunView'
 import { AttributeDrawer } from './views/AttributeDrawer'
 import { SourceDrawer } from './views/SourceDrawer'
 import { EntityDrawer } from './views/EntityDrawer'
@@ -324,8 +325,10 @@ export function App() {
               */
               where.id === 'explore' ? (
                 <ExploreView view={view} onChange={change} />
-              ) : (
+              ) : where.id === 'change' ? (
                 <ChangeView view={view} onChange={change} />
+              ) : (
+                <RunView view={view} onChange={change} />
               )
             ) : where.kind === 'underneath' ? (
               /*

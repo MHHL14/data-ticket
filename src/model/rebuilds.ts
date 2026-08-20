@@ -134,8 +134,16 @@ const BASE_MINUTES: Record<string, number> = {
  */
 const NOT_RUN: { productId: string; period: Period }[] = [{ productId: 'instrument-and-market', period: '2023-08' }]
 
-/** How many working days after the close this entity's delivery actually landed. */
-function deliveryLandsOn(entityId: string, period: Period): number {
+/**
+ * How many working days after the close this entity's delivery actually
+ * landed.
+ *
+ * Exported because Run asks it directly: "what arrived" is a list of days, and
+ * a screen that printed the agreed deadline and the days late side by side
+ * would be asking a reader to do the addition that this function already does —
+ * in the one place the delivery window is also computed from.
+ */
+export function deliveryLandsOn(entityId: string, period: Period): number {
   const standard = standardAsAt(agreementFor(entityId), period)
   const delivery = deliveryFor(entityId, period)
   return standard.deadlineDays + (delivery?.daysLate ?? 0)

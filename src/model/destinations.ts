@@ -62,6 +62,12 @@ export const waysIn: readonly WayIn[] = [
     question: 'something new is arriving',
     holds: 'the three ways something new arrives — a report somebody wants, a change to a report that exists, and a change at the source that runs the chain backwards — and, in the first of them, the one thing a visitor can do that changes the estate: raise a reporting demand of their own and watch every figure recompute around it',
   },
+  {
+    id: 'run',
+    label: 'Run',
+    question: 'how did last month go',
+    holds: 'a month read four ways — from the period, from a report, from a delivering entity and from a deviation — and the one handling that keeps it from being a dashboard: a break gets a decision, correct it, ask for the delivery again, or accept it with a reason said out loud',
+  },
 ]
 
 export function wayInById(id: TriggerId): WayIn {

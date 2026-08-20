@@ -88,6 +88,15 @@ import {
   requirementProposals,
 } from './intake'
 import { changeImpact, deltaFor, impactOrigins, isRegulatory } from './change'
+import {
+  deviationId,
+  deviationProposalById,
+  deviationProposals,
+  entityRun,
+  parseDeviationId,
+  periodRun,
+  reportRun,
+} from './run'
 
 /**
  * THE ESTATE AS THIS VISITOR HAS LEFT IT.
@@ -313,6 +322,24 @@ const PASSED_THROUGH = {
   conflictCount,
   conflictForTerm,
 
+  /*
+    How the month itself went. What arrived, what rebuilt and what a supplier's
+    history looks like are the record, and a decision this session can hold does
+    not reach any of them — deciding a deviation settles who it waits on, and it
+    does not make a book arrive on time in March 2023. The deviation queue, which
+    a decision *does* reach, is session-aware below.
+  */
+  periodRun,
+  entityRun,
+  /*
+    Naming a deviation is not counting one. It is here because the rule that
+    nothing under `views/` reads `derive/` directly is mechanical rather than
+    remembered — which is what makes it hold — and an exception for "but this
+    one is only an identifier" is exactly how the rule stops holding.
+  */
+  deviationId,
+  parseDeviationId,
+
   /* The chain, drawn from relations the models already express. */
   brokenChains,
   lineageNodeId,
@@ -441,6 +468,44 @@ interface SessionAware {
   /** The chain backwards from a register or an entity. Impact first, repair after. */
   changeImpact: (originId: string, period: Period) => ReturnType<typeof changeImpact>
   impactOrigins: (period: Period) => ReturnType<typeof impactOrigins>
+
+  /* ---------------------------------------------------- how the month went */
+
+  /**
+   * Is my report all right this month — asked of any of the eleven.
+   *
+   * The record's consumers and the visitor's own resolve through the same call,
+   * because a report somebody raised five minutes ago rests on the same
+   * deliveries and the same runs as the ten that shipped, and a Run path that
+   * could not answer for it would be the eleventh consumer visibly not being
+   * one of the others.
+   */
+  reportRun: (useCaseId: string, period: Period) => ReturnType<typeof reportRun>
+  /** One proposal per deviation the month's checks found, worst first. */
+  deviationProposals: (period: Period) => ReturnType<typeof deviationProposals>
+  deviationProposalById: (id: string, period: Period) => ReturnType<typeof deviationProposalById>
+  /**
+   * THE DEVIATIONS STILL WAITING ON SOMEBODY.
+   *
+   * The figure a decision in Run moves, and the reason it is this one rather
+   * than the deviation count itself. None of the three actions makes a check
+   * stop failing: the records deviated, they deviated on that volume, and the
+   * quality block will go on saying so whatever anybody decides. What a
+   * decision changes is that the break is no longer sitting on a desk — so
+   * *waiting on somebody* is what falls by one, everywhere it is shown, and
+   * *deviating* stays exactly where it was. An environment that moved the
+   * second would be claiming a button had repaired a book.
+   *
+   * All three actions count, rejection included. That is not a departure from
+   * the rule that a rejection moves no figure — it moves no figure in the
+   * estate, and it is still a decision. Declining to correct a break because
+   * the bank has decided to live with it is precisely the call this queue
+   * exists to record, and leaving it on the desk afterwards would be the
+   * environment refusing to hear an answer it did not like.
+   */
+  undecidedDeviations: (period: Period) => ReturnType<typeof openDeviations>
+  /** The ones this visitor settled, with what they decided about each. */
+  decidedDeviations: (period: Period) => { deviation: ReturnType<typeof openDeviations>[number]; decision: Decision }[]
 }
 
 export type Estate = typeof PASSED_THROUGH & SessionAware
@@ -650,6 +715,37 @@ export function estateWith(session: Session): Estate {
 
     impactOrigins,
 
+    /* ---------------------------------------------------- how the month went */
+
+    reportRun: (useCaseId, period) => {
+      const raised = demand(useCaseId)
+
+      return raised === null
+        ? reportRun(
+            useCaseId,
+            useCaseById(useCaseId).name,
+            requirementsForUseCase(useCaseId, period).map((requirement) => requirement.attributeId),
+            period,
+          )
+        : reportRun(
+            useCaseId,
+            raised.name,
+            demandRequirements(session, period)
+              .filter((requirement) => requirement.useCaseId === useCaseId)
+              .map((requirement) => requirement.attributeId),
+            period,
+          )
+    },
+    deviationProposals,
+    deviationProposalById,
+    undecidedDeviations: (period) =>
+      openDeviations(period).filter((deviation) => decisionFor(session, deviationId(deviation)) === null),
+    decidedDeviations: (period) =>
+      openDeviations(period).flatMap((deviation) => {
+        const decision = decisionFor(session, deviationId(deviation))
+        return decision === null ? [] : [{ deviation, decision }]
+      }),
+
     termTotalAsAt: (period) => termTotalAsAt(period, overlay),
     /*
       Change counts what is waiting on somebody as a result of what this
@@ -658,13 +754,21 @@ export function estateWith(session: Session): Estate {
       not at a dash: a way in with nothing waiting on it and a way in with
       nothing to count are different statements, and this one has a count.
     */
+    /*
+      Run counts what its screen lists and nobody has settled: the deviations of
+      the month still waiting on a decision. It is the one figure in the nav a
+      visitor can move by acting inside Run, which is exactly why it has to be
+      read through here rather than counted on the screen.
+    */
     wayInCount: (id, period) =>
       id === 'change'
         ? session.demands.reduce(
             (total, raised) => total + demandApprovals(raised, period, takenBy(session, raised.id), overlay).length,
             session.requests.length,
           )
-        : wayInCount(id, period, overlay),
+        : id === 'run'
+          ? openDeviations(period).filter((deviation) => decisionFor(session, deviationId(deviation)) === null).length
+          : wayInCount(id, period, overlay),
     lookUp: (query, period) => lookUp(query, period, overlay),
     availabilityBasis: (attributeId, period) => availabilityBasis(attributeId, period, overlay),
     availabilityFor: (attributeId, period) => availabilityFor(attributeId, period, overlay),

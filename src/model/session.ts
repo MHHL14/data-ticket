@@ -169,6 +169,19 @@ function readEffect(value: unknown): ProposalEffect | null {
     return { kind: 'take-requirement', demandId: value.demandId, attributeId: value.attributeId }
   }
 
+  if (value.kind === 'decide-deviation') {
+    if (typeof value.ruleId !== 'string' || value.ruleId === '') return null
+    if (typeof value.entityId !== 'string' || value.entityId === '') return null
+    /*
+      The deviation's own month, checked as a period rather than merely as a
+      string. A decision carrying a month the record does not hold would sit in
+      the trail settling a break that never happened, and would take a figure
+      off a screen for nothing.
+    */
+    if (typeof value.period !== 'string' || !isPeriod(value.period)) return null
+    return { kind: 'decide-deviation', ruleId: value.ruleId, entityId: value.entityId, period: value.period }
+  }
+
   return null
 }
 

@@ -3034,3 +3034,32 @@
   padding: var(--space-sm);
   margin-top: var(--space-sm);
 }
+
+/* ======================================================================= RUN
+   Four ways into one month. The paths are the same quiet buttons the rest of
+   the environment uses, with the current one pressed — a tab strip of its own
+   would be a third navigation idiom on a screen that already sits under two.
+
+   The delivery history is a row of cells rather than the twelve-column grid
+   the sourcing strip uses: an entity that onboarded five months ago has five
+   deliveries, and laying five cells across a year's worth of columns would
+   draw seven empty months that never existed. */
+.button--quiet[aria-pressed='true'] {
+  color: var(--white);
+  background: var(--green-dark);
+  border-color: var(--green-dark);
+}
+
+.run__strip {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-top: var(--space-sm);
+  padding: 0;
+}
+
+.run__strip .strip__cell {
+  flex: 0 0 auto;
+  width: 14px;
+}

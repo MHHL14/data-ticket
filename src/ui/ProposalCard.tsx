@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import {
   CONFIDENCE_LABELS,
+  DEFAULT_WORDING,
   type Decision,
   type DecisionDetail,
   type Proposal,
@@ -58,6 +59,16 @@ export function ProposalCard({
   const [asking, setAsking] = useState<'adjust' | 'reject' | null>(null)
   const [text, setText] = useState('')
 
+  /**
+   * What the three actions are called on this proposal. It comes off the
+   * proposal rather than from a prop, because the kind of thing being proposed
+   * decides the verbs and a screen choosing them would be a second place the
+   * action model lives. On a deviation they are correct · re-request · accept
+   * with a reason, and printing "Reject" over the third would have a visitor
+   * misreading their own trail for the rest of the session.
+   */
+  const wording = proposal.wording ?? DEFAULT_WORDING
+
   const ready = text.trim() !== ''
   const fieldId = `proposal-${proposal.id}-${asking ?? 'none'}`
 
@@ -99,26 +110,26 @@ export function ProposalCard({
 
       {decision !== null ? (
         <p className="proposal__decision" data-testid="proposal-decision">
-          <strong>{DECIDED[decision.action]}</strong> in {periodLabel(decision.period)}
+          <strong>{wording.decided[decision.action]}</strong> in {periodLabel(decision.period)}
           {decision.adjustment !== undefined && <> — {decision.adjustment}</>}
           {decision.reason !== undefined && <> — {decision.reason}</>}
         </p>
       ) : asking === null ? (
         <div className="proposal__actions">
           <button className="button" type="button" onClick={() => onDecide('accept', {})}>
-            Accept
+            {wording.accept}
           </button>
           <button className="button button--quiet" type="button" onClick={() => setAsking('adjust')}>
-            Adjust
+            {wording.adjust}
           </button>
           <button className="button button--quiet" type="button" onClick={() => setAsking('reject')}>
-            Reject
+            {wording.reject}
           </button>
         </div>
       ) : (
         <div className="proposal__ask">
           <label className="proposal__label" htmlFor={fieldId}>
-            {asking === 'adjust' ? 'What should it say instead?' : 'Why not?'}
+            {asking === 'adjust' ? wording.askAdjust : wording.askReject}
           </label>
           <textarea
             className="proposal__field"
@@ -155,11 +166,4 @@ export function ProposalCard({
       )}
     </section>
   )
-}
-
-/** What the card says the visitor did. One wording per action, in their voice. */
-const DECIDED: Record<ProposalAction, string> = {
-  accept: 'You accepted this',
-  adjust: 'You adjusted this',
-  reject: 'You rejected this',
 }

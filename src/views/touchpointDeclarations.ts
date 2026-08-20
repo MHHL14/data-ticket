@@ -27,6 +27,7 @@ import { touchpoints as controlDrawer } from './controlTouchpoints'
 import { touchpoints as lineageView } from './lineageTouchpoints'
 import { touchpoints as exploreView } from './triggers/exploreTouchpoints'
 import { touchpoints as changeView } from './triggers/changeTouchpoints'
+import { touchpoints as runView } from './triggers/runTouchpoints'
 
 /**
  * Every view's declarations, gathered in one file on purpose.
@@ -56,4 +57,5 @@ export const declaredTouchpoints: readonly Touchpoint[] = [
   ...lineageView,
   ...exploreView,
   ...changeView,
+  ...runView,
 ]

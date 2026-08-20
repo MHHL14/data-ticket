@@ -89,6 +89,25 @@ export interface ViewState {
   /** Which of the eleven steps, one-based. Absent means the flow's own first. */
   step?: number
   /**
+   * WHICH WAY IN, INSIDE A WAY IN.
+   *
+   * Run has four entry points and Prove has four paths, and they are not tabs
+   * of a block: `tab` is checked against `isBlockTab`, and a way in is not a
+   * block — widening that check to swallow two triggers would have put the
+   * lineage tab of the quality block and the coverage path of Prove into one
+   * namespace, which is how a URL comes to name a screen that does not exist.
+   *
+   * One parameter for both triggers, decided by the destination it sits beside,
+   * exactly as `demand` is decided by the flow it sits beside. Both screens have
+   * exactly one, and two fields that each mean "not applicable" on the other
+   * screen would be two chances to write the wrong one.
+   *
+   * The object inside a path — which report, which entity, which deviation —
+   * rides in `selected`, which is free on a way in: a selection only opens a
+   * drawer inside a block, and neither trigger is one.
+   */
+  path?: string
+  /**
    * Whether the "where these numbers come from" panel is open. It rides in
    * the URL rather than in component state for the same reason everything
    * else does: the answer to "did you make these up?" is the one thing a
@@ -106,6 +125,27 @@ export interface ViewState {
 export type ChangeFlow = 'new' | 'delta' | 'source'
 
 export const CHANGE_FLOWS: readonly ChangeFlow[] = ['new', 'delta', 'source']
+
+/**
+ * The four ways into Run and the four paths through Prove, as the URL names
+ * them. Typed and listed here for the reason `ChangeFlow` is: a hash is typed
+ * and forwarded, and a path the address accepted but no screen drew would be
+ * the nav disagreeing with the screen in a new place.
+ */
+export type RunPath = 'period' | 'report' | 'entity' | 'deviation'
+
+export const RUN_PATHS: readonly RunPath[] = ['period', 'report', 'entity', 'deviation']
+
+export type ProvePath = 'origin' | 'pack' | 'coverage' | 'reproduce'
+
+export const PROVE_PATHS: readonly ProvePath[] = ['origin', 'pack', 'coverage', 'reproduce']
+
+/** The paths a destination draws. Anything else in the URL is dropped rather than honoured. */
+function pathsFor(destination: Destination): readonly string[] {
+  if (destination === 'run') return RUN_PATHS
+  if (destination === 'prove') return PROVE_PATHS
+  return []
+}
 
 /** The eleven steps of the intake. A step outside them is dropped rather than honoured. */
 export const MAX_STEP = 11
@@ -133,6 +173,7 @@ export function parseHash(hash: string): ViewState {
   const flow = params.get('flow')
   const demand = params.get('demand')
   const step = Number(params.get('step'))
+  const path_ = params.get('path')
   const onChange = destination === 'change'
 
   return {
@@ -179,6 +220,13 @@ export function parseHash(hash: string): ViewState {
     flow: onChange && flow !== null && CHANGE_FLOWS.includes(flow as ChangeFlow) ? (flow as ChangeFlow) : undefined,
     demand: onChange && demand !== null && demand !== '' ? demand : undefined,
     step: onChange && Number.isInteger(step) && step >= 1 && step <= MAX_STEP ? step : undefined,
+    /*
+      Checked against the destination it is named beside rather than against a
+      list of every path in the environment: `#/run?path=coverage` names a real
+      path of a different trigger, and honouring it would leave the URL claiming
+      a screen Run has never heard of.
+    */
+    path: path_ !== null && pathsFor(destination).includes(path_) ? path_ : undefined,
   }
 }
 
@@ -213,6 +261,9 @@ export function toHash(view: ViewState): string {
     if (view.depth !== undefined) params.set('depth', String(view.depth))
     if (view.missing) params.set('missing', '1')
   }
+
+  /* Only on the two triggers that draw paths, under the rule above. */
+  if (view.path && pathsFor(view.destination).includes(view.path)) params.set('path', view.path)
 
   /* Only on the trigger that has them, under the rule above. */
   if (view.destination === 'change') {

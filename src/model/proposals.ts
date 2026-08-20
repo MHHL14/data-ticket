@@ -57,6 +57,66 @@ export type ProposalEffect =
    * happened to be showing.
    */
   | { kind: 'take-requirement'; demandId: string; attributeId: string }
+  /**
+   * SETTLE ONE DEVIATION FOUND IN ONE MONTH.
+   *
+   * The third kind, and the one that turns Run from a dashboard into somewhere
+   * a person acts. It names the check, the book it failed at and the month it
+   * failed in, because a deviation is all three at once: the same rule at the
+   * same entity in the next month is a different failure with a different
+   * decision on it, and an effect that named only the rule would settle a
+   * year's worth of them with one click.
+   *
+   * The period on the effect is the deviation's own, never the period the
+   * visitor happened to be standing in when they decided — that one is on the
+   * decision, and conflating them would take a call made in June and apply it
+   * to a break in March.
+   */
+  | { kind: 'decide-deviation'; ruleId: string; entityId: string; period: Period }
+
+/**
+ * WHAT THE THREE ACTIONS ARE CALLED HERE.
+ *
+ * There is one card in this environment and there are three actions on it, and
+ * neither of those changes. What does change is what the three are called: on a
+ * term they are accept, adjust and reject, and on a deviation they are correct,
+ * re-request and accept with a reason. Those are the same three acts — take the
+ * proposal, take it on different terms, decline it and say why — and printing
+ * "Reject" over a button that means "we are going to live with this" would make
+ * a visitor read the trail wrongly for the rest of the session.
+ *
+ * So the wording rides on the proposal, where the kind of thing being proposed
+ * decides it, rather than being a prop the screen passes in. A screen that
+ * chose the verbs would be a second place the action model lives.
+ *
+ * Optional, because most proposals are the ordinary three and a wording on
+ * every one of them would be ceremony. `DEFAULT_WORDING` is what a card falls
+ * back to.
+ */
+export interface ActionWording {
+  accept: string
+  adjust: string
+  reject: string
+  /** What the card asks for before it will record an adjustment. */
+  askAdjust: string
+  /** And before it will record a rejection. */
+  askReject: string
+  /** What the card says the visitor did, once they have. */
+  decided: Record<ProposalAction, string>
+}
+
+export const DEFAULT_WORDING: ActionWording = {
+  accept: 'Accept',
+  adjust: 'Adjust',
+  reject: 'Reject',
+  askAdjust: 'What should it say instead?',
+  askReject: 'Why not?',
+  decided: {
+    accept: 'You accepted this',
+    adjust: 'You adjusted this',
+    reject: 'You rejected this',
+  },
+}
 
 /** How sure, and — the part that matters — on what grounds. */
 export interface Confidence {
@@ -95,6 +155,8 @@ export interface Proposal {
    */
   openQuestion: string | null
   effect: ProposalEffect
+  /** What the three actions are called on this kind of proposal. Absent means the ordinary three. */
+  wording?: ActionWording
 }
 
 /**
