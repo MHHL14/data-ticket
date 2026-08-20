@@ -89,7 +89,19 @@ export const blocks: readonly Block[] = [
     question: 'can we trust it, and can we prove it',
     holds: 'the data quality rules and their runs, the critical data elements, the controls over them, the evidence packs, and the lineage that connects all of it back to a source',
     built: false,
-    tabs: [],
+    /*
+      Three populations and three questions, which is one more than either of
+      the other tabbed blocks needs. The catalogue is a list of rules; the
+      month is a list of runs against six books; the coverage is a list of
+      critical elements and what stands over them. Put in one table they would
+      share four columns out of eleven, and the finding each one carries would
+      be buried in the other two.
+    */
+    tabs: [
+      { id: 'rules', label: 'Rules' },
+      { id: 'period', label: 'This period' },
+      { id: 'coverage', label: 'Coverage' },
+    ],
   },
 ]
 

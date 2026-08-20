@@ -753,6 +753,21 @@
   color: var(--text-muted);
 }
 
+/* Two or three things inside one cell, each of them its own control — the two
+   frameworks standing over one critical element, which have to be openable
+   separately because they are signed by different people. Stacked rather than
+   run inline: on the one row where a third arrives, an inline run wraps and
+   the signatures stop lining up with the frameworks they belong to. */
+.cell-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cell-list li + li {
+  margin-top: var(--space-2xs);
+}
+
 /* A zero that is an answer rather than a gap: quieter than a figure, but
    legible, and wide enough that it does not read as a truncated number. */
 .table__none {

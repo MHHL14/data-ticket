@@ -12,7 +12,8 @@ import {
 } from '../model/controls'
 import { rulesForAttribute } from '../model/dqRules'
 import { useCasesForAttribute } from '../model/requirements'
-import { CURRENT_PERIOD, type Period } from '../model/periods'
+import { evidencePacks, packsAssembledIn } from '../model/evidence'
+import { CURRENT_PERIOD, periods, type Period } from '../model/periods'
 
 /**
  * WHAT NOTHING IS WATCHING, AND WHAT TWO PEOPLE ARE WATCHING AT ONCE.
@@ -208,6 +209,24 @@ export interface CoverageOfControlsSummary {
   controls: number
   /** Controls asking for a check that was never written for their element. */
   controlsShortOfACheck: number
+  /** Every pack anybody has ever assembled, across the whole record. */
+  packs: number
+  /**
+   * The months in which not one pack was assembled under any control at all.
+   * The other half of the coverage finding, and the one a reader feels: an
+   * estate can be fully controlled on paper and still have nothing behind
+   * forty-odd of its fifty-four closes.
+   */
+  monthsWithNoEvidence: number
+}
+
+/**
+ * The months nobody assembled anything for. Counted from the packs rather than
+ * from the controls, so it is the same population the evidence model holds and
+ * cannot come apart from it.
+ */
+export function monthsWithNoEvidence(): Period[] {
+  return periods.filter((period) => packsAssembledIn(period).length === 0)
 }
 
 /**
@@ -225,6 +244,8 @@ export function coverageOfControlsSummary(): CoverageOfControlsSummary {
     stacked: critical.filter((attribute) => controlsForAttribute(attribute.id).length > 1).length,
     controls: controls.length,
     controlsShortOfACheck: controls.filter((control) => missingChecks(control).length > 0).length,
+    packs: evidencePacks.length,
+    monthsWithNoEvidence: monthsWithNoEvidence().length,
   }
 }
 
