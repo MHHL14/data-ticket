@@ -4,12 +4,7 @@ import { blockById, blocks } from '../model/blocks'
 import { capabilities, capabilityById, ownedCapabilities, unownedCapabilities } from '../model/capabilities'
 import { initiativeById, initiatives } from '../model/initiatives'
 import { touchpointCount } from '../model/touchpoints'
-import {
-  blocksNoInitiativeCovers,
-  crossingsOfPlace,
-  crossingsOfSequence,
-  initiativeSummaries,
-} from '../derive/initiatives'
+import { useEstate } from '../ui/SessionContext'
 
 /**
  * The same work, read along the project organisation instead of along the
@@ -87,12 +82,13 @@ function Reach({
 }
 
 export function InitiativeView({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
-  const summaries = initiativeSummaries()
-  const uncovered = blocksNoInitiativeCovers()
+  const estate = useEstate()
+  const summaries = estate.initiativeSummaries()
+  const uncovered = estate.blocksNoInitiativeCovers()
   const owned = ownedCapabilities()
   const unowned = unownedCapabilities()
-  const place = crossingsOfPlace()
-  const sequence = crossingsOfSequence()
+  const place = estate.crossingsOfPlace()
+  const sequence = estate.crossingsOfSequence()
 
   /**
    * Nobody's home block is not the same as nobody's work. One initiative's

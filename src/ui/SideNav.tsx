@@ -2,7 +2,7 @@ import type { ViewState } from '../routes'
 import type { Destination } from '../model/destinations'
 import { blocks } from '../model/blocks'
 import { underneath } from '../model/destinations'
-import { blockCount, underneathCount } from '../derive/counts'
+import { useEstate } from './SessionContext'
 
 /**
  * The four blocks of the estate, each carrying its own count — and below them
@@ -30,6 +30,7 @@ import { blockCount, underneathCount } from '../derive/counts'
  * where a selection is an attribute on one side and a capability on the other.
  */
 export function SideNav({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
+  const estate = useEstate()
   function entry(destination: Destination, label: string, count: number | null) {
     return (
       <li key={destination}>
@@ -58,12 +59,12 @@ export function SideNav({ view, onChange }: { view: ViewState; onChange: (next: 
       */}
       <div className="shell__nav">
         <ul className="shell__blocks">
-          {blocks.map((block) => entry(block.id, block.label, blockCount(block.id, view.period)))}
+          {blocks.map((block) => entry(block.id, block.label, estate.blockCount(block.id, view.period)))}
         </ul>
 
         <p className="shell__group">Underneath</p>
         <ul className="shell__blocks">
-          {underneath.map((place) => entry(place.id, place.label, underneathCount(place.id)))}
+          {underneath.map((place) => entry(place.id, place.label, estate.underneathCount(place.id)))}
         </ul>
       </div>
 

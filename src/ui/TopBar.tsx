@@ -1,5 +1,6 @@
 import { periods, periodLabel, type Period } from '../model/periods'
 import type { ViewState } from '../routes'
+import { SessionBar } from './SessionBar'
 
 /**
  * The product name, a search box, and the period switch.
@@ -29,6 +30,11 @@ import type { ViewState } from '../routes'
  *
  * Newest first, because the month anyone actually wants is almost always the
  * latest one, and it should not require a scroll.
+ *
+ * The session sits beside it, because those are the two controls that change
+ * what every figure on every screen says: the period moves the estate through
+ * time, and the session moves it through what this visitor decided. Both
+ * belong where neither can end up below a fold.
  */
 
 const NEWEST_FIRST: readonly Period[] = [...periods].reverse()
@@ -77,6 +83,8 @@ export function TopBar({ view, onChange }: { view: ViewState; onChange: (next: V
           ))}
         </select>
       </div>
+
+      <SessionBar />
     </header>
   )
 }

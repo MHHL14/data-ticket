@@ -8,6 +8,7 @@ import {
   pendingTerms,
   approvalLeadTimes,
   settledInsideTheRecord,
+  type TermOverlay,
 } from './terms'
 import { IN_FORCE_AT_OPEN, periods, recordIndex } from './periods'
 
@@ -275,5 +276,55 @@ describe('approvalLeadTimes', () => {
     const inForce = terms.filter((term) => inForceAtOpen(term))
     expect(inForce.length).toBeGreaterThan(0)
     expect(approvalLeadTimes()).toHaveLength(terms.length - inForce.length - pendingTerms().length)
+  })
+})
+
+/**
+ * A visitor's own decisions, laid over the record rather than written into
+ * it. The estate ships as it shipped; what somebody decided while looking at
+ * it is a second thing read alongside, and these tests pin that the first is
+ * never touched by the second.
+ */
+describe('reading a term under an overlay', () => {
+  const APPROVED_IN_2025: TermOverlay = { approvedFrom: { 'pd-ifrs9-lifetime': '2025-06' }, redefinedFrom: {} }
+
+  test('a term the visitor approved reads as approved from that period onward', () => {
+    const term = termById('pd-ifrs9-lifetime')
+
+    expect(approvedAsAt(term, '2026-06')).toBe(false)
+    expect(approvedAsAt(term, '2026-06', APPROVED_IN_2025)).toBe(true)
+  })
+
+  /**
+   * An approval taken in June 2025 did not exist in March 2025. A decision
+   * that applied backwards through the record would make the period switch
+   * meaningless the moment anybody used it.
+   */
+  test('and as pending before it', () => {
+    expect(approvedAsAt(termById('pd-ifrs9-lifetime'), '2025-03', APPROVED_IN_2025)).toBe(false)
+  })
+
+  test('an overlay naming nothing leaves every term exactly as the record has it', () => {
+    const empty: TermOverlay = { approvedFrom: {}, redefinedFrom: {} }
+    for (const term of terms) {
+      expect(approvedAsAt(term, '2024-01', empty)).toBe(approvedAsAt(term, '2024-01'))
+    }
+  })
+
+  test('an adjusted wording holds from the period it was adjusted in, and not before', () => {
+    const overlay: TermOverlay = {
+      approvedFrom: { 'pd-ifrs9-lifetime': '2025-06' },
+      redefinedFrom: { 'pd-ifrs9-lifetime': { from: '2025-06', definition: 'Over the remaining life only.' } },
+    }
+    const term = termById('pd-ifrs9-lifetime')
+
+    expect(definitionAt(term, '2026-06', overlay)).toBe('Over the remaining life only.')
+    expect(definitionAt(term, '2025-03', overlay)).toBe(definitionAt(term, '2025-03'))
+  })
+
+  test('leaves the record itself unchanged', () => {
+    const before = JSON.stringify(terms)
+    approvedAsAt(termById('pd-ifrs9-lifetime'), '2026-06', APPROVED_IN_2025)
+    expect(JSON.stringify(terms)).toBe(before)
   })
 })

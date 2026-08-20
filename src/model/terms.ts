@@ -401,6 +401,36 @@ export function settledInsideTheRecord(): Term[] {
 }
 
 /**
+ * HOW A VISITOR'S OWN DECISIONS REACH A TERM, WITHOUT BEING WRITTEN INTO ONE.
+ *
+ * A decision is an overlay, never a mutation. The record above ships as it
+ * ships — the same seventeen settled terms and the same tail, byte for byte,
+ * in every session — and what somebody decided while looking at it is a
+ * second, smaller thing read *alongside* it. That is the only arrangement in
+ * which "reset environment" can be a single line rather than a reload, and in
+ * which two visitors on one shared link cannot corrupt each other's estate.
+ *
+ * It is threaded as an argument rather than held in a module variable, which
+ * is the whole difference: a mutable global read by these functions would make
+ * them impure, and every figure in this environment is counted by calling
+ * them. A function whose answer depends on when you called it is exactly what
+ * "counted, never stored" was meant to rule out.
+ *
+ * Both maps are keyed by term id and both carry the period the decision was
+ * taken in, because an approval that applied backwards through the record
+ * would make the period switch meaningless the moment anybody used it.
+ *
+ * Assembled from a session in `derive/withSession.ts`; nothing in this module
+ * knows what a session is.
+ */
+export interface TermOverlay {
+  /** The period from which this visitor approved the term. */
+  approvedFrom: Record<string, Period>
+  /** A wording this visitor adjusted, in force from the period they adjusted it in. */
+  redefinedFrom: Record<string, { from: Period; definition: string }>
+}
+
+/**
  * Whether the term was approved as at the period — not whether it is
  * approved today.
  *
@@ -408,9 +438,17 @@ export function settledInsideTheRecord(): Term[] {
  * September 2022 was pending in March 2022, and every answer resting on it
  * has to say so, or the period switch is a filter on percentages wearing the
  * costume of a recomputation.
+ *
+ * The overlay is asked second and can only ever add: a visitor approving a
+ * term brings its approval forward in their session, and nobody can un-approve
+ * what the record already settled — rejecting a proposal leaves the term
+ * exactly where it was, which is what a rejection means.
  */
-export function approvedAsAt(term: Term, period: Period): boolean {
-  return term.approvedAt !== null && inForceAsAt(term.approvedAt, period)
+export function approvedAsAt(term: Term, period: Period, overlay?: TermOverlay): boolean {
+  if (term.approvedAt !== null && inForceAsAt(term.approvedAt, period)) return true
+
+  const decided = overlay?.approvedFrom[term.id]
+  return decided !== undefined && inForceAsAt(decided, period)
 }
 
 /**
@@ -423,7 +461,7 @@ export function approvedAsAt(term: Term, period: Period): boolean {
  * a null the caller has to handle is the only way to stop that wording
  * reaching a screen.
  */
-export function definitionAt(term: Term, period: Period): string | null {
+export function definitionAt(term: Term, period: Period, overlay?: TermOverlay): string | null {
   const now = periodIndex(period)
   if (!existsAsAt(term, period)) return null
 
@@ -431,6 +469,16 @@ export function definitionAt(term: Term, period: Period): string | null {
   for (const version of term.versions) {
     if (recordIndex(version.from) <= now) current = version
   }
+
+  /*
+    A wording the visitor adjusted is the newest version there is, and it holds
+    from the month they adjusted it — not before. Reading it back over the
+    earlier periods would put words into the mouth of a definition that was
+    still being argued about, which is the failure this function already
+    refuses for the record's own versions.
+  */
+  const adjusted = overlay?.redefinedFrom[term.id]
+  if (adjusted !== undefined && recordIndex(adjusted.from) <= now) return adjusted.definition
 
   return current.definition
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { parseHash, toHash, type ViewState } from './routes'
 import { PasswordGate } from './gate/PasswordGate'
 import { Shell } from './ui/Shell'
+import { SessionProvider } from './ui/SessionContext'
 import { RequirementsView } from './views/RequirementsView'
 import { SourcingView } from './views/SourcingView'
 import { IntegrationView } from './views/IntegrationView'
@@ -24,7 +25,7 @@ import { findDataProduct } from './model/dataProducts'
 import { findTransformation } from './model/transformations'
 import { findRule } from './model/dqRules'
 import { findControl } from './model/controls'
-import { parseLineageNodeId, type LineageNodeKind } from './derive/lineage'
+import { parseLineageNodeId, type LineageNodeKind } from './model/nodeIds'
 import { entities } from './model/entities'
 import { capabilities } from './model/capabilities'
 import { blockById } from './model/blocks'
@@ -292,7 +293,14 @@ export function App() {
 
   return (
     <PasswordGate>
-      <Shell view={view} onChange={change}>
+      {/*
+        Everything inside here counts the visitor's decisions. The provider
+        wraps the whole shell rather than one screen, because a decision taken
+        in one place has to have moved every figure that depends on it by the
+        time somebody clicks through to the next — see `derive/withSession.ts`.
+      */}
+      <SessionProvider>
+        <Shell view={view} onChange={change}>
         <div className={drawerOpen ? 'workspace workspace--split' : 'workspace'}>
           <div className="workspace__list">
             {unknownSelection !== null && (
@@ -462,8 +470,9 @@ export function App() {
               onOpen={(capabilityId) => change({ ...view, selected: capabilityId })}
             />
           )}
-        </div>
-      </Shell>
+          </div>
+        </Shell>
+      </SessionProvider>
     </PasswordGate>
   )
 }

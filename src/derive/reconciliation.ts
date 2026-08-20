@@ -2,7 +2,7 @@ import type { DefinitionDifference, DefinitionVariant } from '../model/types'
 import { periodIndex, periodLabel, type Period } from '../model/periods'
 import { attributes } from '../model/attributes'
 import { definitionVariants } from '../model/definitionVariants'
-import { definitionAt, termById } from '../model/terms'
+import { definitionAt, termById, type TermOverlay } from '../model/terms'
 import { useCaseById, useCases } from '../model/useCases'
 import { useCasesForAttribute } from '../model/requirements'
 import { sourceById } from '../model/sources'
@@ -116,7 +116,7 @@ function variantFor(termId: string, useCaseId: string, period: Period): Definiti
  * One consumer's chain behind one term: the attributes it asked for, walked
  * back to the registers they originate in.
  */
-export function chainOf(termId: string, useCaseId: string, period: Period): ConsumerChain {
+export function chainOf(termId: string, useCaseId: string, period: Period, overlay?: TermOverlay): ConsumerChain {
   const useCase = useCaseById(useCaseId)
   const term = termById(termId)
   const attributeIds = attributesOf(termId).filter((attributeId) =>
@@ -144,7 +144,7 @@ export function chainOf(termId: string, useCaseId: string, period: Period): Cons
     attributeIds,
     nodes: [...nodes.values()],
     sourceIds: [...sourceIds],
-    definition: deviation?.definition ?? definitionAt(term, period) ?? '',
+    definition: deviation?.definition ?? definitionAt(term, period, overlay) ?? '',
     deviation,
     builtPath,
     periodEnd: useCase.cadence,
@@ -198,10 +198,11 @@ export function reconcile(
   leftUseCaseId: string,
   rightUseCaseId: string,
   period: Period,
+  overlay?: TermOverlay,
 ): Reconciliation {
   const term = termById(termId)
-  const left = chainOf(termId, leftUseCaseId, period)
-  const right = chainOf(termId, rightUseCaseId, period)
+  const left = chainOf(termId, leftUseCaseId, period, overlay)
+  const right = chainOf(termId, rightUseCaseId, period, overlay)
   const bothAsk = left.attributeIds.length > 0 && right.attributeIds.length > 0
 
   const rightIds = new Set(right.nodes.map((node) => node.id))
@@ -287,7 +288,7 @@ export function reconcile(
  * departs is left out — two readings of one definition tie by construction, and
  * a list that reported them would bury the ones that do not.
  */
-export function reconciliationsFor(termId: string, period: Period): Reconciliation[] {
+export function reconciliationsFor(termId: string, period: Period, overlay?: TermOverlay): Reconciliation[] {
   const asking = useCases
     .map((useCase) => useCase.id)
     .filter((useCaseId) =>
@@ -304,7 +305,7 @@ export function reconciliationsFor(termId: string, period: Period): Reconciliati
       const key = [left, right].sort().join('|')
       if (already.has(key)) continue
       already.add(key)
-      result.push(reconcile(termId, left, right, period))
+      result.push(reconcile(termId, left, right, period, overlay))
     }
   }
 
@@ -312,8 +313,8 @@ export function reconciliationsFor(termId: string, period: Period): Reconciliati
 }
 
 /** Every term two consumers read differently at this period, reconciled. */
-export function reconciliations(period: Period): Reconciliation[] {
+export function reconciliations(period: Period, overlay?: TermOverlay): Reconciliation[] {
   return [...new Set(definitionVariants.map((variant) => variant.termId))].flatMap((termId) =>
-    reconciliationsFor(termId, period),
+    reconciliationsFor(termId, period, overlay),
   )
 }

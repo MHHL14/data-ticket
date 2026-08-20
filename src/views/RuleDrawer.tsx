@@ -1,7 +1,8 @@
 import type { Touchpoint } from '../model/types'
+import { touchpoints } from './ruleTouchpoints'
 import { periodLabel, recordDateLabel, type Period } from '../model/periods'
 import { attributeById } from '../model/attributes'
-import { termById, definitionAt } from '../model/terms'
+import { termById } from '../model/terms'
 import { findRule, rulesForAttributeAsAt } from '../model/dqRules'
 import { deviationHistory, runFor } from '../model/dqRuns'
 import { deliversIn, entities } from '../model/entities'
@@ -9,9 +10,9 @@ import { registrationsAsAt } from '../model/sources'
 import { sourceById } from '../model/sources'
 import { controlsForAttribute, regimeLabel } from '../model/controls'
 import { DOMAIN_LABELS } from '../model/domains'
-import { buildFor } from '../derive/build'
 import { DrawerHead, ObjectDrawer } from '../ui/ObjectDrawer'
 import { BuildChain, chainSummary } from './BuildChain'
+import { useEstate } from '../ui/SessionContext'
 
 /**
  * One check, answering the four questions every object in the estate answers.
@@ -34,15 +35,7 @@ import { BuildChain, chainSummary } from './BuildChain'
  * time. The runs themselves are a log the bank could keep and largely does,
  * which is why nothing else here is declared.
  */
-export const touchpoints: Touchpoint[] = [
-  {
-    capabilityId: 'dq-execution',
-    blockId: 'quality',
-    triggerId: 'run',
-    place: 'rule-drawer:assurance',
-    need: 'Whether a deviation was accepted with a reason, escalated, or held back from reporting — a judgement taken every month and written down nowhere.',
-  },
-]
+export { touchpoints } from './ruleTouchpoints'
 
 export function RuleDrawer({
   ruleId,
@@ -55,6 +48,7 @@ export function RuleDrawer({
   onClose: () => void
   onOpenCapability?: (capabilityId: string) => void
 }) {
+  const estate = useEstate()
   /* Its own guard, like every other drawer's: the id originates in a URL. */
   const rule = findRule(ruleId)
   if (rule === null) {
@@ -72,9 +66,9 @@ export function RuleDrawer({
 
   const attribute = attributeById(rule.attributeId)
   const term = attribute.orphan ? null : termById(attribute.termId)
-  const definition = term === null ? null : definitionAt(term, period)
+  const definition = term === null ? null : estate.definitionAt(term, period)
   const registrations = registrationsAsAt(rule.attributeId, period)
-  const build = buildFor(rule.attributeId, period)
+  const build = estate.buildFor(rule.attributeId, period)
   const live = entities.filter((entity) => deliversIn(entity, period))
   const runs = live.map((entity) => ({ entity, run: runFor(rule.id, entity.id, period) }))
   const deviating = runs.filter((row) => row.run.outcome === 'deviated')

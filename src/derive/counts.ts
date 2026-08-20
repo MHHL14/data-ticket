@@ -4,7 +4,7 @@ import { capabilitiesToBuild } from '../model/capabilities'
 import { initiatives } from '../model/initiatives'
 import { requirementsAsAt } from '../model/requirements'
 import { attributeById } from '../model/attributes'
-import { approvedAsAt, termById, terms } from '../model/terms'
+import { approvedAsAt, termById, terms, type TermOverlay } from '../model/terms'
 import { deliversIn, entities } from '../model/entities'
 import { dataProductsAsAt } from '../model/dataProducts'
 import { rulesAsAt } from '../model/dqRules'
@@ -81,8 +81,8 @@ export function termTotal(): number {
  * a denominator that is not makes the whole ratio a claim about a different
  * month than its own numerator.
  */
-export function termTotalAsAt(period: Period): number {
-  return terms.filter((term) => approvedAsAt(term, period)).length
+export function termTotalAsAt(period: Period, overlay?: TermOverlay): number {
+  return terms.filter((term) => approvedAsAt(term, period, overlay)).length
 }
 
 /**

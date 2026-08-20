@@ -4,8 +4,9 @@ import { capabilityById } from '../model/capabilities'
 import { initiativeById } from '../model/initiatives'
 import { touchpoints } from '../model/touchpoints'
 import { blocks, builtBlocks } from '../model/blocks'
-import { rankedToBuild, unblocked, waves } from '../derive/investment'
 import { ObjectList } from '../ui/ObjectList'
+import type { Wave } from '../derive/investment'
+import { useEstate } from '../ui/SessionContext'
 
 /**
  * The investment agenda: everything that would have to be built, in the order
@@ -61,12 +62,13 @@ const LEVER_LABELS: Record<Lever, string> = {
   both: 'Both',
 }
 
-function waveName(number: number): string {
+function waveName(waves: readonly Wave[], number: number): string {
   return waves.find((wave) => wave.number === number)!.name
 }
 
 export function ToBeBuiltView({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
-  const rows = rankedToBuild()
+  const estate = useEstate()
+  const rows = estate.rankedToBuild()
 
   /**
    * Everything the caption says about its own state, counted here rather than
@@ -76,7 +78,7 @@ export function ToBeBuiltView({ view, onChange }: { view: ViewState; onChange: (
   const declaredPlaces = touchpoints.length
   const built = builtBlocks().length
   const countedNowhere = rows.filter((summary) => summary.places === 0).length
-  const startable = unblocked()
+  const startable = estate.unblocked()
   const startableNow = startable.filter((summary) => summary.wave === 1).length
 
   return (
@@ -293,7 +295,7 @@ export function ToBeBuiltView({ view, onChange }: { view: ViewState; onChange: (
             </td>
             <td>
               {summary.wave}
-              <span className="table__sub">{waveName(summary.wave)}</span>
+              <span className="table__sub">{waveName(estate.waves, summary.wave)}</span>
             </td>
             <td>
               {summary.blockedBy.length === 0 ? (

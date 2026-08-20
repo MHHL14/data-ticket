@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Touchpoint } from '../model/types'
+import { touchpoints } from './qualityTouchpoints'
 import type { ViewState } from '../routes'
 import { periodLabel, periods, recordDateLabel, type Period } from '../model/periods'
 import { attributes, attributeById } from '../model/attributes'
@@ -17,21 +18,11 @@ import { controlsAsAt, controlsForAttribute, regimeLabel } from '../model/contro
 import { medianDaysToEvidence } from '../model/evidence'
 import { entityById } from '../model/entities'
 import { useCaseById, useCases } from '../model/useCases'
-import {
-  openDeviations,
-  qualityAsAt,
-  standingDeviations,
-  type Deviation,
-} from '../derive/quality'
-import {
-  controlPriorityAsAt,
-  coverageOfControlsAsAt,
-  duplicatedControlsAsAt,
-  monthsWithNoEvidence,
-  type PriorityRow,
-} from '../derive/coverageOfControls'
+import type { Deviation } from '../derive/quality'
+import type { PriorityRow } from '../derive/coverageOfControls'
 import { ObjectList } from '../ui/ObjectList'
 import { LineageView } from './LineageView'
+import { useEstate } from '../ui/SessionContext'
 
 /**
  * CAN WE TRUST IT, AND CAN WE PROVE IT — ASKED THREE TIMES, BECAUSE A RULE, A
@@ -73,22 +64,7 @@ import { LineageView } from './LineageView'
  * across three registers that are held apart today by three different people
  * and have never once been read against each other.
  */
-export const touchpoints: Touchpoint[] = [
-  {
-    capabilityId: 'anomaly-detection',
-    blockId: 'quality',
-    triggerId: 'run',
-    place: 'quality-view:period',
-    need: 'The movement in a figure that no rule was ever written for, which a catalogue of checks cannot find by construction.',
-  },
-  {
-    capabilityId: 'coverage-analysis',
-    blockId: 'quality',
-    triggerId: 'prove',
-    place: 'quality-view:coverage',
-    need: 'Which critical elements nothing is watching — the rule catalogue and the control framework read against each other, which nobody does today.',
-  },
-]
+export { touchpoints } from './qualityTouchpoints'
 
 const BLOCK = blockById('quality')
 
@@ -178,6 +154,7 @@ interface TabProps {
 /* ================================================================== RULES */
 
 function RulesTab({ view, onChange, tabs, query }: TabProps) {
+  const estate = useEstate()
   const standing = rulesAsAt(view.period)
   const rows = query ? standing.filter((rule) => matchesRule(rule, query)) : standing
   const runs = runsByRule(view.period)
@@ -199,7 +176,7 @@ function RulesTab({ view, onChange, tabs, query }: TabProps) {
   for (const rule of standing) byCategory[rule.category] = (byCategory[rule.category] ?? 0) + 1
   const neverRan = guardsNothingThatArrives().filter((rule) => standing.includes(rule))
   const unguardedCritical = attributes.filter((attribute) => attribute.cde && !guarded.has(attribute.id))
-  const summary = coverageOfControlsAsAt(view.period)
+  const summary = estate.coverageOfControlsAsAt(view.period)
 
   return (
     <ObjectList
@@ -357,7 +334,8 @@ function RulesTab({ view, onChange, tabs, query }: TabProps) {
 /* ============================================================ THIS PERIOD */
 
 function PeriodTab({ view, onChange, tabs, query }: TabProps) {
-  const all = openDeviations(view.period).sort((left, right) => right.recordsDeviating - left.recordsDeviating)
+  const estate = useEstate()
+  const all = estate.openDeviations(view.period).sort((left, right) => right.recordsDeviating - left.recordsDeviating)
   const rows = query
     ? all.filter(
         (deviation) =>
@@ -367,8 +345,8 @@ function PeriodTab({ view, onChange, tabs, query }: TabProps) {
       )
     : all
 
-  const summary = qualityAsAt(view.period)
-  const standing = standingDeviations(view.period)
+  const summary = estate.qualityAsAt(view.period)
+  const standing = estate.standingDeviations(view.period)
   const records = all.reduce((total, deviation) => total + deviation.recordsDeviating, 0)
   const extractOnly = [...new Set(all.flatMap((deviation) => deviation.takingAnExtract))]
 
@@ -518,15 +496,16 @@ function PeriodTab({ view, onChange, tabs, query }: TabProps) {
 /* =============================================================== COVERAGE */
 
 function CoverageTab({ view, onChange, tabs, query }: TabProps) {
-  const all = controlPriorityAsAt(view.period)
+  const estate = useEstate()
+  const all = estate.controlPriorityAsAt(view.period)
   const rows = query
     ? all.filter((row) => row.name.toLowerCase().includes(query) || row.says.toLowerCase().includes(query))
     : all
 
-  const summary = coverageOfControlsAsAt(view.period)
-  const stacked = duplicatedControlsAsAt(view.period)
+  const summary = estate.coverageOfControlsAsAt(view.period)
+  const stacked = estate.duplicatedControlsAsAt(view.period)
   const standing = new Set(controlsAsAt(view.period).map((control) => control.id))
-  const months = monthsWithNoEvidence()
+  const months = estate.monthsWithNoEvidence()
 
   return (
     <ObjectList

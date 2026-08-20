@@ -24,16 +24,9 @@ import { capabilities, capabilityById, unownedCapabilities } from '../model/capa
 import { blocksFor } from '../model/touchpoints'
 import { initiatives } from '../model/initiatives'
 import { DOMAIN_LABELS } from '../model/domains'
-import { blocksNoInitiativeCovers } from '../derive/initiatives'
-import {
-  attributesInNoProduct,
-  chainsNotDocumented,
-  consumersServed,
-  consumersWithADataSet,
-  productsFeedingNoDataSet,
-} from '../derive/build'
-import { leadTimeFor, runsAfterTheClose } from '../derive/leadTime'
 import { ObjectList } from '../ui/ObjectList'
+import { useEstate } from '../ui/SessionContext'
+import type { Estate } from '../derive/withSession'
 
 /**
  * How it gets built and delivered — asked twice, because a product and a month
@@ -171,6 +164,7 @@ interface TabProps {
 }
 
 function ProductsTab({ view, onChange, tabs, query }: TabProps) {
+  const estate = useEstate()
   const standing = dataProductsAsAt(view.period)
   const rows = query ? standing.filter((product) => matchesProduct(product, query)) : standing
 
@@ -187,14 +181,14 @@ function ProductsTab({ view, onChange, tabs, query }: TabProps) {
   const undocumented = undocumentedTransformations()
   const outside = transformationsOutsidePlatform()
   const both = undocumented.filter((step) => step.where === 'outside-platform')
-  const broken = chainsNotDocumented(view.period)
-  const orphanedProducts = productsFeedingNoDataSet(view.period)
+  const broken = estate.chainsNotDocumented(view.period)
+  const orphanedProducts = estate.productsFeedingNoDataSet(view.period)
   const crossing = standingSets.filter((set) => crossesDomains(set.id, view.period))
-  const served = consumersWithADataSet(view.period)
-  const outsideAnyProduct = attributesInNoProduct()
+  const served = estate.consumersWithADataSet(view.period)
+  const outsideAnyProduct = estate.attributesInNoProduct()
 
   /* Counted from the initiative model and the declarations, never typed. */
-  const uncovered = blocksNoInitiativeCovers()
+  const uncovered = estate.blocksNoInitiativeCovers()
   const needed = capabilitiesNeededHere()
   /*
     "Owned by nobody" is one predicate with one home, and this wrote it out
@@ -312,7 +306,7 @@ function ProductsTab({ view, onChange, tabs, query }: TabProps) {
       query={view.query}
       renderRow={(product: DataProduct) => {
         const held = attributesIn(product.id, view.period).length
-        const consumers = consumersServed(product.id, view.period)
+        const consumers = estate.consumersServed(product.id, view.period)
         const rebuild = lastRebuild(product.id, view.period)
         const crossesHere = crossesDomains(product.id, view.period)
 
@@ -363,12 +357,13 @@ function ProductsTab({ view, onChange, tabs, query }: TabProps) {
 }
 
 function PeriodTab({ view, onChange, tabs, query }: TabProps) {
+  const estate = useEstate()
   const all = rebuildsIn(view.period)
   const rows = query
     ? all.filter((rebuild) => matchesProduct(dataProductById(rebuild.productId), query))
     : all
 
-  const lead = leadTimeFor(view.period)
+  const lead = estate.leadTimeFor(view.period)
   const published = all.filter((rebuild) => rebuild.status === 'succeeded')
   const failed = all.filter((rebuild) => rebuild.status === 'failed')
   const missed = all.filter((rebuild) => rebuild.status === 'not-run')
@@ -428,7 +423,7 @@ function PeriodTab({ view, onChange, tabs, query }: TabProps) {
         {
           id: 'finding-close',
           what: `Runs that finished after the books closed on working day ${BOOKS_CLOSE_DAY}`,
-          figure: `${runsAfterTheClose(view.period).length} of ${all.length}`,
+          figure: `${estate.runsAfterTheClose(view.period).length} of ${all.length}`,
           note: 'Derived from when the deliveries landed and how long the queue took, never recorded against the run. A month where nothing arrived late publishes inside the window with the same durations, which is how you can tell the two apart.',
         },
         {
@@ -511,7 +506,7 @@ function PeriodTab({ view, onChange, tabs, query }: TabProps) {
             <td>
               <StatusTag status={rebuild.status} />
             </td>
-            <td>{waitedForLabel(rebuild, view.period)}</td>
+            <td>{waitedForLabel(rebuild, view.period, estate)}</td>
           </>
         )
       }}
@@ -538,7 +533,7 @@ function PeriodTab({ view, onChange, tabs, query }: TabProps) {
 }
 
 /** What held this run up, in the words of whichever of the two kinds it was. */
-function waitedForLabel(rebuild: Rebuild, period: Period): ReactNode {
+function waitedForLabel(rebuild: Rebuild, period: Period, estate: Estate): ReactNode {
   if (rebuild.waitedFor.kind === 'delivery') {
     const entity = entityById(rebuild.waitedFor.entityId)
     return (
@@ -551,7 +546,7 @@ function waitedForLabel(rebuild: Rebuild, period: Period): ReactNode {
 
   if (rebuild.waitedFor.kind === 'data-product') {
     const product = dataProductById(rebuild.waitedFor.productId)
-    const consumers = consumersServed(rebuild.productId, period)
+    const consumers = estate.consumersServed(rebuild.productId, period)
     return (
       <>
         {product.name}

@@ -1,25 +1,18 @@
 import type { Touchpoint } from '../model/types'
+import { touchpoints } from './attributeTouchpoints'
 import { periodLabel, recordDateLabel, type Period } from '../model/periods'
 import { findAttribute } from '../model/attributes'
-import { termById, definitionAt } from '../model/terms'
+import { termById } from '../model/terms'
 import { useCaseById, useCases } from '../model/useCases'
 import { entityById } from '../model/entities'
 import { PROVENANCE_LABELS } from '../model/provenance'
 import { useCasesForAttribute } from '../model/requirements'
 import { DOMAIN_LABELS } from '../model/domains'
-import { conflictForTerm } from '../derive/conflicts'
-import { coverageForAttribute } from '../derive/coverage'
-import {
-  availabilityBasis,
-  availabilityLabel,
-  MEANINGFUL_PRESENCE,
-  type AvailabilityBasis,
-} from '../derive/availability'
-import { buildFor } from '../derive/build'
-import { deviationsForAttribute } from '../derive/quality'
+import type { AvailabilityBasis } from '../derive/availability'
 import { CapabilityName, capabilityAt, DrawerHead, ObjectDrawer } from '../ui/ObjectDrawer'
 import { Assurance } from './Assurance'
 import { BuildChain, chainSummary } from './BuildChain'
+import { useEstate } from '../ui/SessionContext'
 
 /**
  * One attribute, answering the four questions every object in the estate
@@ -60,50 +53,7 @@ import { BuildChain, chainSummary } from './BuildChain'
  * environment today where that happens — so it is declared nowhere, and its
  * count of zero is a true statement about how far the environment has got.
  */
-export const touchpoints: Touchpoint[] = [
-  {
-    capabilityId: 'frim-bldm-proposal',
-    blockId: 'requirements',
-    triggerId: 'explore',
-    place: 'attribute-drawer:meaning',
-    need: 'Which existing term and which existing attribute a request for this should resolve to, and whether neither of them fits.',
-  },
-  {
-    capabilityId: 'structured-lexicon-index',
-    blockId: 'requirements',
-    triggerId: 'explore',
-    place: 'attribute-drawer:definition',
-    need: 'The definition that was in force in the month being looked at, and the policy it rests on, without anybody opening a document.',
-  },
-  {
-    capabilityId: 'cross-report-conflict-detection',
-    blockId: 'requirements',
-    triggerId: 'explore',
-    place: 'attribute-drawer:conflict',
-    need: 'That two consumers are reading this term differently at all — nothing says so today until somebody tries to tie two reports out.',
-  },
-  {
-    capabilityId: 'availability-readiness',
-    blockId: 'sourcing',
-    triggerId: 'explore',
-    place: 'attribute-drawer:sourcing',
-    need: 'Whether what arrives is enough to build on, and which entity that verdict was decided on.',
-  },
-  {
-    capabilityId: 'semantic-bridge',
-    blockId: 'integration',
-    triggerId: 'explore',
-    place: 'attribute-drawer:build',
-    need: 'What the calculation behind a computed figure actually does, in words somebody who does not read transformation code can check.',
-  },
-  {
-    capabilityId: 'control-evidence-assembly',
-    blockId: 'quality',
-    triggerId: 'prove',
-    place: 'attribute-drawer:assurance',
-    need: 'The evidence that the controls over this element ran, and on what data — put together by hand today, one report at a time.',
-  },
-]
+export { touchpoints } from './attributeTouchpoints'
 
 /**
  * What settled the answer, in one sentence, printed directly above the table
@@ -117,7 +67,7 @@ export const touchpoints: Touchpoint[] = [
  * any entity has completed a first year there is no steady-state supplier to
  * judge on, so the sentence must not claim there was one.
  */
-function basisLine(basis: AvailabilityBasis): string {
+function basisLine(basis: AvailabilityBasis, meaningfulPresence: number): string {
   /*
     The same sentence the sourcing screen's caption makes about the same
     entities, because a visitor can hold the two open side by side. "Past a full
@@ -147,7 +97,7 @@ function basisLine(basis: AvailabilityBasis): string {
         ? 'No entity was delivering at this period, so there is nothing anywhere to extend.'
         : `No entity delivers it meaningfully. The strongest, ${basis.best.entityName}, is at ${Math.round(
             basis.best.fraction * 100,
-          )}% — below the ${Math.round(MEANINGFUL_PRESENCE * 100)}% at which a feed is something you can build on.`
+          )}% — below the ${Math.round(meaningfulPresence * 100)}% at which a feed is something you can build on.`
     case 'weakest-entity':
       return `Decided on ${basis.weakest!.entityName}, the weakest of the ${basis.judged.length} ${
         basis.judged.length === 1 ? 'entity' : 'entities'
@@ -177,6 +127,7 @@ export function AttributeDrawer({
    */
   onOpenLineage?: (nodeId: string) => void
 }) {
+  const estate = useEstate()
   /**
    * The drawer carries its own guard rather than trusting the one in App. It
    * is exported, it is rendered from an id that originates in a URL, and a
@@ -205,13 +156,13 @@ export function AttributeDrawer({
   }
 
   const term = attribute.orphan ? null : termById(attribute.termId)
-  const conflict = term ? conflictForTerm(term.id, period) : null
-  const definition = term ? definitionAt(term, period) : null
+  const conflict = term ? estate.conflictForTerm(term.id, period) : null
+  const definition = term ? estate.definitionAt(term, period) : null
   const consumers = useCasesForAttribute(attributeId, period)
-  const coverage = coverageForAttribute(attributeId, period)
-  const basis = availabilityBasis(attributeId, period)
-  const build = buildFor(attributeId, period)
-  const deviations = deviationsForAttribute(attributeId, period)
+  const coverage = estate.coverageForAttribute(attributeId, period)
+  const basis = estate.availabilityBasis(attributeId, period)
+  const build = estate.buildFor(attributeId, period)
+  const deviations = estate.deviationsForAttribute(attributeId, period)
 
   /*
     Named only where the conflict is. Conflict detection is required at the
@@ -339,7 +290,7 @@ export function AttributeDrawer({
           place: 'attribute-drawer:sourcing',
           body: (
             <>
-              <p className="drawer__answer">{availabilityLabel(basis.degree)}</p>
+              <p className="drawer__answer">{estate.availabilityLabel(basis.degree)}</p>
 
               {/*
                 The answer and the table it comes from sit one above the other,
@@ -352,7 +303,7 @@ export function AttributeDrawer({
                 the same defect wearing a different statistic.
               */}
               <p className="drawer__meta" data-testid="availability-basis">
-                {basisLine(basis)}
+                {basisLine(basis, estate.MEANINGFUL_PRESENCE)}
                 {basis.reason === 'weakest-entity' &&
                   basis.onboarding.length > 0 &&
                   ` ${basis.onboarding

@@ -1,4 +1,5 @@
 import type { Touchpoint } from '../model/types'
+import { touchpoints } from './controlTouchpoints'
 import { periodLabel, periods, recordDateLabel, type Period } from '../model/periods'
 import { attributeById } from '../model/attributes'
 import { findControl, missingChecks, regimeLabel, rulesRequiredBy } from '../model/controls'
@@ -16,8 +17,8 @@ import { registrationsAsAt, sourceById } from '../model/sources'
 import { lastRebuild } from '../model/rebuilds'
 import { useCaseById } from '../model/useCases'
 import { useCasesForAttribute } from '../model/requirements'
-import { buildFor } from '../derive/build'
 import { DrawerHead, ObjectDrawer } from '../ui/ObjectDrawer'
+import { useEstate } from '../ui/SessionContext'
 
 /**
  * One control regime — what has to run, what counts as proof, and whose name is
@@ -39,15 +40,7 @@ import { DrawerHead, ObjectDrawer } from '../ui/ObjectDrawer'
  * without a person spending a fortnight on it, which is exactly why the months
  * with no pack outnumber the months with one.
  */
-export const touchpoints: Touchpoint[] = [
-  {
-    capabilityId: 'control-evidence-assembly',
-    blockId: 'quality',
-    triggerId: 'prove',
-    place: 'control-drawer:assurance',
-    need: 'The pack behind a sign-off — what ran, on what data, with what result, over what chain — assembled rather than rebuilt by hand each time somebody asks.',
-  },
-]
+export { touchpoints } from './controlTouchpoints'
 
 export function ControlDrawer({
   controlId,
@@ -60,6 +53,7 @@ export function ControlDrawer({
   onClose: () => void
   onOpenCapability?: (capabilityId: string) => void
 }) {
+  const estate = useEstate()
   /* Its own guard, like every other drawer's: the id originates in a URL. */
   const control = findControl(controlId)
   if (control === null) {
@@ -86,7 +80,7 @@ export function ControlDrawer({
   const packs = packsForControl(control.id)
   const without = periodsWithoutEvidence(control.id)
   const registrations = registrationsAsAt(control.attributeId, period)
-  const build = buildFor(control.attributeId, period)
+  const build = estate.buildFor(control.attributeId, period)
   const rebuild = build.product === null ? null : lastRebuild(build.product.id, period)
   const alsoOver = controlsForAttribute(control.attributeId).filter((other) => other.id !== control.id)
   const consumers = useCasesForAttribute(control.attributeId, period)

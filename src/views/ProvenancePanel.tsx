@@ -5,8 +5,8 @@ import { requirementsForUseCase } from '../model/requirements'
 import { attributes } from '../model/attributes'
 import { entities } from '../model/entities'
 import { periods, periodLabel } from '../model/periods'
-import { requirementTotal, termTotal } from '../derive/counts'
 import { PROVENANCE_CLAIMS, PROVENANCE_LABELS, PROVENANCE_TIERS, useCasesInTier } from '../model/provenance'
+import { useEstate } from '../ui/SessionContext'
 
 /**
  * The page that exists so that it can be found.
@@ -23,6 +23,7 @@ import { PROVENANCE_CLAIMS, PROVENANCE_LABELS, PROVENANCE_TIERS, useCasesInTier 
  * down.
  */
 export function ProvenancePanel({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
+  const estate = useEstate()
   /*
     The way back is to wherever the visitor was, which since this environment
     grew a second group in the nav is not necessarily a block. Naming it by
@@ -38,9 +39,9 @@ export function ProvenancePanel({ view, onChange }: { view: ViewState; onChange:
         <hr className="list__rule" />
         <p className="list__caption">
           Nothing here is stored. Every figure on every screen is counted at the moment it is shown, from a model of{' '}
-          <strong>{attributes.length} attributes</strong>, {termTotal()} lexicon terms, {useCases.length} consumers and{' '}
+          <strong>{attributes.length} attributes</strong>, {estate.termTotal()} lexicon terms, {useCases.length} consumers and{' '}
           {entities.length} delivering entities over {periods.length} month-ends. The requirements raised as at{' '}
-          {periodLabel(view.period)} number {requirementTotal(view.period)} — a figure that climbs across the history,
+          {periodLabel(view.period)} number {estate.requirementTotal(view.period)} — a figure that climbs across the history,
           because requirements accumulate and this counts the ones that had been raised by the period you chose.
         </p>
         <p className="list__caption">
@@ -57,7 +58,7 @@ export function ProvenancePanel({ view, onChange }: { view: ViewState; onChange:
         */}
         <p className="list__caption">
           The figure beside each consumer below is what that consumer had raised as at {periodLabel(view.period)}, so
-          the {useCases.length} of them add up to the {requirementTotal(view.period)} above.
+          the {useCases.length} of them add up to the {estate.requirementTotal(view.period)} above.
         </p>
       </header>
 

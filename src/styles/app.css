@@ -112,6 +112,54 @@
   padding: var(--space-2xs) var(--space-xs);
 }
 
+/* ------------------------------------------------------------- SESSION
+   What this visitor has decided, and the three things they can do with it.
+   Beside the period switch because those are the two controls that change
+   what every figure on every screen says.
+
+   Set apart by a rule rather than by a colour: it is not a fifth navigation
+   item and it is not a warning, it is the state of the visitor's own session.
+   The count carries the accent so that a decision landing is visible from
+   anywhere on the screen without anything moving. */
+.shell__session {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  border-left: var(--border-default) solid var(--border-on-dark);
+  padding-left: var(--space-md);
+}
+
+.shell__session-count {
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-normal);
+  color: var(--yellow);
+  white-space: nowrap;
+}
+
+.shell__session-link {
+  font: inherit;
+  font-size: var(--fs-label-sm);
+  color: var(--text-on-dark-muted);
+  background: transparent;
+  border: 0;
+  border-bottom: var(--border-default) solid transparent;
+  padding: 0;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.shell__session-link:hover {
+  color: var(--text-on-dark);
+  border-bottom-color: var(--border-on-dark-accent);
+}
+
+.shell__session-link:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 2px;
+}
+
 /* The option list is drawn by the platform on a light menu surface, so its
    text has to be the body colour rather than the on-dark one. */
 .shell__period option {

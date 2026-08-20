@@ -1,4 +1,5 @@
 import type { Touchpoint } from '../model/types'
+import { touchpoints } from './entityTouchpoints'
 import { periodLabel, periods, recordDateLabel, type Period } from '../model/periods'
 import { entities, joinedDuringTheRecord } from '../model/entities'
 import { historyDepth } from '../model/entities'
@@ -7,20 +8,9 @@ import { sourceById } from '../model/sources'
 import { useCases } from '../model/useCases'
 import { deliveryWindow } from '../model/rebuilds'
 import { ONBOARDING_RAMP_MONTHS } from '../model/deliveries'
-import { agreementDrift } from '../derive/sourcing'
-import { productsFedBy } from '../derive/build'
-import { runsAfterTheClose } from '../derive/leadTime'
-import {
-  MODEL_MINIMUM_MONTHS,
-  MODEL_TARGET_MONTHS,
-  latenessPatterns,
-  modelHistory,
-  timelinessFor,
-  timelinessHistory,
-  type TimelinessRow,
-} from '../derive/timeliness'
-import { qualityAsAt, qualityForEntity } from '../derive/quality'
+import type { TimelinessRow } from '../derive/timeliness'
 import { CapabilityName, capabilityAt, DrawerHead, ObjectDrawer } from '../ui/ObjectDrawer'
+import { useEstate } from '../ui/SessionContext'
 
 /**
  * One delivering entity, answering the four questions — plus the one thing
@@ -50,36 +40,7 @@ import { CapabilityName, capabilityAt, DrawerHead, ObjectDrawer } from '../ui/Ob
  * says are facts somebody can look up today; whether its history is deep
  * enough to model on, and whether anything is watching what arrives, are not.
  */
-export const touchpoints: Touchpoint[] = [
-  {
-    capabilityId: 'structured-delivery-agreements',
-    blockId: 'sourcing',
-    triggerId: 'explore',
-    place: 'entity-drawer:meaning',
-    need: 'What this entity signed up to send, as data rather than as a signed document with amendment letters attached to it — today the scope of a delivery is read by opening a contract.',
-  },
-  {
-    capabilityId: 'sourcing-agreement-consistency',
-    blockId: 'sourcing',
-    triggerId: 'change',
-    place: 'entity-drawer:sourcing',
-    need: 'That the authorised source list still names a register whose registration was withdrawn — invisible in the agreement itself, and only found by reading the list against the registrations.',
-  },
-  {
-    capabilityId: 'availability-readiness',
-    blockId: 'sourcing',
-    triggerId: 'explore',
-    place: 'entity-drawer:assurance',
-    need: 'Whether what this entity sends, and how far back it goes, is enough to build the thing somebody is asking for — the question a model team asks before a development sample is drawn.',
-  },
-  {
-    capabilityId: 'delivery-monitoring-orchestration',
-    blockId: 'sourcing',
-    triggerId: 'run',
-    place: 'entity-drawer:history',
-    need: 'That the same close slips every year, rather than that this month was late — nobody is watching the series, so the pattern is found by whoever happens to remember it.',
-  },
-]
+export { touchpoints } from './entityTouchpoints'
 
 /** The consumers that develop on history rather than on a position. */
 const MODEL_CONSUMERS = useCases.filter((useCase) => useCase.kind === 'model' || useCase.kind === 'model-governance')
@@ -161,6 +122,7 @@ export function EntityDrawer({
   onClose: () => void
   onOpenCapability?: (capabilityId: string) => void
 }) {
+  const estate = useEstate()
   /* Its own guard: the id originates in a URL, and a URL is hand-edited. */
   const entity = entities.find((candidate) => candidate.id === entityId) ?? null
   if (entity === null) {
@@ -181,14 +143,14 @@ export function EntityDrawer({
   const scope = scopeAsAt(agreement, period)
   const standard = standardAsAt(agreement, period)
   const amendments = amendmentsAsAt(agreement, period)
-  const now = timelinessFor(entity.id, period)
-  const history = timelinessHistory(entity.id, period)
-  const patterns = latenessPatterns(entity.id, period)
+  const now = estate.timelinessFor(entity.id, period)
+  const history = estate.timelinessHistory(entity.id, period)
+  const patterns = estate.latenessPatterns(entity.id, period)
   const depth = historyDepth(entity, period)
-  const model = modelHistory(entity.id, period)
+  const model = estate.modelHistory(entity.id, period)
   /* One function, two readers: the quality block prints the same two summaries. */
-  const checks = qualityForEntity(entity.id, period)
-  const estate = qualityAsAt(period)
+  const checks = estate.qualityForEntity(entity.id, period)
+  const wholeEstate = estate.qualityAsAt(period)
 
   /*
     What this entity's delivery reaches downstream, counted by walking the
@@ -199,7 +161,7 @@ export function EntityDrawer({
   const fedProducts = [
     ...new Map(
       agreement.authorisedSourceIds
-        .flatMap((sourceId) => productsFedBy(sourceId, period))
+        .flatMap((sourceId) => estate.productsFedBy(sourceId, period))
         .map((product) => [product.id, product]),
     ).values(),
   ]
@@ -210,12 +172,12 @@ export function EntityDrawer({
   */
   const window = deliveryWindow(period)
   const lateBy = now?.daysLate ?? 0
-  const overran = runsAfterTheClose(period)
+  const overran = estate.runsAfterTheClose(period)
   const heldTheMonthUp = window?.lastEntityId === entity.id && lateBy > 0 && overran.length > 0
 
   /* Which of its authorised registers no longer hold anything in scope. */
   const withdrawn = new Set(
-    agreementDrift(entity.id, period)
+    estate.agreementDrift(entity.id, period)
       .filter((drift) => drift.kind === 'authorised-source-withdrawn')
       .map((drift) => drift.sourceId),
   )
@@ -437,7 +399,7 @@ export function EntityDrawer({
 
               {model.supportsSample ? (
                 <p className="drawer__meta">
-                  {months(model.months)} of history. That clears the {MODEL_MINIMUM_MONTHS} months below which an entity
+                  {months(model.months)} of history. That clears the {estate.MODEL_MINIMUM_MONTHS} months below which an entity
                   cannot be in a model development sample at all, and it is {months(model.shortOfTarget)} short of the
                   five years the {MODEL_CONSUMERS.length} model consumers work to — a wait rather than an exclusion.
                   No entity in this estate reaches the five years, because the record itself is {months(periods.length)}{' '}
@@ -450,7 +412,7 @@ export function EntityDrawer({
                   </p>
                   <p className="callout__note">
                     {MODEL_CONSUMERS.map((useCase) => useCase.name).join(', ')} develop on five years —{' '}
-                    {MODEL_TARGET_MONTHS} months — of consistent observations, and {MODEL_MINIMUM_MONTHS} months is the
+                    {estate.MODEL_TARGET_MONTHS} months — of consistent observations, and {estate.MODEL_MINIMUM_MONTHS} months is the
                     floor beneath which there is no sample to draw at all. {entity.name} is{' '}
                     {months(model.shortOfMinimum)} short of that floor and {months(model.shortOfTarget)} short of the
                     five years. That is not a data quality problem and no amount of chasing the entity fixes it: either
@@ -486,7 +448,7 @@ export function EntityDrawer({
                       {periodLabel(period)} passed
                     </strong>{' '}
                     — {Math.round((checks.passed / checks.checked) * 100)} per cent, against{' '}
-                    {Math.round((estate.passed / Math.max(estate.checked, 1)) * 100)} per cent across the whole estate.{' '}
+                    {Math.round((wholeEstate.passed / Math.max(wholeEstate.checked, 1)) * 100)} per cent across the whole estate.{' '}
                     {checks.deviated === 0
                       ? 'Nothing deviated.'
                       : `${checks.deviated} deviated${checks.notRun > 0 ? `, and ${checks.notRun} could not run at all` : ''}.`}{' '}

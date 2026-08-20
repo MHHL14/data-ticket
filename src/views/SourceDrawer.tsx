@@ -1,4 +1,5 @@
 import type { Touchpoint } from '../model/types'
+import { touchpoints } from './sourceTouchpoints'
 import { periodLabel, recordDateLabel, type Period } from '../model/periods'
 import { attributeById } from '../model/attributes'
 import { bandById } from '../model/bands'
@@ -6,10 +7,9 @@ import { entityById } from '../model/entities'
 import { agreements, agreementInForceAsAt } from '../model/agreements'
 import { findSource, registrationsForSource } from '../model/sources'
 import { chainTo } from '../model/transformations'
-import { goldenSourceAsAt } from '../derive/sourcing'
-import { productsFedBy, stepsReading } from '../derive/build'
 import { DrawerHead, ObjectDrawer } from '../ui/ObjectDrawer'
 import { Assurance } from './Assurance'
+import { useEstate } from '../ui/SessionContext'
 
 /**
  * One register of record, answering the four questions every object in this
@@ -43,29 +43,7 @@ import { Assurance } from './Assurance'
  * The count of places is the only figure in the investment case nobody can
  * argue with, and it stays that way by not being padded in either direction.
  */
-export const touchpoints: Touchpoint[] = [
-  {
-    capabilityId: 'golden-source',
-    blockId: 'sourcing',
-    triggerId: 'explore',
-    place: 'source-drawer:meaning',
-    need: 'Which register is the record for an attribute as at a given month, and where two of them both claim it, what each one claims — today this is somebody’s memory of a decision nobody wrote down.',
-  },
-  {
-    capabilityId: 'sourcing-agreement-consistency',
-    blockId: 'sourcing',
-    triggerId: 'explore',
-    place: 'source-drawer:sourcing',
-    need: 'Which entities are authorised to deliver against this register, read out of the authorised source lists rather than by opening six signed documents.',
-  },
-  {
-    capabilityId: 'coverage-analysis',
-    blockId: 'quality',
-    triggerId: 'prove',
-    place: 'source-drawer:assurance',
-    need: 'Which of the attributes this register is the record for carry a quality rule and a control, and which carry neither.',
-  },
-]
+export { touchpoints } from './sourceTouchpoints'
 
 export function SourceDrawer({
   sourceId,
@@ -78,6 +56,7 @@ export function SourceDrawer({
   onClose: () => void
   onOpenCapability?: (capabilityId: string) => void
 }) {
+  const estate = useEstate()
   /*
     Its own guard, like the attribute drawer's: the id originates in a URL, and
     a URL is typed, truncated, forwarded and hand-edited. The caller filtering
@@ -107,7 +86,7 @@ export function SourceDrawer({
     registered source claims them in the same month.
   */
   const contests = registrations
-    .map((registration) => goldenSourceAsAt(registration.attributeId, period))
+    .map((registration) => estate.goldenSourceAsAt(registration.attributeId, period))
     .filter((answer) => answer.status === 'contested' && source.authoritative)
 
   /* Which entities are authorised to deliver against it, and since when. */
@@ -116,8 +95,8 @@ export function SourceDrawer({
     .map((agreement) => ({ agreement, entity: entityById(agreement.entityId) }))
 
   const band = bandById(source.bandId)
-  const fedProducts = productsFedBy(source.id, period)
-  const reading = stepsReading(source.id, period)
+  const fedProducts = estate.productsFedBy(source.id, period)
+  const reading = estate.stepsReading(source.id, period)
 
   return (
     <ObjectDrawer

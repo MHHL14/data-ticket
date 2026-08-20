@@ -1,5 +1,5 @@
 import type { Term } from './types'
-import { terms, termById, approvedAsAt, existsAsAt } from './terms'
+import { terms, termById, approvedAsAt, existsAsAt, type TermOverlay } from './terms'
 import { attributes } from './attributes'
 import { useCasesForAttribute } from './requirements'
 import { recordDateLabel, recordIndex, periodIndex, type Period } from './periods'
@@ -158,9 +158,13 @@ export function decide(
  * approved at all — and printing that as the queue would put a term first
  * requested in January 2025 into a queue dated January 2022, three years
  * before anybody had thought of it.
+ *
+ * The overlay is how a visitor's own approvals reach this queue: approve one
+ * and it is a term shorter, everywhere it is shown. See
+ * `derive/withSession.ts`.
  */
-export function termsAwaitingApproval(period: Period): Term[] {
-  return terms.filter((term) => existsAsAt(term, period) && !approvedAsAt(term, period))
+export function termsAwaitingApproval(period: Period, overlay?: TermOverlay): Term[] {
+  return terms.filter((term) => existsAsAt(term, period) && !approvedAsAt(term, period, overlay))
 }
 
 /** Every attribute carrying this term. One each in this estate, but nothing depends on that. */
@@ -253,8 +257,8 @@ function proposalFor(term: Term, period: Period): Proposal {
 }
 
 /** One proposal per term waiting for approval at the period. */
-export function termApprovalProposals(period: Period): Proposal[] {
-  return termsAwaitingApproval(period).map((term) => proposalFor(term, period))
+export function termApprovalProposals(period: Period, overlay?: TermOverlay): Proposal[] {
+  return termsAwaitingApproval(period, overlay).map((term) => proposalFor(term, period))
 }
 
 /**
@@ -264,13 +268,13 @@ export function termApprovalProposals(period: Period): Proposal[] {
  * a URL: a proposal decided last week at a period this visitor is not standing
  * in is not a crash, it is a proposal that is not on offer here.
  */
-export function proposalById(id: string, period: Period): Proposal | null {
+export function proposalById(id: string, period: Period, overlay?: TermOverlay): Proposal | null {
   const [kind = '', termId = ''] = id.split(':')
   if (kind !== 'term-approval' || termId === '') return null
   if (!terms.some((term) => term.id === termId)) return null
 
   const term = termById(termId)
-  if (!existsAsAt(term, period) || approvedAsAt(term, period)) return null
+  if (!existsAsAt(term, period) || approvedAsAt(term, period, overlay)) return null
 
   return proposalFor(term, period)
 }
