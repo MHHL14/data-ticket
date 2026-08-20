@@ -203,7 +203,8 @@ describe('AttributeDrawer', () => {
     const sourcing = screen.getByTestId('produced-by-sourcing')
     const named = within(sourcing)
       .getAllByRole('listitem')
-      .map((item) => item.textContent?.replace('to build', ''))
+      /* Stripped of the whole marker, which now carries a sentence as well as its two words. */
+      .map((item) => item.textContent?.replace(/to build — this does not exist today/, ''))
 
     expect(named).toEqual(capabilityById('availability-readiness').reads.map((id) => registerById(id).name))
   })

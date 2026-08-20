@@ -76,21 +76,51 @@ function toneOf(row: TimelinessRow): string {
   return row.meetsStandard ? 'met' : 'short'
 }
 
-function HistoryStrip({ history }: { history: TimelinessRow[] }) {
+/** One cell's whole answer, in the words the tooltip used to keep to itself. */
+function cellSays(row: TimelinessRow): string {
+  return `${periodLabel(row.period)} · ${percent(row.completeness)} of what is in scope · ${
+    row.daysLate > 0 ? days(row.daysLate) : 'on time'
+  }`
+}
+
+/**
+ * FIFTY-FOUR MONTHS, AND NOT ONE OF THEM ONLY A COLOUR.
+ *
+ * This was fifty-four empty spans in three fills, each carrying its sentence in
+ * a `title` attribute. That is a picture of an answer rather than an answer: a
+ * tooltip needs a mouse, never appears on a touch screen, does not print, and
+ * is not in the accessibility tree — so the strip said nothing at all to a
+ * reader using a screen reader, and said three indistinguishable things to a
+ * reader who cannot separate the green from the yellow.
+ *
+ * It is a list now, and every cell carries its month, its completeness and its
+ * lateness as text. The text is placed off-screen rather than drawn, because
+ * fifty-four sentences in a fourteen-pixel band is not a strip — but it is in
+ * the document, so it is read aloud, it is found by find-in-page, and it is
+ * what a reader gets when they copy the drawer into a mail.
+ *
+ * The tone also stops being only a fill: `data-tone` drives a pattern as well
+ * as a colour, so the three states survive a greyscale print and a projector
+ * three rooms away. That is the same argument the chain drawing makes about its
+ * dashed edges, applied to the one figure in the environment that had not had
+ * it made about it.
+ */
+function HistoryStrip({ history, entityName }: { history: TimelinessRow[]; entityName: string }) {
   const years = [...new Set(history.map((row) => yearOf(row.period)))]
 
   return (
-    <div className="strip" data-testid="history-strip">
+    <ul className="strip" data-testid="history-strip" aria-label={`Every month ${entityName} has delivered`}>
       {years.map((year) => (
-        <div className="strip__year" key={year}>
+        <li className="strip__year" key={year}>
           <span className="strip__label">{year}</span>
-          <div className="strip__months">
+          <ul className="strip__months" aria-label={`${entityName} in ${year}`}>
             {history
               .filter((row) => yearOf(row.period) === year)
               .map((row) => (
-                <span
+                <li
                   className={`strip__cell strip__cell--${toneOf(row)}`}
                   data-testid="history-cell"
+                  data-tone={toneOf(row)}
                   key={row.period}
                   /*
                     The month decides the column, so a year the entity joined
@@ -99,15 +129,20 @@ function HistoryStrip({ history }: { history: TimelinessRow[] }) {
                     make the strip lie about when it arrived.
                   */
                   style={{ gridColumnStart: monthOf(row.period) }}
-                  title={`${periodLabel(row.period)} · ${percent(row.completeness)} of what is in scope · ${
-                    row.daysLate > 0 ? days(row.daysLate) : 'on time'
-                  }`}
-                />
+                  /*
+                    Kept as well, not instead. The tooltip is the fastest way to
+                    read one cell with a mouse, and it costs nothing now that
+                    the same sentence is in the document underneath it.
+                  */
+                  title={cellSays(row)}
+                >
+                  <span className="shell__sr-only">{cellSays(row)}</span>
+                </li>
               ))}
-          </div>
-        </div>
+          </ul>
+        </li>
       ))}
-    </div>
+    </ul>
   )
 }
 
@@ -354,7 +389,7 @@ export function EntityDrawer({
                     }.`}
               </p>
 
-              <HistoryStrip history={history} />
+              <HistoryStrip history={history} entityName={entity.name} />
               <p className="strip__legend">
                 <span className="strip__key strip__key--met" /> met the agreed completeness{' '}
                 <span className="strip__key strip__key--short" /> arrived short of it{' '}

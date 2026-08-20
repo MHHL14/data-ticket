@@ -352,9 +352,9 @@ function Coverage({ view, onChange }: { view: ViewState; onChange: (next: ViewSt
         <table className="minitable">
           <thead>
             <tr>
-              <th>Element</th>
-              <th>What is wrong</th>
-              <th className="table__num">Consumers exposed</th>
+              <th scope="col">Element</th>
+              <th scope="col">What is wrong</th>
+              <th scope="col" className="table__num">Consumers exposed</th>
             </tr>
           </thead>
           <tbody>

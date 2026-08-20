@@ -78,6 +78,37 @@ describe('Graph', () => {
     expect(items[3]!).toHaveTextContent('The step reads it.')
   })
 
+  /**
+   * EVERY EDGE, NOT JUST THE ONE THAT GOT HERE FIRST.
+   *
+   * The list carried one relation per node — the first edge reaching it — which
+   * is right for a chain that is a line and wrong for a chain that is a chain.
+   * Every real lineage walk in this environment fans in: five delivering
+   * entities into one register, four registers into one product. A reader
+   * looking at the drawing sees five lines arriving; a reader hearing the list
+   * heard one, and had no way to know the other four existed.
+   *
+   * That is the failure the automated pass structurally cannot find. axe checks
+   * that a list is a list. Whether the list says the same thing as the picture
+   * beside it is a question about meaning, and it has to be asked here.
+   */
+  test('the list carries every edge the picture draws, not only the first into each node', () => {
+    const nodes: GraphNode[] = [
+      { id: 'x', label: 'One register', lane: 'sourcing' },
+      { id: 'y', label: 'Another register', lane: 'sourcing' },
+      { id: 'z', label: 'The product both feed', lane: 'integration' },
+    ]
+    const edges: GraphEdge[] = [
+      { from: 'x', to: 'z', says: 'The first register feeds it.' },
+      { from: 'y', to: 'z', says: 'The second register feeds it.' },
+    ]
+
+    render(<Graph label="A chain that fans in" nodes={nodes} edges={edges} />)
+    const list = screen.getByRole('list', { name: /the same chain as a list/i })
+
+    for (const edge of edges) expect(list).toHaveTextContent(edge.says)
+  })
+
   test('a break is marked on the node and named in the list', () => {
     draw()
     const broken = screen.getAllByTestId('graph-node').find((node) => node.className.includes('graph__node--broken'))

@@ -446,8 +446,8 @@
   font: inherit;
   font-size: var(--fs-body-sm);
   font-weight: var(--fw-bold);
-  background: var(--green);
-  border: var(--border-default) solid var(--green);
+  background: var(--button-fill);
+  border: var(--border-default) solid var(--button-fill);
   border-radius: var(--radius-card);
   color: var(--white);
   padding: var(--space-xs) var(--space-md);
@@ -1015,8 +1015,8 @@
   font-size: var(--fs-body-sm);
   font-weight: var(--fw-bold);
   color: var(--white);
-  background: var(--green);
-  border: var(--border-default) solid var(--green);
+  background: var(--button-fill);
+  border: var(--border-default) solid var(--button-fill);
   border-radius: var(--radius-card);
   padding: var(--space-xs) var(--space-md);
   cursor: pointer;
@@ -1197,6 +1197,17 @@
    arrived. The cells are square-ish and small enough that four and a half
    years fit inside a 340px drawer without scrolling anything.
    ============================================================================ */
+/* A list, drawn as a strip. It is a <ul> of years each holding a <ul> of
+   months — see views/EntityDrawer.tsx for why: fifty-four empty spans with
+   their answer in a tooltip is a picture of an answer, not an answer. The
+   list markers are removed here rather than the list being avoided there. */
+.strip,
+.strip__months {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
 .strip {
   display: flex;
   flex-direction: column;
@@ -1232,20 +1243,40 @@
 
 /* Met what was agreed, arrived short of it, arrived late. Three tones, and no
    gradient of completeness behind them: a shade a reader has to decode against
-   a legend is a figure pretending to be a picture. */
+   a legend is a figure pretending to be a picture.
+
+   THREE FILLS ALONE WERE NOT THREE STATES. A reader who cannot separate the
+   green from the yellow, a printer with no colour in it and a projector at the
+   far end of a room all reduce this strip to one tone with three shades — and
+   the whole finding it exists to make is that one of the three keeps landing
+   in the same month every year. So each state also has a shape: solid, hollow,
+   and hatched. That is the argument the chain drawing already makes about its
+   dashed edges, applied to the one figure here that had not had it made about
+   it. */
 .strip__cell--met {
   background: var(--green);
   border-color: var(--green-mid);
 }
 
+/* Hollow: the fill is pale and the border carries it, so a short month reads
+   as an outline rather than as a lighter version of a full one. */
 .strip__cell--short {
   background: var(--green-lighter);
-  border-color: var(--green-light);
+  border-color: var(--green-mid);
+  border-width: var(--border-strong);
 }
 
+/* Hatched, which survives greyscale where a yellow does not. */
 .strip__cell--late {
-  background: var(--yellow);
-  border-color: var(--olive-green);
+  background:
+    repeating-linear-gradient(
+      45deg,
+      var(--yellow) 0,
+      var(--yellow) 2px,
+      var(--dark-grey) 2px,
+      var(--dark-grey) 3px
+    );
+  border-color: var(--dark-grey);
 }
 
 .strip__legend {
@@ -1268,14 +1299,24 @@
   border-color: var(--green-mid);
 }
 
+/* The legend carries the same three shapes, or it is a legend for a different
+   picture. */
 .strip__key--short {
   background: var(--green-lighter);
-  border-color: var(--green-light);
+  border-color: var(--green-mid);
+  border-width: var(--border-strong);
 }
 
 .strip__key--late {
-  background: var(--yellow);
-  border-color: var(--olive-green);
+  background:
+    repeating-linear-gradient(
+      45deg,
+      var(--yellow) 0,
+      var(--yellow) 2px,
+      var(--dark-grey) 2px,
+      var(--dark-grey) 3px
+    );
+  border-color: var(--dark-grey);
 }
 
 /* ====================================================================== BARS

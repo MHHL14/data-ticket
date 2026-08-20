@@ -13,6 +13,7 @@ import type { Conflict } from '../derive/conflicts'
 import { ObjectList } from '../ui/ObjectList'
 import type { Estate } from '../derive/withSession'
 import { useEstate } from '../ui/SessionContext'
+import { ToBuild } from '../ui/ObjectDrawer'
 
 /**
  * A table, not an article. The people this is built for spend their working
@@ -430,7 +431,7 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
                 nothing.
               </p>
               <p className="callout__requires">
-                Requires · the intake flow<span className="tag tag--build">to build</span>
+                Requires · the intake flow<ToBuild />
               </p>
             </div>
           ) : (

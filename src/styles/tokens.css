@@ -70,7 +70,33 @@
   /* Text */
   --text-heading: var(--green-dark); /* h1–h4 only */
   --text-body: var(--dark-grey);
-  --text-muted: var(--medium-grey);
+  /* Quiet text — the sub-line under an object's name, the counted figure
+     beside a block in the nav, the note under a caption.
+
+     THIS WAS --medium-grey AND IT DID NOT CLEAR THE BAR. An axe pass against
+     the built page found it on every screen in the environment: 3.86:1 on
+     white, 3.33:1 on the green tint behind a selected row, against a
+     requirement of 4.5:1 for text this size. Not a corner case — it is the
+     colour of every sub-line and every count in the nav, so it was the most
+     frequently drawn text in the product and the least legible.
+
+     Derived on the line between --dark-grey and --medium-grey, at the point
+     where the worst of the four surfaces this text is set on still clears
+     4.5:1 (4.61 on the pill tint, 5.34 on white). Derived rather than swapped
+     for --dark-grey outright, because three greys that read the same are not
+     a hierarchy; this one is still visibly quieter than the body text, and
+     styles/contrast.test.ts holds both halves of that. */
+  --text-muted: #5f6d76;
+
+  /* The fill behind a label on a solid button.
+
+     --green is the brand's primary and white on it reads at 3.84:1, which the
+     same pass caught on the one control most likely to be photographed. This
+     is the brand's own medium green, at 7.75:1, and the hover already went to
+     --green-dark — so the button now darkens through the family rather than
+     starting outside the bar. --green keeps every one of its other uses,
+     which are fills and marks with no text on them. */
+  --button-fill: var(--green-mid);
 
   /* Dark surfaces — the hero and the application bar. Body text on dark
      green needs a tint that is legible without being white: this one is

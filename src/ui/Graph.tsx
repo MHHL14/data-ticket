@@ -204,14 +204,24 @@ export function Graph({
       <ol className="graph__list" aria-label={`${label} — the same chain as a list`}>
         {nodes.map((node, row) => {
           /*
-            The relation that got here: the first edge touching this node whose
-            other end is already behind us in the reading order. Not "the edge
-            pointing at it" — a walk upstream traverses every edge backwards,
-            so the origin has edges pointing at it and was reached by none of
-            them, and taking the direction on trust would give the first box a
-            relation it did not arrive through.
+            THE RELATIONS THAT GOT HERE — ALL OF THEM.
+
+            Every edge touching this node whose other end is already behind us
+            in the reading order. Not "the edge pointing at it": a walk upstream
+            traverses every edge backwards, so the origin has edges aimed at it
+            and arrived through none of them, and taking the direction on trust
+            would give the first box a relation it did not arrive through.
+
+            And not *the first* such edge, which is what this was. Every real
+            chain in this estate fans in — five entities into one register, four
+            registers into one product — so the drawing showed five lines
+            arriving while the list named one, and a reader who could only use
+            the list had no way to know the other four were there. A list that
+            carries less than the picture beside it is not an alternative to the
+            picture; it is a summary of it, which is the thing this file's own
+            header says it must not be.
           */
-          const via = edges.find(
+          const via = edges.filter(
             (edge) =>
               (edge.to === node.id && (rowOf.get(edge.from) ?? Number.POSITIVE_INFINITY) < row) ||
               (edge.from === node.id && (rowOf.get(edge.to) ?? Number.POSITIVE_INFINITY) < row),
@@ -222,12 +232,12 @@ export function Graph({
               <span className="graph__list-lane">{blocks[laneIndex(node.lane)]!.label}</span>
               <span className="graph__list-label">{node.label}</span>
               {node.sub !== undefined && <span className="graph__list-sub">{node.sub}</span>}
-              {via !== undefined && (
-                <span className="graph__list-via">
-                  {via.missing ? 'Nothing in the estate records this step · ' : ''}
-                  {via.says}
+              {via.map((edge, index) => (
+                <span className="graph__list-via" key={`${edge.from}->${edge.to}:${index}`}>
+                  {edge.missing ? 'Nothing in the estate records this step · ' : ''}
+                  {edge.says}
                 </span>
-              )}
+              ))}
               {node.broken === true && node.breakSays !== undefined && (
                 <span className="graph__list-break" data-testid="graph-break">
                   {node.breakSays}
