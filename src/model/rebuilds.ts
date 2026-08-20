@@ -83,8 +83,15 @@ export const BATCH_MINUTES_PER_DAY = 360
  */
 export const BOOKS_CLOSE_DAY = 15
 
-/** How much longer a rebuild takes each month as the book grows. */
-const VOLUME_DRIFT_PER_MONTH = 0.008
+/**
+ * How much bigger the book is each month.
+ *
+ * Read here as how much longer a rebuild takes, and in `dqRuns` as how many
+ * more records a check reads. One fact, one number: a rebuild that grew while
+ * the volume it ran over stood still would be two files disagreeing about the
+ * same estate.
+ */
+export const BOOK_GROWTH_PER_MONTH = 0.008
 
 /** How much each entity beyond the two that were always there adds to a run. */
 const VOLUME_PER_EXTRA_ENTITY = 0.1
@@ -176,7 +183,7 @@ export function deliveryWindow(period: Period): DeliveryWindow | null {
 function volumeFactor(period: Period): number {
   const monthsIn = periodIndex(period)
   const live = entities.filter((entity) => deliversIn(entity, period)).length
-  return (1 + VOLUME_DRIFT_PER_MONTH * monthsIn) * (1 + VOLUME_PER_EXTRA_ENTITY * Math.max(0, live - 2))
+  return (1 + BOOK_GROWTH_PER_MONTH * monthsIn) * (1 + VOLUME_PER_EXTRA_ENTITY * Math.max(0, live - 2))
 }
 
 /** The product a data set waits on: the one that finishes last in the queue. */
