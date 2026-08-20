@@ -108,8 +108,9 @@ numbers.
 Somebody who receives a forwarded link without the password is stopped with no
 way forward and no contact named.
 
-**Left.** A hint is a courtesy to the wrong person and no help at all to the
-right one, who was given the password with the link. If forwarding without the
+**Left, and confirmed by the owner on 20 August 2026.** The password travels in
+the message that carries the link. A hint is a courtesy to the wrong person and
+no help at all to the right one, who already has it. If forwarding without the
 password turns out to be common, the answer is Vercel's deployment protection —
 which fails properly, with an account prompt — rather than a weaker doorknob.
 
@@ -138,10 +139,13 @@ leaving the screen.
 Their figures are entirely invented and labelled as assumptions, and any visitor
 can set them to something else. The names are not invented.
 
-**Accepted, and flagged for the owner** rather than decided here — it is a
-judgement about what this audience will read as a real claim, and that is not a
-judgement to make from inside the repository. The names live in one array in
-`src/model/entities.ts` if it goes the other way. See `docs/DEPLOYMENT.md`.
+**Accepted, and confirmed by the owner on 20 August 2026.** It was flagged
+rather than decided here, because what an audience reads as a real claim is not
+a judgement to make from inside a repository. The owner's answer was that real
+names are fine. They remain the one place where a real name carries an invented
+figure, which is why it is still written down here rather than quietly settled.
+The names live in one array in `src/model/entities.ts` if it ever goes the other
+way. See `docs/DEPLOYMENT.md`.
 
 ### `FRIM & BLDM agent` still leads with acronyms
 
