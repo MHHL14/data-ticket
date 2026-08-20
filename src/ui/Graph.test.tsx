@@ -149,6 +149,43 @@ describe('Graph', () => {
     expect(screen.queryAllByRole('button')).toHaveLength(0)
   })
 
+  /**
+   * THE CHAIN AS A FILE, BECAUSE IT IS AN ARTEFACT SOMEBODY SENDS ON.
+   *
+   * "Where did this figure come from" is the question an examiner asks and the
+   * question a colleague forwards. The answer is a chain of a dozen steps
+   * across four blocks, and a reader who can see it and not take it away is
+   * back to screenshotting a browser window — which is exactly the state this
+   * environment exists to replace.
+   *
+   * It carries every node and every edge, in the order the walk found them,
+   * because that is what the picture carries and what the list beside it
+   * carries. A file that summarised would be a third rendering of one chain,
+   * disagreeing with the other two the first time any of them changed.
+   */
+  test('the chain exports, carrying every node and every edge in walk order', async () => {
+    const user = userEvent.setup()
+    draw({ exportAs: { what: 'The chain for AnaCredit', period: '2026-06' } })
+
+    const link = screen.getByTestId('export-csv')
+    expect(link).toHaveAttribute('download', 'the-chain-for-anacredit-as-at-2026-06.csv')
+
+    await user.hover(link)
+    const file = decodeURIComponent((link.getAttribute('href') ?? '').replace(/^data:text\/csv;charset=utf-8,/, ''))
+
+    for (const node of NODES) expect(file).toContain(node.label)
+    for (const edge of EDGES) expect(file).toContain(edge.says)
+    /* And the break, which is the finding somebody is forwarding it for. */
+    expect(file).toContain('Nobody wrote down what it does.')
+    /* In walk order, so the file reads as a chain rather than as a set. */
+    expect(file.indexOf('AnaCredit')).toBeLessThan(file.indexOf('the arrears and past-due register'))
+  })
+
+  test('a drawing nobody asked to be exportable offers no file', () => {
+    draw()
+    expect(screen.queryByTestId('export-csv')).not.toBeInTheDocument()
+  })
+
   test('the selected node is marked rather than merely tinted', () => {
     draw({ selected: 'd', onSelect: () => {} })
     const on = screen.getAllByTestId('graph-node').filter((node) => node.className.includes('graph__node--on'))

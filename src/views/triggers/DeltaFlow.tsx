@@ -3,7 +3,7 @@ import type { ViewState } from '../../routes'
 import { attributes } from '../../model/attributes'
 import { periodLabel } from '../../model/periods'
 import { useSession } from '../../ui/SessionContext'
-import { capabilityAt } from '../../ui/ObjectDrawer'
+import { capabilityAt, ToBuild} from '../../ui/ObjectDrawer'
 import { touchpoints } from './changeTouchpoints'
 
 /**
@@ -183,7 +183,7 @@ export function DeltaFlow({ view, onChange }: { view: ViewState; onChange: (next
           </p>
           <p className="callout__requires">
             Requires · {capabilityAt(touchpoints, 'change-view:delta').name}
-            <span className="tag tag--build">to build</span>
+            <ToBuild />
           </p>
         </section>
 

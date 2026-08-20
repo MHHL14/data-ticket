@@ -37,6 +37,38 @@ function sourceFiles(): string[] {
   return found
 }
 
+/**
+ * ONE MARKER, WRITTEN ONCE.
+ *
+ * The *to build* marker is the most important thing on any screen carrying it:
+ * it is the difference between "the environment answers this" and "the
+ * environment would answer this if somebody built it". It was written out
+ * inline in sixteen places, which is sixteen chances for it to say a different
+ * thing — and the accessibility work that made it unambiguous to a screen
+ * reader landed in five of them, so eleven screens went on reading "the
+ * structured lexicon index to build" aloud as if it were a name.
+ *
+ * That is not a thing to fix once. It is a thing to make impossible, which is
+ * what this does.
+ */
+describe('the to-build marker', () => {
+  test('is never written out inline', () => {
+    const inline: string[] = []
+
+    for (const file of sourceFiles()) {
+      if (file.endsWith(join('ui', 'ObjectDrawer.tsx'))) continue
+      const source = readFileSync(file, 'utf8')
+
+      for (const match of source.matchAll(/<span[^>]*tag--build[^>]*>([^<]*)<\/span>/g)) {
+        if (!/to build/i.test(match[1]!)) continue
+        inline.push(`${file.replace(ROOT, '')} — ${match[0]}`)
+      }
+    }
+
+    expect(inline).toEqual([])
+  })
+})
+
 describe('every table header declares what it heads', () => {
   test('no <th> anywhere is written without a scope', () => {
     const bare: string[] = []

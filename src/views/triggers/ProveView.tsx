@@ -7,7 +7,8 @@ import { lineageNodeId } from '../../model/nodeIds'
 import { periodLabel, periods, periodIndex } from '../../model/periods'
 import { Queue } from '../../ui/Queue'
 import { useSession } from '../../ui/SessionContext'
-import { capabilityAt } from '../../ui/ObjectDrawer'
+import { capabilityAt, ToBuild} from '../../ui/ObjectDrawer'
+import { asAtFilenameOf } from '../../ui/csv'
 
 export { touchpoints } from './proveTouchpoints'
 
@@ -47,8 +48,16 @@ const PATH_LABELS: Record<ProvePath, string> = {
 /** How many figures, controls or differences to put on the screen at once. */
 const SHOWN = 12
 
-/** An artefact as a file, without an object URL to create and forget to revoke. */
-function download(name: string, text: string): string {
+/**
+ * An artefact as a file, without an object URL to create and forget to revoke.
+ *
+ * Plain text rather than CSV, and deliberately: these two are documents
+ * somebody files and reads two years later, not columns somebody sorts. What
+ * they share with every table export is the *name* — see `asAtFilenameOf` —
+ * because a download folder holding two naming conventions is two products'
+ * worth of habits.
+ */
+function download(text: string): string {
   return `data:text/plain;charset=utf-8,${encodeURIComponent(text)}`
 }
 
@@ -154,11 +163,11 @@ function Origin({ view, onChange }: { view: ViewState; onChange: (next: ViewStat
 
             <p className="callout__requires">
               Requires · {capabilityAt(touchpoints, 'prove-view:origin').name}
-              <span className="tag tag--build">to build</span>
+              <ToBuild />
             </p>
             <p className="callout__requires">
               Requires · {capabilityAt(touchpoints, 'prove-view:origin-article').name}
-              <span className="tag tag--build">to build</span>
+              <ToBuild />
             </p>
           </section>
 
@@ -170,8 +179,8 @@ function Origin({ view, onChange }: { view: ViewState; onChange: (next: ViewStat
             </p>
             <a
               className="button"
-              download={`origin-${chain.nodeId.replace(':', '-')}-${view.period}.txt`}
-              href={download('origin', estate.originArtefact(chain))}
+              download={asAtFilenameOf(`Origin of ${chain.nodeId.replace(':', ' ')}`, view.period, 'txt')}
+              href={download(estate.originArtefact(chain))}
             >
               Export it
             </a>
@@ -237,11 +246,11 @@ function Pack({ view, onChange }: { view: ViewState; onChange: (next: ViewState)
             </p>
             <p className="callout__requires">
               Requires · {capabilityAt(touchpoints, 'prove-view:pack').name}
-              <span className="tag tag--build">to build</span>
+              <ToBuild />
             </p>
             <p className="callout__requires">
               Requires · {capabilityAt(touchpoints, 'prove-view:pack-store').name}
-              <span className="tag tag--build">to build</span>
+              <ToBuild />
             </p>
           </section>
 
@@ -274,8 +283,8 @@ function Pack({ view, onChange }: { view: ViewState; onChange: (next: ViewState)
             <h2 className="change__panel-title">The pack itself</h2>
             <a
               className="button"
-              download={`evidence-${assembly.controlId}-${assembly.period}.txt`}
-              href={download('pack', estate.packArtefact(assembly))}
+              download={asAtFilenameOf(`Evidence pack ${assembly.controlName}`, assembly.period, 'txt')}
+              href={download(estate.packArtefact(assembly))}
             >
               Export it
             </a>
@@ -318,7 +327,7 @@ function Coverage({ view, onChange }: { view: ViewState; onChange: (next: ViewSt
         </p>
         <p className="callout__requires">
           Requires · {capabilityAt(touchpoints, 'prove-view:coverage').name}
-          <span className="tag tag--build">to build</span>
+          <ToBuild />
         </p>
       </section>
 
@@ -419,11 +428,11 @@ function Reproduce({ view, onChange }: { view: ViewState; onChange: (next: ViewS
         </p>
         <p className="callout__requires" data-testid="prove-limit-requires">
           Requires · {capabilityAt(touchpoints, 'prove-view:reproduce').name}
-          <span className="tag tag--build">to build</span>
+          <ToBuild />
         </p>
         <p className="callout__requires">
           Requires · {capabilityAt(touchpoints, 'prove-view:reproduce-trail').name}
-          <span className="tag tag--build">to build</span>
+          <ToBuild />
         </p>
       </section>
 

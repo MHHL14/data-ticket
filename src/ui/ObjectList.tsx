@@ -1,4 +1,5 @@
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
+import { ExportCsv } from './ExportCsv'
 
 /**
  * The shape every block's list has, with none of the content any block's list
@@ -76,8 +77,23 @@ export interface ObjectListProps<Row> {
   /**
    * Named, because a screen may carry more than one table and an unnamed one
    * is indistinguishable from its neighbour to anything not looking at pixels.
+   *
+   * It is also what the exported file is called, which is a second reason to
+   * make it say what the table holds rather than what the screen is.
    */
   tableLabel: string
+  /**
+   * The month every figure in the table was counted at.
+   *
+   * Required rather than optional, and the reason is the export: a table of
+   * coverage percentages with no month on it is a set of figures nobody can
+   * date, and this environment's whole argument is that the same table at March
+   * 2023 and at June 2026 are different tables. A screen that genuinely has no
+   * period — the investment list is the only one — passes the period the
+   * visitor is looking at anyway, because that is the month they will remember
+   * taking it in.
+   */
+  period: string
   /** A floor under the table, so eight columns scroll rather than squeeze. */
   wide?: boolean
   columns: ListColumn[]
@@ -139,6 +155,7 @@ export function ObjectList<Row>({
   columns,
   rows,
   rowKey,
+  period,
   selected = null,
   onSelect,
   renderRow,
@@ -147,6 +164,9 @@ export function ObjectList<Row>({
 }: ObjectListProps<Row>) {
   const searching = (query ?? '').trim() !== ''
   const keys = rows.map(rowKey)
+
+  /* The table as it is drawn, which is what the export reads. See `csv.ts`. */
+  const table = useRef<HTMLTableElement>(null)
 
   /**
    * ONE TAB STOP FOR THE WHOLE TABLE, AND THE ARROWS WALK IT.
@@ -270,6 +290,24 @@ export function ObjectList<Row>({
           </p>
         ))}
         {note !== undefined && note !== null && <p className="list__filtered">{note}</p>}
+
+        {/*
+          THE WAY OUT INTO SOMEBODY'S OWN WEEK.
+
+          Beside the count rather than above the table, because it is a thing
+          you do *to* what you are looking at, and because a reader who has just
+          narrowed two hundred rows to twelve should meet it while the twelve
+          are still what they are thinking about. It carries exactly what is on
+          screen — the filter, the period, the rounding — because it is read
+          from the table itself and there is no second rendering to drift.
+
+          Absent over an empty table, for the reason the counted figures are:
+          there is nothing there to take away, and a control that downloads a
+          file of headers reads as broken.
+        */}
+        {rows.length > 0 && (
+          <ExportCsv table={table} what={tableLabel} period={period} query={query} rows={rows.length} />
+        )}
       </header>
 
       {/*
@@ -316,7 +354,7 @@ export function ObjectList<Row>({
           {empty?.(searching) ?? <p className="list__empty-line">Nothing to show here yet.</p>}
         </div>
       ) : (
-        <table className={wide ? 'table table--wide' : 'table'} aria-label={tableLabel}>
+        <table className={wide ? 'table table--wide' : 'table'} aria-label={tableLabel} ref={table}>
           <thead>
             <tr>
               {columns.map((column) => (

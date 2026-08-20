@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import type { BlockId } from '../model/types'
 import { blocks } from '../model/blocks'
+import { toCsv } from './csv'
+import { ExportCsv } from './ExportCsv'
 
 /**
  * A CANVAS FOR ONE CHAIN, IN FOUR LANES.
@@ -85,6 +87,47 @@ function position(node: GraphNode, row: number): { x: number; y: number } {
   return { x: laneIndex(node.lane) * (LANE_WIDTH + LANE_GAP), y: HEADER_HEIGHT + row * ROW_HEIGHT }
 }
 
+/**
+ * THE CHAIN AS A FILE.
+ *
+ * *Where did this figure come from* is the question an examiner asks and the
+ * question a colleague forwards, and its answer is a dozen steps across four
+ * blocks. A reader who can see that and not take it away is back to
+ * screenshotting a browser window, which is the state this environment exists
+ * to replace.
+ *
+ * Built from the same nodes and edges the picture and the list are built from,
+ * in the same walk order, so the three cannot disagree. Every edge into a node
+ * is carried, not the first — for the reason the list carries every edge: real
+ * chains here fan in, and a file naming one of five arrivals would be a
+ * different chain from the one drawn beside it.
+ */
+function chainCsv(nodes: GraphNode[], edges: GraphEdge[]): string {
+  const rowOf = new Map(nodes.map((node, row) => [node.id, row]))
+
+  const rows: string[][] = [['Step', 'Block', 'Name', 'What it is', 'Reached by', 'Not in the estate', 'Broken']]
+
+  nodes.forEach((node, row) => {
+    const via = edges.filter(
+      (edge) =>
+        (edge.to === node.id && (rowOf.get(edge.from) ?? Number.POSITIVE_INFINITY) < row) ||
+        (edge.from === node.id && (rowOf.get(edge.to) ?? Number.POSITIVE_INFINITY) < row),
+    )
+
+    rows.push([
+      String(row + 1),
+      blocks[laneIndex(node.lane)]!.label,
+      node.label,
+      node.sub ?? '',
+      via.map((edge) => edge.says).join('\n'),
+      via.some((edge) => edge.missing === true) ? 'yes' : '',
+      node.broken === true ? (node.breakSays ?? 'yes') : '',
+    ])
+  })
+
+  return toCsv(rows)
+}
+
 export function Graph({
   label,
   nodes,
@@ -92,6 +135,7 @@ export function Graph({
   selected,
   onSelect,
   caption,
+  exportAs,
 }: {
   /** What the drawing is called to anything not looking at pixels. */
   label: string
@@ -102,6 +146,12 @@ export function Graph({
   /** Opens the node's own drawer. Only ever called for a node marked openable. */
   onSelect?: (nodeId: string) => void
   caption?: ReactNode
+  /**
+   * What the file would be called, where the drawing is one somebody would send
+   * on. Absent means no export, which is right for a drawing that is an
+   * illustration rather than an answer.
+   */
+  exportAs?: { what: string; period: string }
 }) {
   const rowOf = new Map(nodes.map((node, row) => [node.id, row]))
   const width = blocks.length * (LANE_WIDTH + LANE_GAP) - LANE_GAP
@@ -192,6 +242,22 @@ export function Graph({
       </figure>
 
       {caption !== undefined && <p className="graph__caption">{caption}</p>}
+
+      {/*
+        The chain as a file. Through the same control every table uses, so it
+        builds when the pointer arrives rather than on every redraw, and so a
+        click that never hovered first still downloads something — which is the
+        bug this had of its own before the two were one component.
+      */}
+      {exportAs !== undefined && nodes.length > 0 && (
+        <ExportCsv
+          build={() => chainCsv(nodes, edges)}
+          what={exportAs.what}
+          period={exportAs.period}
+          rows={nodes.length}
+          label="Export this chain"
+        />
+      )}
 
       {/*
         THE SAME CHAIN, AS TEXT. Not a fallback and not a summary: the same

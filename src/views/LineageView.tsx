@@ -336,6 +336,13 @@ function Chain({
       edges={edges}
       selected={view.selected}
       onSelect={(nodeId) => onChange({ ...view, selected: nodeId })}
+      /*
+        The chain is the artefact somebody actually forwards — "where did this
+        figure come from" is the question an examiner asks — so it leaves as a
+        file carrying every step, every relation and every break, named for the
+        datum it is anchored on and the month it was walked at.
+      */
+      exportAs={{ what: `Chain for ${chain.origin!.label}`, period: view.period }}
       caption={
         <>
           Four lanes, one per block, in the order the nav puts them. A dashed line is a relation this estate does not

@@ -280,6 +280,7 @@ function RulesTab({ view, onChange, tabs, query }: TabProps) {
       ]}
       rows={rows}
       rowKey={(rule) => rule.id}
+      period={view.period}
       selected={view.selected}
       onSelect={(rule: DQRule) => onChange({ ...view, selected: rule.id })}
       query={view.query}
@@ -438,6 +439,7 @@ function PeriodTab({ view, onChange, tabs, query }: TabProps) {
       ]}
       rows={rows}
       rowKey={(deviation) => `${deviation.ruleId}:${deviation.entityId}`}
+      period={view.period}
       selected={view.selected}
       onSelect={(deviation: Deviation) => onChange({ ...view, selected: deviation.ruleId })}
       query={view.query}
@@ -593,6 +595,7 @@ function CoverageTab({ view, onChange, tabs, query }: TabProps) {
       ]}
       rows={rows}
       rowKey={(row) => row.attributeId}
+      period={view.period}
       selected={view.selected}
       query={view.query}
       renderRow={(row: PriorityRow) => {

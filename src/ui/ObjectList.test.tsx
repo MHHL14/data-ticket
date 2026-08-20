@@ -33,6 +33,7 @@ function renderList(overrides: Partial<Parameters<typeof ObjectList<Thing>>[0]> 
       ]}
       rows={things}
       rowKey={(thing) => thing.id}
+      period="2026-06"
       renderRow={(thing) => (
         <>
           <td>{thing.name}</td>
@@ -185,6 +186,7 @@ describe('ObjectList', () => {
         columns={[{ key: 'name', header: 'Name' }]}
         rows={[]}
         rowKey={(thing) => thing.id}
+        period="2026-06"
         renderRow={(thing) => <td>{thing.name}</td>}
         query="  something  "
         empty={empty}
@@ -213,6 +215,7 @@ describe('ObjectList', () => {
         columns={[{ key: 'name', header: 'Name' }]}
         rows={things}
         rowKey={(thing) => thing.id}
+        period="2026-06"
         renderRow={(thing) => <td>{thing.name}</td>}
       />,
     )
@@ -257,6 +260,7 @@ describe('ObjectList', () => {
         columns={[{ key: 'name', header: 'Name' }]}
         rows={things}
         rowKey={(thing) => thing.id}
+        period="2026-06"
         renderRow={(thing) => <td>{thing.name}</td>}
       />,
     )
@@ -305,6 +309,49 @@ describe('ObjectList', () => {
   })
 
   /**
+   * THE WAY OUT INTO SOMEBODY'S OWN WEEK.
+   *
+   * These are people who live in spreadsheets, and export is not a courtesy —
+   * it is the difference between a finding that lasted as long as the meeting
+   * and one that becomes a column in the model somebody was already building.
+   *
+   * The half that matters is that it carries **what is on screen**, filter and
+   * all. An export that quietly returns the unfiltered set hands somebody two
+   * hundred rows when they had narrowed to twelve, and nobody notices until a
+   * number in a board pack is wrong.
+   */
+  test('offers the table as a file, named for what it is and as at when', () => {
+    renderList()
+    const link = screen.getByTestId('export-csv')
+
+    expect(link).toHaveAttribute('download', 'things-in-the-estate-as-at-2026-06.csv')
+    expect(link).toHaveAccessibleName(/3 rows.*2026-06.*CSV/i)
+  })
+
+  test('the file is the rows on screen, so a filter cannot be exported past', async () => {
+    const user = userEvent.setup()
+    renderList({ rows: [things[1]!], query: 'second' })
+
+    const link = screen.getByTestId('export-csv')
+    expect(link).toHaveAttribute('download', 'things-in-the-estate-matching-second-as-at-2026-06.csv')
+    expect(link).toHaveAccessibleName(/1 row matching “second”/)
+
+    await user.hover(link)
+    const file = decodeURIComponent((link.getAttribute('href') ?? '').replace(/^data:text\/csv;charset=utf-8,/, ''))
+
+    expect(file).toContain('Name,Id')
+    expect(file).toContain('Second thing')
+    expect(file).not.toContain('First thing')
+    expect(file).not.toContain('Third thing')
+  })
+
+  /** Nothing to take away is not a file of headers. */
+  test('offers nothing over an empty table', () => {
+    renderList({ rows: [] })
+    expect(screen.queryByTestId('export-csv')).not.toBeInTheDocument()
+  })
+
+  /**
    * Eight columns in the width the list keeps with a drawer open squeeze
    * rather than scroll unless the table is given a floor, and a wrapped
    * initiative name makes a row four inches tall in a list whose whole job is
@@ -321,6 +368,7 @@ describe('ObjectList', () => {
         columns={[{ key: 'name', header: 'Name' }]}
         rows={things}
         rowKey={(thing) => thing.id}
+        period="2026-06"
         renderRow={(thing) => <td>{thing.name}</td>}
       />,
     )

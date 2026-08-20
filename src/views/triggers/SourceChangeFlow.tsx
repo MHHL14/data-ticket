@@ -2,7 +2,7 @@ import type { ViewState } from '../../routes'
 import { periodLabel } from '../../model/periods'
 import { Queue } from '../../ui/Queue'
 import { useSession } from '../../ui/SessionContext'
-import { capabilityAt } from '../../ui/ObjectDrawer'
+import { capabilityAt, ToBuild} from '../../ui/ObjectDrawer'
 import { touchpoints } from './changeTouchpoints'
 
 /**
@@ -165,7 +165,7 @@ export function SourceChangeFlow({ view, onChange }: { view: ViewState; onChange
 
               <p className="callout__requires">
                 Requires · {capabilityAt(touchpoints, 'change-view:source-change').name}
-                <span className="tag tag--build">to build</span>
+                <ToBuild />
               </p>
             </>
           )}

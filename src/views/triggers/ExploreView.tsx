@@ -11,7 +11,7 @@ import { periodLabel } from '../../model/periods'
 import { ObjectList } from '../../ui/ObjectList'
 import { ProposalCard } from '../../ui/ProposalCard'
 import { useSession } from '../../ui/SessionContext'
-import { capabilityAt } from '../../ui/ObjectDrawer'
+import { capabilityAt, ToBuild} from '../../ui/ObjectDrawer'
 
 export { touchpoints } from './exploreTouchpoints'
 
@@ -200,6 +200,7 @@ export function ExploreView({ view, onChange }: { view: ViewState; onChange: (ne
         ]}
         rows={answer.hits}
         rowKey={(hit) => `${hit.kind}:${hit.id}`}
+        period={view.period}
         query={view.query}
         renderRow={(hit) => (
           <>
@@ -370,7 +371,7 @@ export function ExploreView({ view, onChange }: { view: ViewState; onChange: (ne
                 </button>
                 <p className="callout__requires">
                   Requires · {capabilityAt(touchpoints, 'explore-view:exit').name}
-                  <span className="tag tag--build">to build</span>
+                  <ToBuild />
                 </p>
               </div>
             )}

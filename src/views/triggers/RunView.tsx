@@ -9,7 +9,7 @@ import { BOOKS_CLOSE_DAY } from '../../model/rebuilds'
 import { ProposalCard } from '../../ui/ProposalCard'
 import { Queue } from '../../ui/Queue'
 import { useSession } from '../../ui/SessionContext'
-import { capabilityAt } from '../../ui/ObjectDrawer'
+import { capabilityAt, ToBuild} from '../../ui/ObjectDrawer'
 
 export { touchpoints } from './runTouchpoints'
 
@@ -140,7 +140,7 @@ export function RunView({ view, onChange }: { view: ViewState; onChange: (next: 
 
             <p className="callout__requires">
               Requires · {capabilityAt(touchpoints, 'run-view:decision').name}
-              <span className="tag tag--build">to build</span>
+              <ToBuild />
             </p>
           </div>
 
@@ -174,7 +174,7 @@ export function RunView({ view, onChange }: { view: ViewState; onChange: (next: 
             </p>
             <p className="callout__requires">
               Requires · {capabilityAt(touchpoints, 'run-view:deviation').name}
-              <span className="tag tag--build">to build</span>
+              <ToBuild />
             </p>
           </div>
         </section>
@@ -236,7 +236,7 @@ function FromThePeriod({ view, onOpen }: { view: ViewState; onOpen: (deviation: 
         </table>
         <p className="callout__requires">
           Requires · {capabilityAt(touchpoints, 'run-view:arrivals').name}
-          <span className="tag tag--build">to build</span>
+          <ToBuild />
         </p>
       </section>
 
@@ -380,7 +380,7 @@ function FromAReport({
         </ul>
         <p className="callout__requires">
           Requires · {capabilityAt(touchpoints, 'run-view:report').name}
-          <span className="tag tag--build">to build</span>
+          <ToBuild />
         </p>
       </section>
 

@@ -618,6 +618,21 @@
   margin-top: var(--space-2xs);
 }
 
+/* The way out into a spreadsheet. Quiet and in the header rather than a button
+   over the table: it is a thing you do to what you are already looking at, and
+   it should be findable without competing with the figures it sits under. Set
+   as a link because it fetches a file, and underlined because a link that is
+   only a colour is a link half the room cannot see. */
+.list__export {
+  display: inline-block;
+  margin-top: var(--space-xs);
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 /* ================================================================= FINDINGS
    The four figures that used to be four paragraphs above the table. One
    closed line by default, because the table is what this screen is for and

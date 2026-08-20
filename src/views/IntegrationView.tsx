@@ -302,6 +302,7 @@ function ProductsTab({ view, onChange, tabs, query }: TabProps) {
       ]}
       rows={rows}
       rowKey={(product) => product.id}
+      period={view.period}
       selected={view.selected}
       onSelect={(product) => onChange({ ...view, selected: product.id })}
       query={view.query}
@@ -477,6 +478,7 @@ function PeriodTab({ view, onChange, tabs, query }: TabProps) {
       ]}
       rows={rows}
       rowKey={(rebuild) => rebuild.productId}
+      period={view.period}
       selected={view.selected}
       onSelect={(rebuild) => onChange({ ...view, selected: rebuild.productId })}
       query={view.query}

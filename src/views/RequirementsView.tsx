@@ -294,6 +294,7 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
       ]}
       rows={rows}
       rowKey={(attribute) => attribute.id}
+      period={view.period}
       selected={view.selected}
       onSelect={(attribute) => onChange({ ...view, selected: attribute.id })}
       query={view.query}

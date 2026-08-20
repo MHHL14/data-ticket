@@ -244,6 +244,7 @@ function SourcesTab({ view, onChange, tabs, query }: TabProps) {
       ]}
       rows={rows}
       rowKey={(source) => source.id}
+      period={view.period}
       selected={view.selected}
       onSelect={(source) => onChange({ ...view, selected: source.id })}
       query={view.query}
@@ -416,6 +417,7 @@ function EntitiesTab({ view, onChange, tabs, query }: TabProps) {
       ]}
       rows={rows}
       rowKey={(entity) => entity.id}
+      period={view.period}
       selected={view.selected}
       onSelect={(entity) => onChange({ ...view, selected: entity.id })}
       query={view.query}
