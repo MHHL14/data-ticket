@@ -4,10 +4,10 @@ import { initiatives } from '../model/initiatives'
 import { touchpointCount } from '../model/touchpoints'
 import {
   blocksNoInitiativeCovers,
-  crossingsAlreadyRecorded,
   crossingsOfPlace,
   crossingsOfSequence,
   initiativeSummaries,
+  recordedCrossingCount,
 } from './initiatives'
 
 describe('initiativeSummaries', () => {
@@ -35,18 +35,35 @@ describe('initiativeSummaries', () => {
    * zeros included rather than silently absent. If undeclared work ever fell
    * out of a sum instead of counting as nought, the second assertion catches it
    * for every initiative, which is what it always did.
+   *
+   * AND THEN IT WENT THE SAME WAY A THIRD TIME, WHICH IS THE POINT.
+   *
+   * The catalogue was cut from thirty entries to twenty use cases and five
+   * shared preconditions, and after the cut every one of the twenty is declared
+   * somewhere. Nothing an owner carries stands at zero any more. The assertion
+   * that *owned* work is still undeclared could only be satisfied by putting a
+   * capability back or by taking a declaration away, and both would be the
+   * catalogue lying to keep a test green.
+   *
+   * What survives is the invariant the test exists for — a zero counts rather
+   * than dropping out of a sum — and it is now asserted where the zero actually
+   * is: agent orchestration, which nothing has reached for yet and which nobody
+   * owns. That the last undeclared thing in the catalogue is one of the five
+   * with no name beside it is not a coincidence worth hiding.
    */
-  test('every initiative gets a summary, and undeclared capabilities count zero rather than dropping out', () => {
+  test('every initiative gets a summary, and an undeclared capability counts zero rather than dropping out', () => {
     const summaries = initiativeSummaries()
 
     expect(summaries.map((summary) => summary.initiativeId)).toEqual(initiatives.map((initiative) => initiative.id))
 
-    const owned = capabilities.filter((capability) => capability.initiativeIds.length > 0)
-    expect(owned.filter((capability) => touchpointCount(capability.id) === 0).length).toBeGreaterThan(0)
+    const undeclared = capabilities.filter((capability) => touchpointCount(capability.id) === 0)
+    expect(undeclared.length).toBeGreaterThan(0)
+    expect(undeclared.every((capability) => unownedCapabilities().includes(capability))).toBe(true)
 
     for (const summary of summaries) {
       const ownedHere = capabilities.filter((capability) => capability.initiativeIds.includes(summary.initiativeId))
       expect(summary.places).toBe(ownedHere.reduce((total, capability) => total + touchpointCount(capability.id), 0))
+      expect(summary.capabilities).toBe(ownedHere.length)
     }
   })
 
@@ -104,8 +121,31 @@ describe('what the rules find beyond what was written down', () => {
   test('exactly the two recorded crossings say they were recorded, and the rest are new', () => {
     const found = [...crossingsOfPlace(), ...crossingsOfSequence()]
 
-    expect(found.filter((crossing) => crossing.recorded)).toHaveLength(crossingsAlreadyRecorded.length)
+    expect(found.filter((crossing) => crossing.recorded)).toHaveLength(recordedCrossingCount())
     expect(found.filter((crossing) => !crossing.recorded).length).toBeGreaterThan(0)
+  })
+
+  /**
+   * The label is per kind, and this is the case that proved it has to be.
+   *
+   * The availability agent is the crossing of place the owners agreed on. Once
+   * the structured lexicon index became a shared precondition belonging to
+   * nobody, that same agent gained a crossing of *sequence* — it cannot be
+   * finished without work no initiative owns. Nobody agreed that one; nobody
+   * had noticed it. Under a flat list of recorded ids it would have arrived on
+   * the screen wearing "agreed with the owners in August", which is the one
+   * thing this section must never do.
+   */
+  test('a capability recorded for one kind of crossing does not claim the label for the other', () => {
+    const sequence = crossingsOfSequence().find((crossing) => crossing.dependencyId === 'structured-lexicon-index')
+
+    expect(sequence).toBeDefined()
+    expect(sequence!.waiting.map((entry) => entry.capabilityId)).toContain('availability-readiness')
+    expect(sequence!.recorded).toBe(false)
+
+    expect(crossingsOfPlace().find((crossing) => crossing.capabilityId === 'availability-readiness')!.recorded).toBe(
+      true,
+    )
   })
 })
 

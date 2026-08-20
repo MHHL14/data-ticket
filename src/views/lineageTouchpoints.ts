@@ -33,7 +33,7 @@ export const touchpoints: Touchpoint[] = [
     need: 'Everything that would have to move with a change to this datum — including the consumers reached by an extract, who are invisible from the built paths.',
   },
   {
-    capabilityId: 'chain-gap-detection',
+    capabilityId: 'lineage-qa',
     blockId: 'quality',
     triggerId: 'prove',
     place: 'lineage-view:missing',

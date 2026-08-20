@@ -220,17 +220,57 @@ describe('AttributeDrawer', () => {
   })
 
   /**
-   * The substantive one. Conflict detection is required where a conflict
-   * exists and nowhere else; an attribute with none must not claim it. A
-   * marker that appears on every attribute regardless is a constant with extra
-   * steps, which is what these four tests exist to prevent coming back.
+   * The substantive one, restated because the thing it named stopped existing.
+   *
+   * It used to assert that the *capability* "cross-report conflict detection"
+   * appeared on an attribute with a conflict and nowhere else. Conflict
+   * detection is no longer a capability of its own — it is what the FRIM &
+   * BLDM agent does with the same comparison it proposes a term with — and
+   * that agent is named on every attribute, because every attribute has a
+   * meaning section. Asserting the old thing could only be satisfied by
+   * un-folding it.
+   *
+   * What the test was actually protecting is untouched and is now asserted
+   * directly: the *claim* belongs where the conflict is and nowhere else. An
+   * attribute nobody reads two ways must not carry a callout saying two
+   * reports will not reconcile. A marker that appears on every attribute
+   * regardless is a constant with extra steps, which is what these four tests
+   * exist to prevent coming back.
    */
-  test('an attribute with no conflict does not claim conflict detection is needed', () => {
+  test('an attribute with no conflict makes no claim that two readings exist', () => {
     const { rerender } = render(<AttributeDrawer attributeId="default-status" period="2026-06" onClose={() => {}} />)
-    expect(screen.getByText(new RegExp(capabilityById('cross-report-conflict-detection').name, 'i'))).toBeInTheDocument()
+    const callout = screen.getByTestId('conflict')
+    expect(callout).toHaveTextContent(/definitions on one term/i)
+    expect(within(callout).getByText(new RegExp(capabilityById('frim-bldm-proposal').name, 'i'))).toBeInTheDocument()
 
     rerender(<AttributeDrawer attributeId="counterparty-sector" period="2026-06" onClose={() => {}} />)
-    expect(screen.queryByText(/cross-report conflict detection/i)).not.toBeInTheDocument()
+    expect(screen.queryByTestId('conflict')).not.toBeInTheDocument()
+    expect(screen.queryByText(/definitions on one term/i)).not.toBeInTheDocument()
+  })
+
+  /**
+   * And the other half of the same fold: the callout names the agent without
+   * offering a second way through to it. One section, one door — a reader who
+   * finds two buttons carrying one name has been shown two capabilities.
+   */
+  test('the conflict callout names the agent behind it without opening a second door to it', async () => {
+    const user = userEvent.setup()
+    const onOpenCapability = vi.fn()
+    render(
+      <AttributeDrawer
+        attributeId="default-status"
+        period="2026-06"
+        onClose={() => {}}
+        onOpenCapability={onOpenCapability}
+      />,
+    )
+
+    const name = capabilityById('frim-bldm-proposal').name
+    expect(screen.getAllByRole('button', { name })).toHaveLength(1)
+    expect(within(screen.getByTestId('conflict')).queryByRole('button', { name })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name }))
+    expect(onOpenCapability).toHaveBeenCalledWith('frim-bldm-proposal')
   })
 
   test('the capability named is reachable', async () => {

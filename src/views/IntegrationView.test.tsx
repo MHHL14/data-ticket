@@ -7,7 +7,9 @@ import type { ViewState } from '../routes'
 import { dataProductById, dataProductsAsAt } from '../model/dataProducts'
 import { rebuildsIn } from '../model/rebuilds'
 import { transformations, undocumentedTransformations, transformationsOutsidePlatform } from '../model/transformations'
-import { capabilityById } from '../model/capabilities'
+import { capabilities, capabilityById } from '../model/capabilities'
+import { initiativeById } from '../model/initiatives'
+import { blocksFor } from '../model/touchpoints'
 import { blocksNoInitiativeCovers } from '../derive/initiatives'
 import { leadTimeFor } from '../derive/leadTime'
 import { attributesInNoProduct } from '../derive/build'
@@ -116,6 +118,29 @@ describe('IntegrationView', () => {
     const caption = screen.getByTestId('caption-no-owner')
     expect(caption).toHaveTextContent(/no initiative/i)
     expect(caption).toHaveTextContent(/blind spot|decision/i)
+  })
+
+  /**
+   * The sharper half, and it changed when the catalogue was cut. This block
+   * used to be the home of two capabilities nobody owned; after the cut every
+   * capability landing here belongs to somebody whose own block is elsewhere.
+   * The finding got stronger rather than weaker — the block has no work of its
+   * own, it is worked by its neighbours — and the caption has to say which
+   * neighbours, counted, or it is asserting the interesting half.
+   */
+  test('it names the neighbours who answer its questions, counted from the declarations', () => {
+    render(<IntegrationView view={AT_2026} onChange={() => {}} />)
+    const caption = screen.getByTestId('caption-no-owner')
+
+    const owners = new Set(
+      capabilities
+        .filter((capability) => blocksFor(capability.id).includes('integration'))
+        .flatMap((capability) => capability.initiativeIds.map((id) => initiativeById(id).owner)),
+    )
+
+    expect(owners.size).toBeGreaterThan(0)
+    for (const owner of owners) expect(caption).toHaveTextContent(owner)
+    expect(caption).toHaveTextContent(/served by its neighbours/i)
   })
 
   test('the no-owner statement is made once per block rather than on every screen', () => {

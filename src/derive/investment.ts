@@ -51,7 +51,7 @@ export const waves: readonly Wave[] = [
   {
     number: 2,
     name: 'The questions that stop the chain',
-    why: 'The largest single saving is in "we already have it", because that is where the chain stops. The FRIM & BLDM agent carries maximum materiality against an effort anyone would call feasible. Conflict detection is cheap once the index exists and heads off the reconciliation problem at the source. The availability agent is the expensive one here, and the reason is the part of its question that reaches into another domain: access to another domain\'s models does not exist today and is real work rather than configuration.',
+    why: 'The largest single saving is in "we already have it", because that is where the chain stops. The FRIM & BLDM agent carries maximum materiality against an effort anyone would call feasible — and it is where the brake sits as well as the accelerator, because the comparison that spots a near-duplicate term is the same agent that proposes one. The availability agent is the expensive one here, and the reason is the part of its question that reaches into another domain: access to another domain\'s models does not exist today and is real work rather than configuration.',
     capabilityIds: [
       // Every question in this wave is asked *of* something, and today that
       // something is a loose question in somebody's own words. This agent is
@@ -60,9 +60,9 @@ export const waves: readonly Wave[] = [
       // agents that can be reached. Placed here rather than in wave 1 because
       // it reads the index, and rather than later because leaving it out
       // means the wave that carries the biggest saving has no front door.
-      // It used to share this wave with a separate `request-interpreter`
-      // entry doing that same on-ramping; the two are folded into one id now,
-      // so one line carries both jobs.
+      // It used to share this wave with a separate `request-interpreter` and a
+      // separate policy-and-definition agent, both doing part of that same
+      // on-ramping; all three are one id now, so one line carries the job.
       //
       // Moved out of the last wave, where it sat as an orchestration of four
       // agents that had to exist first. It is not one: it helps a person write
@@ -72,15 +72,20 @@ export const waves: readonly Wave[] = [
       // of anything worth asking them about.
       'intake-agent',
       'availability-readiness',
-      'definition-policy',
+      // Two entries used to sit beside this one in this wave: the element
+      // expression and the cross-report conflict detection. Both are this
+      // agent's own behaviour, and the second is why this line matters more
+      // than the schedule. Conflict detection is the brake on definition
+      // drift; keeping it as a separate row is what would let a programme fund
+      // the accelerator in wave 2 and postpone the brake to wave 5. It cannot
+      // be postponed now, because there is nothing separate to postpone.
       'frim-bldm-proposal',
-      'cross-report-conflict-detection',
     ],
   },
   {
     number: 3,
     name: 'Where most of the people are',
-    why: 'The precondition first: while the delivery arrangements are documents, carrying a change through them consistently means editing text in three places. Only then the things that run on them.',
+    why: 'The precondition first: while the delivery arrangement, the register of authorised sources and the feed definition are three documents, carrying a change through them consistently means editing text in three places. Only then the things that run on them.',
     capabilityIds: [
       'structured-delivery-agreements',
       'golden-source',
@@ -89,7 +94,7 @@ export const waves: readonly Wave[] = [
       // exactly that — "the precondition first, then what runs on it". It
       // cannot start until the agreements exist, which is why it sits behind
       // them inside this wave rather than beside them.
-      'delivery-monitoring-orchestration',
+      'delivery-monitoring',
     ],
   },
   {
@@ -108,10 +113,9 @@ export const waves: readonly Wave[] = [
   {
     number: 5,
     name: 'Closing the chain',
-    why: 'The semantic bridge is the piece you cannot buy anywhere, and everything downstream of business lineage waits on it. The chain gaps and the blast radius are what the graph is for once it can be read.',
+    why: 'The semantic bridge is the piece you cannot buy anywhere, and everything downstream of business lineage waits on it. The blast radius is what the graph is for once it can be read — and the mapping from a requirement to where it physically lands is the only thing anybody has proposed for the block no initiative covers.',
     capabilityIds: [
       'semantic-bridge',
-      'chain-gap-detection',
       'impact-analysis',
       // Christel's fourth, and the second crossing: it is impact analysis
       // pointed at a source, so it lands in the wave that builds impact
@@ -120,21 +124,23 @@ export const waves: readonly Wave[] = [
       // it in wave 6 would file a sourcing owner's own use case under ambition.
       'impact-of-sourcing-change',
       'pdm-functional-mapping',
-      'element-expression',
     ],
   },
   {
     number: 6,
     name: 'Ambition',
-    why: 'The one integrated workflow is what everything above it comes to live in, and its whole saving — retyping and handovers removed — only arrives once there is something to remove it between. Regulatory lineage is the highest ambition and the longest path, a direction of travel rather than a plan. The transformation proposal is the most expensive thing here with the lowest relative return, and it is precisely where human expertise is strongest today.',
+    why: 'The one integrated workflow is what everything above it comes to live in, and its whole saving — retyping and handovers removed — only arrives once there is something to remove it between. Orchestration is the same argument about state. Regulatory lineage is the highest ambition and the longest path, a direction of travel rather than a plan.',
     capabilityIds: [
       'one-integrated-workflow',
       'agent-orchestration',
       'reconciliation-explanation',
       'anomaly-detection',
+      // Reads the graph the semantic bridge fills in, which is why it waits a
+      // wave behind it. What it answers includes where the chain stops: that
+      // used to be a `chain-gap-detection` entry in wave 5, and it was never a
+      // separate act — you find a break by walking the chain.
       'lineage-qa',
       'regulatory-lineage',
-      'transformation-proposal',
     ],
   },
 ]

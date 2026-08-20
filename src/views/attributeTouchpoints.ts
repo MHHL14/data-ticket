@@ -33,7 +33,7 @@ export const touchpoints: Touchpoint[] = [
     need: 'The definition that was in force in the month being looked at, and the policy it rests on, without anybody opening a document.',
   },
   {
-    capabilityId: 'cross-report-conflict-detection',
+    capabilityId: 'frim-bldm-proposal',
     blockId: 'requirements',
     triggerId: 'explore',
     place: 'attribute-drawer:conflict',

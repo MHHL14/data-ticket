@@ -26,9 +26,9 @@ import { ExportCsv } from '../ui/ExportCsv'
  *
  * *The block nobody covers.* One of the four is no initiative's home.
  *
- * *The capabilities nobody owns.* Five of them, and two of those five are the
- * whole of that uncovered block, which is how the block comes to be uncovered
- * at all.
+ * *The capabilities nobody owns.* Five of them, and they are the shared
+ * preconditions rather than five use cases somebody forgot — which is why
+ * nobody has been made responsible: none of them delivers anything on its own.
  *
  * *The crossings.* Derived rather than listed — see `derive/initiatives.ts` for
  * why that distinction is the point rather than a tidiness. Two came out of the

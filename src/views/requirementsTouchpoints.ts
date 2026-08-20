@@ -41,7 +41,7 @@ export const touchpoints: Touchpoint[] = [
     need: 'Whether the bank already has this data, has part of it, or has none of it — the answer this column gives for every row, and the one people wait weeks for today.',
   },
   {
-    capabilityId: 'cross-report-conflict-detection',
+    capabilityId: 'frim-bldm-proposal',
     blockId: 'requirements',
     triggerId: 'explore',
     place: 'requirements-view:conflicts-figure',

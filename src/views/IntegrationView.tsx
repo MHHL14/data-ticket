@@ -22,7 +22,7 @@ import { entities, entityById, joinedDuringTheRecord } from '../model/entities'
 import { useCaseById } from '../model/useCases'
 import { capabilities, capabilityById, unownedCapabilities } from '../model/capabilities'
 import { blocksFor } from '../model/touchpoints'
-import { initiatives } from '../model/initiatives'
+import { initiativeById, initiatives } from '../model/initiatives'
 import { DOMAIN_LABELS } from '../model/domains'
 import { ObjectList } from '../ui/ObjectList'
 import { useEstate } from '../ui/SessionContext'
@@ -197,6 +197,15 @@ function ProductsTab({ view, onChange, tabs, query }: TabProps) {
   */
   const unowned = unownedCapabilities(needed.map((id) => capabilityById(id)))
   const coveredBlocks = blocks.length - uncovered.length
+  /*
+    Who answers the questions asked here, counted from the same declarations
+    rather than named in a sentence. Every capability landing in this block is
+    somebody else's; listing the people is what turns "no owner" from an
+    absence into the finding that the block is worked by its neighbours.
+  */
+  const neighbours = [
+    ...new Set(needed.flatMap((id) => capabilityById(id).initiativeIds.map((entry) => initiativeById(entry).owner))),
+  ]
 
   return (
     <ObjectList
@@ -230,9 +239,31 @@ function ProductsTab({ view, onChange, tabs, query }: TabProps) {
               <strong>No initiative covers this block.</strong> The other {coveredBlocks} each name an owner among the{' '}
               {initiatives.length} initiatives; this one names none, while being where the build happens and where a
               delivery’s lead time is made. <strong>{needed.length} capabilities</strong> would land here on what the
-              screens have declared so far, and {unowned.length} of those belong to no initiative either. Whether that
-              is a decision or a blind spot is a question for the room; this environment counts it and does not answer
-              it.
+              screens have declared so far.{' '}
+              {/*
+                The sharper half of the finding, and it moved when the
+                catalogue was cut to twenty use cases and five preconditions.
+                This block used to be the home of two capabilities nobody
+                owned, which is how it came to be uncovered. Neither survived
+                the cut as an unowned entry, and what is left is a stronger
+                statement rather than a weaker one: every question asked here
+                is answered by an agent belonging to somebody whose own block
+                is elsewhere. The block has no work of its own — it is served
+                by its neighbours. Counted, both halves, so neither can quietly
+                stop being true.
+              */}
+              {unowned.length > 0 ? (
+                <>
+                  {unowned.length} of those belong to no initiative either.{' '}
+                </>
+              ) : (
+                <>
+                  Not one of them belongs here: every one is owned by somebody whose own home block is elsewhere —{' '}
+                  {neighbours.join(' · ')}. The block is served by its neighbours.{' '}
+                </>
+              )}
+              Whether that is a decision or a blind spot is a question for the room; this environment counts it and does
+              not answer it.
             </>
           ),
         },

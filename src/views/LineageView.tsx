@@ -255,8 +255,8 @@ export function LineageView({
           <p className="callout__requires">
             <span>Requires · </span>
             <CapabilityName
-              capabilityId={capabilityById('chain-gap-detection').id}
-              name={capabilityById('chain-gap-detection').name}
+              capabilityId={capabilityById('lineage-qa').id}
+              name={capabilityById('lineage-qa').name}
             />
             <ToBuild />
           </p>

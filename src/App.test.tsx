@@ -514,7 +514,7 @@ describe('App', () => {
    * visitor forwards reconstructs the screen they started from.
    */
   test('a dependency in the capability drawer opens the capability it names', async () => {
-    window.location.hash = '#/to-be-built?sel=cross-report-conflict-detection'
+    window.location.hash = '#/to-be-built?sel=frim-bldm-proposal'
     const user = userEvent.setup()
     render(<App />)
     await user.type(screen.getByLabelText('Password'), 'abn')

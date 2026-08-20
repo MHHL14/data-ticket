@@ -48,15 +48,14 @@ import { useEstate } from '../ui/SessionContext'
  * Requirements screen. That is the whole reason a capability has no home: the
  * sourcing section belongs to Sourcing whatever screen it is painted on.
  *
- * The build section is declared against the **semantic bridge**, not the
- * transformation proposal, and the difference is not pedantry. This drawer
+ * The build section is declared against the **semantic bridge**, not the PDM
+ * functional mapping, and the difference is not pedantry. This drawer
  * describes a transformation that already exists and cannot say what it does;
  * reading an existing transformation and saying what it means is the semantic
  * bridge, and the spec puts the semantic bridge in this block for exactly
- * that reason. The transformation proposal proposes a *new* transformation for
- * a requirement nothing has been built for yet, and there is nowhere in the
- * environment today where that happens — so it is declared nowhere, and its
- * count of zero is a true statement about how far the environment has got.
+ * that reason. The mapping proposes where a requirement nothing has been built
+ * for yet would *land*, which is a different question asked at a different
+ * moment — and it is declared where that moment is, inside the intake.
  */
 export { touchpoints } from './attributeTouchpoints'
 
@@ -274,15 +273,26 @@ export function AttributeDrawer({
                   </ul>
                   <p className="callout__note">
                     Each of these is defensible on its own. Together, the two reports will not reconcile — and nothing
-                    today says so until someone tries to tie the figures out.
+                    today says so until someone tries to tie the figures out. What would notice it is the same agent
+                    that proposes the term above: proposing a term and noticing that two reports have been reading one
+                    differently are the same comparison against a different set, so neither can be built without the
+                    other.
                   </p>
+                  {/*
+                    Named without a way through, which is the one place in this
+                    environment that is deliberate. The agent that would notice
+                    this is the same agent named under the answer above, and
+                    that footer is already a control. A second button with the
+                    same name in the same section would give the panel two
+                    doors into one drawer and read as two capabilities — which
+                    is precisely the reading this fold exists to prevent. The
+                    sentence explaining that sits in the note above rather than
+                    here, because this line is set as a small-caps label and a
+                    sentence in it would be forty words of capitals.
+                  */}
                   <p className="callout__requires">
                     <span>Requires · </span>
-                    <CapabilityName
-                      capabilityId={conflictDetection.id}
-                      name={conflictDetection.name}
-                      onOpenCapability={onOpenCapability}
-                    />
+                    <CapabilityName capabilityId={conflictDetection.id} name={conflictDetection.name} />
                   </p>
                 </div>
               )}

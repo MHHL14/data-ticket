@@ -17,10 +17,12 @@ import { blocksFor, touchpointCount } from '../model/touchpoints'
  * forever, and a screen that shows the two crossings somebody already knew
  * about tells a management team nothing it did not walk in with.
  *
- * Written as *rules* instead, the same two turn up — and four more with them,
- * including the one this environment most wants to be able to say out loud: the
- * point-in-time snapshot store belongs to no initiative, and two different
- * initiatives are waiting on it. Nobody recorded that anywhere. It falls out of
+ * Written as *rules* instead, the same two turn up — and a good many more with
+ * them, including the one this environment most wants to be able to say out
+ * loud: the point-in-time snapshot store belongs to no initiative, and two
+ * different initiatives are waiting on it. Nobody recorded that anywhere, and
+ * the same is true of the structured lexicon index, which four of one owner's
+ * five use cases and one of another's rest on. It falls out of
  * the model because the model keeps the ecosystem as the structure and the
  * initiatives as a label; take the initiatives as the structure, which is how
  * a programme normally draws itself, and every one of these becomes invisible.
@@ -91,11 +93,32 @@ export function blocksNoInitiativeCovers(): BlockId[] {
  * these two ids only decide which of the found ones get to say they were
  * already known. That is the distinction the screen is making: a room that is
  * shown the two crossings it agreed on last month has been told nothing, and a
- * room that can see which of the six were nobody's finding until now has been
- * told something. Remove this list and the crossings are all still there;
+ * room that can see which of the others were nobody's finding until now has
+ * been told something. Remove this list and the crossings are all still there;
  * remove the rules and there is nothing to label.
+ *
+ * **Recorded by kind, not by id, and the reason is a mistake this made.** It
+ * was one flat list, and it worked only while each of the two ids could
+ * produce a crossing of one kind. The August conversation about the
+ * availability agent was about *place* — the question is asked at intake and
+ * answered in sourcing. The day the structured lexicon index stopped belonging
+ * to the translation initiative, that same agent acquired a crossing of
+ * *sequence* as well, and a flat list marked it "agreed with the owners in
+ * August". Nobody agreed it; nobody had noticed it. A screen whose whole claim
+ * is that it can tell a known finding from a new one cannot afford to hand the
+ * new one the old one's label.
  */
-export const crossingsAlreadyRecorded: readonly string[] = ['availability-readiness', 'impact-of-sourcing-change']
+export const crossingsAlreadyRecorded = {
+  /** The capability whose places land outside its initiative's home block. */
+  place: ['availability-readiness'] as readonly string[],
+  /** The capability that cannot be finished without work another initiative owns. */
+  sequence: ['impact-of-sourcing-change'] as readonly string[],
+}
+
+/** How many crossings the owner conversations produced, across both kinds. */
+export function recordedCrossingCount(): number {
+  return crossingsAlreadyRecorded.place.length + crossingsAlreadyRecorded.sequence.length
+}
 
 export interface PlaceCrossing {
   capabilityId: string
@@ -127,7 +150,7 @@ export function crossingsOfPlace(): PlaceCrossing[] {
       found.push({
         capabilityId: capability.id,
         initiativeId,
-        recorded: crossingsAlreadyRecorded.includes(capability.id),
+        recorded: crossingsAlreadyRecorded.place.includes(capability.id),
         homeBlock: initiative.primaryBlock,
         landsIn,
       })
@@ -181,8 +204,10 @@ export function crossingsOfSequence(): SequenceCrossing[] {
     ownedBy: [...capabilityById(dependencyId).initiativeIds],
     waiting,
     // A sequence crossing is recorded when the capability that cannot finish
-    // alone is one of the two the owners named — the conversation was about
-    // Christel's fourth use case, not about the graph underneath it.
-    recorded: waiting.some((entry) => crossingsAlreadyRecorded.includes(entry.capabilityId)),
+    // alone is the one the owners named as unable to finish alone — the
+    // conversation was about Christel's fourth use case, not about the graph
+    // underneath it. Asked of the sequence list rather than of both, because
+    // the other recorded id was recorded for a crossing of the other kind.
+    recorded: waiting.some((entry) => crossingsAlreadyRecorded.sequence.includes(entry.capabilityId)),
   }))
 }

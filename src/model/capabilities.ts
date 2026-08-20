@@ -2,13 +2,22 @@
  * The capability catalogue — everything that would have to be built for the
  * environment to answer what it claims to answer.
  *
+ * **Twenty use cases with a name beside each, and five preconditions with
+ * none.** The catalogue used to hold thirty entries, and thirty is a catalogue
+ * rather than a programme: at that length a room stops reading the rows and
+ * starts asking how many of them are real. Five per owner is a programme. Four
+ * of the five that left were never capabilities at all but behaviours of
+ * another one, and each has been folded into the capability whose behaviour it
+ * was — purpose, registers and human decision together, so that a reader
+ * cannot tell where the seam was. The fifth was dropped outright.
+ *
  * **Three kinds of thing get built, and conflating them is how a management
  * team stops believing.** An *agent* reasons over content: it proposes a term,
  * points at a source, spots a conflict, explains a transformation in ordinary
  * words. A *register* holds structured data: no intelligence at all, but the
  * precondition for intelligence. A *coupling* connects what already exists:
- * no model gets smarter, nothing gets retyped. A room that hears "twenty-four
- * AI use cases" checks out; a room that hears "five of these are databases and
+ * no model gets smarter, nothing gets retyped. A room that hears "twenty AI
+ * use cases" checks out; a room that hears "five of these are databases and
  * three are plumbing" starts asking the right questions.
  *
  * **A capability has no home.** There is no `blockId` here and no
@@ -17,18 +26,18 @@
  * environment where a question cannot be answered without it. That is why the
  * count of places is a fact from the model rather than a claim, and it is the
  * part nobody in the room can argue away, because they clicked those places
- * themselves. The t-shirt sizes are the opposite: one person's estimate,
- * shown as one, and an owner who disagrees with a size is giving you exactly
- * what you came for.
+ * themselves. The t-shirt sizes are the opposite: the owners' own estimates,
+ * shown as estimates, and an owner who disagrees with a size is giving you
+ * exactly what you came for.
  *
  * **The lever is not the kind.** `ai` · `automation` · `both` runs alongside
  * agent/register/coupling and mostly agrees with it. Where the two diverge,
  * that divergence is the information: coverage analysis is called an agent but
  * is really set arithmetic and needs no model at all, while the structured
  * lexicon index is a register whose contents have to be read out of documents
- * before they can be indexed. Sourcing agreement consistency is `both` for the
- * reason Willem gave — writing a change through every place it is recorded is
- * automation, noticing that two of those places already disagree is not.
+ * before they can be indexed. The sourcing agreement agent is `both` for the
+ * reason its owner gave — writing a change through every place it is recorded
+ * is automation, noticing that two of those places already disagree is not.
  *
  * **Nothing here is a composition, and the one that was described something
  * else.** The catalogue carried an *intake scan*: an orchestration of four
@@ -72,19 +81,27 @@
  * cannot answer at home**. An agent that asks them first is asking them for
  * something it already has, and the whole saving is in not asking.
  *
- * **Nothing here exists yet.** All thirty carry `to-build`. The bank runs
+ * **Nothing here exists yet.** All twenty-five carry `to-build`. The bank runs
  * quality rules and holds a lineage graph today, but it holds them in the
  * *registers* — and those registers are exactly where `registers.ts` marks
  * what does and does not exist. The capability is the thing that would read
  * them and reason; not one of those has been built. Saying so plainly is
  * cheaper than being caught claiming otherwise.
  *
- * **Five capabilities belong to no initiative**, which is a project
- * organisation question rather than a technical one and is left standing as
- * one: agent orchestration, the provenance log, the snapshot store, the
- * transformation proposal and delivery monitoring. The last two are the whole
- * of the integration block, which is how that block comes to carry no
- * initiative at all.
+ * **Five capabilities belong to no initiative, and that is the finding rather
+ * than the administration.** They are the shared preconditions — the
+ * structured lexicon index, the provenance log, the control evidence store,
+ * the point-in-time snapshot store and agent orchestration. They deliver
+ * nothing on their own, which is precisely why nobody has been made
+ * responsible for them, and they are the floor the other twenty stand on.
+ * Whether they ever get an owner is a programme question and is left standing
+ * as one.
+ *
+ * **The integration block carries no use case and no owner.** Every question
+ * asked there is answered by somebody else's agent — the mapping is Willem's,
+ * the chain and its breaks are Cynthia's, the arrival of a delivery is
+ * Christel's. The block is served by its neighbours, and the environment shows
+ * that by counting rather than by saying it.
  *
  * **Nothing here is jointly owned.** Every capability carries exactly one
  * initiative or none at all — there is no entry with two. That is a finding
@@ -116,7 +133,7 @@ export const capabilities: readonly Capability[] = [
     id: 'intake-agent',
     name: 'Intake agent',
     purpose:
-      'Helps the requester turn a loose question — arriving by mail or in a meeting, in whatever form it first took — into the use case stated properly: business requirements, CDEs, data quality requirements, entity scope, and the translation of policy and regulation into requirement definitions. It does not answer questions about a request — it helps someone write a request worth answering.',
+      'Helps the requester turn a loose question — arriving by mail or in a meeting, in whatever form it first took — into the use case stated properly: business requirements, CDEs, data quality requirements, entity scope, and every requirement definition set against the policy or the article of regulation it has to rest on, quoted rather than paraphrased. It does not answer questions about a request — it helps someone write a request worth answering, and one whose definitions are never merely somebody’s wording.',
     kind: 'agent',
     lever: 'ai',
     status: 'to-build',
@@ -124,40 +141,28 @@ export const capabilities: readonly Capability[] = [
     // an orchestration is only as cheap as the four things underneath it —
     // sound reasoning about a different capability. This one runs nothing.
     //
-    // The catalogue used to carry a separate `request-interpreter` beside
-    // this one, turning a loose question into the terms the bank already has
-    // names for. The programme owner decided the two are one capability under
-    // Willem's name: reading somebody's question and helping them write it up
-    // properly is the same conversation, not two agents handed off between.
-    // Folded in here rather than bolted on as a second sentence — the reads,
-    // the writes and the dependency below were already this agent's own, so
-    // nothing had to be added to absorb it. Do not re-add
-    // `request-interpreter` from the design spec; that document predates the
-    // fold.
+    // Two entries have been folded into this one, and neither is a second
+    // sentence bolted on. The catalogue used to carry a `request-interpreter`
+    // beside it, turning a loose question into terms the bank already has
+    // names for; and a `definition-policy` agent, finding the passage a
+    // definition has to rest on and quoting it. Both are the same
+    // conversation: reading somebody's question, and helping them write it up
+    // so that every definition in it has a basis. The reads and the dependency
+    // below were already this agent's own, which is the evidence nothing had
+    // to be invented to absorb them.
+    //
+    // What did *not* come with the fold is the write into the lexicon that
+    // `definition-policy` carried, and that is deliberate rather than
+    // forgotten. The basis this agent quotes lands in the request; it reaches
+    // the lexicon only through the approval dossier the FRIM & BLDM agent
+    // prepares, and giving two agents a write into the same register would put
+    // two doors on the one thing this design keeps single.
     build: 'L',
     materiality: 'XL',
     reads: ['policy-library', 'lexicon', 'structured-lexicon-index', 'dur', 'cde-registration', 'dq-rule-catalogue'],
     writes: ['dur', 'provenance-log'],
     humanDecision:
-      'The requester writes the request and owns every word of it. The agent asks for what is missing and offers wording; nothing goes forward until the requester says it asks for what they meant.',
-    initiativeIds: ['translation'],
-    dependsOn: ['structured-lexicon-index'],
-    composedOf: [],
-  },
-  {
-    id: 'definition-policy',
-    name: 'Definition & policy',
-    purpose:
-      'Finds the policy or regulation a definition has to rest on and quotes the passage it rests on, so a definition is never just somebody’s wording.',
-    kind: 'agent',
-    lever: 'ai',
-    status: 'to-build',
-    build: 'M',
-    materiality: 'L',
-    reads: ['policy-library', 'lexicon', 'structured-lexicon-index'],
-    writes: ['lexicon', 'provenance-log'],
-    humanDecision:
-      'A definition owner approves or rejects the proposed basis; the agent never writes a definition into the lexicon on its own.',
+      'The requester writes the request and owns every word of it. The agent asks for what is missing, offers wording, and names the passage each definition would rest on; nothing goes forward until the requester says it asks for what they meant, and until the owner of a definition accepts the basis the agent quoted for it.',
     initiativeIds: ['translation'],
     dependsOn: ['structured-lexicon-index'],
     composedOf: [],
@@ -166,63 +171,42 @@ export const capabilities: readonly Capability[] = [
     id: 'frim-bldm-proposal',
     name: 'FRIM & BLDM agent',
     purpose:
-      'Proposes the FRIM term and the BLDM attribute for each requirement, and flags where a proposed new term closely resembles an existing one. Where a term is genuinely new, it prepares the approval dossier — proposal, impact and comparable earlier decisions — so approving becomes a decision rather than an investigation.',
+      'Proposes the FRIM term and the BLDM attribute for each requirement and, where the figure is derived, the expression that calculates it — written out, and tested against real data rather than asserted. The same comparison that finds the attribute finds the near-duplicate: a proposed term that closely resembles one already agreed, or an agreed term that two reports have quietly been reading differently, and from which month. Where a term is genuinely new it prepares the approval dossier — the proposal, the impact, the reports that would stop reconciling, and comparable earlier decisions — so that approving becomes a decision rather than an investigation.',
     kind: 'agent',
     lever: 'ai',
     status: 'to-build',
     // L rather than M. The catalogue had it at M and called it the only
     // capability carrying maximum materiality at a feasible effort. The owner
-    // sizes it L, and the near-duplicate detection and the approval dossier
-    // are why: proposing a term against a list is not the same build as
-    // deciding a proposed term resembles one already there, and neither is
-    // assembling the impact and the comparable earlier decisions behind it.
-    // It keeps its place at the front of the schedule on materiality against
-    // feasibility — it is no longer alone in that, and the two beside it are
-    // the other two of the owner's five that matter most.
+    // sizes it L, and the comparison and the approval dossier are why:
+    // proposing a term against a list is not the same build as deciding a
+    // proposed term resembles one already there, and neither is assembling the
+    // impact and the comparable earlier decisions behind it.
+    //
+    // TWO ENTRIES FOLDED IN, AND ONE OF THEM CARRIES THE ARGUMENT.
+    //
+    // `element-expression` was a separate capability for writing out how a
+    // derived figure is calculated and testing it. Proposing an attribute and,
+    // where it is derived, writing the derivation beside it, is one act;
+    // splitting them means building one agent that gives half an answer.
+    //
+    // `cross-report-conflict-detection` was a separate capability for spotting
+    // that two reports mean two different things by one term. It is the same
+    // comparison as the near-duplicate check, run against a different set —
+    // and keeping it apart was the more expensive mistake of the two. This
+    // environment turns writing a fourth definition of a term from six weeks'
+    // work into four minutes'. The six weeks were the only governance there
+    // was, and taking them away without putting something back leaves fourteen
+    // definitions where there were four. The comparison is the brake. Because
+    // it lives inside the agent that proposes, the brake cannot be descoped
+    // separately from the accelerator — whoever funds the proposal funds the
+    // comparison. That is the difference between a governance agreement and a
+    // property of the system, and it only holds while this is one entry.
     build: 'L',
     materiality: 'XL',
-    reads: ['lexicon', 'structured-lexicon-index', 'bldm', 'pdm', 'policy-library'],
+    reads: ['lexicon', 'structured-lexicon-index', 'bldm', 'pdm', 'store', 'dur', 'policy-library'],
     writes: ['lexicon', 'bldm', 'provenance-log'],
     humanDecision:
-      'The data modeller accepts the proposed term and attribute, changes them, or rules that a genuinely new term is needed.',
-    initiativeIds: ['translation'],
-    dependsOn: ['structured-lexicon-index'],
-    composedOf: [],
-  },
-  {
-    id: 'element-expression',
-    name: 'Element expression',
-    purpose:
-      'Writes out how a derived figure is actually calculated, tests that expression against real data, and assembles the approval file for it.',
-    kind: 'agent',
-    // Writing the expression is reasoning; running it against the data and
-    // assembling the file is not.
-    lever: 'both',
-    status: 'to-build',
-    build: 'L',
-    materiality: 'L',
-    reads: ['bldm', 'pdm', 'store', 'lexicon', 'structured-lexicon-index'],
-    writes: ['bldm', 'provenance-log'],
-    humanDecision:
-      'The owner of the calculation signs off the expression; a failing test is reported to that owner, never quietly adjusted until it passes.',
-    initiativeIds: ['translation'],
-    dependsOn: ['frim-bldm-proposal'],
-    composedOf: [],
-  },
-  {
-    id: 'cross-report-conflict-detection',
-    name: 'Cross-report conflict detection',
-    purpose:
-      'Spots that two reports have been using the same term to mean two different things, and says since when.',
-    kind: 'agent',
-    lever: 'ai',
-    status: 'to-build',
-    build: 'M',
-    materiality: 'L',
-    reads: ['lexicon', 'structured-lexicon-index', 'dur', 'policy-library'],
-    writes: ['provenance-log'],
-    humanDecision:
-      'The two consumers and the definition owner decide which reading holds, or that both are legitimate and must therefore be named apart.',
+      'The data modeller accepts the proposed term, attribute and expression, changes them, or rules that a genuinely new term is needed. Where the agent finds one term carrying two readings, the two consumers and the definition owner decide which reading holds — or that both are legitimate and must therefore be named apart. A failing expression test goes back to the owner of the calculation and is never quietly adjusted until it passes.',
     initiativeIds: ['translation'],
     dependsOn: ['structured-lexicon-index'],
     composedOf: [],
@@ -231,7 +215,7 @@ export const capabilities: readonly Capability[] = [
     id: 'pdm-functional-mapping',
     name: 'PDM functional mapping',
     purpose:
-      'Proposes the mapping from the requirement to the physical data model. Closes the gap between knowing which attribute you need and knowing where it physically lives.',
+      'Proposes the mapping from the requirement to the physical data model, and where in the products already being built it would land. Closes the gap between knowing which attribute you need and knowing where it physically lives.',
     kind: 'agent',
     lever: 'ai',
     status: 'to-build',
@@ -286,9 +270,9 @@ export const capabilities: readonly Capability[] = [
   },
   {
     id: 'golden-source',
-    name: 'Golden source',
+    name: 'Golden source agent',
     purpose:
-      'Points at which system should be the source for an attribute, and says where the data actually came from when that turns out to be somewhere else.',
+      'Says where a datum genuinely originates rather than where it also happens to sit, and where two candidates contradict each other. It does not resolve the contradiction — it puts it on the table inside a minute, instead of inside a fortnight of asking around.',
     kind: 'agent',
     lever: 'ai',
     status: 'to-build',
@@ -304,9 +288,9 @@ export const capabilities: readonly Capability[] = [
   },
   {
     id: 'sourcing-agreement-consistency',
-    name: 'Sourcing agreement consistency',
+    name: 'Sourcing agreement agent',
     purpose:
-      'Carries a change through every place a delivery arrangement is written down, and flags where two of those places already disagree with each other.',
+      'Writes a proposed change consistently through every artefact a delivery arrangement is recorded in, and reports where two of those artefacts already contradict each other today.',
     kind: 'agent',
     // Writing the change through consistently is automation. Spotting that two
     // artefacts already diverged is not — that is the half nobody has today.
@@ -331,7 +315,7 @@ export const capabilities: readonly Capability[] = [
     id: 'impact-of-sourcing-change',
     name: 'Impact of a sourcing change',
     purpose:
-      'Says what breaks downstream when a source system changes what it sends — which reports, which figures, which consumers, and by when.',
+      'Says what breaks downstream when a source system changes what it sends — which reports, which figures, which consumers, and by when. Asked before a provider is asked for anything, rather than after.',
     kind: 'agent',
     lever: 'ai',
     status: 'to-build',
@@ -355,35 +339,15 @@ export const capabilities: readonly Capability[] = [
     composedOf: [],
   },
   {
-    id: 'transformation-proposal',
-    name: 'Transformation proposal',
-    purpose:
-      'Proposes the transformation that turns delivered source data into the shape a data product needs.',
-    kind: 'agent',
-    lever: 'ai',
-    status: 'to-build',
-    // The most expensive thing in the catalogue with the lowest relative
-    // return — and the block where human expertise is strongest today.
-    build: 'XL',
-    materiality: 'S',
-    reads: ['pdm', 'bldm', 'store', 'lineage-graph', 'standard-feed-definition'],
-    writes: ['provenance-log'],
-    humanDecision:
-      'The engineer who owns the pipeline reviews and rewrites the proposal; here more than anywhere the agent is a first draft and nothing more.',
-    initiativeIds: [],
-    dependsOn: ['pdm-functional-mapping'],
-    composedOf: [],
-  },
-  {
     id: 'control-quality-requirements',
-    name: 'Control & quality requirements',
+    name: 'DQ requirements from definition',
     purpose:
-      'Proposes, at the moment a requirement is written, which quality rules and which controls it will need — and whether it is critical enough to need them at all.',
+      'Says which quality requirements follow from the definition and the CDE status, and which control regime comes with them — delivered as draft checks, so that nobody has to think them up from nothing at the moment a requirement is written.',
     kind: 'agent',
     lever: 'ai',
     status: 'to-build',
     build: 'M',
-    materiality: 'L',
+    materiality: 'M',
     reads: ['cde-registration', 'control-framework', 'dq-rule-catalogue', 'policy-library', 'lexicon'],
     writes: ['dq-rule-catalogue', 'control-framework', 'provenance-log'],
     humanDecision:
@@ -403,7 +367,7 @@ export const capabilities: readonly Capability[] = [
     lever: 'both',
     status: 'to-build',
     build: 'M',
-    materiality: 'L',
+    materiality: 'M',
     reads: ['dq-rule-catalogue', 'store', 'cde-registration'],
     writes: ['control-evidence-store', 'provenance-log'],
     humanDecision:
@@ -416,7 +380,7 @@ export const capabilities: readonly Capability[] = [
     id: 'anomaly-detection',
     name: 'Anomaly detection',
     purpose:
-      'Finds the movement in a figure that no rule was ever written for, by comparing it against how that figure has behaved before.',
+      'The rule-based checks catch what somebody thought of. This looks at how a figure has behaved before and flags the movement nobody wrote a rule for, before it lands in a report.',
     kind: 'agent',
     lever: 'ai',
     status: 'to-build',
@@ -434,7 +398,7 @@ export const capabilities: readonly Capability[] = [
     id: 'control-evidence-assembly',
     name: 'Control evidence assembly',
     purpose:
-      'Puts together the evidence pack behind a control sign-off — what ran, on what data, with what result, over what chain — instead of somebody rebuilding it by hand each quarter.',
+      'Puts together the evidence pack behind a control sign-off — what ran, on what data, with what result, over what chain, and why that suffices — instead of somebody rebuilding it by hand each quarter. Precisely what a supervisor asks for.',
     kind: 'agent',
     lever: 'ai',
     status: 'to-build',
@@ -456,7 +420,7 @@ export const capabilities: readonly Capability[] = [
     id: 'coverage-analysis',
     name: 'Coverage analysis',
     purpose:
-      'Counts what is not covered: attributes with no rule, critical elements with no control, requirements with nothing sourced behind them.',
+      'Counts what is not covered: critical elements with no control or a weak one, attributes with no rule, requirements with nothing sourced behind them — and where controls are stacking up on the same thing. A list to work down instead of a feeling.',
     kind: 'agent',
     // Called an agent because that is where it lives in the conversation, but
     // it is set arithmetic over registers the bank already has. No model
@@ -464,7 +428,7 @@ export const capabilities: readonly Capability[] = [
     lever: 'automation',
     status: 'to-build',
     build: 'S',
-    materiality: 'L',
+    materiality: 'M',
     reads: ['cde-registration', 'control-framework', 'dq-rule-catalogue', 'store', 'dur', 'source-registrations'],
     writes: ['provenance-log'],
     humanDecision:
@@ -477,16 +441,28 @@ export const capabilities: readonly Capability[] = [
     id: 'lineage-qa',
     name: 'Lineage Q&A',
     purpose:
-      'Answers where a figure came from in ordinary language, so the question no longer needs somebody who can read the lineage graph.',
+      'Answers “where does this come from, and what happens to it on the way?” in ordinary language, across business and technical lineage at once — including where the chain stops: a step nobody wrote down, a manual handling in between, a figure with nothing recorded behind it, something that goes on outside the platform altogether.',
     kind: 'agent',
     lever: 'ai',
     status: 'to-build',
-    build: 'L',
+    // `chain-gap-detection` used to sit beside this as its own entry. You find
+    // a break in a chain by walking the chain; there is no separate act by
+    // which somebody looks only for breaks, and pricing one made the graph
+    // work look like two builds. Folded in here — the gap is part of the
+    // answer, which is why the answer covers where it stops as well as where
+    // it comes from.
+    //
+    // What did not come with it is the write into the lineage graph that entry
+    // carried. This agent answers; recording a confirmed gap is the work its
+    // answer creates for somebody, and an agent that quietly wrote its own
+    // findings into the graph would be the one thing this design says nothing
+    // does.
+    build: 'M',
     materiality: 'M',
-    reads: ['lineage-graph', 'store', 'pdm', 'lexicon', 'structured-lexicon-index'],
+    reads: ['lineage-graph', 'store', 'pdm', 'source-registrations', 'lexicon', 'structured-lexicon-index'],
     writes: ['provenance-log'],
     humanDecision:
-      'The person asking judges whether the answer is complete enough to rely on; where the business half of the graph is thin the agent says so instead of guessing.',
+      'The person asking judges whether the answer is complete enough to rely on; where the business half of the graph is thin the agent says so instead of guessing. Where the walk stops, a data owner confirms whether that is a missing mapping or a genuinely broken chain — and which of the two it is decides who has to fix it.',
     initiativeIds: ['lineage'],
     dependsOn: ['semantic-bridge'],
     composedOf: [],
@@ -495,7 +471,7 @@ export const capabilities: readonly Capability[] = [
     id: 'impact-analysis',
     name: 'Impact analysis',
     purpose:
-      'Traces forward from any change — a source, a transformation, a definition — to everything that would have to move with it.',
+      'Traces forward from any change — a source, a transformation, a definition — to every data product, data set and report that would have to move with it, before the change goes ahead.',
     kind: 'agent',
     lever: 'ai',
     status: 'to-build',
@@ -510,28 +486,10 @@ export const capabilities: readonly Capability[] = [
     composedOf: [],
   },
   {
-    id: 'chain-gap-detection',
-    name: 'Chain gap detection',
-    purpose:
-      'Finds the places where the chain from source to report simply stops — a step nobody mapped, a figure with nothing recorded behind it.',
-    kind: 'agent',
-    lever: 'ai',
-    status: 'to-build',
-    build: 'M',
-    materiality: 'M',
-    reads: ['lineage-graph', 'store', 'pdm', 'source-registrations'],
-    writes: ['lineage-graph', 'provenance-log'],
-    humanDecision:
-      'A data owner confirms whether a gap is a missing mapping or a genuinely broken chain — and which of the two it is decides who has to fix it.',
-    initiativeIds: ['lineage'],
-    dependsOn: [],
-    composedOf: [],
-  },
-  {
     id: 'reconciliation-explanation',
     name: 'Reconciliation explanation',
     purpose:
-      'Explains why two reports that ought to show the same figure do not: a different definition, a different cut-off, a different population.',
+      'One concept, two reports, a different figure. Traces the difference back and points at the place where the two part company: a different definition, a different cut-off, a different population.',
     kind: 'agent',
     lever: 'ai',
     status: 'to-build',
@@ -549,13 +507,15 @@ export const capabilities: readonly Capability[] = [
     id: 'semantic-bridge',
     name: 'Semantic bridge',
     purpose:
-      'Reads what a transformation actually does to the data and says what it means in business terms — which is the half of lineage the bank does not have.',
+      'Reads the transformation logic and says in ordinary language what it does to the data, tied back to the FRIM term and the attribute. Fills the gap between technical lineage, which the platform largely delivers on its own, and business lineage, which nobody keeps.',
     kind: 'agent',
     lever: 'ai',
     status: 'to-build',
-    // The piece you cannot buy anywhere, which is why it is priced high and
-    // why everything downstream of business lineage waits on it.
-    build: 'XL',
+    // The piece you cannot buy anywhere, and everything downstream of business
+    // lineage waits on it. Sized L by its owner rather than the XL this
+    // catalogue used to carry, which is the kind of disagreement the sizes are
+    // published to produce.
+    build: 'L',
     materiality: 'L',
     reads: ['lineage-graph', 'store', 'pdm', 'bldm', 'lexicon', 'structured-lexicon-index'],
     writes: ['lineage-graph', 'provenance-log'],
@@ -569,12 +529,13 @@ export const capabilities: readonly Capability[] = [
     id: 'regulatory-lineage',
     name: 'Regulatory lineage',
     purpose:
-      'Traces a reported figure back to the article of regulation that requires it, and forward from a changed regulation to every figure it touches.',
+      'Traces from the rule through policy, requirement, FRIM term, attribute and source to the line in the report — and back again. Effectively what BCBS 239 asks for.',
     kind: 'agent',
     lever: 'ai',
     status: 'to-build',
-    // The highest ambition in the catalogue and the longest path to it. A
-    // direction of travel, not a plan for next year.
+    // The highest ambition in the catalogue and the longest path to it: it can
+    // only be built once the rest is there. A direction of travel, not a plan
+    // for next year.
     build: 'XL',
     materiality: 'XL',
     reads: ['policy-library', 'lexicon', 'structured-lexicon-index', 'lineage-graph', 'dur'],
@@ -591,7 +552,7 @@ export const capabilities: readonly Capability[] = [
     id: 'structured-lexicon-index',
     name: 'Structured lexicon index',
     purpose:
-      'The lexicon as searchable structured data rather than a shelf of documents, so a term, its status and its basis can be found without reading anything.',
+      'The lexicon exists; what is missing is a form an agent can search reliably, recognise a duplicate in, and compare two definitions with. The shelf of documents as structured data, so a term, its status and its basis can be found without reading anything.',
     kind: 'register',
     // A register, but the contents have to be read out of prose before they
     // can be indexed — and that reading is not something a script does.
@@ -603,21 +564,30 @@ export const capabilities: readonly Capability[] = [
     writes: ['structured-lexicon-index'],
     humanDecision:
       'A definition owner confirms each extracted definition against the document it came from, once, before it is indexed as authoritative.',
-    initiativeIds: ['translation'],
+    // A shared precondition. It carries four of the translation initiative's
+    // five and one of the lineage initiative's, and belongs to neither — which
+    // is why it used to be filed under translation and is not any more. It
+    // delivers nothing on its own; putting a name beside it would answer a
+    // question this environment is meant to be asking.
+    initiativeIds: [],
     dependsOn: [],
     composedOf: [],
   },
   {
     id: 'structured-delivery-agreements',
-    name: 'Structured delivery agreements',
+    name: 'Machine-readable sourcing agreements',
     purpose:
-      'Delivery arrangements held as structured data rather than as signed documents, so what arrived can be checked against what was promised.',
+      'The delivery arrangement, the register of authorised sources and the feed definition describe one model between them, but are kept by hand in separate documents by different people — so they drift apart. Held as structured data instead, a change can be carried through all three consistently, and what arrived can be checked against what was promised.',
     kind: 'register',
     lever: 'automation',
     status: 'to-build',
-    build: 'M',
+    // L rather than the M this catalogue used to carry. It is the precondition
+    // under the sourcing agreement agent: while the three artefacts are
+    // documents, carrying a change through them means editing prose in three
+    // places, and its owner sizes the conversion accordingly.
+    build: 'L',
     materiality: 'L',
-    reads: ['data-sharing-agreement', 'standard-feed-definition'],
+    reads: ['data-sharing-agreement', 'standard-feed-definition', 'source-registrations'],
     writes: ['structured-delivery-agreements'],
     humanDecision:
       'The agreement owner confirms, at conversion, that the structured version says what the signed document says.',
@@ -629,12 +599,12 @@ export const capabilities: readonly Capability[] = [
     id: 'provenance-log',
     name: 'Provenance log',
     purpose:
-      'A record of which agent proposed what, what it read to propose it, and what the person reviewing it decided.',
+      'What an agent based itself on, where it was unsure, and what the person did with it. A record of which agent proposed what, what it read to propose it, and what the reviewer decided.',
     kind: 'register',
     lever: 'automation',
     status: 'to-build',
-    // Cheap now and expensive later, and without it nothing above is
-    // accountable to anyone.
+    // Cheap if you take it from the start, expensive if you have to build it
+    // in later — and without it nothing above is accountable to anyone.
     build: 'S',
     materiality: 'L',
     reads: [],
@@ -648,7 +618,7 @@ export const capabilities: readonly Capability[] = [
     id: 'control-evidence-store',
     name: 'Control evidence store',
     purpose:
-      'The evidence behind a control sign-off, kept where it can be produced again instead of rebuilt by hand every time somebody asks for it.',
+      'Where an assembled evidence pack lands and can be found again, instead of being rebuilt by hand every time somebody asks for it.',
     kind: 'register',
     lever: 'automation',
     status: 'to-build',
@@ -657,7 +627,11 @@ export const capabilities: readonly Capability[] = [
     reads: ['control-framework', 'dq-rule-catalogue'],
     writes: ['control-evidence-store'],
     humanDecision: '',
-    initiativeIds: ['control'],
+    // A shared precondition, and it used to be filed under control because
+    // that is who fills it. Filling it is not owning it: it delivers nothing
+    // on its own, and it is the floor under an evidence pack rather than a use
+    // case beside one.
+    initiativeIds: [],
     dependsOn: [],
     composedOf: [],
   },
@@ -665,7 +639,7 @@ export const capabilities: readonly Capability[] = [
     id: 'snapshot-store',
     name: 'Point-in-time snapshot store',
     purpose:
-      'A frozen copy of each period’s data, so a figure reported two years ago can be reproduced exactly as it stood then.',
+      'A frozen copy of each period’s data, so a figure reported two years ago can be reproduced exactly as it stood then. Without it, reproducibility is a promise — and model validation requires it.',
     kind: 'register',
     lever: 'automation',
     status: 'to-build',
@@ -701,10 +675,10 @@ export const capabilities: readonly Capability[] = [
     composedOf: [],
   },
   {
-    id: 'delivery-monitoring-orchestration',
-    name: 'Delivery monitoring & orchestration',
+    id: 'delivery-monitoring',
+    name: 'Delivery monitoring',
     purpose:
-      'Watches what arrived against what was promised and sets the next run going, so a late or incomplete delivery is noticed by the system rather than by whoever happens to open the file.',
+      'Does what was signed actually arrive? Timeliness, completeness, and the difference between the arrangement and what turned up — month after month, with the patterns in it, rather than one file at a time as somebody happens to open it.',
     kind: 'coupling',
     lever: 'automation',
     status: 'to-build',
@@ -714,10 +688,13 @@ export const capabilities: readonly Capability[] = [
     writes: ['provenance-log'],
     humanDecision:
       'A delivery manager decides whether to run the period on an incomplete delivery or hold it, and that call is recorded against the period.',
-    // Unowned, with the transformation proposal. Between them they are the
-    // whole of the integration block, which is how that block comes to carry
-    // no initiative at all.
-    initiativeIds: [],
+    // It used to hang on nobody and to be called delivery monitoring *and
+    // orchestration*, which put the handover between agents on the same row as
+    // watching a file arrive. The handover is agent orchestration, a shared
+    // precondition; what is left is the same artefact administration as the
+    // machine-readable agreements, one step further along in time — so it is
+    // the sourcing owner's fifth use case.
+    initiativeIds: ['sourcing'],
     dependsOn: ['structured-delivery-agreements'],
     composedOf: [],
   },
@@ -725,7 +702,7 @@ export const capabilities: readonly Capability[] = [
     id: 'agent-orchestration',
     name: 'Agent orchestration',
     purpose:
-      'Runs the agents in order, hands each one what the last produced, and keeps a record of the whole run — without it none of the above works together.',
+      'Holds the state of a piece of work and hands it on: runs the agents in order, gives each one what the last produced, and keeps a record of the whole run. Without it no multi-agent action works together at all.',
     kind: 'coupling',
     lever: 'automation',
     status: 'to-build',
@@ -754,7 +731,7 @@ export function capabilitiesToBuild(): Capability[] {
 /**
  * WHO CARRIES WHAT, AS ONE PARTITION READ FROM BOTH ENDS.
  *
- * The initiatives screen prints both halves in one sentence — "25 of the 30
+ * The initiatives screen prints both halves in one sentence — "20 of the 25
  * capabilities" between the initiatives, "the other 5 belong to nobody" — and
  * it used to compute the first half by summing each initiative's own count.
  * That is one addend per initiative that carries a capability, so a capability
@@ -772,7 +749,7 @@ export function ownedCapabilities(within: readonly Capability[] = capabilities):
   return within.filter((capability) => capability.initiativeIds.length > 0)
 }
 
-/** The capabilities nobody has been made responsible for. A project question, left standing as one. */
+/** The capabilities nobody has been made responsible for: the five shared preconditions. A programme question, left standing as one. */
 export function unownedCapabilities(within: readonly Capability[] = capabilities): Capability[] {
   return within.filter((capability) => capability.initiativeIds.length === 0)
 }

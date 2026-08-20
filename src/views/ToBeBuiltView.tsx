@@ -34,15 +34,14 @@ import { useEstate } from '../ui/SessionContext'
  * asked. The line under the caption answers the second question in one
  * sentence, counted, and the wave column carries it row by row.
  *
- * **The count is young, and the screen says so in its own caption.** Not every
- * block has a screen, so most of the thirty still count zero places and the top
- * of the ranking is in single figures. Nothing here rounds that up, and nothing
- * here writes down how many blocks are built either: the caption counts it, so
- * a block that lands moves the sentence with it. A reader who is
- * told, in counted figures, how much of the environment has declared so far
- * can see that the ranking is early rather than weak — and a capability needed
- * nowhere still gets its row and still says zero, because hiding it would make
- * the list look fuller and mean less.
+ * **The count accounts for itself in its own caption.** It used to have to
+ * apologise: most of the catalogue counted zero places, because most of the
+ * blocks had no screen. Both halves have since moved — every block has a
+ * screen, and the catalogue was cut from thirty entries to twenty use cases
+ * and five preconditions — and the caption moved with them without anybody
+ * editing a number, because every figure in it is counted. Nothing here rounds
+ * anything up, and a capability needed nowhere still gets its row and still
+ * says zero, because hiding it would make the list look fuller and mean less.
  */
 
 const KIND_LABELS: Record<CapabilityKind, string> = {
@@ -127,7 +126,7 @@ export function ToBeBuiltView({ view, onChange }: { view: ViewState; onChange: (
             <>
               <strong>The count is what the screens have said about themselves, and nothing else.</strong>{' '}
               {declaredPlaces} places have declared across the {built} of {blocks.length} blocks with a screen, so{' '}
-              {countedNowhere} of the {rows.length} stand at zero.{' '}
+              {countedNowhere} of the {rows.length} {countedNowhere === 1 ? 'stands' : 'stand'} at zero.{' '}
               {built < blocks.length
                 ? 'That is a screen not built yet rather than a capability nobody needs.'
                 : 'Every block has a screen now, so a zero is no longer a missing screen — it is a capability no place in this environment has yet turned out to need, which is a fact about the environment rather than a verdict on the capability.'}
@@ -251,11 +250,12 @@ export function ToBeBuiltView({ view, onChange }: { view: ViewState; onChange: (
             <td className="table__num">
               {/*
                 A zero keeps the figure and loses the weight. Set in the same
-                dark bold as a 3 it pulls the eye down the list to the rows
-                that matter least, and twenty-four of those would drown the
-                four that carry the ranking — but muting it away altogether
-                would hide the honest half of the screen. Quiet, and still a
-                number.
+                dark bold as a 7 it pulls the eye down the list to the rows
+                that matter least, and when most of the catalogue counted zero
+                — which it did, for as long as most blocks had no screen —
+                those would drown the handful that carry the ranking. Muting it
+                away altogether would hide the honest half of the screen.
+                Quiet, and still a number.
               */}
               <strong className={summary.places === 0 ? 'count count--none' : 'count'} data-testid="places">
                 {summary.places}
@@ -276,10 +276,10 @@ export function ToBeBuiltView({ view, onChange }: { view: ViewState; onChange: (
             </td>
             <td>
               {/*
-                Five capabilities carry this, and it is a question for the room
-                rather than a fault: dressing it as an alarm answers it for
-                them. Same quiet treatment as a zero that is an answer, never a
-                status tag.
+                The five shared preconditions carry this, and it is a question
+                for the room rather than a fault: dressing it as an alarm
+                answers it for them. Same quiet treatment as a zero that is an
+                answer, never a status tag.
               */}
               {summary.owners.length === 0 ? (
                 <>

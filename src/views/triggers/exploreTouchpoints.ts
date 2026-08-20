@@ -31,7 +31,7 @@ export const touchpoints: Touchpoint[] = [
     need: 'Which of the seven degrees the answer is: held, held partially, held under another name, or not held at all — the answer people wait six weeks for today.',
   },
   {
-    capabilityId: 'cross-report-conflict-detection',
+    capabilityId: 'frim-bldm-proposal',
     blockId: 'requirements',
     triggerId: 'explore',
     place: 'explore-view:asked-for-by',

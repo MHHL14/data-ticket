@@ -40,7 +40,7 @@ export const touchpoints: Touchpoint[] = [
     need: 'Whether what this entity sends, and how far back it goes, is enough to build the thing somebody is asking for — the question a model team asks before a development sample is drawn.',
   },
   {
-    capabilityId: 'delivery-monitoring-orchestration',
+    capabilityId: 'delivery-monitoring',
     blockId: 'sourcing',
     triggerId: 'run',
     place: 'entity-drawer:history',
