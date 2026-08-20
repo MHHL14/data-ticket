@@ -8,7 +8,7 @@ import type {
 } from '../model/actions'
 import { capabilityById } from '../model/capabilities'
 import { registerById } from '../model/registers'
-import { periodLabel, periods, type Period } from '../model/periods'
+import { isPeriod, periodLabel, periods, type Period } from '../model/periods'
 import { periodAsked, type ViewState } from '../routes'
 import { useSession } from './SessionContext'
 import { AgentRun } from './AgentRun'
@@ -74,9 +74,29 @@ export function Action({
 }) {
   const { estate, raiseDemand, decide } = useSession()
   const declaration = action.runs
-  const period = periodAsked(view)
 
-  const [answers, setAnswers] = useState<Record<string, string | string[]>>(() => initialAnswers(declaration))
+  const [answers, setAnswers] = useState<Record<string, string | string[]>>(() =>
+    initialAnswers(declaration, view),
+  )
+
+  /**
+   * THE MONTH THE WHOLE QUESTION IS ASKED AT.
+   *
+   * Where a declaration asks for one — Run and Prove do, Explore and Change do
+   * not — it is the person's answer that decides it, and it decides it for
+   * everything: the period the agents are run at, the period a decision is
+   * recorded at, and the month the exported file is named for. A shell that
+   * ran the agents at the month somebody picked and named the file after the
+   * latest close would be one quantity expressed twice, which is the thing this
+   * environment exists to argue against.
+   *
+   * This is a rule about a *kind of field*, not about any action: nothing here
+   * knows which declaration asked. See `FieldKind` for why the kind carries it.
+   */
+  const asksAMonth = declaration.asks.flatMap((ask) => ask.fields).find((field) => field.kind === 'period')
+  const answered = asksAMonth === undefined ? undefined : answers[asksAMonth.id]
+  const period: Period =
+    typeof answered === 'string' && isPeriod(answered) ? answered : periodAsked(view)
 
   /**
    * The run, once it has been set going.
@@ -114,12 +134,23 @@ export function Action({
       declaration.commit === undefined ? null : declaration.commit(answers, { estate, raiseDemand, period })
 
     setRun({ subject, done: pace <= 0 ? declaration.agents.length : 0 })
-    if (subject !== null && subject !== '') onChange({ ...view, demand: subject })
+    /*
+      The subject and the month, both into the address, so that the answer
+      forwards and a reload lands on it rather than on an empty form. The month
+      only where the declaration asked for one — writing it otherwise would put
+      a `period=` on a question with no month in it, which is the ambient switch
+      back under another name.
+    */
+    onChange({
+      ...view,
+      demand: subject !== null && subject !== '' ? subject : view.demand,
+      askedPeriod: asksAMonth === undefined ? view.askedPeriod : period,
+    })
   }
 
   function again() {
     setRun(null)
-    setAnswers(initialAnswers(declaration))
+    setAnswers(initialAnswers(declaration, view))
     onChange({ ...view, demand: undefined })
   }
 
@@ -380,7 +411,12 @@ export function Action({
                 <button
                   className="button button--quiet"
                   type="button"
-                  onClick={() => onChange({ ...view, ...onward.go })}
+                  onClick={() =>
+                    onChange({
+                      ...view,
+                      ...(typeof onward.go === 'function' ? onward.go(run?.subject ?? null) : onward.go),
+                    })
+                  }
                 >
                   {onward.label}
                 </button>
@@ -418,12 +454,27 @@ function missingRegisters(reads: readonly string[]): number {
 
 /* ------------------------------------------------------------ what you supply */
 
-function initialAnswers(declaration: ActionRun): Record<string, string | string[]> {
+function initialAnswers(declaration: ActionRun, view: ViewState): Record<string, string | string[]> {
   const answers: Record<string, string | string[]> = {}
 
   for (const ask of declaration.asks) {
     for (const field of ask.fields) {
-      answers[field.id] = field.initial ?? (field.kind === 'multi' ? [] : '')
+      /*
+        Read out of the address where the field says to. That is what makes a
+        forwarded question arrive already asked — a month, a wording — without
+        the shell knowing which action wanted which part of the URL.
+      */
+      const initial = typeof field.initial === 'function' ? field.initial(view) : field.initial
+      /*
+        A month box is never empty. Every other period control in this
+        environment falls back to the latest close through `periodAsked`, and
+        this one goes through the same function rather than composing a default
+        of its own — "no month was asked for means the latest close" is settled
+        in exactly one place, and a second expression of it is how a screen
+        comes to date its figures a month apart from the block behind it.
+      */
+      answers[field.id] =
+        initial ?? (field.kind === 'period' ? periodAsked(view) : field.kind === 'multi' ? [] : '')
     }
   }
 

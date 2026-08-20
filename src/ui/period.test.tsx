@@ -73,16 +73,38 @@ describe('a question that does not carry a period', () => {
   /**
    * Explore asks what *is*. Two old links carrying two different periods must
    * produce the same answer, because the answer was never about a month.
+   *
+   * **Read off the answer rather than off a caption, because the search is an
+   * action now.** It was asserted against the old Explore screen's caption; the
+   * screen is one of the fifteen actions in the shell, its agents run when
+   * somebody sets them going, and what has to be identical is what those agents
+   * came back with. The property is the same one and it is checked closer to
+   * where it could break — see `actions/exploreAndProveActions.test.ts`, which
+   * pins it on all four Explore declarations at once.
    */
+  async function searchAnswerAt(hash: string): Promise<string> {
+    const user = await open(hash)
+    /* The wording arrives out of the address, so nothing is typed twice. */
+    expect(screen.getByLabelText('The concept, in your words')).toHaveValue('default')
+    await user.click(screen.getByRole('button', { name: 'Search the repository' }))
+
+    const results = await screen.findByTestId('action-stage-results', undefined, { timeout: 4_000 })
+    return results.textContent ?? ''
+  }
+
   test('an Explore answer is identical at two periods', async () => {
-    await open('#/explore?q=default&period=2022-06')
-    const early = screen.getByTestId('caption-answer').textContent
+    const early = await searchAnswerAt('#/explore?q=default&period=2022-06')
 
     cleanup()
     clearUnlock()
 
-    await open('#/explore?q=default&period=2026-06')
-    expect(screen.getByTestId('caption-answer').textContent).toBe(early)
+    expect(await searchAnswerAt('#/explore?q=default&period=2026-06')).toBe(early)
+  })
+
+  /** And the address cannot carry one in the first place, which is the other half. */
+  test('and the address of an Explore action refuses to carry a month at all', () => {
+    expect(parseHash('#/explore?q=default&period=2022-06').askedPeriod).toBeUndefined()
+    expect(asksAPeriod(parseHash('#/explore?q=default&period=2022-06'))).toBe(false)
   })
 
   test('a block list answers the same at two periods', async () => {

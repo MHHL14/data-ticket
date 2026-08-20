@@ -20,6 +20,18 @@ import { deriveDataRequirements } from '../actions/deriveDataRequirements'
 import { proposeTheGoldenSource } from '../actions/proposeTheGoldenSource'
 import { proposeTheMapping } from '../actions/proposeTheMapping'
 import { proposeDqRequirements } from '../actions/proposeDqRequirements'
+import {
+  checkAvailability,
+  explainThisTransformation,
+  searchTheRepository,
+  showTheRules,
+} from '../actions/exploreActions'
+import {
+  assembleTheEvidencePack,
+  showTheBuildChain,
+  showTheDefinitionAsItStood,
+  traceToSource,
+} from '../actions/proveActions'
 
 /**
  * THE FIFTEEN THINGS A PERSON CAN COME HERE TO DO.
@@ -91,7 +103,28 @@ export type FieldKind =
   | 'choice'
   /** Any number of a list, drawn as chips so the whole list is visible at once. */
   | 'multi'
-  /** A reporting month out of the record's own periods. */
+  /**
+   * A REPORTING MONTH OUT OF THE RECORD'S OWN PERIODS, AND THE ONE FIELD THE
+   * SHELL TREATS AS MORE THAN A BOX.
+   *
+   * The month left the top bar because it framed everything: an attribute, a
+   * term, a register and a delivery agreement simply exist, and a control above
+   * all of them made the whole environment read as *the state of June 2026*. It
+   * comes back here, inside the questions that genuinely have a month in them —
+   * Run and Prove — labelled with that action's own words rather than with
+   * "reporting period", so that read aloud the control and its value are the
+   * sentence: *reading the close of ▾ June 2024*.
+   *
+   * A declaration that asks for one is asking its whole question at that month,
+   * so the shell answers it there: the month the person picked is the period
+   * every agent is run at, the period a decision is recorded at, and the period
+   * the file is named for. Anything less would leave one action able to show a
+   * June answer under a March filename — the same figure expressed twice, which
+   * is the failure this whole environment argues against. It rides in the
+   * address for the same reason, so that the answer forwards.
+   *
+   * At most one per declaration. Two months in one question are two questions.
+   */
   | 'period'
 
 export interface FieldOption {
@@ -124,7 +157,19 @@ export interface ActionField {
   help?: string
   /** Whether the run is gated on it. */
   required?: boolean
-  initial?: string | string[]
+  /**
+   * What the box holds on arrival — a constant, or something read out of the
+   * address.
+   *
+   * The second form is what lets a forwarded link land on a question that is
+   * already asked rather than on an empty form. `#/quality?do=prove&period=2024-06`
+   * arrives with June 2024 in the month box, and a search reached from an old
+   * `?q=` arrives with the wording in it, without the shell having heard of
+   * either action. It is read once, on arrival: a field is what somebody typed
+   * from then on, and an initial value that kept overwriting it would be the
+   * form arguing with the person filling it in.
+   */
+  initial?: string | string[] | ((view: ViewState) => string | string[])
 }
 
 /**
@@ -260,8 +305,16 @@ export interface CommitApi {
 export interface ActionOnward {
   label: string
   detail: string
-  /** What changes in the address. Merged over the open view. */
-  go: Partial<ViewState>
+  /**
+   * What changes in the address. Merged over the open view.
+   *
+   * A function where the onward move is about the thing this run answered
+   * about — the datum that was traced, the wording that was searched for. A
+   * "see it drawn" that landed on the lineage tab with nothing selected would
+   * be a way onward that made the visitor start again, which is worse than not
+   * offering one.
+   */
+  go: Partial<ViewState> | ((subject: string | null) => Partial<ViewState>)
 }
 
 export interface ActionRun {
@@ -328,6 +381,7 @@ export const ACTIONS: readonly Action[] = [
     button: 'Search the repository',
     returns: 'whether this concept exists already, in which reports, under which definition — and the near misses',
     answeredBy: 'explore',
+    runs: searchTheRepository,
   },
   {
     id: 'derive-data-requirements',
@@ -356,6 +410,7 @@ export const ACTIONS: readonly Action[] = [
     button: 'Show the definition as it stood',
     returns: 'the wording of the time, the change that replaced it, and the reason it was replaced',
     answeredBy: null,
+    runs: showTheDefinitionAsItStood,
   },
 
   /* ------------------------------------------------------------- Sourcing */
@@ -367,6 +422,7 @@ export const ACTIONS: readonly Action[] = [
     button: 'Check availability',
     returns: 'the seven-degree answer per entity, with how far back the history goes',
     answeredBy: null,
+    runs: checkAvailability,
   },
   {
     id: 'propose-the-golden-source',
@@ -395,6 +451,7 @@ export const ACTIONS: readonly Action[] = [
     button: 'Trace to source',
     returns: 'the path back to the register it originated in, with the breaks in it marked',
     answeredBy: null,
+    runs: traceToSource,
   },
 
   /* --------------------------------------------- Integration & Products */
@@ -406,6 +463,7 @@ export const ACTIONS: readonly Action[] = [
     button: 'Explain this transformation',
     returns: 'the logic in plain language, tied back to the lexicon term and the attribute',
     answeredBy: null,
+    runs: explainThisTransformation,
   },
   {
     id: 'propose-the-mapping',
@@ -425,6 +483,7 @@ export const ACTIONS: readonly Action[] = [
     button: 'Show the build chain',
     returns: 'the whole chain, with the undocumented steps marked as undocumented',
     answeredBy: null,
+    runs: showTheBuildChain,
   },
 
   /* --------------------------------------- Quality, Controls & Lineage */
@@ -436,6 +495,7 @@ export const ACTIONS: readonly Action[] = [
     button: 'Show the rules',
     returns: 'the rules standing over this attribute, or the fact that there are none',
     answeredBy: null,
+    runs: showTheRules,
   },
   {
     id: 'propose-dq-requirements',
@@ -464,6 +524,7 @@ export const ACTIONS: readonly Action[] = [
     button: 'Assemble the evidence pack',
     returns: 'what ran, what came out, and who signs — as something you can hand over',
     answeredBy: 'prove',
+    runs: assembleTheEvidencePack,
   },
 ]
 

@@ -1,10 +1,12 @@
 import type { FieldOption } from '../model/actions'
 import type { Attribute } from '../model/types'
-import { attributes } from '../model/attributes'
+import { attributeById, attributes } from '../model/attributes'
+import { controls, regimeLabel } from '../model/controls'
 import { entities } from '../model/entities'
 import { PORTFOLIOS } from '../model/demand'
 import { library } from '../model/policyLibrary'
-import { termById } from '../model/terms'
+import { termById, terms } from '../model/terms'
+import { transformations } from '../model/transformations'
 import { periods } from '../model/periods'
 
 /**
@@ -51,6 +53,43 @@ export function attributeOptions(): FieldOption[] {
       label: attribute.name,
       group: attribute.orphan ? 'In the store, named by no term' : 'Named by a lexicon term',
     }))
+}
+
+/**
+ * The lexicon, offered as one list. Grouped by whether the bank is bound by the
+ * wording yet, because *which definition held* and *nobody has agreed one* are
+ * different questions and the picker should not flatten them.
+ */
+export function termOptions(): FieldOption[] {
+  return [...terms]
+    .sort((left, right) => left.name.localeCompare(right.name))
+    .map((term) => ({
+      value: term.id,
+      label: term.name,
+      group: term.approvedAt === null ? 'Requested, never approved' : 'Approved at some point in the record',
+    }))
+}
+
+/**
+ * Every step that builds something, grouped by whether anybody wrote down what
+ * it does. The undocumented ones are in the list and marked, because they are
+ * the whole reason the question is worth asking.
+ */
+export function transformationOptions(): FieldOption[] {
+  return transformations.map((step) => ({
+    value: step.id,
+    label: step.name,
+    group: step.documented ? 'Somebody wrote down what it does' : 'Runs every month, described nowhere',
+  }))
+}
+
+/** The controls, named the way the environment names them everywhere else. */
+export function controlOptions(): FieldOption[] {
+  return controls.map((control) => ({
+    value: control.id,
+    label: `${regimeLabel(control.regime)} over ${attributeById(control.attributeId).name}`,
+    group: regimeLabel(control.regime),
+  }))
 }
 
 /** The reports whose definitions are worth following, because others already follow them. */

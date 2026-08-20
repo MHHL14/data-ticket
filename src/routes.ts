@@ -190,6 +190,21 @@ export type ProvePath = 'origin' | 'pack' | 'coverage' | 'reproduce'
 export const PROVE_PATHS: readonly ProvePath[] = ['origin', 'pack', 'coverage', 'reproduce']
 
 /**
+ * THE WHOLE-ESTATE SEARCH, WHICH IS WIDER THAN THE ACTION THAT REPLACED IT.
+ *
+ * *Search the repository* is now an action in the requirements block, and it
+ * answers the question the search screen was built for. What that screen also
+ * holds is the way *out* of a search that came back short — raising a request
+ * that carries everything the search already knew, onto a named desk — and that
+ * handover is where the lead time of this estate actually lives. So the screen
+ * keeps an address, reached from the action rather than from a nav group, on
+ * exactly the rule the intake's three flows are kept on.
+ */
+export type ExplorePath = 'ask'
+
+export const EXPLORE_PATHS: readonly ExplorePath[] = ['ask']
+
+/**
  * WHERE THE FOUR OLD TRIGGER ADDRESSES GO.
  *
  * `#/explore`, `#/change`, `#/run` and `#/prove` were the doors of a
@@ -290,6 +305,7 @@ export function periodAsked(view: ViewState): Period {
 function pathsFor(view: Pick<ViewState, 'do'>): readonly string[] {
   if (view.do === 'run') return RUN_PATHS
   if (view.do === 'prove') return PROVE_PATHS
+  if (view.do === 'explore') return EXPLORE_PATHS
   return []
 }
 
@@ -343,17 +359,22 @@ export function parseHash(hash: string): ViewState {
   const step = Number(params.get('step'))
   const path_ = params.get('path')
   /*
-    THE SUBJECT BELONGS TO EVERY CHANGE ACTION; THE ELEVEN STEPS BELONG TO ONE.
+    THE SUBJECT BELONGS TO EVERY ACTION; THE ELEVEN STEPS BELONG TO ONE.
 
     `demand` names what an open action is *about* — the report that was raised,
-    the datum that was chosen — and every Change action has exactly one, which
-    is what makes an answer forwardable. The flow and the step are the intake's
-    own furniture and exist only in the requirements block, so a `flow=` beside
-    the sourcing block's Change action is an address naming a screen that block
-    has never drawn, and it is dropped exactly as an unknown tab is.
+    the datum that was chosen, the month that was asked about — and every one of
+    the fifteen has exactly one, which is what makes an answer forwardable. It
+    was written only beside Change because Change was the only trigger with a
+    declared action; an Explore search or a Prove chain that could not be sent
+    to somebody would be this environment back to screenshots.
+
+    The flow and the step are the intake's own furniture and exist only in the
+    requirements block, so a `flow=` beside the sourcing block's Change action
+    is an address naming a screen that block has never drawn, and it is dropped
+    exactly as an unknown tab is.
   */
-  const onChange = open_ === 'change'
-  const onIntake = onChange && destination === 'requirements'
+  const onAction = open_ !== undefined
+  const onIntake = open_ === 'change' && destination === 'requirements'
 
   // Checked against the block it is named beside, not merely against a list
   // of tab names: `#/requirements?tab=entities` names a real tab of a
@@ -414,7 +435,7 @@ export function parseHash(hash: string): ViewState {
       otherwise.
     */
     flow: onIntake && flow !== null && CHANGE_FLOWS.includes(flow as ChangeFlow) ? (flow as ChangeFlow) : undefined,
-    demand: onChange && demand !== null && demand !== '' ? demand : undefined,
+    demand: onAction && demand !== null && demand !== '' ? demand : undefined,
     step: onIntake && Number.isInteger(step) && step >= 1 && step <= MAX_STEP ? step : undefined,
     /*
       Checked against the destination it is named beside rather than against a
@@ -477,11 +498,12 @@ export function toHash(view: ViewState): string {
   /* Only on the two actions that draw paths, under the rule above. */
   if (view.path && pathsFor(view).includes(view.path)) params.set('path', view.path)
 
-  /* Only on the action that has them, under the rule above. */
-  if (view.do === 'change') {
+  /* Only inside an open action, under the rule above. */
+  if (view.do !== undefined && answersTrigger(view.destination, view.do)) {
     if (view.demand) params.set('demand', view.demand)
 
-    if (view.destination === 'requirements') {
+    /* And the eleven steps only on the one action that has them. */
+    if (view.do === 'change' && view.destination === 'requirements') {
       if (view.flow) params.set('flow', view.flow)
       if (view.step !== undefined) params.set('step', String(view.step))
     }

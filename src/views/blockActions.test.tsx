@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { App } from '../App'
 import { clearUnlock } from '../gate/PasswordGate'
@@ -87,35 +87,46 @@ describe('every block carries its actions', () => {
   })
 
   /**
-   * An action with an answer opens it. An action without one says so in words
-   * rather than offering a button that lights up and does nothing — which does
-   * not read as candid but as broken.
+   * EVERY ONE OF THE FIFTEEN OPENS NOW, AND NOTHING IS MARKED NOT BUILT.
+   *
+   * This asserted the opposite while it was true: eleven of the fifteen had no
+   * answer behind them and were named, described and tagged rather than drawn
+   * as buttons that light up and do nothing. All fifteen are declared to the
+   * shell now, so the honest statement is the stronger one — and it is checked
+   * as a property of the whole list rather than of the one action that used to
+   * be the example, because the next one written without a declaration is the
+   * one this needs to catch.
    */
-  test('an action nothing answers yet is named and marked, not offered as a button', async () => {
-    await open('#/sourcing')
-    const panel = screen.getByTestId('block-actions-sourcing')
+  test('every action in every block opens, and nothing is marked not built yet', async () => {
+    for (const block of blocks) {
+      cleanup()
+      clearUnlock()
+      await open(`#/${block.id}`)
+      const panel = screen.getByTestId(`block-actions-${block.id}`)
 
-    expect(within(panel).getByText('Check availability')).toBeInTheDocument()
-    expect(within(panel).queryByRole('button', { name: 'Check availability' })).toBeNull()
-    expect(panel).toHaveTextContent(/not built yet/i)
+      for (const action of actionsForBlock(block.id)) {
+        expect(within(panel).getByRole('button', { name: action.button })).toBeInTheDocument()
+      }
+      expect(panel).not.toHaveTextContent(/not built yet/i)
+    }
   })
 
-  test('an action something answers opens it inside the block', async () => {
+  test('an action opens inside the block that owns it', async () => {
     const user = await open('#/quality')
     const panel = screen.getByTestId('block-actions-quality')
 
-    await user.click(within(panel).getByRole('button', { name: 'Run the checks' }))
-    expect(screen.getByTestId('run-view')).toBeInTheDocument()
-    expect(window.location.hash).toContain('do=run')
+    await user.click(within(panel).getByRole('button', { name: 'Assemble the evidence pack' }))
+    expect(screen.getByTestId('action-assemble-the-evidence-pack')).toBeInTheDocument()
+    expect(window.location.hash).toContain('do=prove')
     expect(window.location.hash).toContain('quality')
   })
 
   test('and leaving it puts the block back', async () => {
-    const user = await open('#/quality?do=run')
-    expect(screen.getByTestId('run-view')).toBeInTheDocument()
+    const user = await open('#/quality?do=prove')
+    expect(screen.getByTestId('action-assemble-the-evidence-pack')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /Back to Quality/ }))
-    expect(screen.queryByTestId('run-view')).toBeNull()
+    expect(screen.queryByTestId('action-assemble-the-evidence-pack')).toBeNull()
     expect(window.location.hash).not.toContain('do=')
   })
 })
@@ -130,12 +141,12 @@ describe('leaving an open action', () => {
    */
   test('the nav takes you to the block, not back into the action', async () => {
     const user = await open('#/requirements?do=explore')
-    expect(screen.getByTestId('explore-ways-in')).toBeInTheDocument()
+    expect(screen.getByTestId('action-search-the-repository')).toBeInTheDocument()
 
-    /* The nav's own entry: the Explore screen offers a button of the same name. */
+    /* The nav's own entry: the block, which also lists the action by name. */
     const nav = screen.getByRole('navigation')
     await user.click(within(nav).getByRole('button', { name: /^Requirements & Definitions/ }))
-    expect(screen.queryByTestId('explore-ways-in')).toBeNull()
+    expect(screen.queryByTestId('action-search-the-repository')).toBeNull()
     expect(screen.getByTestId('block-actions-requirements')).toBeInTheDocument()
     expect(window.location.hash).not.toContain('do=')
   })
@@ -207,12 +218,17 @@ describe('the addresses the nav group used to own', () => {
 
   test('a trigger that block does not answer is dropped rather than honoured', () => {
     /*
-      The same rule the tab follows: `#/sourcing?do=run` names a trigger that
+      The same rule the tab follows: `#/integration?do=run` names a trigger that
       block has no answer for, and honouring it would leave the URL claiming a
-      screen Sourcing has never drawn.
+      screen Integration & Products has never drawn.
+
+      It read `#/sourcing?do=run` and `#/requirements?do=prove` while those two
+      were unanswered. They are answered now, and Integration's missing Run is
+      the only cell left — which is not an accident of the build order but the
+      finding the block exists to make: nothing in the catalogue answers *was it
+      built properly this month*.
     */
-    expect(parseHash('#/sourcing?do=run').do).toBeUndefined()
-    expect(parseHash('#/requirements?do=prove').do).toBeUndefined()
+    expect(parseHash('#/integration?do=run').do).toBeUndefined()
     expect(parseHash('#/quality?do=nonsense').do).toBeUndefined()
   })
 
@@ -222,7 +238,7 @@ describe('the addresses the nav group used to own', () => {
   })
 
   test('a do left over from another block is not written out', () => {
-    expect(toHash({ ...DEFAULT_VIEW, destination: 'sourcing', do: 'run' })).toBe('#/sourcing')
+    expect(toHash({ ...DEFAULT_VIEW, destination: 'integration', do: 'run' })).toBe('#/integration')
   })
 })
 

@@ -269,15 +269,24 @@ export function App() {
     Resolved here rather than inside the shell so that this file goes on being
     the one place where a destination decides a screen.
 
-    One exception, and it is the intake's: the requirements block's Change
-    action is the shell, and the other two ways a change arrives — a delta on a
-    report that exists, an impact traced back from a register — are the same
-    screen entered at a different point and keep their flow. A `flow=` in the
-    address is therefore what says "not the shell".
+    ALL FIFTEEN ARE DECLARED NOW, SO THE FOUR OLDER SCREENS ARE REACHED BY
+    NAMING ONE OF THEIR OWN PATHS.
+
+    Each of the four turns out to hold rather more than the one action that
+    replaced it: the intake's eleven steps and its two other ways a change
+    arrives, Run's report and supplier readings, Prove's coverage list and its
+    reproduce-and-compare, and the search screen's way *out* of an answer that
+    came back short. None of those is a longer version of the action beside it —
+    they are different questions about the same estate — and each is offered
+    from the action's own "where this goes on to" rather than from a nav group.
+
+    So a `flow=` or a `path=` in the address is what says "not the shell". Both
+    are checked against the trigger they are named beside before they get this
+    far, so an address cannot invent one.
   */
   const declared: (ActionRecord & { runs: ActionRun }) | null = (() => {
     if (where.kind !== 'block' || openAction === undefined) return null
-    if (view.flow !== undefined) return null
+    if (view.flow !== undefined || view.path !== undefined) return null
     const action = actionFor(where.id, openAction)
     return action !== null && action.runs !== undefined ? (action as ActionRecord & { runs: ActionRun }) : null
   })()

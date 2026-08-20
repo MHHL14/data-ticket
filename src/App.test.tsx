@@ -432,20 +432,19 @@ describe('App', () => {
    * Run and Prove no longer print a month in their heading either: the month
    * is part of the question they ask, in a control below the title.
    *
-   * **The Change action's heading changed, and it was wrong before.** It read
-   * *Change* — the name of the navigation group the action used to live in —
-   * which is a thing that no longer exists and was never what the screen is
-   * about. An action declared to the shell titles itself with the name of the
-   * work, which is the same words as the button that opened it, so a visitor
-   * arriving from a forwarded link reads what they are looking at. The other
-   * three still carry their own screen and their own heading until the shell
-   * takes them too.
+   * **All four headings are the name of the work now, and three of them were
+   * wrong before.** They read *Explore*, *Change*, *Run the month* and *Prove
+   * it* — the names of a navigation group that no longer exists, and never what
+   * any of the screens was about. An action declared to the shell titles itself
+   * with the name of the work, which is the same words as the button that
+   * opened it, so a visitor arriving on a forwarded link reads what they are
+   * looking at rather than the name of a place.
    */
   test.each([
-    ['requirements', 'Search the repository', 'Explore', 'explore'],
+    ['requirements', 'Search the repository', 'Search the repository', 'explore'],
     ['requirements', 'Derive data requirements', 'Derive data requirements', 'change'],
     ['quality', 'Run the checks', 'Run the month', 'run'],
-    ['quality', 'Assemble the evidence pack', 'Prove it', 'prove'],
+    ['quality', 'Assemble the evidence pack', 'Assemble the evidence pack', 'prove'],
   ])('%s · %s opens its screen and lands in the URL', async (block, button, heading, trigger) => {
     const user = await enter(`#/${block}`)
     const panel = screen.getByTestId(`block-actions-${block}`)
@@ -610,10 +609,22 @@ describe('a decision taken in one place', () => {
     return Number((screen.getByTestId('action-count-search-the-repository').textContent ?? '').replace(NUMBERS, ''))
   }
 
-  /** Into the requirements block's Explore action, which is where the queue is. */
+  /**
+   * Into the requirements block's Explore action, and all the way to the answer.
+   *
+   * The search is an action in the shell now rather than a screen of its own,
+   * so reaching the decision means supplying what the agents need and setting
+   * them going — which is the sequence a visitor performs, and therefore the
+   * one this test should perform. The decision itself is unchanged: a term
+   * nobody has agreed, offered against the near miss that surfaced it.
+   */
   async function openTheQueue(user: ReturnType<typeof userEvent.setup>) {
     const panel = screen.getByTestId('block-actions-requirements')
     await user.click(within(panel).getByRole('button', { name: 'Search the repository' }))
+
+    await user.clear(screen.getByLabelText('The concept, in your words'))
+    await user.type(screen.getByLabelText('The concept, in your words'), 'IFRS 9 lifetime')
+    await user.click(screen.getByRole('button', { name: 'Search the repository' }))
   }
 
   function termsInForce(): number {
@@ -635,11 +646,17 @@ describe('a decision taken in one place', () => {
 
     /* The decision, taken inside the action, beside the answer that prompted it. */
     await openTheQueue(user)
-    await user.click(within(screen.getByTestId('explore-focus')).getByRole('button', { name: 'Accept' }))
+    /* The agents report one after another, deliberately and visibly, so the card takes a moment to arrive. */
+    await user.click(await screen.findByRole('button', { name: 'Accept' }, { timeout: 4_000 }))
 
-    /* Two: the answer on the screen the decision was taken on. */
-
-    expect(screen.queryByTestId('near-not-agreed')).not.toBeInTheDocument()
+    /*
+      Two: the screen the decision was taken on. The near miss that offered it
+      was "the data arrives and nobody has agreed what it means", and it is not
+      a near miss any more — so the row is gone, and what the visitor gets for
+      having acted is the counted statement of what moved rather than a card
+      sitting there ticked.
+    */
+    expect(screen.getByTestId('action-stage-changed')).toHaveTextContent('Terms in force in the lexicon')
     expect(screen.getByTestId('session-count')).toHaveTextContent('1 decision')
 
     /* Three: the requirements list — the lexicon in force, the row's status, and its degree. */
@@ -670,7 +687,7 @@ describe('a decision taken in one place', () => {
     const waitingBefore = queueCount()
 
     await openTheQueue(user)
-    await user.click(within(screen.getByTestId('explore-focus')).getByRole('button', { name: 'Accept' }))
+    await user.click(await screen.findByRole('button', { name: 'Accept' }, { timeout: 4_000 }))
 
     await user.click(screen.getByRole('button', { name: 'Reset' }))
     await user.click(screen.getByRole('button', { name: 'Discard them' }))
