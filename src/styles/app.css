@@ -3756,3 +3756,97 @@
   outline: var(--focus-ring-w) solid var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
+
+/* =================================================================== ACTIONS
+   What you can do in this block, under its table. This is where the "ways in"
+   went: a trigger is something you do inside a block, not a fifth place in the
+   ecosystem, so the fifteen actions live beside the estate they act on.
+
+   Set apart from the table above it by a rule and a tint rather than by a
+   card, because it is a continuation of the block rather than a panel beside
+   it — a reader scrolling past two hundred attributes should arrive at "and
+   here is what you can do about them".
+   ============================================================================ */
+.actions {
+  margin: var(--space-md) var(--space-md) var(--space-lg);
+  padding: var(--space-sm) var(--space-md) var(--space-md);
+  background: var(--green-vlight);
+  border-top: var(--border-accent) solid var(--green);
+}
+
+.actions__title {
+  font-size: var(--fs-label);
+  letter-spacing: var(--ls-widest);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.actions__list {
+  list-style: none;
+  margin: var(--space-xs) 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-sm) var(--space-md);
+}
+
+.actions__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  padding-top: var(--space-xs);
+  border-top: var(--border-default) solid var(--green-light);
+}
+
+/* The question somebody arrives with, above the name of the work — in that
+   order, because a person recognises their own question before they recognise
+   what the environment calls the answer. */
+.actions__question {
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.actions__name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  flex-wrap: wrap;
+}
+
+/* An action nothing answers yet: named in the same type as the ones that do,
+   because it is a real part of the programme rather than a placeholder, and
+   marked so nobody goes looking for a button that is not there. */
+.actions__label {
+  font-size: var(--fs-subheading);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+}
+
+.actions__count {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.actions__returns {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  max-width: 46ch;
+}
+
+.actions__note {
+  margin-top: var(--space-sm);
+  padding-top: var(--space-xs);
+  border-top: var(--border-default) solid var(--green-light);
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  max-width: 76ch;
+}
+
+/* The way back out of an open action. Above the action rather than below it,
+   so a visitor who followed a shared link into one can see, without scrolling,
+   which block they are standing in. */
+.actions__close {
+  margin: var(--space-md) 0 0 var(--space-md);
+}

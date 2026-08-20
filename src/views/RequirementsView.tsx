@@ -470,7 +470,7 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
           <button
             className="button button--quiet"
             type="button"
-            onClick={() => onChange({ ...view, destination: 'explore', selected: null })}
+            onClick={() => onChange({ ...view, destination: 'requirements', do: 'explore', selected: null })}
           >
             Ask the whole estate instead
           </button>

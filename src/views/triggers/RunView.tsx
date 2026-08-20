@@ -74,7 +74,7 @@ export function RunView({ view, onChange }: { view: ViewState; onChange: (next: 
           screen is about what arrived, what was rebuilt, what ran and what
           went wrong, and every one of those is an event in a particular close.
         */}
-        <AskedPeriod view={view} onChange={onChange} label="Reading" />
+        <AskedPeriod view={view} onChange={onChange} label="Reading the close of" />
         <p className="list__caption">{month.says}</p>
         <p className="change__headline">
           <span data-testid="run-found">{month.deviations.length}</span> deviations found this month, of which{' '}

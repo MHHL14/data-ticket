@@ -212,18 +212,33 @@ describe('toHash', () => {
  * across a nav click cannot leave `#/requirements?step=6` naming a control the
  * requirements screen has never heard of.
  */
-describe('the change trigger in the URL', () => {
+describe('the change action in the URL', () => {
+  /*
+    Change is an action inside the requirements block now rather than a
+    destination of its own, and `#/change` redirects there — see
+    views/blockActions.test.tsx. The three parameters the intake adds belong to
+    the action wherever it is addressed from, so an old link still carries a
+    visitor to the step they were on.
+  */
   test('carries the flow, the report and the step', () => {
     const view = parseHash('#/change?flow=new&demand=user-1&step=5')
 
-    expect(view.destination).toBe('change')
+    expect(view.destination).toBe('requirements')
+    expect(view.do).toBe('change')
     expect(view.flow).toBe('new')
     expect(view.demand).toBe('user-1')
     expect(view.step).toBe(5)
   })
 
   test('round-trips', () => {
-    const view = { ...DEFAULT_VIEW, destination: 'change' as const, flow: 'delta' as const, demand: 'user-2', step: 3 }
+    const view = {
+      ...DEFAULT_VIEW,
+      destination: 'requirements' as const,
+      do: 'change' as const,
+      flow: 'delta' as const,
+      demand: 'user-2',
+      step: 3,
+    }
     expect(parseHash(toHash(view))).toEqual(view)
   })
 

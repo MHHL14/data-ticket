@@ -113,7 +113,7 @@ export function SourceChangeFlow({ view, onChange }: { view: ViewState; onChange
             className="button button--quiet"
             type="button"
             onClick={() =>
-              onChange({ ...view, destination: 'quality', tab: 'lineage', node: open.nodeId, direction: 'downstream', selected: null })
+              onChange({ ...view, destination: 'quality', do: undefined, tab: 'lineage', node: open.nodeId, direction: 'downstream', selected: null })
             }
           >
             See it drawn

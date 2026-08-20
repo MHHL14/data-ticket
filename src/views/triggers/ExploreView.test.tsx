@@ -17,7 +17,7 @@ import { capabilityById } from '../../model/capabilities'
  * on it for somebody who has not typed anything yet.
  */
 
-const AT_2026: ViewState = { ...DEFAULT_VIEW, destination: 'explore', askedPeriod: '2026-06' }
+const AT_2026: ViewState = { ...DEFAULT_VIEW, destination: 'requirements', do: 'explore', askedPeriod: '2026-06' }
 
 function renderExplore(view: ViewState, onChange: (next: ViewState) => void = () => {}) {
   render(
@@ -171,7 +171,7 @@ describe('asking for something the estate does not hold', () => {
     await user.click(screen.getByRole('button', { name: 'Take it into the intake' }))
 
     expect(onChange).toHaveBeenCalledWith(
-      expect.objectContaining({ destination: 'change', flow: 'new', step: 1 }),
+      expect.objectContaining({ destination: 'requirements', do: 'change', flow: 'new', step: 1 }),
     )
   })
 })

@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { RunView, touchpoints } from './RunView'
-import { SideNav } from '../../ui/SideNav'
+import { BlockActions } from '../../ui/BlockActions'
 import { declaredTouchpoints } from '../touchpointDeclarations'
 import { SessionProvider } from '../../ui/SessionContext'
 import { DEFAULT_VIEW, type ViewState } from '../../routes'
@@ -22,7 +22,7 @@ import { capabilityById } from '../../model/capabilities'
  * would be a button that lit up.
  */
 
-const AT: ViewState = { ...DEFAULT_VIEW, destination: 'run', askedPeriod: '2026-06' }
+const AT: ViewState = { ...DEFAULT_VIEW, destination: 'quality', do: 'run', askedPeriod: '2026-06' }
 
 function Harness({ start, also }: { start: ViewState; also?: 'nav' }) {
   const [view, setView] = useState(start)
@@ -30,7 +30,7 @@ function Harness({ start, also }: { start: ViewState; also?: 'nav' }) {
   return (
     <SessionProvider storage={null}>
       <RunView view={view} onChange={setView} />
-      {also === 'nav' && <SideNav view={view} onChange={setView} />}
+      {also === 'nav' && <BlockActions blockId="quality" view={view} onChange={setView} />}
     </SessionProvider>
   )
 }
@@ -39,10 +39,16 @@ function renderRun(start: ViewState = AT, also?: 'nav') {
   render(<Harness start={start} also={also} />)
 }
 
-/** The count the nav carries beside Run: the breaks still waiting on somebody. */
+/**
+ * The count carried beside the action, which is where the one the nav used to
+ * carry beside Run now lives: the breaks still waiting on somebody.
+ *
+ * It has to be read by a component that has never heard of this screen — a
+ * count that moved on the screen the decision was taken on and nowhere else
+ * would be a button that lit up rather than a decision that landed.
+ */
 function navCount(): number {
-  const run = screen.getAllByRole('button', { name: /^Run/ }).at(-1)!
-  return Number(run.textContent!.replace('Run', '').trim())
+  return Number(screen.getByTestId('action-count-run-the-checks').textContent!.replace(/\D/g, ''))
 }
 
 describe('the four ways in', () => {

@@ -1169,7 +1169,7 @@ function GapStep({
             <button
               className="button button--quiet"
               type="button"
-              onClick={() => onChange({ ...view, destination: 'sourcing', tab: 'sources', selected: null, query: '' })}
+              onClick={() => onChange({ ...view, destination: 'sourcing', do: undefined, tab: 'sources', selected: null, query: '' })}
             >
               Open Sourcing
             </button>
@@ -1364,21 +1364,21 @@ function ExistsStep({
           <button
             className="button"
             type="button"
-            onClick={() => onChange({ ...view, destination: 'requirements', selected: null, query: demand.name })}
+            onClick={() => onChange({ ...view, destination: 'requirements', do: undefined, selected: null, query: demand.name })}
           >
             Find it in Requirements
           </button>
           <button
             className="button button--quiet"
             type="button"
-            onClick={() => onChange({ ...view, destination: 'sourcing', tab: 'sources', selected: null, query: '' })}
+            onClick={() => onChange({ ...view, destination: 'sourcing', do: undefined, tab: 'sources', selected: null, query: '' })}
           >
             Find its sourcing
           </button>
           <button
             className="button button--quiet"
             type="button"
-            onClick={() => onChange({ ...view, destination: 'quality', tab: 'lineage', node: `use-case:${demand.id}`, selected: null })}
+            onClick={() => onChange({ ...view, destination: 'quality', do: undefined, tab: 'lineage', node: `use-case:${demand.id}`, selected: null })}
           >
             Walk its chain
           </button>

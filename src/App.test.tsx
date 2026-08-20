@@ -420,30 +420,31 @@ describe('App', () => {
   })
 
   /**
-   * ALL FOUR WAYS IN, EACH REACHING ITS OWN TRIGGER.
+   * ALL FOUR ACTIONS THAT HAVE A SCREEN, EACH REACHED FROM ITS OWN BLOCK.
    *
-   * The nav offers four occasions to arrive and each carries a count, which is
-   * an invitation to click. A way in the nav can reach and the app cannot
-   * render is a stack trace in front of the people this is being shown to; a
-   * way in that renders somebody else's screen is the nav disagreeing with the
-   * screen, which costs every other figure on the page its credibility.
+   * These were the four "ways in" — a navigation group of their own, so a
+   * visitor picked a way in and *then* a block. They are actions inside the
+   * block that owns the work now. What the test is about is unchanged: an
+   * action a screen offers and the app cannot render is a stack trace in front
+   * of the people this is being shown to, and one that renders somebody else's
+   * screen is the nav disagreeing with the screen.
+   *
+   * Run and Prove no longer print a month in their heading either: the month
+   * is part of the question they ask, in a control below the title.
    */
   test.each([
-    ['Explore', 'Explore'],
-    ['Change', 'Change'],
-    /*
-      Run and Prove no longer print a month in their heading: the month is part
-      of the question they ask, in a control below the title, so the title says
-      what the screen is rather than which close it happens to be reading.
-    */
-    ['Run', 'Run the month'],
-    ['Prove', 'Prove it'],
-  ])('the %s way in reaches its own screen and lands in the URL', async (label, heading) => {
-    const user = await enter()
-    await user.click(screen.getByRole('button', { name: new RegExp(`^${label}`) }))
+    ['requirements', 'Search the repository', 'Explore', 'explore'],
+    ['requirements', 'Derive data requirements', 'Change', 'change'],
+    ['quality', 'Run the checks', 'Run the month', 'run'],
+    ['quality', 'Assemble the evidence pack', 'Prove it', 'prove'],
+  ])('%s · %s opens its screen and lands in the URL', async (block, button, heading, trigger) => {
+    const user = await enter(`#/${block}`)
+    const panel = screen.getByTestId(`block-actions-${block}`)
+    await user.click(within(panel).getByRole('button', { name: button }))
 
     expect(screen.getByRole('heading', { level: 1, name: heading })).toBeInTheDocument()
-    expect(window.location.hash).toContain(label.toLowerCase())
+    expect(window.location.hash).toContain(`do=${trigger}`)
+    expect(window.location.hash).toContain(block)
   })
 
   /**
@@ -589,6 +590,23 @@ describe('a decision taken in one place', () => {
     return Number((screen.getByRole('button', { name: label }).textContent ?? '').replace(NUMBERS, ''))
   }
 
+  /**
+   * The approval queue's figure, which used to sit beside Explore in the nav
+   * and now sits beside the action it counts. Still drawn by a component that
+   * has never heard of the screen the decision is taken on, which is the point
+   * of reading it: a count that moved only where the decision was taken would
+   * be a button lighting up rather than a decision landing.
+   */
+  function queueCount(): number {
+    return Number((screen.getByTestId('action-count-search-the-repository').textContent ?? '').replace(NUMBERS, ''))
+  }
+
+  /** Into the requirements block's Explore action, which is where the queue is. */
+  async function openTheQueue(user: ReturnType<typeof userEvent.setup>) {
+    const panel = screen.getByTestId('block-actions-requirements')
+    await user.click(within(panel).getByRole('button', { name: 'Search the repository' }))
+  }
+
   function termsInForce(): number {
     return Number((screen.getByTestId('caption-conflicts').textContent ?? '').match(/of the (\d+) terms/)![1])
   }
@@ -603,23 +621,24 @@ describe('a decision taken in one place', () => {
     expect(before).toHaveTextContent('Have the data, not the concept')
 
     const inForceBefore = termsInForce()
-    const waitingBefore = navCount(/^Explore/)
+    const waitingBefore = queueCount()
     expect(waitingBefore).toBeGreaterThan(0)
 
-    /* The decision, taken on the way in, beside the answer that prompted it. */
-    await user.click(screen.getByRole('button', { name: /^Explore/ }))
+    /* The decision, taken inside the action, beside the answer that prompted it. */
+    await openTheQueue(user)
     await user.click(within(screen.getByTestId('explore-focus')).getByRole('button', { name: 'Accept' }))
 
-    /* One: the queue in the nav, which is the first figure a visitor sees. */
-    expect(navCount(/^Explore/)).toBe(waitingBefore - 1)
-
     /* Two: the answer on the screen the decision was taken on. */
+
     expect(screen.queryByTestId('near-not-agreed')).not.toBeInTheDocument()
     expect(screen.getByTestId('session-count')).toHaveTextContent('1 decision')
 
     /* Three: the requirements list — the lexicon in force, the row's status, and its degree. */
     await user.click(screen.getByRole('button', { name: /^Requirements & Definitions/ }))
     expect(termsInForce()).toBe(inForceBefore + 1)
+
+    /* One: the queue's own figure, beside the action it counts. */
+    expect(queueCount()).toBe(waitingBefore - 1)
 
     const after = within(estateTable()).getAllByRole('row')[1]!
     expect(after).not.toHaveTextContent('In approval')
@@ -639,17 +658,16 @@ describe('a decision taken in one place', () => {
     const user = await enter()
     await user.type(screen.getByLabelText('Search attributes, terms and consumers'), 'IFRS 9 lifetime')
     const inForceBefore = termsInForce()
-    const waitingBefore = navCount(/^Explore/)
+    const waitingBefore = queueCount()
 
-    await user.click(screen.getByRole('button', { name: /^Explore/ }))
+    await openTheQueue(user)
     await user.click(within(screen.getByTestId('explore-focus')).getByRole('button', { name: 'Accept' }))
-    expect(navCount(/^Explore/)).toBe(waitingBefore - 1)
 
     await user.click(screen.getByRole('button', { name: 'Reset' }))
     await user.click(screen.getByRole('button', { name: 'Discard them' }))
 
-    expect(navCount(/^Explore/)).toBe(waitingBefore)
     await user.click(screen.getByRole('button', { name: /^Requirements & Definitions/ }))
+    expect(queueCount()).toBe(waitingBefore)
     expect(termsInForce()).toBe(inForceBefore)
   })
 })

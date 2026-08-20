@@ -1,6 +1,8 @@
-import { isDestination, type Destination } from './model/destinations'
+import { isDestination, isWayIn, type Destination, type Landing } from './model/destinations'
 import { isBlockTab } from './model/blocks'
 import { CURRENT_PERIOD, isPeriod, type Period } from './model/periods'
+import { actionFor } from './model/actions'
+import type { BlockId, TriggerId } from './model/types'
 
 /**
  * View state lives in the URL because a finding nobody can send to a
@@ -16,7 +18,7 @@ export interface ViewState {
    * destinations underneath them — see `model/destinations.ts` for why those
    * three are not blocks and are not typed as ones.
    */
-  destination: Destination
+  destination: Landing
   selected: string | null
   /**
    * THE MONTH A QUESTION WAS ASKED AT — WHERE A QUESTION ASKS ONE AT ALL.
@@ -133,6 +135,28 @@ export interface ViewState {
    */
   path?: string
   /**
+   * WHICH OF THE BLOCK'S ACTIONS IS OPEN.
+   *
+   * The triggers were a navigation group of their own — pick a way in, then
+   * pick a block — which made a visitor choose twice before seeing anything
+   * and turned "do we already have this" into a fifth place in the ecosystem
+   * rather than a thing you do in one of the four. The block is where you are;
+   * the action is what you do there, and this names the one that is open.
+   *
+   * Typed as a trigger rather than as an action id, and that is the whole
+   * shape of it: a block has at most one action per trigger — see
+   * `model/actions.ts` — so the trigger names it unambiguously beside the
+   * block it sits next to, exactly as `demand` is decided by the flow beside
+   * it and `path` by the destination beside it. An action id in the URL would
+   * be a second way of writing the same pair, and two ways of naming one thing
+   * is how the address and the screen come to disagree.
+   *
+   * Written only where the block actually answers that trigger today, under
+   * the rule the tab follows: `#/sourcing?do=run` names a screen Sourcing has
+   * never drawn, and honouring it would leave the URL claiming otherwise.
+   */
+  do?: TriggerId
+  /**
    * Whether the "where these numbers come from" panel is open. It rides in
    * the URL rather than in component state for the same reason everything
    * else does: the answer to "did you make these up?" is the one thing a
@@ -166,6 +190,45 @@ export type ProvePath = 'origin' | 'pack' | 'coverage' | 'reproduce'
 export const PROVE_PATHS: readonly ProvePath[] = ['origin', 'pack', 'coverage', 'reproduce']
 
 /**
+ * WHERE THE FOUR OLD TRIGGER ADDRESSES GO.
+ *
+ * `#/explore`, `#/change`, `#/run` and `#/prove` were the doors of a
+ * navigation group that no longer exists. Each of the four screens behind them
+ * turns out to be one block's action of one trigger wearing a nav group as a
+ * hat, so the address moves to name the block and the action: the Explore
+ * screen searches the requirements repository, which is spec §5.1's Explore
+ * action; the Change screen's three flows are dominated by deriving
+ * requirements for a new demand, which is §5.1's Change action; Run reads a
+ * month's checks and their deviations and Prove assembles the evidence behind
+ * them, which are §5.4's.
+ *
+ * A redirect rather than a removal, because links to all four have been shared
+ * and this project has already recorded what a shared finding that dies costs.
+ * Everything the old address carried — the path, the selection, the month —
+ * rides across unchanged, so a link into the fourth way through Prove still
+ * lands on the fourth way through Prove.
+ */
+const OLD_TRIGGER_HOMES: Record<TriggerId, BlockId> = {
+  explore: 'requirements',
+  change: 'requirements',
+  run: 'quality',
+  prove: 'quality',
+}
+
+/**
+ * Whether this block answers this trigger *today*.
+ *
+ * Four of the fifteen actions have a screen behind them and eleven do not —
+ * see `Action.answeredBy`. A `do` naming one of the eleven would be an address
+ * claiming a screen the block cannot draw, which is the nav disagreeing with
+ * the screen in a new place, so it is dropped exactly as an unknown tab is.
+ */
+function answersTrigger(destination: Landing, trigger: string): trigger is TriggerId {
+  const action = actionFor(destination as BlockId, trigger as TriggerId)
+  return action !== null && action.answeredBy === trigger
+}
+
+/**
  * THE SCREENS WHOSE QUESTION HAS A MONTH IN IT.
  *
  * Five, and each one is a question about a month rather than a view of the
@@ -188,8 +251,14 @@ export const PROVE_PATHS: readonly ProvePath[] = ['origin', 'pack', 'coverage', 
  *
  * Everywhere else the estate is read as it stands and says so.
  */
-export function asksAPeriod(view: Pick<ViewState, 'destination' | 'tab'>): boolean {
-  if (view.destination === 'run' || view.destination === 'prove') return true
+export function asksAPeriod(view: Pick<ViewState, 'destination' | 'tab' | 'do'>): boolean {
+  /*
+    Run and Prove ask a month, and they are open actions inside a block now
+    rather than destinations of their own — so the question is named by `do`.
+  */
+  if (view.do === 'run' || view.do === 'prove') return true
+  /* An open action decides the screen, so a tab underneath it asks nothing. */
+  if (view.do !== undefined) return false
   if (view.destination === 'sourcing') return view.tab === 'entities'
   if (view.destination === 'integration' || view.destination === 'quality') return view.tab === 'period'
   return false
@@ -208,10 +277,16 @@ export function periodAsked(view: ViewState): Period {
   return view.askedPeriod ?? CURRENT_PERIOD
 }
 
-/** The paths a destination draws. Anything else in the URL is dropped rather than honoured. */
-function pathsFor(destination: Destination): readonly string[] {
-  if (destination === 'run') return RUN_PATHS
-  if (destination === 'prove') return PROVE_PATHS
+/**
+ * The paths a screen draws. Anything else in the URL is dropped rather than
+ * honoured.
+ *
+ * Keyed on the open action rather than on the destination, because Run and
+ * Prove are actions inside a block now rather than places of their own.
+ */
+function pathsFor(view: Pick<ViewState, 'do'>): readonly string[] {
+  if (view.do === 'run') return RUN_PATHS
+  if (view.do === 'prove') return PROVE_PATHS
   return []
 }
 
@@ -239,7 +314,21 @@ export function parseHash(hash: string): ViewState {
   const [path = '', search = ''] = cleaned.split('?')
   const params = new URLSearchParams(search)
 
-  const destination = isDestination(path) ? path : DEFAULT_VIEW.destination
+  const named = isDestination(path) ? path : DEFAULT_VIEW.destination
+
+  /*
+    THE FOUR ADDRESSES THE NAV GROUP USED TO OWN.
+
+    A way in is not a place any more, so `#/run` becomes the quality block with
+    its Run action open — see OLD_TRIGGER_HOMES. Everything the old address
+    carried rides across untouched, because the parameters below are read from
+    the same query string either way.
+  */
+  const redirected = isWayIn(named)
+  const destination: Landing = redirected ? OLD_TRIGGER_HOMES[named] : named
+  const asked = params.get('do')
+  const open_ = redirected ? named : asked !== null && answersTrigger(destination, asked) ? asked : undefined
+
   const period = params.get('period')
   const selected = params.get('sel')
   const tab = params.get('tab')
@@ -250,7 +339,8 @@ export function parseHash(hash: string): ViewState {
   const demand = params.get('demand')
   const step = Number(params.get('step'))
   const path_ = params.get('path')
-  const onChange = destination === 'change'
+  /* The intake's three parameters belong to the Change action, wherever it is addressed from. */
+  const onChange = open_ === 'change'
 
   // Checked against the block it is named beside, not merely against a list
   // of tab names: `#/requirements?tab=entities` names a real tab of a
@@ -274,7 +364,9 @@ export function parseHash(hash: string): ViewState {
       close, which the screen then states in words.
     */
     askedPeriod:
-      period !== null && isPeriod(period) && asksAPeriod({ destination, tab: onTab }) ? period : undefined,
+      period !== null && isPeriod(period) && asksAPeriod({ destination, tab: onTab, do: open_ })
+        ? period
+        : undefined,
     query: params.get('q') ?? '',
     about: params.get('about') === '1',
     tab: onTab,
@@ -317,7 +409,8 @@ export function parseHash(hash: string): ViewState {
       path of a different trigger, and honouring it would leave the URL claiming
       a screen Run has never heard of.
     */
-    path: path_ !== null && pathsFor(destination).includes(path_) ? path_ : undefined,
+    path: path_ !== null && pathsFor({ do: open_ }).includes(path_) ? path_ : undefined,
+    do: open_,
   }
 }
 
@@ -343,6 +436,14 @@ export function toHash(view: ViewState): string {
   */
   if (view.askedPeriod !== undefined && asksAPeriod(view)) params.set('period', view.askedPeriod)
   /*
+    Only where the block actually answers that trigger, under the rule the tab
+    follows. The nav carries view state across a block change, so a visitor who
+    had the quality block's Run action open and then clicked Sourcing would
+    otherwise get `#/sourcing?do=run` — an address naming a screen that block
+    has never drawn, which parseHash would then silently drop.
+  */
+  if (view.do !== undefined && answersTrigger(view.destination, view.do)) params.set('do', view.do)
+  /*
     Only where the destination actually has it. The nav carries the rest of the
     view state across a block change and drops only the selection, so a visitor
     who was on the entities tab and clicked Requirements would otherwise get
@@ -360,11 +461,11 @@ export function toHash(view: ViewState): string {
     if (view.missing) params.set('missing', '1')
   }
 
-  /* Only on the two triggers that draw paths, under the rule above. */
-  if (view.path && pathsFor(view.destination).includes(view.path)) params.set('path', view.path)
+  /* Only on the two actions that draw paths, under the rule above. */
+  if (view.path && pathsFor(view).includes(view.path)) params.set('path', view.path)
 
-  /* Only on the trigger that has them, under the rule above. */
-  if (view.destination === 'change') {
+  /* Only on the action that has them, under the rule above. */
+  if (view.do === 'change') {
     if (view.flow) params.set('flow', view.flow)
     if (view.demand) params.set('demand', view.demand)
     if (view.step !== undefined) params.set('step', String(view.step))

@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { ProveView, touchpoints } from './ProveView'
-import { SideNav } from '../../ui/SideNav'
+import { BlockActions } from '../../ui/BlockActions'
 import { declaredTouchpoints } from '../touchpointDeclarations'
 import { SessionProvider } from '../../ui/SessionContext'
 import { DEFAULT_VIEW, type ViewState } from '../../routes'
@@ -18,7 +18,7 @@ import { coverageOfControlsAsAt } from '../../derive/coverageOfControls'
  * it can — so that is what the tests below check hardest.
  */
 
-const AT: ViewState = { ...DEFAULT_VIEW, destination: 'prove', askedPeriod: '2026-06' }
+const AT: ViewState = { ...DEFAULT_VIEW, destination: 'quality', do: 'prove', askedPeriod: '2026-06' }
 
 function Harness({ start, also }: { start: ViewState; also?: 'nav' }) {
   const [view, setView] = useState(start)
@@ -26,7 +26,7 @@ function Harness({ start, also }: { start: ViewState; also?: 'nav' }) {
   return (
     <SessionProvider storage={null}>
       <ProveView view={view} onChange={setView} />
-      {also === 'nav' && <SideNav view={view} onChange={setView} />}
+      {also === 'nav' && <BlockActions blockId="quality" view={view} onChange={setView} />}
     </SessionProvider>
   )
 }
@@ -85,14 +85,20 @@ describe('assembling an evidence pack', () => {
 })
 
 describe('coverage', () => {
-  test('is plan 5’s figure, and the nav carries the same one', () => {
+  /*
+    The figure used to sit beside Prove in the nav. The nav group is gone, so
+    it sits beside the action it is a count of — still drawn by a component
+    that has never heard of this screen, which is the whole point of checking
+    it in two places.
+  */
+  test('is plan 5’s figure, and the action beside it carries the same one', () => {
     renderProve({ ...AT, path: 'coverage' }, 'nav')
     const uncovered = coverageOfControlsAsAt('2026-06').uncovered
 
     expect(screen.getByTestId('prove-uncovered')).toHaveTextContent(String(uncovered))
-
-    const nav = screen.getAllByRole('button', { name: /^Prove/ }).at(-1)!
-    expect(Number(nav.textContent!.replace('Prove', '').trim())).toBe(uncovered)
+    expect(
+      Number(screen.getByTestId('action-count-assemble-the-evidence-pack').textContent!.replace(/\D/g, '')),
+    ).toBe(uncovered)
   })
 
   test('lists what nothing is watching, with what each would take', () => {

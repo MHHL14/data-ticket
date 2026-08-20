@@ -76,12 +76,13 @@ const STARTS: { label: string; says: string; go: (view: ViewState) => ViewState 
   {
     label: 'Ask whether we have a datum',
     says: 'The seven-degree answer, over the whole estate, with the near miss stated as one.',
-    go: (view) => ({ ...view, destination: 'explore', selected: null, about: false }),
+    /* The Explore action, inside the block that owns it — see `model/actions.ts`. */
+    go: (view) => ({ ...view, destination: 'requirements', do: 'explore', selected: null, about: false }),
   },
   {
     label: 'Raise a report of your own',
     says: 'Eleven steps from a request in your own words to what it would cost to answer it.',
-    go: (view) => ({ ...view, destination: 'change', selected: null, about: false }),
+    go: (view) => ({ ...view, destination: 'requirements', do: 'change', selected: null, about: false }),
   },
   {
     label: 'How much of this is invented',

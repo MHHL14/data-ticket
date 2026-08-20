@@ -389,7 +389,7 @@ describe('RequirementsView', () => {
     await user.click(screen.getByRole('button', { name: /Ask the whole estate/ }))
 
     expect(onChange).toHaveBeenCalledWith(
-      expect.objectContaining({ destination: 'explore', query: 'zzzz-nothing', selected: null }),
+      expect.objectContaining({ destination: 'requirements', do: 'explore', query: 'zzzz-nothing', selected: null }),
     )
   })
 

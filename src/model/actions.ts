@@ -192,7 +192,7 @@ export const ACTIONS: readonly Action[] = [
     id: 'assemble-the-evidence-pack',
     block: 'quality',
     trigger: 'prove',
-    question: 'Assemble the evidence pack',
+    question: 'Somebody is asking what stands behind this control',
     button: 'Assemble the evidence pack',
     returns: 'what ran, what came out, and who signs — as something you can hand over',
     answeredBy: 'prove',

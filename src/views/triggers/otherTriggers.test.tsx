@@ -17,7 +17,7 @@ import { useCases } from '../../model/useCases'
  * something nobody had established.
  */
 
-const AT: ViewState = { ...DEFAULT_VIEW, destination: 'change', askedPeriod: '2026-06' }
+const AT: ViewState = { ...DEFAULT_VIEW, destination: 'requirements', do: 'change', askedPeriod: '2026-06' }
 
 /**
  * The app's loop in miniature, including the part that matters for a way
@@ -27,7 +27,11 @@ const AT: ViewState = { ...DEFAULT_VIEW, destination: 'change', askedPeriod: '20
  */
 function Harness({ start }: { start: ViewState }) {
   const [view, setView] = useState(start)
-  if (view.destination !== 'change') return <p>Somewhere else: {view.destination}</p>
+  /*
+    Change is an action inside the requirements block now, so "still on the
+    Change screen" is `do === 'change'` rather than a destination of its own.
+  */
+  if (view.do !== 'change') return <p>Somewhere else: {view.destination}</p>
 
   return (
     <SessionProvider storage={null}>

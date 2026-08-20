@@ -151,6 +151,22 @@ export function isHome(value: string): value is HomeId {
 /** What a hash route may name: the front door, a way in, a block, one of the three underneath, or the closing screen. */
 export type Destination = HomeId | BlockId | UnderneathId | TriggerId | ClosingId
 
+/**
+ * WHERE A VISITOR CAN ACTUALLY BE.
+ *
+ * Narrower than `Destination`, and the difference is the four triggers. A way
+ * in is not a place any more — it is an action inside the block that owns the
+ * work — so `parseHash` rewrites `#/run` into the quality block with its Run
+ * action open, and no view state can hold a trigger as its destination.
+ *
+ * `Destination` stays wide because the *address* still names one: a link to
+ * `#/run` has been shared and must resolve rather than be treated as a typo.
+ * This is the type of what comes out the other side, so a screen that narrows
+ * to a block cannot be handed a trigger by a path the compiler has not
+ * checked.
+ */
+export type Landing = Exclude<Destination, TriggerId>
+
 export interface Underneath {
   id: UnderneathId
   label: string

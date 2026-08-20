@@ -3,6 +3,7 @@ import { useEstate } from '../ui/SessionContext'
 import type { HomeTile } from '../derive/home'
 import { CURRENT_PERIOD, periodLabel, type Period } from '../model/periods'
 import { ACTIONS } from '../model/actions'
+import type { TriggerId } from '../model/types'
 
 /**
  * THE FRONT DOOR.
@@ -48,7 +49,8 @@ export function BlockTile({
 }: {
   tile: HomeTile
   period: Period
-  onOpen: () => void
+  /** The block, or the block with one of its actions already open. */
+  onOpen: (trigger?: TriggerId) => void
 }) {
   const { block } = tile
 
@@ -95,7 +97,18 @@ export function BlockTile({
         <ul className="home__actions">
           {tile.actions.map((action) => (
             <li key={action.id}>
-              <button className="button button--quiet home__action" type="button" onClick={onOpen}>
+              {/*
+                An action that has a screen behind it opens it; the eleven that
+                do not lead to the block, where they are named and marked as
+                not built. A tile button that named the work and then went
+                somewhere else would be the tile saying one thing and doing
+                another, on the first screen a visitor sees.
+              */}
+              <button
+                className="button button--quiet home__action"
+                type="button"
+                onClick={() => onOpen(action.answeredBy ?? undefined)}
+              >
                 {action.button}
               </button>
               <span className="home__action-returns">{action.returns}</span>
@@ -118,7 +131,7 @@ export function BlockTile({
             stands behind that question, and an action with no agent behind it is worse than no action.
           </p>
         )}
-        <button className="button home__open" type="button" onClick={onOpen}>
+        <button className="button home__open" type="button" onClick={() => onOpen()}>
           Open {block.label}
         </button>
       </div>
@@ -161,7 +174,7 @@ export function HomeView({ view, onChange }: { view: ViewState; onChange: (next:
               it across would leave the URL claiming a row the screen has never
               heard of.
             */
-            onOpen={() => onChange({ ...view, destination: tile.block.id, selected: null })}
+            onOpen={(trigger) => onChange({ ...view, destination: tile.block.id, selected: null, do: trigger })}
           />
         ))}
       </ul>

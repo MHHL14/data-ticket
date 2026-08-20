@@ -34,8 +34,9 @@ import { parseLineageNodeId, type LineageNodeKind } from './model/nodeIds'
 import { entities } from './model/entities'
 import { capabilities } from './model/capabilities'
 import { blockById } from './model/blocks'
-import { isClosing, isHome, isUnderneath, isWayIn } from './model/destinations'
+import { isClosing, isHome, isUnderneath } from './model/destinations'
 import { HomeView } from './views/HomeView'
+import { BlockActions, CloseAction } from './ui/BlockActions'
 
 /**
  * State flows one way. The view state lives here, in one place; every change
@@ -233,22 +234,37 @@ export function App() {
    */
   const shownPeriod = periodAsked(view)
 
+  /**
+   * WHERE THE WAY-IN BRANCH WENT.
+   *
+   * A fifth kind stood here and rendered the four trigger screens. There is no
+   * such destination any more: `parseHash` rewrites the four old addresses
+   * into the block that owns the work with its action open, so nothing can
+   * reach a way-in destination and a branch drawing one would be a screen
+   * nobody can get to — which is exactly what misleads the next person to read
+   * this file. The four screens are rendered below, inside the block.
+   */
   const where = isHome(view.destination)
     ? ({ kind: 'home', id: view.destination } as const)
-    : isWayIn(view.destination)
-      ? ({ kind: 'way-in', id: view.destination } as const)
-      : isClosing(view.destination)
-        ? ({ kind: 'closing', id: view.destination } as const)
-        : isUnderneath(view.destination)
-          ? ({ kind: 'underneath', id: view.destination } as const)
-          : ({ kind: 'block', id: view.destination } as const)
+    : isClosing(view.destination)
+      ? ({ kind: 'closing', id: view.destination } as const)
+      : isUnderneath(view.destination)
+        ? ({ kind: 'underneath', id: view.destination } as const)
+        : ({ kind: 'block', id: view.destination } as const)
   const built = where.kind === 'block' && blockById(where.id).built
+  /*
+    The action open inside this block, where one is. It decides the screen, so
+    the block's own list and its drawers stand down while it is open — a row
+    selected in the estate means nothing inside an action, and a drawer beside
+    one would be two answers to two different questions on one screen.
+  */
+  const openAction = where.kind === 'block' ? view.do : undefined
   /*
     Which block decides which kind of selection means anything. Two blocks have
     rows now and they hold different objects, so an id is resolved against the
     block it was selected in and nowhere else.
   */
-  const selectable = built && !view.about
+  const selectable = built && !view.about && openAction === undefined
   const selected = selectable && where.id === 'requirements' ? selectedAttributeId(view) : null
   const selectedSource = selectable && where.id === 'sourcing' ? selectedSourceId(view) : null
   const selectedEntity = selectable && where.id === 'sourcing' ? selectedEntityId(view) : null
@@ -377,21 +393,6 @@ export function App() {
                 needs attention, and what a visitor can do about it.
               */
               <HomeView view={view} onChange={change} />
-            ) : where.kind === 'way-in' ? (
-              /*
-                The ways in. Neither of them is a block and neither renders as
-                one: Explore answers a question over all four rather than
-                listing any one of them, and Change adds to all four at once.
-              */
-              where.id === 'explore' ? (
-                <ExploreView view={view} onChange={change} />
-              ) : where.id === 'change' ? (
-                <ChangeView view={view} onChange={change} />
-              ) : where.id === 'run' ? (
-                <RunView view={view} onChange={change} />
-              ) : (
-                <ProveView view={view} onChange={change} />
-              )
             ) : where.kind === 'closing' ? (
               /*
                 Where the visitor comes out. Not a way in and not a part of the
@@ -413,19 +414,54 @@ export function App() {
               ) : (
                 <InitiativeView view={view} onChange={change} />
               )
-            ) : where.id === 'requirements' ? (
-              <RequirementsView view={view} onChange={change} />
-            ) : where.id === 'sourcing' ? (
-              <SourcingView view={view} onChange={change} />
-            ) : where.id === 'integration' ? (
-              <IntegrationView view={view} onChange={change} />
+            ) : openAction !== undefined ? (
+              /*
+                AN ACTION, OPEN INSIDE THE BLOCK THAT OWNS IT.
+
+                These four screens were the "ways in" — a navigation group of
+                their own, so a visitor picked a way in and then a block, which
+                is one choice too many and made one of the four blocks the
+                front door. Each of them turns out to be one block's action of
+                one trigger; they are addressed through that block now, and
+                `#/run` redirects here rather than dying. See `routes.ts`.
+
+                The eleven actions with no screen behind them are named on the
+                block and marked as not built rather than drawn as buttons that
+                do nothing; the shell that will run them arrives next.
+              */
+              <>
+                <CloseAction blockId={where.id} view={view} onChange={change} />
+                {openAction === 'explore' ? (
+                  <ExploreView view={view} onChange={change} />
+                ) : openAction === 'change' ? (
+                  <ChangeView view={view} onChange={change} />
+                ) : openAction === 'run' ? (
+                  <RunView view={view} onChange={change} />
+                ) : (
+                  <ProveView view={view} onChange={change} />
+                )}
+              </>
             ) : (
               /*
-                And the fourth. The placeholder that stood here is gone with it:
-                every destination in the environment now has a screen behind it,
-                so there is nothing left for a screen that says there is not.
+                The block itself, and underneath it the things a person can
+                come here to do. Rendered here rather than inside each of the
+                four views, because "every block carries its actions" is a
+                property of a block screen rather than of any one of them — and
+                four copies of it is how two of them come to disagree about
+                what this environment can do.
               */
-              <QualityView view={view} onChange={change} />
+              <>
+                {where.id === 'requirements' ? (
+                  <RequirementsView view={view} onChange={change} />
+                ) : where.id === 'sourcing' ? (
+                  <SourcingView view={view} onChange={change} />
+                ) : where.id === 'integration' ? (
+                  <IntegrationView view={view} onChange={change} />
+                ) : (
+                  <QualityView view={view} onChange={change} />
+                )}
+                <BlockActions blockId={where.id} view={view} onChange={change} />
+              </>
             )}
           </div>
 

@@ -1,7 +1,7 @@
 import type { ViewState } from '../routes'
-import type { Destination } from '../model/destinations'
+import type { Landing } from '../model/destinations'
 import { blocks } from '../model/blocks'
-import { closing, home, underneath, waysIn } from '../model/destinations'
+import { closing, home, underneath } from '../model/destinations'
 import { useEstate } from './SessionContext'
 import { CURRENT_PERIOD } from '../model/periods'
 
@@ -39,14 +39,36 @@ import { CURRENT_PERIOD } from '../model/periods'
  */
 export function SideNav({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
   const estate = useEstate()
-  function entry(destination: Destination, label: string, count: number | null) {
+  function entry(destination: Landing, label: string, count: number | null) {
     return (
       <li key={destination}>
         <button
           className="shell__block"
           type="button"
           aria-current={view.destination === destination ? 'page' : undefined}
-          onClick={() => onChange({ ...view, destination, selected: null })}
+          /*
+            A destination change drops the selection, the open action and
+            everything the action was carrying.
+
+            The selection was always dropped — a detail open in one place means
+            nothing in the next. The rest is new and is the same rule: an
+            action is a thing you do *inside* a block, so clicking a block in
+            this nav means "take me to that block", never "take me to the same
+            action in that block". Carrying it across sent a visitor who was in
+            the requirements block's Explore action and clicked Requirements
+            straight back into the action they were trying to leave — the nav
+            visibly doing nothing, which is worse than the nav being wrong.
+          */
+          onClick={() =>
+            onChange({
+              ...view,
+              destination,
+              selected: null,
+              do: undefined,
+              path: undefined,
+              askedPeriod: undefined,
+            })
+          }
         >
           <span className="shell__block-label">{label}</span>
           <span className="shell__block-count" aria-hidden={count === null ? true : undefined}>
@@ -58,7 +80,7 @@ export function SideNav({ view, onChange }: { view: ViewState; onChange: (next: 
   }
 
   return (
-    <nav className="shell__side" aria-label="Ways in, the blocks, and what sits underneath them">
+    <nav className="shell__side" aria-label="The blocks, what sits underneath them, and where you came out">
       {/*
         Both groups in one element on purpose. The column spaces its children
         apart so the note sits at the bottom, and adding the second group as a
@@ -83,22 +105,21 @@ export function SideNav({ view, onChange }: { view: ViewState; onChange: (next: 
         <ul className="shell__blocks">{entry(home.id, home.label, null)}</ul>
 
         {/*
-          The ways in come first, and they are a group rather than four more
-          blocks. A trigger is an occasion to arrive, not a part of the estate:
-          run the two lists together and a visitor reads "Explore" as a fifth
-          part of the ecosystem, which it is not — and one of the blocks
-          becomes the front door, which the design says none of them is.
+          WHERE THE WAYS IN WENT.
 
-          The figure beside a way in is a population its screen lists, under
-          the same rule the blocks follow. Explore shows the approval queue, so
-          the number is the terms waiting on somebody — and it is the one
-          number in this nav a visitor can move themselves.
+          Four more entries stood here — Explore, Change, Run, Prove — as a
+          group of their own, and they were a second axis of navigation: a
+          visitor picked a way in and *then* a block, which is one choice too
+          many, and it made "do we already have this" read as a fifth part of
+          the ecosystem rather than as something you do inside one of the four.
+
+          The block is where you are; the trigger is what you do there. So each
+          block screen carries its own actions now — see `ui/BlockActions.tsx`
+          — and the figures that sat beside these four entries sit beside the
+          actions they are counts of, which is where a visitor can watch the
+          Run one fall as they decide. The four old addresses redirect into the
+          block that owns the work rather than dying; see `routes.ts`.
         */}
-        <p className="shell__group">Ways in</p>
-        <ul className="shell__blocks">
-          {waysIn.map((way) => entry(way.id, way.label, estate.wayInCount(way.id, CURRENT_PERIOD)))}
-        </ul>
-
         <p className="shell__group">The estate</p>
         <ul className="shell__blocks">
           {blocks.map((block) => entry(block.id, block.label, estate.blockCount(block.id, CURRENT_PERIOD)))}

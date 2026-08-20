@@ -124,8 +124,10 @@ describe('an address that carries an old period', () => {
 describe('a question that does carry a period', () => {
   test.each([
     ['sourcing — delivering entities', '#/sourcing?tab=entities', 'Delivering in'],
-    ['integration — this period', '#/integration?tab=period', 'Rebuilds in'],
-    ['quality — this period', '#/quality?tab=period', 'Checks run in'],
+    ['integration — the rebuilds', '#/integration?tab=period', 'Rebuilds in'],
+    ['quality — the checks run', '#/quality?tab=period', 'Checks run in'],
+    ['the Run action', '#/quality?do=run', 'Reading the close of'],
+    ['the Prove action', '#/quality?do=prove', 'As at'],
   ])('%s asks for its month in words rather than from the chrome', async (_name, hash, label) => {
     await open(hash)
     const control = screen.getByLabelText(label)

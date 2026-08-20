@@ -48,6 +48,15 @@ describe('the fifteen actions', () => {
     }
   })
 
+  /*
+    The question is what a person arrives with; the button is the name of the
+    work. A cell where the two are the same sentence has one of them written
+    wrong — and on screen it prints the same words twice, one line apart.
+  */
+  test('the question and the button are not the same sentence', () => {
+    for (const action of ACTIONS) expect(action.question).not.toBe(action.button)
+  })
+
   test('ids are unique and resolvable', () => {
     expect(new Set(ACTIONS.map((action) => action.id)).size).toBe(ACTIONS.length)
     for (const action of ACTIONS) expect(actionById(action.id)).toBe(action)

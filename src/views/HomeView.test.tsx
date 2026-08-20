@@ -122,17 +122,27 @@ describe('what you can do', () => {
   })
 
   /**
-   * The action shell arrives in a later task. Until it does, an action leads
-   * to the block that owns it — which is honest, and is also where the tile
-   * sends a visitor afterwards.
+   * An action with a screen behind it opens it. The eleven without one lead to
+   * the block, where they are named and marked as not built — a tile button
+   * that named the work and then went somewhere else would be the tile saying
+   * one thing and doing another, on the first screen a visitor sees.
    */
-  test('an action leads to its block', async () => {
+  test('an action with a screen behind it opens it, in its block', async () => {
     const user = userEvent.setup()
     const seen: ViewState[] = []
     renderHome(AT, (next) => seen.push(next))
 
     await user.click(within(tile('quality')).getByRole('button', { name: 'Run the checks' }))
-    expect(seen.at(-1)).toMatchObject({ destination: 'quality', selected: null })
+    expect(seen.at(-1)).toMatchObject({ destination: 'quality', selected: null, do: 'run' })
+  })
+
+  test('an action nothing answers yet leads to the block that names it', async () => {
+    const user = userEvent.setup()
+    const seen: ViewState[] = []
+    renderHome(AT, (next) => seen.push(next))
+
+    await user.click(within(tile('sourcing')).getByRole('button', { name: 'Check availability' }))
+    expect(seen.at(-1)).toMatchObject({ destination: 'sourcing', selected: null, do: undefined })
   })
 
   test('the block name leads to the block', async () => {

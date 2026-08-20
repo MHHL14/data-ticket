@@ -1,5 +1,9 @@
 import type { ViewState } from '../routes'
-import { waysIn, wayInById } from '../model/destinations'
+import { wayInById } from '../model/destinations'
+import { ACTIONS } from '../model/actions'
+
+/** The four of the fifteen a visitor can actually walk into today. */
+const ANSWERED = ACTIONS.filter((action) => action.answeredBy !== null)
 import { CURRENT_PERIOD, periodLabel } from '../model/periods'
 import { Queue } from '../ui/Queue'
 import { useSession } from '../ui/SessionContext'
@@ -47,16 +51,31 @@ export function DecidedView({ view, onChange }: { view: ViewState; onChange: (ne
             decide what happens to a break in the month. Nothing is stored anywhere but in this browser, and{' '}
             <em>Reset</em> at the top of the screen empties it again.
           </p>
-          <p className="change__lead">Four ways in, and each of them ends in something you can decide.</p>
+          {/*
+            The four occasions, each now an action inside the block that owns
+            the work rather than a place of its own — so a chip carries a
+            visitor to that block with that action open. Only the four that
+            have a screen behind them are here; the other eleven are named on
+            the blocks themselves and marked as not built. See `model/actions.ts`.
+          */}
+          <p className="change__lead">Four things to do, and each of them ends in something you can decide.</p>
           <div className="change__chips">
-            {waysIn.map((way) => (
+            {ANSWERED.map((action) => (
               <button
                 className="button button--quiet"
                 type="button"
-                key={way.id}
-                onClick={() => onChange({ ...view, destination: way.id, selected: null, path: undefined })}
+                key={action.id}
+                onClick={() =>
+                  onChange({
+                    ...view,
+                    destination: action.block,
+                    do: action.answeredBy!,
+                    selected: null,
+                    path: undefined,
+                  })
+                }
               >
-                {way.label} — {way.question}
+                {action.button} — {action.question.toLowerCase()}
               </button>
             ))}
           </div>

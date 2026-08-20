@@ -139,7 +139,7 @@ export function ExploreView({ view, onChange }: { view: ViewState; onChange: (ne
   ]
 
   const openAttribute = (attributeId: string) =>
-    onChange({ ...view, destination: 'requirements', selected: attributeId, query: '' })
+    onChange({ ...view, destination: 'requirements', do: undefined, selected: attributeId, query: '' })
 
   return (
     <>
@@ -211,10 +211,10 @@ export function ExploreView({ view, onChange }: { view: ViewState; onChange: (ne
                 onClick={() => {
                   if (hit.kind === 'attribute') return openAttribute(hit.id)
                   if (hit.kind === 'entity') {
-                    return onChange({ ...view, destination: 'sourcing', tab: 'entities', selected: hit.id, query: '' })
+                    return onChange({ ...view, destination: 'sourcing', do: undefined, tab: 'entities', selected: hit.id, query: '' })
                   }
                   if (hit.kind === 'register') {
-                    return onChange({ ...view, destination: 'sourcing', tab: 'sources', selected: hit.id, query: '' })
+                    return onChange({ ...view, destination: 'sourcing', do: undefined, tab: 'sources', selected: hit.id, query: '' })
                   }
                   /*
                     A consumer has no drawer of its own anywhere in the
@@ -222,7 +222,7 @@ export function ExploreView({ view, onChange }: { view: ViewState; onChange: (ne
                     requirements block filtered to what this consumer asks for,
                     which is the search it already supports.
                   */
-                  return onChange({ ...view, destination: 'requirements', selected: null, query: hit.name })
+                  return onChange({ ...view, destination: 'requirements', do: undefined, selected: null, query: hit.name })
                 }}
               >
                 {hit.name}
@@ -358,7 +358,8 @@ export function ExploreView({ view, onChange }: { view: ViewState; onChange: (ne
                   onClick={() =>
                     onChange({
                       ...view,
-                      destination: 'change',
+                      destination: 'requirements',
+                      do: 'change',
                       flow: 'new',
                       step: 1,
                       demand: undefined,
@@ -516,7 +517,7 @@ function WaysIn({ view, onChange }: { view: ViewState; onChange: (next: ViewStat
               type="button"
               key={entity.id}
               onClick={() =>
-                onChange({ ...view, destination: 'sourcing', tab: 'entities', selected: entity.id, query: '' })
+                onChange({ ...view, destination: 'sourcing', do: undefined, tab: 'entities', selected: entity.id, query: '' })
               }
             >
               {entity.name}

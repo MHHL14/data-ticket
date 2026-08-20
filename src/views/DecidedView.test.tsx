@@ -30,8 +30,8 @@ function Harness({ start, act }: { start: ViewState; act?: 'run' | 'explore' }) 
 
   return (
     <SessionProvider storage={null}>
-      {act === 'run' && <RunView view={{ ...view, destination: 'run', path: 'deviation' }} onChange={setView} />}
-      {act === 'explore' && <ExploreView view={{ ...view, destination: 'explore' }} onChange={setView} />}
+      {act === 'run' && <RunView view={{ ...view, destination: 'quality', do: 'run', path: 'deviation' }} onChange={setView} />}
+      {act === 'explore' && <ExploreView view={{ ...view, destination: 'requirements', do: 'explore' }} onChange={setView} />}
       <DecidedView view={view} onChange={setView} />
     </SessionProvider>
   )

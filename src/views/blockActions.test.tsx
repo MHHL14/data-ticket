@@ -1,0 +1,248 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { App } from '../App'
+import { clearUnlock } from '../gate/PasswordGate'
+import { parseHash, toHash, DEFAULT_VIEW } from '../routes'
+import { ACTIONS, actionsForBlock } from '../model/actions'
+import { blocks } from '../model/blocks'
+import { readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+
+/**
+ * THE TRIGGER IS SOMETHING YOU DO IN A BLOCK, NOT A PLACE YOU GO.
+ *
+ * There were two axes of navigation — where am I, and what did I come to do —
+ * and a visitor had to choose twice before seeing anything. That is one choice
+ * too many, and it made one of the four blocks the front door, which the design
+ * says none of them is.
+ *
+ * The nav group is gone. Each block screen carries its own actions, and the
+ * four addresses that used to be the group's doors redirect into the block
+ * that owns the work rather than failing: links to them have been shared, and
+ * this project has already recorded that a shared finding which dies is a
+ * finding wasted.
+ */
+
+async function open(hash: string) {
+  const user = userEvent.setup()
+  window.location.hash = hash
+  render(<App />)
+  await user.type(screen.getByLabelText('Password'), 'abn')
+  await user.click(screen.getByRole('button', { name: 'Enter' }))
+  return user
+}
+
+beforeEach(() => {
+  clearUnlock()
+  window.location.hash = ''
+  window.localStorage.clear()
+})
+
+describe('the nav', () => {
+  test('has no ways-in group', async () => {
+    await open('#/home')
+    expect(screen.queryByText('Ways in')).toBeNull()
+
+    const nav = screen.getByRole('navigation')
+    for (const label of ['Explore', 'Change', 'Run', 'Prove']) {
+      expect(within(nav).queryByRole('button', { name: new RegExp(`^${label}`) })).toBeNull()
+    }
+  })
+
+  test('still names the four blocks, the three underneath, and where you came out', async () => {
+    await open('#/home')
+    const nav = screen.getByRole('navigation')
+
+    for (const block of blocks) {
+      expect(within(nav).getByRole('button', { name: new RegExp(block.label.replace(/[&]/g, '\\&')) })).toBeInTheDocument()
+    }
+    expect(within(nav).getByRole('button', { name: /^Home/ })).toBeInTheDocument()
+    expect(within(nav).getByRole('button', { name: /What you decided/ })).toBeInTheDocument()
+  })
+})
+
+describe('every block carries its actions', () => {
+  test.each(blocks.map((block) => [block.label, block.id] as const))(
+    '%s lists every one of its own, and nobody else’s',
+    async (_label, blockId) => {
+      await open(`#/${blockId}`)
+      const panel = screen.getByTestId(`block-actions-${blockId}`)
+
+      for (const action of actionsForBlock(blockId)) {
+        expect(within(panel).getByText(action.button)).toBeInTheDocument()
+      }
+      expect(within(panel).getAllByRole('listitem')).toHaveLength(actionsForBlock(blockId).length)
+
+      const others = ACTIONS.filter((action) => action.block !== blockId)
+      for (const action of others) expect(within(panel).queryByText(action.button)).toBeNull()
+    },
+  )
+
+  test('Integration carries three and says why there is no fourth', async () => {
+    await open('#/integration')
+    const panel = screen.getByTestId('block-actions-integration')
+
+    expect(within(panel).getAllByRole('listitem')).toHaveLength(3)
+    expect(panel).toHaveTextContent(/no capability/i)
+  })
+
+  /**
+   * An action with an answer opens it. An action without one says so in words
+   * rather than offering a button that lights up and does nothing — which does
+   * not read as candid but as broken.
+   */
+  test('an action nothing answers yet is named and marked, not offered as a button', async () => {
+    await open('#/sourcing')
+    const panel = screen.getByTestId('block-actions-sourcing')
+
+    expect(within(panel).getByText('Check availability')).toBeInTheDocument()
+    expect(within(panel).queryByRole('button', { name: 'Check availability' })).toBeNull()
+    expect(panel).toHaveTextContent(/not built yet/i)
+  })
+
+  test('an action something answers opens it inside the block', async () => {
+    const user = await open('#/quality')
+    const panel = screen.getByTestId('block-actions-quality')
+
+    await user.click(within(panel).getByRole('button', { name: 'Run the checks' }))
+    expect(screen.getByTestId('run-view')).toBeInTheDocument()
+    expect(window.location.hash).toContain('do=run')
+    expect(window.location.hash).toContain('quality')
+  })
+
+  test('and leaving it puts the block back', async () => {
+    const user = await open('#/quality?do=run')
+    expect(screen.getByTestId('run-view')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /Back to Quality/ }))
+    expect(screen.queryByTestId('run-view')).toBeNull()
+    expect(window.location.hash).not.toContain('do=')
+  })
+})
+
+describe('leaving an open action', () => {
+  /**
+   * The nav means "take me to that block", never "take me to the same action
+   * in that block". It carried the open action across, so a visitor inside the
+   * requirements block's Explore action who clicked Requirements landed back
+   * in the action they were trying to leave — the nav visibly doing nothing,
+   * which is worse than the nav being wrong.
+   */
+  test('the nav takes you to the block, not back into the action', async () => {
+    const user = await open('#/requirements?do=explore')
+    expect(screen.getByTestId('explore-ways-in')).toBeInTheDocument()
+
+    /* The nav's own entry: the Explore screen offers a button of the same name. */
+    const nav = screen.getByRole('navigation')
+    await user.click(within(nav).getByRole('button', { name: /^Requirements & Definitions/ }))
+    expect(screen.queryByTestId('explore-ways-in')).toBeNull()
+    expect(screen.getByTestId('block-actions-requirements')).toBeInTheDocument()
+    expect(window.location.hash).not.toContain('do=')
+  })
+
+  test('and it drops what the action was carrying rather than leaving it in the address', async () => {
+    const user = await open('#/quality?do=run&path=entity&period=2024-06')
+    await user.click(within(screen.getByRole('navigation')).getByRole('button', { name: /^Sourcing/ }))
+
+    expect(window.location.hash).not.toContain('path=')
+    expect(window.location.hash).not.toContain('period=')
+  })
+})
+
+/**
+ * A WAY THROUGH OUT OF AN ACTION LEAVES THE ACTION.
+ *
+ * Every action screen offers ways through into the estate — an answer, and the
+ * thing behind it. Each of them names a destination, and each has to put the
+ * open action down on the way: a visitor who clicked "see it drawn" and stayed
+ * on the screen they were trying to leave is the nav visibly doing nothing.
+ *
+ * Checked as a property of the source rather than by walking ten buttons,
+ * because the eleventh is the one that will be written without it.
+ */
+describe('a way through out of an action', () => {
+  test('every destination change inside an action screen puts the action down', () => {
+    const root = join(process.cwd(), 'src', 'views', 'triggers')
+    const offenders: string[] = []
+
+    for (const name of readdirSync(root, { recursive: true, encoding: 'utf8' })) {
+      if (!/\.tsx$/.test(name) || /\.test\.tsx$/.test(name)) continue
+      const source = readFileSync(join(root, name), 'utf8')
+
+      /* Every object literal that sets a destination has to settle `do` too. */
+      for (const match of source.matchAll(/\{[^{}]*destination: '[a-z-]+'[^{}]*\}/g)) {
+        if (!/\bdo: /.test(match[0])) offenders.push(`${name}: ${match[0].replace(/\s+/g, ' ').slice(0, 90)}`)
+      }
+    }
+
+    expect(offenders).toEqual([])
+  })
+})
+
+describe('the addresses the nav group used to own', () => {
+  test.each([
+    ['#/explore', 'requirements', 'explore'],
+    ['#/change', 'requirements', 'change'],
+    ['#/run', 'quality', 'run'],
+    ['#/prove', 'quality', 'prove'],
+  ])('%s redirects into the block that owns the work', (hash, destination, trigger) => {
+    const view = parseHash(hash)
+    expect(view.destination).toBe(destination)
+    expect(view.do).toBe(trigger)
+  })
+
+  test('and keeps whatever the old address was pointing at', () => {
+    const view = parseHash('#/run?path=entity&sel=mainbank&period=2024-06')
+    expect(view.destination).toBe('quality')
+    expect(view.do).toBe('run')
+    expect(view.path).toBe('entity')
+    expect(view.selected).toBe('mainbank')
+    expect(view.askedPeriod).toBe('2024-06')
+  })
+
+  test('an old trigger address renders rather than failing', async () => {
+    await open('#/run')
+    expect(screen.getByTestId('run-view')).toBeInTheDocument()
+  })
+
+  test('a trigger that block does not answer is dropped rather than honoured', () => {
+    /*
+      The same rule the tab follows: `#/sourcing?do=run` names a trigger that
+      block has no answer for, and honouring it would leave the URL claiming a
+      screen Sourcing has never drawn.
+    */
+    expect(parseHash('#/sourcing?do=run').do).toBeUndefined()
+    expect(parseHash('#/requirements?do=prove').do).toBeUndefined()
+    expect(parseHash('#/quality?do=nonsense').do).toBeUndefined()
+  })
+
+  test('the address round-trips', () => {
+    const view = { ...DEFAULT_VIEW, destination: 'quality' as const, do: 'prove' as const, path: 'coverage' }
+    expect(parseHash(toHash(view))).toEqual(view)
+  })
+
+  test('a do left over from another block is not written out', () => {
+    expect(toHash({ ...DEFAULT_VIEW, destination: 'sourcing', do: 'run' })).toBe('#/sourcing')
+  })
+})
+
+/**
+ * The figures that used to sit beside the four ways in are the counts of what
+ * each one has waiting. They belong beside the action they are a count of, not
+ * beside a nav group that no longer exists — and the Run count is the one a
+ * visitor can move themselves, so it has to stay somewhere they can see it
+ * move.
+ */
+describe('the counts that were beside the nav group', () => {
+  test('sit beside the action they count', async () => {
+    await open('#/quality')
+    const panel = screen.getByTestId('block-actions-quality')
+    expect(within(panel).getByTestId('action-count-run-the-checks').textContent).toMatch(/\d/)
+  })
+
+  test('an action with nothing waiting carries no figure rather than a nought', async () => {
+    await open('#/integration')
+    const panel = screen.getByTestId('block-actions-integration')
+    expect(within(panel).queryByTestId(/^action-count-/)).toBeNull()
+  })
+})
