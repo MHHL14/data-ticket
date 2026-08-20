@@ -2333,3 +2333,163 @@
   color: var(--text-body);
   margin: var(--space-2xs) 0 var(--space-sm);
 }
+
+/* ================================================================== PROPOSAL
+   One proposal, its basis, its uncertainty, and the three things a person can
+   do with it. The one card in the environment that asks for something back,
+   so it carries the accent bar on the left that the notice does — this is not
+   a statement about the estate, it is the estate asking.
+
+   The order down the card is the order of the argument: what is proposed,
+   what it rests on, where it is unsure, and only then the buttons. A card
+   that led with the buttons would be asking for a decision before it had
+   given the grounds for one.
+   ============================================================================ */
+.proposal {
+  background: var(--white);
+  border: var(--border-default) solid var(--surface-border);
+  border-left: var(--accent-bar-w) solid var(--green);
+  padding: var(--space-sm);
+}
+
+.proposal + .proposal {
+  margin-top: var(--space-sm);
+}
+
+.proposal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.proposal__kicker {
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* Three weights of one shape rather than three colours: how sure an agent is
+   is not a red/amber/green judgement about the estate, and borrowing the
+   status palette would have a reader believe "low" means "bad news". */
+.tag--confidence-high {
+  color: var(--white);
+  background: var(--green-dark);
+  border-color: var(--green-dark);
+}
+
+.tag--confidence-medium {
+  color: var(--green-dark);
+  background: var(--green-lighter);
+  border-color: var(--green-light);
+}
+
+.tag--confidence-low {
+  color: var(--text-body);
+  background: var(--white);
+  border-color: var(--surface-border);
+  border-style: dashed;
+}
+
+.proposal__proposes {
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+  margin-top: var(--space-xs);
+}
+
+.proposal__basis {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin-top: var(--space-xs);
+}
+
+.proposal__basis-line {
+  display: grid;
+  grid-template-columns: 20ch 1fr;
+  gap: var(--space-sm);
+}
+
+.proposal__basis-line + .proposal__basis-line {
+  margin-top: var(--space-2xs);
+}
+
+.proposal__basis dt {
+  color: var(--text-muted);
+}
+
+.proposal__confidence,
+.proposal__open,
+.proposal__as-at {
+  max-width: 86ch;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin-top: var(--space-xs);
+}
+
+/* Where the agent does not know, in the dashed treatment the environment uses
+   everywhere for something that does not exist yet. */
+.proposal__open {
+  background: var(--yellow-vlight);
+  border: var(--border-default) dashed var(--yellow-light);
+  padding: var(--space-xs);
+}
+
+.proposal__as-at {
+  color: var(--text-muted);
+}
+
+.proposal__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-top: var(--space-sm);
+}
+
+.proposal__ask {
+  margin-top: var(--space-sm);
+}
+
+.proposal__label {
+  display: block;
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+}
+
+.proposal__field {
+  width: 100%;
+  max-width: 86ch;
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  background: var(--white);
+  border: var(--border-default) solid var(--surface-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-xs);
+  margin-top: var(--space-2xs);
+}
+
+.proposal__field:focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: 1px;
+}
+
+.button:disabled {
+  color: var(--text-muted);
+  background: var(--surface-card);
+  border-color: var(--surface-border);
+  cursor: not-allowed;
+}
+
+.proposal__decision {
+  max-width: 86ch;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  background: var(--green-vlight);
+  border: var(--border-default) solid var(--green-light);
+  padding: var(--space-xs);
+  margin-top: var(--space-sm);
+}
