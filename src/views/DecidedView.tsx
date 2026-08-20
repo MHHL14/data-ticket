@@ -159,6 +159,7 @@ export function DecidedView({ view, onChange }: { view: ViewState; onChange: (ne
           </p>
           <Queue
             entries={waiting}
+            period={CURRENT_PERIOD}
             empty={
               <>
                 Nothing is waiting on anybody. Everything you decided was settled by you — a break accepted with a

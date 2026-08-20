@@ -11,6 +11,7 @@ import {
 import type { Decision, Proposal } from '../model/proposals'
 import { proposalById, termApprovalProposals, termsAwaitingApproval } from '../model/proposals'
 import { precedentsFor, type Precedent } from './precedent'
+import { againstTheMedian, monthsIn, queueAgeing, type QueueAgeing, type Raised } from './ageing'
 import { periodIndex, periodLabel, type Period } from '../model/periods'
 
 import { availabilityBasis, availabilityFor, availabilityLabel, portfolioAvailability, MEANINGFUL_PRESENCE } from './availability'
@@ -418,6 +419,17 @@ const PASSED_THROUGH = {
   /* A label for a degree, and the floor a degree is judged against. */
   availabilityLabel,
   MEANINGFUL_PRESENCE,
+
+  /*
+    A wait said in words, and where one stands against the middle of its queue.
+    Neither counts anything about the estate — both take a number of months and
+    return a sentence — and they are here for the reason `deviationId` is: the
+    rule that nothing under `views/` reads `derive/` directly is mechanical
+    rather than remembered, and "but this one only formats" is exactly how a
+    mechanical rule stops being one.
+  */
+  monthsIn,
+  againstTheMedian,
 }
 
 /**
@@ -628,6 +640,16 @@ interface SessionAware {
 
   /** Everything on a desk, whichever door it came through. */
   waitingOn: (period: Period) => Waiting[]
+  /**
+   * HOW LONG THE THINGS ON A QUEUE HAVE WAITED, AND HOW THAT QUEUE STANDS.
+   *
+   * Passed the entries rather than reading the queue itself, because there is
+   * more than one queue on more than one screen — the whole of what has been
+   * handed on, the handovers alone, the approvals of one report, one signature
+   * — and a median counted over the wrong population would be worse than no
+   * median. What is aged is exactly what is drawn.
+   */
+  queueAgeing: (entries: readonly Raised[], period: Period) => QueueAgeing
   /** The closing screen: what this visitor decided, what it did, and what it would cost. */
   whatYouDecided: (period: Period) => WhatYouDecided
 
@@ -671,7 +693,14 @@ export interface Waiting {
   waitingOn: string
   status: 'requested' | 'in-progress' | 'approved'
   says: string
+  /**
+   * The month it was raised in. Its age is the distance from here to the month
+   * the queue is read at, counted at the moment it is shown — see
+   * `derive/ageing.ts` for why nothing here holds a number of months.
+   */
   raisedAt: Period
+  /** What cannot move until this does. A wait with no consequence attached is how one sits for a year. */
+  blocking: string
 }
 
 /** One figure a decision moved, counted twice over the same period rather than remembered. */
@@ -792,6 +821,13 @@ export function estateWith(session: Session): Estate {
       status: 'requested' as const,
       says: `Raised as at ${periodLabel(request.period)}, carrying ${request.carried.length} things the search already knew so that none of them is typed twice.`,
       raisedAt: request.period,
+      /*
+        A search that came back short blocks the person who ran it and nobody
+        else, and saying so is better than inventing a downstream for it. It is
+        the one entry on this queue whose consequence is honestly small — which
+        is exactly why it should not be dressed up to match the others.
+      */
+      blocking: `Whatever “${request.wording}” was going to be used for. Nothing else in the estate is waiting on it, because nothing else knows it was asked.`,
     })),
     ...session.demands.flatMap((raised) => demandApprovals(raised, period, takenBy(session, raised.id), overlay)),
     ...handovers(session),
@@ -1078,6 +1114,7 @@ export function estateWith(session: Session): Estate {
     /* ------------------------------------------- what is waiting, and on whom */
 
     waitingOn,
+    queueAgeing,
 
     whatYouDecided: (period) => {
       /*

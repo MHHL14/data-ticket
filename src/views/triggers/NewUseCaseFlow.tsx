@@ -1295,6 +1295,7 @@ function ApprovalStep({
     >
       <Queue
         entries={approvals}
+        period={period}
         empty={
           <>
             Nothing is waiting on anybody. Every term this report asks for was already agreed, everything it needs

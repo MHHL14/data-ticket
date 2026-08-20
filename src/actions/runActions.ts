@@ -123,11 +123,30 @@ export const checkTheApprovalQueue: ActionRun = {
       notes: [],
     }))
 
+    /*
+      Counted over exactly the entries drawn below, not over the estate at
+      large. A median from a different population than the list under it would
+      be the one figure on this screen the screen itself could not account for.
+    */
+    const ageing = estate.queueAgeing(waiting, at)
+
     const desks: ResultRow[] = waiting.map((entry) => ({
       id: `waiting:${entry.id}`,
       says: `${entry.what} — waiting on ${entry.waitingOn}.`,
       proposal: null,
-      notes: [{ tone: 'plain', says: `Raised as at ${periodLabel(entry.raisedAt)}.`, detail: entry.says }],
+      notes: [
+        {
+          /*
+            Loud where it has waited longer than the middle of its own queue.
+            That comparison is the whole difference between a list and an
+            agenda: eight months against a median of seven is an ordinary
+            approval, and eight against a median of one has been dropped.
+          */
+          tone: (ageing.waited[entry.id] ?? 0) > ageing.median ? 'warn' : 'plain',
+          says: estate.againstTheMedian(ageing.waited[entry.id] ?? 0, ageing.median),
+          detail: `On this desk since ${periodLabel(entry.raisedAt)}. Waiting on it: ${entry.blocking} ${entry.says}`,
+        },
+      ],
     }))
 
     return {
@@ -147,7 +166,7 @@ export const checkTheApprovalQueue: ActionRun = {
         headline:
           waiting.length === 0
             ? `Nothing has been handed to anybody in this session as at ${periodLabel(at)}. Take a decision anywhere in the environment and it appears here.`
-            : `${waiting.length} ${waiting.length === 1 ? 'piece of work is' : 'pieces of work are'} waiting on a named person as at ${periodLabel(at)} — everything decided anywhere in this session, whichever action decided it, in one queue.`,
+            : `${waiting.length} ${waiting.length === 1 ? 'piece of work is' : 'pieces of work are'} waiting on a named person as at ${periodLabel(at)} — everything decided anywhere in this session, whichever action decided it, in one queue. ${ageing.says}`,
         rows: desks,
       },
     }

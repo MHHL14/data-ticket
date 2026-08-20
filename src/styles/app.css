@@ -3281,6 +3281,33 @@
   margin-top: var(--space-2xs);
 }
 
+/* How long the queue as a whole has been standing, above the desks — the
+   judgement a reader needs before any single wait means anything. */
+.queue__ageing {
+  max-width: 86ch;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin-bottom: var(--space-sm);
+}
+
+/* The wait, in the body colour rather than the muted one: it is the finding on
+   this list, not a footnote under it. */
+.queue__age {
+  display: block;
+  color: var(--text-body);
+  margin-top: var(--space-2xs);
+}
+
+.queue__age .tag {
+  margin-left: var(--space-2xs);
+}
+
+.queue__blocking {
+  display: block;
+  color: var(--text-body);
+  margin-top: var(--space-2xs);
+}
+
 .queue__empty {
   max-width: 86ch;
   font-size: var(--fs-body-sm);

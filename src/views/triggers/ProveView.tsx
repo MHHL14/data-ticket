@@ -279,12 +279,21 @@ function Pack({ view, onChange }: { view: ViewState; onChange: (next: ViewState)
           <section className="change__panel" data-testid="prove-queue">
             <h2 className="change__panel-title">And then it waits</h2>
             <Queue
+              period={assembly.period}
               entries={[
                 {
                   id: `signature:${assembly.controlId}:${assembly.period}`,
                   what: `Sign the evidence pack behind ${assembly.controlName} for ${periodLabel(assembly.period)}`,
                   waitingOn: assembly.signedOffBy,
                   status: assembly.assembled === null ? ('requested' as const) : ('approved' as const),
+                  /*
+                    The close it is a pack for. A signature is asked for at the
+                    month the evidence covers, so that is the month it starts
+                    waiting from — anything else would date the wait from when
+                    somebody happened to open this screen.
+                  */
+                  raisedAt: assembly.period,
+                  blocking: `Every attestation resting on ${assembly.controlName} for ${periodLabel(assembly.period)}. Until it is signed the control has run and cannot be shown to have run, which to a supervisor is the same as not having run.`,
                   says:
                     assembly.assembled === null
                       ? `Assembling it is ${assembly.cost === null ? 'not possible — nothing ran under it this month' : `${assembly.cost.gatherDays} working days of gathering`}, and then it sits for ${assembly.cost?.signOffDays ?? 0} more waiting for a signature. The agent assembles and never signs.`

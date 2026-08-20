@@ -119,6 +119,7 @@ export function ChangeView({ view, onChange }: { view: ViewState; onChange: (nex
         </p>
         <Queue
           entries={waiting}
+          period={CURRENT_PERIOD}
           empty={
             <>
               Nothing is waiting on anybody, because you have not raised anything yet. Take the first door and this

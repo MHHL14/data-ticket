@@ -165,6 +165,7 @@ export function RunView({ view, onChange }: { view: ViewState; onChange: (next: 
           <div className="change__panel" data-testid="run-handed-on">
             <h2 className="change__panel-title">And what that handed to somebody else</h2>
             <Queue
+              period={period}
               entries={estate.waitingOn(period).filter((entry) => entry.id.startsWith('handover:'))}
               empty={
                 <>

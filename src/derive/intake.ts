@@ -934,6 +934,16 @@ export interface ApprovalRequest {
   status: ApprovalStatus
   raisedAt: Period
   says: string
+  /**
+   * WHAT CANNOT MOVE UNTIL THIS DOES.
+   *
+   * A queue reporting only what is waiting reports a cost with no consequence
+   * attached to it, and that is precisely how these things come to sit for a
+   * year: nobody looking at the list can see what it is holding up. Counted
+   * from the demand rather than asserted, so it moves as the visitor takes rows
+   * into the report.
+   */
+  blocking: string
 }
 
 export const LEXICON_QUEUE = 'the lexicon approval queue'
@@ -960,6 +970,7 @@ export function demandApprovals(
       status: 'requested',
       raisedAt: period,
       says: 'Requested, not agreed. Nothing downstream of this row can be settled until somebody on that desk has taken a view, and that wait is the lead time this whole environment is arguing about.',
+      blocking: `${row.attributeName} in ${demand.name} — and with it the quality regime over that row, whether it can be delivered, and where it would be built. None of the four can be answered against a meaning nobody has agreed.`,
     })
   }
 
@@ -971,6 +982,12 @@ export function demandApprovals(
       status: 'requested',
       raisedAt: period,
       says: `Whether this is the same concept as the ${conflict.existing.length} readings already in force is a decision for a person. The environment can say that the readings differ and since when; it cannot say they are the same thing.`,
+      blocking:
+        conflict.breaks.length === 0
+          ? `Nothing else reads ${conflict.termName.toLowerCase()} today, so this holds up only ${demand.name} itself.`
+          : `${conflict.breaks.length} ${conflict.breaks.length === 1 ? 'report that already reads' : 'reports that already read'} ${conflict.termName.toLowerCase()} — ${conflict.breaks
+              .map((entry) => entry.useCaseName)
+              .join(' · ')}. Until this is settled they stop tying to ${demand.name} from ${periodLabel(conflict.since)}, and nobody downstream is told which of the readings they are looking at.`,
     })
   }
 
@@ -982,6 +999,7 @@ export function demandApprovals(
       status: 'requested',
       raisedAt: period,
       says: 'A delivery agreement is a contract with a supplier. It is signed by people, on their own timetable, and this is the longest of the three waits by a distance.',
+      blocking: `${gap.attributeName} in ${demand.name}, from ${periodLabel(demand.scope.fromPeriod)}. Until the agreement is signed there is no data to build on, so the mapping, the checks and the first reported figure all wait behind it.`,
     })
   }
 
@@ -994,6 +1012,7 @@ export function demandApprovals(
       status: 'requested',
       raisedAt: period,
       says: 'A critical element with no check over it is not a gap this report creates — it is one this report would be the first to depend on, which is why it goes on somebody’s desk rather than into a footnote.',
+      blocking: `${critical.map((row) => row.attributeName).join(' · ')} — and any attestation over ${demand.name} that rests on them. A signature over a figure nothing watches is a signature over an assumption.`,
     })
   }
 
