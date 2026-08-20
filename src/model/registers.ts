@@ -123,7 +123,7 @@ export const registers: readonly Register[] = [
   // those models are named from is not — see the lexicon, below.
   {
     id: 'bldm',
-    name: 'BLDM',
+    name: 'the business logical data model (BLDM)',
     holds: 'The business logical data model: how the bank’s concepts relate to one another, independent of any one system.',
     bandId: 'creation',
     layer: null,
@@ -131,7 +131,7 @@ export const registers: readonly Register[] = [
   },
   {
     id: 'pdm',
-    name: 'PDM',
+    name: 'the physical data model (PDM)',
     holds: 'The physical data model: the tables, fields and keys the F&R platform is actually built from.',
     bandId: 'creation',
     layer: null,
@@ -158,7 +158,7 @@ export const registers: readonly Register[] = [
   },
   {
     id: 'dur',
-    name: 'DUR',
+    name: 'the data request register (DUR)',
     holds: 'Every formal data request raised against F&R — from a regulator, a consumer or an internal programme — with its status and its owner.',
     bandId: null,
     layer: 'meaning',
@@ -166,7 +166,7 @@ export const registers: readonly Register[] = [
   },
   {
     id: 'lexicon',
-    name: 'FRIM Lexicon',
+    name: 'the lexicon (FRIM)',
     holds: 'The approved definition of every term the bank reports on, and the policy or regulation each definition rests on.',
     bandId: null,
     layer: 'meaning',

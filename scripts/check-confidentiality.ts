@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 export interface Violation {
@@ -66,6 +66,8 @@ export function findViolations(file: string, contents: string): Violation[] {
 }
 
 function walk(dir: string): string[] {
+  if (!existsSync(dir)) return []
+
   return readdirSync(dir).flatMap((entry) => {
     const full = join(dir, entry)
     if (entry === 'node_modules' || entry === 'dist' || entry === '.git' || entry === 'out') return []
@@ -73,8 +75,38 @@ function walk(dir: string): string[] {
   })
 }
 
+/**
+ * EVERYTHING THAT REACHES A VISITOR, WHICH IS NOT THE SAME AS EVERYTHING IN src.
+ *
+ * This check guards a deployment, so the population it reads has to be the
+ * population that gets deployed. It read `src` and `scripts` — the places an
+ * identifier is most likely to be *typed*, and not the places it can end up.
+ * `index.html` is served verbatim to every visitor and was never opened; so is
+ * everything under `public`. That was not a theoretical gap: an identifier
+ * planted in `index.html` passed the check cleanly, and the build went green.
+ *
+ * A checker with a hole in it is worse than no checker at all, because a build
+ * that passes is read as the answer rather than as the question.
+ *
+ * `dist` stays out, and that is not the same kind of omission. It is generated
+ * from files this already reads and it is rebuilt on the deploying machine, so
+ * reading it would report every violation twice — once at a path somebody can
+ * fix and once at a path nobody can.
+ */
+export function filesToCheck(root = '.'): string[] {
+  const under = (path: string) => join(root, path)
+
+  return [
+    ...walk(under('src')),
+    ...walk(under('scripts')),
+    ...walk(under('public')),
+    /* Served verbatim, and the one shipped file that is in no directory. */
+    ...[under('index.html'), under('vercel.json')].filter((file) => existsSync(file)),
+  ]
+}
+
 function main(): void {
-  const files = walk('src').concat(walk('scripts'))
+  const files = filesToCheck()
   const violations = files.flatMap((file) => findViolations(file, readFileSync(file, 'utf8')))
 
   if (violations.length > 0) {

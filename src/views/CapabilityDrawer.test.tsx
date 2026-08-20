@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { CapabilityDrawer } from './CapabilityDrawer'
+import { registerById } from '../model/registers'
 import { capabilityById } from '../model/capabilities'
 import { investmentFor } from '../derive/investment'
 
@@ -98,7 +99,13 @@ describe('CapabilityDrawer', () => {
 
     expect(screen.getByTestId('purpose')).toHaveTextContent(/domain/i)
     expect(screen.getByTestId('human-decision')).toHaveTextContent(/domain/i)
-    expect(screen.getByText('BLDM')).toBeInTheDocument()
+    /*
+      Asked of the register's own name rather than of the string 'BLDM'. What
+      this line is checking is that the drawer reaches the other domain's
+      register at all; it broke when that register was renamed to lead with
+      what it is, which is a change to how it reads and not to what it reaches.
+    */
+    expect(screen.getByText(registerById('bldm').name)).toBeInTheDocument()
   })
 
   /**

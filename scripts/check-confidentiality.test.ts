@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
-import { findViolations } from './check-confidentiality'
+import { filesToCheck, findViolations } from './check-confidentiality'
 
 describe('findViolations — system identifiers', () => {
   test('flags a system identifier', () => {
@@ -129,6 +129,56 @@ describe('findViolations — every file in src/', () => {
       const relative = file.slice(root.length + 1)
       return findViolations(relative, readFileSync(file, 'utf8'))
     })
+    expect(violations).toEqual([])
+  })
+})
+
+/**
+ * WHAT THE CHECK IS ALLOWED NOT TO LOOK AT.
+ *
+ * The check guards a deployment, so the population it walks has to be the
+ * population that gets deployed. It walked `src` and `scripts`, which is where
+ * a system identifier would most likely be typed — and is not where the risk
+ * ends. `index.html` ships verbatim to every visitor and was never read; so
+ * does everything under `public`. A checker with a hole in it is worse than no
+ * checker, because the build passing is taken as the answer.
+ *
+ * Probed rather than reasoned about: an identifier planted in `index.html`
+ * passed the check cleanly before this test existed.
+ */
+describe('what the check walks', () => {
+  const ROOT = join(import.meta.dirname, '..')
+
+  test('reads every file that ships to a visitor, not only the source', () => {
+    const walked = filesToCheck(ROOT).map((file) => file.slice(ROOT.length + 1))
+
+    /* The page itself, which is served verbatim and is not part of src. */
+    expect(walked).toContain('index.html')
+    /* Everything served alongside it. */
+    expect(walked.some((file) => file.startsWith('public/'))).toBe(true)
+    /* And what it always covered. */
+    expect(walked.some((file) => file.startsWith('src/'))).toBe(true)
+    expect(walked.some((file) => file.startsWith('scripts/'))).toBe(true)
+  })
+
+  /**
+   * The build output is generated from files that were already checked, and it
+   * is regenerated on the deploying machine. Reading it would double every run
+   * and report one violation twice, under two paths, one of which nobody can
+   * fix.
+   */
+  test('does not read the build output or anything installed', () => {
+    const walked = filesToCheck(ROOT).map((file) => file.slice(ROOT.length + 1))
+
+    for (const excluded of ['dist/', 'node_modules/', '.git/']) {
+      expect(walked.filter((file) => file.startsWith(excluded))).toEqual([])
+    }
+  })
+
+  test('everything it walks is clean right now', () => {
+    const violations = filesToCheck(ROOT).flatMap((file) =>
+      findViolations(file.slice(ROOT.length + 1), readFileSync(file, 'utf8')),
+    )
     expect(violations).toEqual([])
   })
 })
