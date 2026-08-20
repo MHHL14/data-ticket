@@ -19,8 +19,8 @@ import { capabilityById } from '../model/capabilities'
  * filtering a fixed list.
  */
 
-const AT_2022: ViewState = { ...DEFAULT_VIEW, destination: 'sourcing', period: '2022-01' }
-const AT_2026: ViewState = { ...DEFAULT_VIEW, destination: 'sourcing', period: '2026-06' }
+const AT_2022: ViewState = { ...DEFAULT_VIEW, destination: 'sourcing', askedPeriod: '2022-01' }
+const AT_2026: ViewState = { ...DEFAULT_VIEW, destination: 'sourcing', askedPeriod: '2026-06' }
 const ENTITIES_2026: ViewState = { ...AT_2026, tab: 'entities' }
 
 function sourcesTable() {
@@ -88,14 +88,26 @@ describe('SourcingView', () => {
    * 2023, and one retired that month has no business on a list drawn today.
    * Both directions, because a period switch that only adds is a filter.
    */
-  test('the register list moves with the period in both directions', () => {
-    const { rerender } = render(<SourcingView view={AT_2022} onChange={() => {}} />)
-    expect(sourcesTable()).toHaveTextContent('the legacy collateral register')
-    expect(sourcesTable()).not.toHaveTextContent('the collections and recovery register')
+  /*
+    The registers tab asks no month — a register of record is where a datum is
+    established, not something that happens in a month — so the narrowing in
+    both directions is asserted of the model, and the tab is checked against
+    the close it names. Both halves of the original claim survive; only the
+    screen has stopped being the way of reaching the earlier one.
+  */
+  test('the standing register list narrows in both directions, and the tab reads the latest close', () => {
+    const early = sourcesAsAt('2022-01').map((source) => source.name)
+    const now = sourcesAsAt('2026-06').map((source) => source.name)
 
-    rerender(<SourcingView view={AT_2026} onChange={() => {}} />)
+    expect(early).toContain('the legacy collateral register')
+    expect(early).not.toContain('the collections and recovery register')
+    expect(now).not.toContain('the legacy collateral register')
+    expect(now).toContain('the collections and recovery register')
+
+    render(<SourcingView view={AT_2026} onChange={() => {}} />)
     expect(sourcesTable()).not.toHaveTextContent('the legacy collateral register')
     expect(sourcesTable()).toHaveTextContent('the collections and recovery register')
+    expect(screen.getByTestId('caption-sources')).toHaveTextContent('Jun 2026')
   })
 
   test('the attribute count per register is the count derived for that period', () => {
@@ -151,15 +163,18 @@ describe('SourcingView', () => {
    * months in which it is.
    */
   test('the registers that both claim one attribute are marked, and only from the month they do', () => {
-    const { rerender } = render(<SourcingView view={AT_2026} onChange={() => {}} />)
+    /*
+      "Only from the month they do" is a property of the derivation, and the
+      registers tab no longer offers a way to render an earlier one — so the
+      earlier half is asserted where the month still exists.
+    */
+    expect(contestedAttributeIds('2022-01')).toHaveLength(0)
     expect(contestedAttributeIds('2026-06').length).toBeGreaterThan(0)
 
+    render(<SourcingView view={AT_2026} onChange={() => {}} />)
     const contestedRows = bodyRows(sourcesTable()).filter((row) => within(row).queryByTestId('contested') !== null)
     expect(contestedRows.length).toBe(2)
     expect(contestedRows.map((row) => row.textContent).join(' ')).toContain('the arrears and past-due register')
-
-    rerender(<SourcingView view={AT_2022} onChange={() => {}} />)
-    expect(screen.queryAllByTestId('contested')).toHaveLength(0)
   })
 
   test('picking a register selects it, and picking an entity selects that', async () => {
@@ -223,18 +238,26 @@ describe('SourcingView', () => {
     expect(entitiesTable()).not.toHaveTextContent('onboarding')
   })
 
-  test('both captions move with the period', () => {
-    const { rerender } = render(<SourcingView view={AT_2026} onChange={() => {}} />)
-    const now = screen.getByTestId('caption-sources').textContent
+  /*
+    ONE OF THE TWO TABS ASKS A MONTH, AND THE OTHER STATES ONE.
 
-    rerender(<SourcingView view={AT_2022} onChange={() => {}} />)
-    expect(screen.getByTestId('caption-sources').textContent).not.toBe(now)
-
-    rerender(<SourcingView view={ENTITIES_2026} onChange={() => {}} />)
+    This asserted that both captions moved with the switch in the top bar.
+    There is no such switch: what arrived, how completely and how late is a
+    question about a month, so the delivering-entities tab asks one and its
+    caption moves with it; a register of record is not an event in a month, so
+    the registers tab counts at the latest close and says which close that is.
+  */
+  test('the entities caption moves with the month that tab asks for', () => {
+    const { rerender } = render(<SourcingView view={ENTITIES_2026} onChange={() => {}} />)
     const entitiesNow = screen.getByTestId('caption-entities').textContent
 
     rerender(<SourcingView view={{ ...AT_2022, tab: 'entities' }} onChange={() => {}} />)
     expect(screen.getByTestId('caption-entities').textContent).not.toBe(entitiesNow)
+  })
+
+  test('the registers caption names the close it counted at', () => {
+    render(<SourcingView view={AT_2026} onChange={() => {}} />)
+    expect(screen.getByTestId('caption-sources')).toHaveTextContent('as at Jun 2026')
   })
 
   test('a query matching nothing says so on each tab rather than showing an empty table', () => {

@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
-import type { ViewState } from '../routes'
+import { periodAsked, type ViewState } from '../routes'
+import { AskedPeriod } from '../ui/AskedPeriod'
 import type { DataProduct } from '../model/dataProducts'
 import type { Rebuild } from '../model/rebuilds'
-import { periodLabel, type Period } from '../model/periods'
+import { CURRENT_PERIOD, periodLabel, type Period } from '../model/periods'
 import { attributes } from '../model/attributes'
 import { blockById, blocks, tabsFor, defaultTab } from '../model/blocks'
 import {
@@ -22,7 +23,7 @@ import { entities, entityById, joinedDuringTheRecord } from '../model/entities'
 import { useCaseById } from '../model/useCases'
 import { capabilities, capabilityById, unownedCapabilities } from '../model/capabilities'
 import { blocksFor } from '../model/touchpoints'
-import { initiatives } from '../model/initiatives'
+import { initiativeById, initiatives } from '../model/initiatives'
 import { DOMAIN_LABELS } from '../model/domains'
 import { ObjectList } from '../ui/ObjectList'
 import { useEstate } from '../ui/SessionContext'
@@ -164,8 +165,14 @@ interface TabProps {
 }
 
 function ProductsTab({ view, onChange, tabs, query }: TabProps) {
+  /*
+    The products as they stand. A data product is a thing that exists, not
+    something that happens in a month, so this tab asks no period — and the
+    caption names the close it was counted at.
+  */
+  const period = CURRENT_PERIOD
   const estate = useEstate()
-  const standing = dataProductsAsAt(view.period)
+  const standing = dataProductsAsAt(period)
   const rows = query ? standing.filter((product) => matchesProduct(product, query)) : standing
 
   /*
@@ -181,10 +188,10 @@ function ProductsTab({ view, onChange, tabs, query }: TabProps) {
   const undocumented = undocumentedTransformations()
   const outside = transformationsOutsidePlatform()
   const both = undocumented.filter((step) => step.where === 'outside-platform')
-  const broken = estate.chainsNotDocumented(view.period)
-  const orphanedProducts = estate.productsFeedingNoDataSet(view.period)
-  const crossing = standingSets.filter((set) => crossesDomains(set.id, view.period))
-  const served = estate.consumersWithADataSet(view.period)
+  const broken = estate.chainsNotDocumented(period)
+  const orphanedProducts = estate.productsFeedingNoDataSet(period)
+  const crossing = standingSets.filter((set) => crossesDomains(set.id, period))
+  const served = estate.consumersWithADataSet(period)
   const outsideAnyProduct = estate.attributesInNoProduct()
 
   /* Counted from the initiative model and the declarations, never typed. */
@@ -197,6 +204,15 @@ function ProductsTab({ view, onChange, tabs, query }: TabProps) {
   */
   const unowned = unownedCapabilities(needed.map((id) => capabilityById(id)))
   const coveredBlocks = blocks.length - uncovered.length
+  /*
+    Who answers the questions asked here, counted from the same declarations
+    rather than named in a sentence. Every capability landing in this block is
+    somebody else's; listing the people is what turns "no owner" from an
+    absence into the finding that the block is worked by its neighbours.
+  */
+  const neighbours = [
+    ...new Set(needed.flatMap((id) => capabilityById(id).initiativeIds.map((entry) => initiativeById(entry).owner))),
+  ]
 
   return (
     <ObjectList
@@ -210,7 +226,7 @@ function ProductsTab({ view, onChange, tabs, query }: TabProps) {
               <strong>
                 {productCount} data products and {setCount} consumer data sets
               </strong>{' '}
-              stood as at {periodLabel(view.period)}. Between the registers and what they publish are{' '}
+              stood as at {periodLabel(period)}. Between the registers and what they publish are{' '}
               <strong>{transformations.length} transformation steps</strong>, of which{' '}
               <strong>{undocumented.length} have never been written down</strong> and <strong>{outside.length}</strong>{' '}
               run outside the platform by hand — {both.length} of them both.
@@ -230,9 +246,31 @@ function ProductsTab({ view, onChange, tabs, query }: TabProps) {
               <strong>No initiative covers this block.</strong> The other {coveredBlocks} each name an owner among the{' '}
               {initiatives.length} initiatives; this one names none, while being where the build happens and where a
               delivery’s lead time is made. <strong>{needed.length} capabilities</strong> would land here on what the
-              screens have declared so far, and {unowned.length} of those belong to no initiative either. Whether that
-              is a decision or a blind spot is a question for the room; this environment counts it and does not answer
-              it.
+              screens have declared so far.{' '}
+              {/*
+                The sharper half of the finding, and it moved when the
+                catalogue was cut to twenty use cases and five preconditions.
+                This block used to be the home of two capabilities nobody
+                owned, which is how it came to be uncovered. Neither survived
+                the cut as an unowned entry, and what is left is a stronger
+                statement rather than a weaker one: every question asked here
+                is answered by an agent belonging to somebody whose own block
+                is elsewhere. The block has no work of its own — it is served
+                by its neighbours. Counted, both halves, so neither can quietly
+                stop being true.
+              */}
+              {unowned.length > 0 ? (
+                <>
+                  {unowned.length} of those belong to no initiative either.{' '}
+                </>
+              ) : (
+                <>
+                  Not one of them belongs here: every one is owned by somebody whose own home block is elsewhere —{' '}
+                  {neighbours.join(' · ')}. The block is served by its neighbours.{' '}
+                </>
+              )}
+              Whether that is a decision or a blind spot is a question for the room; this environment counts it and does
+              not answer it.
             </>
           ),
         },
@@ -262,7 +300,7 @@ function ProductsTab({ view, onChange, tabs, query }: TabProps) {
         },
         {
           id: 'finding-broken-chains',
-          what: `Chains nobody can read end to end, as at ${periodLabel(view.period)}`,
+          what: `Chains nobody can read end to end, as at ${periodLabel(period)}`,
           figure: `${broken.length} of ${standing.length}`,
           note: 'Every one of these runs, every month, and has done for years. What it means is that somewhere between the register and the published figure there is a stretch that exists only as code — which is the answer an examiner gets today, and what a definition change has to be reasoned through blind.',
         },
@@ -271,14 +309,14 @@ function ProductsTab({ view, onChange, tabs, query }: TabProps) {
           what: 'Consumer data sets drawn across more than one domain',
           figure: `${crossing.length} of ${setCount}`,
           note: crossing.length
-            ? `${crossing.map((set) => `${set.name} draws from ${domainsDrawnFrom(set.id, view.period).map((domain) => DOMAIN_LABELS[domain]).join(' and ')}`).join('; ')}. Each product has an owner; the thing that leaves the building does not, and nothing in the estate records who it should be.`
+            ? `${crossing.map((set) => `${set.name} draws from ${domainsDrawnFrom(set.id, period).map((domain) => DOMAIN_LABELS[domain]).join(' and ')}`).join('; ')}. Each product has an owner; the thing that leaves the building does not, and nothing in the estate records who it should be.`
             : 'Every set is drawn from products one domain owns, so the result has an owner in every case.',
         },
         {
           id: 'finding-served',
           what: 'Consumers with a data set built for them',
-          figure: `${served.length} of ${estate.consumers(view.period).length}`,
-          note: `The other ${estate.consumers(view.period).length - served.length} take extracts from the products directly, each shaped by whoever needed it. That is where a figure acquires its seventh definition, and it is invisible from any one of them.`,
+          figure: `${served.length} of ${estate.consumers(period).length}`,
+          note: `The other ${estate.consumers(period).length - served.length} take extracts from the products directly, each shaped by whoever needed it. That is where a figure acquires its seventh definition, and it is invisible from any one of them.`,
         },
         {
           id: 'finding-orphan-products',
@@ -302,15 +340,15 @@ function ProductsTab({ view, onChange, tabs, query }: TabProps) {
       ]}
       rows={rows}
       rowKey={(product) => product.id}
-      period={view.period}
+      period={period}
       selected={view.selected}
       onSelect={(product) => onChange({ ...view, selected: product.id })}
       query={view.query}
       renderRow={(product: DataProduct) => {
-        const held = attributesIn(product.id, view.period).length
-        const consumers = estate.consumersServed(product.id, view.period)
-        const rebuild = lastRebuild(product.id, view.period)
-        const crossesHere = crossesDomains(product.id, view.period)
+        const held = attributesIn(product.id, period).length
+        const consumers = estate.consumersServed(product.id, period)
+        const rebuild = lastRebuild(product.id, period)
+        const crossesHere = crossesDomains(product.id, period)
 
         return (
           <>
@@ -323,7 +361,7 @@ function ProductsTab({ view, onChange, tabs, query }: TabProps) {
             <td>
               {DOMAIN_LABELS[product.domain]}
               {crossesHere && (
-                <span className="table__sub">drawn across {domainsDrawnFrom(product.id, view.period).length} domains</span>
+                <span className="table__sub">drawn across {domainsDrawnFrom(product.id, period).length} domains</span>
               )}
             </td>
             <td className="table__num">{held}</td>
@@ -339,7 +377,7 @@ function ProductsTab({ view, onChange, tabs, query }: TabProps) {
         searching ? (
           <>
             <p className="list__empty-line">
-              Nothing standing as at {periodLabel(view.period)} matches “{view.query}”.
+              Nothing standing as at {periodLabel(period)} matches “{view.query}”.
             </p>
             <p className="list__empty-note">
               This tab searches the product’s name, what it holds, its kind and the domain that owns it. The
@@ -349,7 +387,7 @@ function ProductsTab({ view, onChange, tabs, query }: TabProps) {
           </>
         ) : (
           <p className="list__empty-line">
-            No data product existed as at {periodLabel(view.period)}, which the model underneath this screen cannot
+            No data product existed as at {periodLabel(period)}, which the model underneath this screen cannot
             actually produce — if you are reading this, the period filter and the product list have come apart.
           </p>
         )
@@ -359,13 +397,18 @@ function ProductsTab({ view, onChange, tabs, query }: TabProps) {
 }
 
 function PeriodTab({ view, onChange, tabs, query }: TabProps) {
+  /*
+    A month's rebuilds, which is a question with a month in it. The control
+    is this screen's own and is labelled with this screen's own question.
+  */
+  const period = periodAsked(view)
   const estate = useEstate()
-  const all = rebuildsIn(view.period)
+  const all = rebuildsIn(period)
   const rows = query
     ? all.filter((rebuild) => matchesProduct(dataProductById(rebuild.productId), query))
     : all
 
-  const lead = estate.leadTimeFor(view.period)
+  const lead = estate.leadTimeFor(period)
   const published = all.filter((rebuild) => rebuild.status === 'succeeded')
   const failed = all.filter((rebuild) => rebuild.status === 'failed')
   const missed = all.filter((rebuild) => rebuild.status === 'not-run')
@@ -376,6 +419,7 @@ function PeriodTab({ view, onChange, tabs, query }: TabProps) {
     <ObjectList
       title={BLOCK.label}
       tabs={tabs}
+      ask={<AskedPeriod view={view} onChange={onChange} label="Rebuilds in" />}
       captions={[
         {
           /*
@@ -388,10 +432,10 @@ function PeriodTab({ view, onChange, tabs, query }: TabProps) {
           id: 'caption-lead-time',
           body:
             lead === null ? (
-              <>Nothing had been delivered as at {periodLabel(view.period)}, so there is no close to account for.</>
+              <>Nothing had been delivered as at {periodLabel(period)}, so there is no close to account for.</>
             ) : (
               <>
-                The {periodLabel(view.period)} close took <strong>{days(lead.totalDays)}</strong> from the first delivery
+                The {periodLabel(period)} close took <strong>{days(lead.totalDays)}</strong> from the first delivery
                 landing to the last product publishing: <strong>{days(lead.waitingDays)} waiting</strong> — from{' '}
                 {entityById(lead.firstEntityId).name} on working day {lead.firstDeliveryDay} to{' '}
                 {entityById(lead.lastEntityId).name} on day {lead.lastDeliveryDay} — and{' '}
@@ -425,7 +469,7 @@ function PeriodTab({ view, onChange, tabs, query }: TabProps) {
         {
           id: 'finding-close',
           what: `Runs that finished after the books closed on working day ${BOOKS_CLOSE_DAY}`,
-          figure: `${estate.runsAfterTheClose(view.period).length} of ${all.length}`,
+          figure: `${estate.runsAfterTheClose(period).length} of ${all.length}`,
           note: 'Derived from when the deliveries landed and how long the queue took, never recorded against the run. A month where nothing arrived late publishes inside the window with the same durations, which is how you can tell the two apart.',
         },
         {
@@ -434,7 +478,7 @@ function PeriodTab({ view, onChange, tabs, query }: TabProps) {
           figure: lead === null ? '—' : entityById(lead.lastEntityId).name,
           note:
             lead === null
-              ? 'Nothing had been delivered as at this period.'
+              ? `Nothing had been delivered as at ${periodLabel(period)}.`
               : `Nothing could start until the last delivery landed on working day ${lead.lastDeliveryDay}. Every product below therefore waited on one entity, and which entity that is moves month by month with the deadlines their agreements set and whether they were met.`,
         },
         {
@@ -452,7 +496,7 @@ function PeriodTab({ view, onChange, tabs, query }: TabProps) {
           } more entities onboarded — and nothing in the investment agenda makes it any shorter.`,
         },
       ]}
-      tableLabel="Rebuilds of this period"
+      tableLabel="Rebuilds"
       wide
       columns={[
         { key: 'product', header: 'Product' },
@@ -478,7 +522,7 @@ function PeriodTab({ view, onChange, tabs, query }: TabProps) {
       ]}
       rows={rows}
       rowKey={(rebuild) => rebuild.productId}
-      period={view.period}
+      period={period}
       selected={view.selected}
       onSelect={(rebuild) => onChange({ ...view, selected: rebuild.productId })}
       query={view.query}
@@ -510,7 +554,7 @@ function PeriodTab({ view, onChange, tabs, query }: TabProps) {
             <td>
               <StatusTag status={rebuild.status} />
             </td>
-            <td>{waitedForLabel(rebuild, view.period, estate)}</td>
+            <td>{waitedForLabel(rebuild, period, estate)}</td>
           </>
         )
       }}
@@ -518,16 +562,16 @@ function PeriodTab({ view, onChange, tabs, query }: TabProps) {
         searching ? (
           <>
             <p className="list__empty-line">
-              No run in {periodLabel(view.period)} matches “{view.query}”.
+              No run in {periodLabel(period)} matches “{view.query}”.
             </p>
             <p className="list__empty-note">
-              This tab searches the product each run built. Every product standing at this period has a row, including
+              This tab searches the product each run built. Every product standing as at {periodLabel(period)} has a row, including
               the ones that failed and the one month a product was not rebuilt at all.
             </p>
           </>
         ) : (
           <p className="list__empty-line">
-            Nothing was rebuilt in {periodLabel(view.period)}, which the model underneath this screen cannot actually
+            Nothing was rebuilt in {periodLabel(period)}, which the model underneath this screen cannot actually
             produce — if you are reading this, the period filter and the rebuild record have come apart.
           </p>
         )

@@ -13,8 +13,18 @@ function estateTable() {
   return screen.getByRole('table', { name: 'Attributes in the estate' })
 }
 
-async function enter() {
+/**
+ * THE LANDING ROUTE IS THE DASHBOARD NOW, SO THE ESTATE HAS AN ADDRESS.
+ *
+ * Most of what follows is about the requirements block — its table, its
+ * drawer, the keyboard on it — and it used to be reachable by rendering the
+ * app and waiting. It is not the front door any more, so the tests that are
+ * about it name it, and the two that are about *where a visitor arrives* say
+ * so on their own below.
+ */
+async function enter(hash = '#/requirements') {
   const user = userEvent.setup()
+  window.location.hash = hash
   render(<App />)
   await user.type(screen.getByLabelText('Password'), 'abn')
   await user.click(screen.getByRole('button', { name: 'Enter' }))
@@ -39,8 +49,23 @@ describe('App', () => {
     expect(screen.getByLabelText('Password')).toBeInTheDocument()
   })
 
-  test('the requirements list is the landing view', async () => {
-    await enter()
+  /**
+   * WHERE A VISITOR WITH NO LINK ARRIVES, AND WHERE ONE WITH THE OLD LINK DOES.
+   *
+   * This asserted that the requirements block was the landing view, which made
+   * that block the front door — something the design says none of the four is.
+   * The dashboard is the front door now. The block keeps its address, because
+   * links to it have been shared and a shared finding that dies is a finding
+   * wasted, so both halves are pinned rather than one.
+   */
+  test('the dashboard is the landing view', async () => {
+    await enter('')
+    expect(screen.getByRole('heading', { name: /Four blocks/, level: 1 })).toBeInTheDocument()
+    expect(screen.getAllByTestId(/^tile-/)).toHaveLength(4)
+  })
+
+  test('the old landing route still resolves to the requirements block', async () => {
+    await enter('#/requirements')
     expect(screen.getByRole('heading', { name: 'Requirements & Definitions', level: 1 })).toBeInTheDocument()
   })
 
@@ -52,15 +77,24 @@ describe('App', () => {
     expect(window.location.hash).toContain('sel=default-status')
   })
 
+  /*
+    This also asserted that the top bar's period switch came back at 2024-06.
+    There is no top-bar period switch: the estate is not period-bound, so the
+    month moved into the questions that have one — see ui/period.test.tsx,
+    which pins both that the control is gone and that a link carrying an old
+    `period=` still resolves. What this test is about is that a forwarded link
+    reconstructs the screen and the open drawer, which it still does.
+  */
   test('an opened URL restores the same view', async () => {
-    window.location.hash = '#/requirements?sel=sme-indicator&period=2024-06'
-    const user = userEvent.setup()
-    render(<App />)
-    await user.type(screen.getByLabelText('Password'), 'abn')
-    await user.click(screen.getByRole('button', { name: 'Enter' }))
+    await enter('#/requirements?sel=sme-indicator')
 
     expect(screen.getByRole('complementary', { name: 'SME indicator' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Reporting period')).toHaveValue('2024-06')
+    expect(window.location.hash).toContain('sel=sme-indicator')
+  })
+
+  test('a forwarded link carrying the old period parameter still lands on its screen', async () => {
+    await enter('#/requirements?sel=sme-indicator&period=2024-06')
+    expect(screen.getByRole('complementary', { name: 'SME indicator' })).toBeInTheDocument()
   })
 
   /**
@@ -115,8 +149,8 @@ describe('App', () => {
     expect(screen.getByRole('table', { name: 'Data products and the sets drawn from them' })).toBeInTheDocument()
     expect(window.location.hash).toContain('#/integration')
 
-    await user.click(screen.getByRole('button', { name: 'This period' }))
-    expect(screen.getByRole('table', { name: 'Rebuilds of this period' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Rebuilds' }))
+    expect(screen.getByRole('table', { name: 'Rebuilds' })).toBeInTheDocument()
     expect(window.location.hash).toContain('tab=period')
   })
 
@@ -129,8 +163,7 @@ describe('App', () => {
    * drawers rather than to each other's.
    */
   test('a product opens its drawer, a step in its chain opens that step, and the step leads back', async () => {
-    window.location.hash = '#/integration'
-    const user = await enter()
+    const user = await enter('#/integration')
 
     await user.click(screen.getByRole('button', { name: 'the collateral and security product' }))
     expect(screen.getByRole('complementary', { name: 'the collateral and security product' })).toBeInTheDocument()
@@ -164,15 +197,17 @@ describe('App', () => {
     expect(window.location.hash).toContain('tab=entities')
   })
 
-  test('a link to a tab reconstructs that tab', async () => {
-    window.location.hash = '#/sourcing?tab=entities&period=2024-06'
-    const user = userEvent.setup()
-    render(<App />)
-    await user.type(screen.getByLabelText('Password'), 'abn')
-    await user.click(screen.getByRole('button', { name: 'Enter' }))
+  /*
+    The delivering-entities tab is one of the five screens whose question has a
+    month in it, so a link carrying one still reconstructs it — but through the
+    tab's own control, which is labelled with the tab's own question rather
+    than with the words "reporting period".
+  */
+  test('a link to a tab reconstructs that tab, and the month it was asked at', async () => {
+    await enter('#/sourcing?tab=entities&period=2024-06')
 
     expect(screen.getByRole('table', { name: 'Entities delivering into the estate' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Reporting period')).toHaveValue('2024-06')
+    expect(screen.getByLabelText('Delivering in')).toHaveValue('2024-06')
   })
 
   /**
@@ -385,25 +420,39 @@ describe('App', () => {
   })
 
   /**
-   * ALL FOUR WAYS IN, EACH REACHING ITS OWN TRIGGER.
+   * ALL FOUR ACTIONS THAT HAVE A SCREEN, EACH REACHED FROM ITS OWN BLOCK.
    *
-   * The nav offers four occasions to arrive and each carries a count, which is
-   * an invitation to click. A way in the nav can reach and the app cannot
-   * render is a stack trace in front of the people this is being shown to; a
-   * way in that renders somebody else's screen is the nav disagreeing with the
-   * screen, which costs every other figure on the page its credibility.
+   * These were the four "ways in" — a navigation group of their own, so a
+   * visitor picked a way in and *then* a block. They are actions inside the
+   * block that owns the work now. What the test is about is unchanged: an
+   * action a screen offers and the app cannot render is a stack trace in front
+   * of the people this is being shown to, and one that renders somebody else's
+   * screen is the nav disagreeing with the screen.
+   *
+   * Run and Prove no longer print a month in their heading either: the month
+   * is part of the question they ask, in a control below the title.
+   *
+   * **All four headings are the name of the work now, and three of them were
+   * wrong before.** They read *Explore*, *Change*, *Run the month* and *Prove
+   * it* — the names of a navigation group that no longer exists, and never what
+   * any of the screens was about. An action declared to the shell titles itself
+   * with the name of the work, which is the same words as the button that
+   * opened it, so a visitor arriving on a forwarded link reads what they are
+   * looking at rather than the name of a place.
    */
   test.each([
-    ['Explore', 'Explore'],
-    ['Change', 'Change'],
-    ['Run', /^Run · /],
-    ['Prove', /^Prove · /],
-  ])('the %s way in reaches its own screen and lands in the URL', async (label, heading) => {
-    const user = await enter()
-    await user.click(screen.getByRole('button', { name: new RegExp(`^${label}`) }))
+    ['requirements', 'Search the repository', 'Search the repository', 'explore'],
+    ['requirements', 'Derive data requirements', 'Derive data requirements', 'change'],
+    ['quality', 'Run the checks', 'Run the checks', 'run'],
+    ['quality', 'Assemble the evidence pack', 'Assemble the evidence pack', 'prove'],
+  ])('%s · %s opens its screen and lands in the URL', async (block, button, heading, trigger) => {
+    const user = await enter(`#/${block}`)
+    const panel = screen.getByTestId(`block-actions-${block}`)
+    await user.click(within(panel).getByRole('button', { name: button }))
 
     expect(screen.getByRole('heading', { level: 1, name: heading })).toBeInTheDocument()
-    expect(window.location.hash).toContain(label.toLowerCase())
+    expect(window.location.hash).toContain(`do=${trigger}`)
+    expect(window.location.hash).toContain(block)
   })
 
   /**
@@ -514,7 +563,7 @@ describe('App', () => {
    * visitor forwards reconstructs the screen they started from.
    */
   test('a dependency in the capability drawer opens the capability it names', async () => {
-    window.location.hash = '#/to-be-built?sel=cross-report-conflict-detection'
+    window.location.hash = '#/to-be-built?sel=frim-bldm-proposal'
     const user = userEvent.setup()
     render(<App />)
     await user.type(screen.getByLabelText('Password'), 'abn')
@@ -549,6 +598,35 @@ describe('a decision taken in one place', () => {
     return Number((screen.getByRole('button', { name: label }).textContent ?? '').replace(NUMBERS, ''))
   }
 
+  /**
+   * The approval queue's figure, which used to sit beside Explore in the nav
+   * and now sits beside the action it counts. Still drawn by a component that
+   * has never heard of the screen the decision is taken on, which is the point
+   * of reading it: a count that moved only where the decision was taken would
+   * be a button lighting up rather than a decision landing.
+   */
+  function queueCount(): number {
+    return Number((screen.getByTestId('action-count-search-the-repository').textContent ?? '').replace(NUMBERS, ''))
+  }
+
+  /**
+   * Into the requirements block's Explore action, and all the way to the answer.
+   *
+   * The search is an action in the shell now rather than a screen of its own,
+   * so reaching the decision means supplying what the agents need and setting
+   * them going — which is the sequence a visitor performs, and therefore the
+   * one this test should perform. The decision itself is unchanged: a term
+   * nobody has agreed, offered against the near miss that surfaced it.
+   */
+  async function openTheQueue(user: ReturnType<typeof userEvent.setup>) {
+    const panel = screen.getByTestId('block-actions-requirements')
+    await user.click(within(panel).getByRole('button', { name: 'Search the repository' }))
+
+    await user.clear(screen.getByLabelText('The concept, in your words'))
+    await user.type(screen.getByLabelText('The concept, in your words'), 'IFRS 9 lifetime')
+    await user.click(screen.getByRole('button', { name: 'Search the repository' }))
+  }
+
   function termsInForce(): number {
     return Number((screen.getByTestId('caption-conflicts').textContent ?? '').match(/of the (\d+) terms/)![1])
   }
@@ -563,23 +641,30 @@ describe('a decision taken in one place', () => {
     expect(before).toHaveTextContent('Have the data, not the concept')
 
     const inForceBefore = termsInForce()
-    const waitingBefore = navCount(/^Explore/)
+    const waitingBefore = queueCount()
     expect(waitingBefore).toBeGreaterThan(0)
 
-    /* The decision, taken on the way in, beside the answer that prompted it. */
-    await user.click(screen.getByRole('button', { name: /^Explore/ }))
-    await user.click(within(screen.getByTestId('explore-focus')).getByRole('button', { name: 'Accept' }))
+    /* The decision, taken inside the action, beside the answer that prompted it. */
+    await openTheQueue(user)
+    /* The agents report one after another, deliberately and visibly, so the card takes a moment to arrive. */
+    await user.click(await screen.findByRole('button', { name: 'Accept' }, { timeout: 4_000 }))
 
-    /* One: the queue in the nav, which is the first figure a visitor sees. */
-    expect(navCount(/^Explore/)).toBe(waitingBefore - 1)
-
-    /* Two: the answer on the screen the decision was taken on. */
-    expect(screen.queryByTestId('near-not-agreed')).not.toBeInTheDocument()
+    /*
+      Two: the screen the decision was taken on. The near miss that offered it
+      was "the data arrives and nobody has agreed what it means", and it is not
+      a near miss any more — so the row is gone, and what the visitor gets for
+      having acted is the counted statement of what moved rather than a card
+      sitting there ticked.
+    */
+    expect(screen.getByTestId('action-stage-changed')).toHaveTextContent('Terms in force in the lexicon')
     expect(screen.getByTestId('session-count')).toHaveTextContent('1 decision')
 
     /* Three: the requirements list — the lexicon in force, the row's status, and its degree. */
     await user.click(screen.getByRole('button', { name: /^Requirements & Definitions/ }))
     expect(termsInForce()).toBe(inForceBefore + 1)
+
+    /* One: the queue's own figure, beside the action it counts. */
+    expect(queueCount()).toBe(waitingBefore - 1)
 
     const after = within(estateTable()).getAllByRole('row')[1]!
     expect(after).not.toHaveTextContent('In approval')
@@ -599,17 +684,16 @@ describe('a decision taken in one place', () => {
     const user = await enter()
     await user.type(screen.getByLabelText('Search attributes, terms and consumers'), 'IFRS 9 lifetime')
     const inForceBefore = termsInForce()
-    const waitingBefore = navCount(/^Explore/)
+    const waitingBefore = queueCount()
 
-    await user.click(screen.getByRole('button', { name: /^Explore/ }))
-    await user.click(within(screen.getByTestId('explore-focus')).getByRole('button', { name: 'Accept' }))
-    expect(navCount(/^Explore/)).toBe(waitingBefore - 1)
+    await openTheQueue(user)
+    await user.click(await screen.findByRole('button', { name: 'Accept' }, { timeout: 4_000 }))
 
     await user.click(screen.getByRole('button', { name: 'Reset' }))
     await user.click(screen.getByRole('button', { name: 'Discard them' }))
 
-    expect(navCount(/^Explore/)).toBe(waitingBefore)
     await user.click(screen.getByRole('button', { name: /^Requirements & Definitions/ }))
+    expect(queueCount()).toBe(waitingBefore)
     expect(termsInForce()).toBe(inForceBefore)
   })
 })

@@ -1,5 +1,7 @@
 import type { AvailabilityDegree, DefinitionDifference } from '../model/types'
-import type { Confidence, Proposal } from '../model/proposals'
+import type { Confidence, Counterfactual, Proposal } from '../model/proposals'
+import { DESKS, SETTLES } from '../model/proposals'
+import { lineageNodeId } from '../model/nodeIds'
 import type { RaisedDemand, RequirementOrigin, RequirementPile } from '../model/demand'
 import { ORIGIN_LABELS, PILE_LABELS, PILE_ORDER, ordinalWord } from '../model/demand'
 import type { Citation } from '../model/policyLibrary'
@@ -62,6 +64,8 @@ export interface DerivedRequirement {
   because: string
   openQuestion: string | null
   confidence: Confidence
+  /** The one thing this row turned on, and what it would have been without it. */
+  wouldChange: Counterfactual
 }
 
 export function requirementId(demandId: string, attributeId: string): string {
@@ -156,7 +160,7 @@ function confidenceOf(row: {
       because:
         consumers >= 3
           ? `No article was selected for this, so it rests on your own words and nothing can be cited for it — but ${consumers} reports already ask for the datum, which corroborates that it exists and is used, if not that this is the shape you want it in.`
-          : `No article was selected for this and ${consumers === 0 ? 'no report asks' : `only ${consumers} ${consumers === 1 ? 'report asks' : 'reports ask'}`} for the datum as at this period, so your own words are the only thing standing behind it.`,
+          : `No article was selected for this and ${consumers === 0 ? 'no report asks' : `only ${consumers} ${consumers === 1 ? 'report asks' : 'reports ask'}`} for the datum as at ${periodLabel(row.period)}, so your own words are the only thing standing behind it.`,
     }
   }
 
@@ -170,7 +174,7 @@ function confidenceOf(row: {
   if (consumers >= 3) {
     return {
       level: 'high',
-      because: `${consumers} reports already ask for this datum as at this period, so proposing it is a description of what the estate does rather than a guess about what you want.`,
+      because: `${consumers} reports already ask for this datum as at ${periodLabel(row.period)}, so proposing it is a description of what the estate does rather than a guess about what you want.`,
     }
   }
 
@@ -183,7 +187,7 @@ function confidenceOf(row: {
 
   return {
     level: 'low',
-    because: 'No report asks for this datum as at this period, so nothing in the estate corroborates the proposal beyond the basis it was read out of.',
+    because: `No report asks for this datum as at ${periodLabel(row.period)}, so nothing in the estate corroborates the proposal beyond the basis it was read out of.`,
   }
 }
 
@@ -206,6 +210,58 @@ function openQuestionOf(pile: RequirementPile, citable: boolean): string | null 
     return 'Whether another domain already defines this concept under a different name. The models of the other domains cannot be read from here, so this row cannot rule out that the bank is about to hold the same definition twice.'
   }
   return null
+}
+
+/**
+ * WHAT THIS ROW TURNED ON.
+ *
+ * The pile decides everything a reader cares about on a derived requirement:
+ * whether it is a reading to apply, a derivation to write down, or a meaning
+ * nobody has agreed — and with that, whose desk it lands on and how long it
+ * takes. So the counterfactual is the pile said the other way round, built from
+ * the same branch rather than written beside it.
+ *
+ * The one that matters is the third. *Had that approval been in place, this
+ * would have been a reading to apply rather than a meaning to agree* points at
+ * a term a visitor can settle two clicks away, in another action — and settling
+ * it changes this row. That is the difference between a counterfactual and a
+ * caveat.
+ */
+function counterfactualFor(
+  attribute: { id: string; name: string; derived: boolean; orphan: boolean },
+  term: { id: string; name: string } | null,
+  pile: RequirementPile,
+  period: Period,
+): Counterfactual {
+  if (term === null) {
+    return {
+      hinges: `No lexicon term names ${attribute.name}. It is data in the store and nothing settles what it means.`,
+      otherwise: `Had a term named ${attribute.name}, this would have come back with a wording to check the values against instead of a definition to write from nothing — and the quality agent would have a validity rule to propose rather than only the shape of the data over time.`,
+      turnsOn: lineageNodeId('attribute', attribute.id),
+    }
+  }
+
+  if (pile === 'new-term') {
+    return {
+      hinges: `${term.name} is in the lexicon as a request and nobody had approved it as at ${periodLabel(period)}.`,
+      otherwise: `Had that approval been in place, this row would have come back as a reading to apply rather than a meaning to agree. It would sit on nobody's desk, and everything downstream of it could be settled this afternoon instead of after the lexicon queue has been through.`,
+      turnsOn: lineageNodeId('term', term.id),
+    }
+  }
+
+  if (pile === 'needs-derivation') {
+    return {
+      hinges: `${attribute.name} is computed rather than delivered, and ${term.name} settles what it means without settling how it is worked out.`,
+      otherwise: `Had it arrived from a register as it stands, this would have been a sourcing question with a delivery agreement behind it. Because it is derived, the calculation has to be written down before anybody can check a figure against anything — and a change at the source moves the inputs without moving the derivation.`,
+      turnsOn: lineageNodeId('attribute', attribute.id),
+    }
+  }
+
+  return {
+    hinges: `${term.name} was approved into the lexicon and its wording is in force as at ${periodLabel(period)}.`,
+    otherwise: `Had that approval not been there, this would have come back as a new term to agree — on the lexicon owner's desk, ahead of anything downstream of it, and carrying the open question of whether another domain already defines the same concept under another name.`,
+    turnsOn: lineageNodeId('term', term.id),
+  }
 }
 
 interface Candidate {
@@ -415,6 +471,7 @@ export function deriveRequirements(demand: RaisedDemand, period: Period, overlay
         because: candidate.because,
         openQuestion: openQuestionOf(pile, citable),
         confidence: confidenceOf({ attributeId: attribute.id, from: candidate.from, citable, period }),
+        wouldChange: counterfactualFor(attribute, term, pile, period),
       }
     })
     .sort((left, right) => PILE_ORDER[left.pile] - PILE_ORDER[right.pile] || left.attributeName.localeCompare(right.attributeName))
@@ -445,12 +502,24 @@ export function proposalFor(row: DerivedRequirement, period: Period): Proposal {
         what: 'Already asked for by',
         detail:
           consumers.length === 0
-            ? 'No other report, as at this period.'
+            ? `No other report, as at ${periodLabel(period)}.`
             : consumers.map((useCaseId) => useCaseById(useCaseId).name).join(' · '),
       },
     ],
     confidence: row.confidence,
     openQuestion: row.openQuestion,
+    /*
+      A row whose term nobody has agreed settles the same question the lexicon
+      queue settles — *what does this datum mean* — and it is deliberately not
+      keyed on the kind of effect. Two acts on two screens answering one
+      question have to end up in one drawer, or the record is as un-citable as
+      the one this environment is arguing about.
+    */
+    settles:
+      row.pile === 'new-term'
+        ? { question: SETTLES.meaning, desk: DESKS.lexicon }
+        : { question: SETTLES.demand, desk: DESKS.report },
+    wouldChange: row.wouldChange,
     effect: { kind: 'take-requirement', demandId: row.demandId, attributeId: row.attributeId },
   }
 }
@@ -759,7 +828,7 @@ export function demandGaps(
             : `Extend the delivery agreement of ${scope} to carry ${row.attributeName} from ${periodLabel(demand.scope.fromPeriod)}, against the register already claiming it.`,
         because:
           golden.status === 'none'
-            ? 'No register of record is registered for it as at this period, so there is nothing to extend — this is a source to find and an agreement to negotiate.'
+            ? `No register of record is registered for it as at ${periodLabel(period)}, so there is nothing to extend — this is a source to find and an agreement to negotiate.`
             : golden.status === 'contested'
               ? 'Two registers both claim to be the record for it. Which one this report reads is a decision for a person, not something the environment can settle.'
               : `${golden.source!.name} is the registered record for it, and nothing is arriving from it into this scope as at ${periodLabel(period)}.`,
@@ -865,6 +934,16 @@ export interface ApprovalRequest {
   status: ApprovalStatus
   raisedAt: Period
   says: string
+  /**
+   * WHAT CANNOT MOVE UNTIL THIS DOES.
+   *
+   * A queue reporting only what is waiting reports a cost with no consequence
+   * attached to it, and that is precisely how these things come to sit for a
+   * year: nobody looking at the list can see what it is holding up. Counted
+   * from the demand rather than asserted, so it moves as the visitor takes rows
+   * into the report.
+   */
+  blocking: string
 }
 
 export const LEXICON_QUEUE = 'the lexicon approval queue'
@@ -891,6 +970,7 @@ export function demandApprovals(
       status: 'requested',
       raisedAt: period,
       says: 'Requested, not agreed. Nothing downstream of this row can be settled until somebody on that desk has taken a view, and that wait is the lead time this whole environment is arguing about.',
+      blocking: `${row.attributeName} in ${demand.name} — and with it the quality regime over that row, whether it can be delivered, and where it would be built. None of the four can be answered against a meaning nobody has agreed.`,
     })
   }
 
@@ -902,6 +982,12 @@ export function demandApprovals(
       status: 'requested',
       raisedAt: period,
       says: `Whether this is the same concept as the ${conflict.existing.length} readings already in force is a decision for a person. The environment can say that the readings differ and since when; it cannot say they are the same thing.`,
+      blocking:
+        conflict.breaks.length === 0
+          ? `Nothing else reads ${conflict.termName.toLowerCase()} today, so this holds up only ${demand.name} itself.`
+          : `${conflict.breaks.length} ${conflict.breaks.length === 1 ? 'report that already reads' : 'reports that already read'} ${conflict.termName.toLowerCase()} — ${conflict.breaks
+              .map((entry) => entry.useCaseName)
+              .join(' · ')}. Until this is settled they stop tying to ${demand.name} from ${periodLabel(conflict.since)}, and nobody downstream is told which of the readings they are looking at.`,
     })
   }
 
@@ -913,6 +999,7 @@ export function demandApprovals(
       status: 'requested',
       raisedAt: period,
       says: 'A delivery agreement is a contract with a supplier. It is signed by people, on their own timetable, and this is the longest of the three waits by a distance.',
+      blocking: `${gap.attributeName} in ${demand.name}, from ${periodLabel(demand.scope.fromPeriod)}. Until the agreement is signed there is no data to build on, so the mapping, the checks and the first reported figure all wait behind it.`,
     })
   }
 
@@ -925,6 +1012,7 @@ export function demandApprovals(
       status: 'requested',
       raisedAt: period,
       says: 'A critical element with no check over it is not a gap this report creates — it is one this report would be the first to depend on, which is why it goes on somebody’s desk rather than into a footnote.',
+      blocking: `${critical.map((row) => row.attributeName).join(' · ')} — and any attestation over ${demand.name} that rests on them. A signature over a figure nothing watches is a signature over an assumption.`,
     })
   }
 

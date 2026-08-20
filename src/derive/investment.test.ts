@@ -37,7 +37,7 @@ describe('the composition mechanism, with no composition left in the catalogue',
   const asComposition = (id: string, parts: string[]) => ({ ...capabilityById(id), composedOf: parts })
 
   test('a composition inherits the places its parts are needed, and never adds them to its own', () => {
-    const parts = ['availability-readiness', 'cross-report-conflict-detection']
+    const parts = ['availability-readiness', 'frim-bldm-proposal']
     const composed = asComposition('agent-orchestration', parts)
 
     expect(inheritedPlaces(composed)).toBe(

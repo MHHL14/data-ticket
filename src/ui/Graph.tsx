@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { BlockId } from '../model/types'
 import { blocks } from '../model/blocks'
 import { toCsv } from './csv'
-import { ExportCsv } from './ExportCsv'
+import { Export } from './Export'
 
 /**
  * A CANVAS FOR ONE CHAIN, IN FOUR LANES.
@@ -250,7 +250,7 @@ export function Graph({
         bug this had of its own before the two were one component.
       */}
       {exportAs !== undefined && nodes.length > 0 && (
-        <ExportCsv
+        <Export
           build={() => chainCsv(nodes, edges)}
           what={exportAs.what}
           period={exportAs.period}

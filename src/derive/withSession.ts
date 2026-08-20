@@ -1,6 +1,7 @@
 import type { AvailabilityDegree, BlockId, Requirement, Term, TriggerId, UseCase } from '../model/types'
 import { approvedAsAt, definitionAt, type TermOverlay } from '../model/terms'
 import { decisionFor, demandById, isEmptySession, type Session } from '../model/session'
+import type { ClosingId, UnderneathId } from '../model/destinations'
 import { demandAsUseCase, isDemandId, type RaisedDemand } from '../model/demand'
 import { useCaseById, useCases } from '../model/useCases'
 import {
@@ -8,12 +9,14 @@ import {
   unrequestedAttributeCount,
   useCasesForAttribute,
 } from '../model/requirements'
-import type { Decision } from '../model/proposals'
+import type { Decision, Proposal } from '../model/proposals'
 import { proposalById, termApprovalProposals, termsAwaitingApproval } from '../model/proposals'
+import { precedentsFor, type Precedent } from './precedent'
+import { againstTheMedian, monthsIn, queueAgeing, type QueueAgeing, type Raised } from './ageing'
 import { periodIndex, periodLabel, type Period } from '../model/periods'
 
 import { availabilityBasis, availabilityFor, availabilityLabel, portfolioAvailability, MEANINGFUL_PRESENCE } from './availability'
-import { blockCount, requirementTotal, termTotal, termTotalAsAt, underneathCount, wayInCount } from './counts'
+import { blockCount, countsWhat, requirementTotal, termTotal, termTotalAsAt, underneathCount, wayInCount } from './counts'
 import { attributes } from '../model/attributes'
 import { conflictCount, conflictForTerm, conflicts } from './conflicts'
 import { coverageForAttribute, overallCoverage } from './coverage'
@@ -47,7 +50,7 @@ import {
   monthsWithNoEvidence,
   uncoveredAsAt,
 } from './coverageOfControls'
-import { investmentFor, rankedToBuild, unblocked, waves } from './investment'
+import { byRung, investmentFor, rankedToBuild, unblocked, waves } from './investment'
 import { bandUsage, coverageOfBands } from './architecture'
 import {
   blocksNoInitiativeCovers,
@@ -110,6 +113,7 @@ import {
   reproduce,
 } from './prove'
 import { byIdAndPeriod, byPeriod } from './periodCache'
+import { homeTiles, type HomeTile } from './home'
 
 /**
  * THE ESTATE AS THIS VISITOR HAS LEFT IT.
@@ -257,6 +261,16 @@ const PASSED_THROUGH = {
     first entries to move out of this object.
   */
   underneathCount,
+  /*
+    Not a figure but the noun over one: what the count beside a nav entry is a
+    count of. It cannot move with a decision — a visitor's approval changes how
+    many requirements there are, never that they are requirements — so it is
+    passed straight through. It comes through here rather than being imported
+    by the nav because nothing under `views/`, `ui/` or `App.tsx` reads
+    `derive/` except through this file, and a label kept beside the arithmetic
+    is exactly what stops the noun and the number drifting apart.
+  */
+  countsWhat,
   termTotal,
   sortByDemand,
   /*
@@ -403,6 +417,7 @@ const PASSED_THROUGH = {
   */
   investmentFor,
   rankedToBuild,
+  byRung,
   unblocked,
   waves,
   bandUsage,
@@ -415,6 +430,17 @@ const PASSED_THROUGH = {
   /* A label for a degree, and the floor a degree is judged against. */
   availabilityLabel,
   MEANINGFUL_PRESENCE,
+
+  /*
+    A wait said in words, and where one stands against the middle of its queue.
+    Neither counts anything about the estate — both take a number of months and
+    return a sentence — and they are here for the reason `deviationId` is: the
+    rule that nothing under `views/` reads `derive/` directly is mechanical
+    rather than remembered, and "but this one only formats" is exactly how a
+    mechanical rule stops being one.
+  */
+  monthsIn,
+  againstTheMedian,
 }
 
 /**
@@ -428,6 +454,8 @@ interface SessionAware {
    * to from here and answer exactly what the record does.
    */
   blockCount: (blockId: BlockId, period: Period) => number | null
+  /** What that figure is a count of, in words. Null where nothing is counted. */
+  countsWhat: (id: BlockId | UnderneathId | ClosingId) => string | null
   /** The lexicon in force at the period, this visitor's own approvals included. */
   termTotalAsAt: (period: Period) => number
   /**
@@ -492,6 +520,16 @@ interface SessionAware {
   decidedProposals: (period: Period) => { proposal: NonNullable<ReturnType<typeof proposalById>>; decision: Decision }[]
   /** What this visitor already decided about a proposal, or null. */
   decisionFor: (proposalId: string) => ReturnType<typeof decisionFor>
+  /**
+   * THE COMPARABLE EARLIER DECISIONS STANDING BEHIND ONE PROPOSAL.
+   *
+   * The compounding half of this environment's argument, and it has to be read
+   * through here for the reason everything else does: a card citing two earlier
+   * decisions while the trail two clicks away lists three would be the single
+   * contradiction this place cannot survive — and the card is where somebody is
+   * about to act on it.
+   */
+  precedentsFor: (proposal: Proposal, period: Period) => Precedent[]
   /** The session itself, for the screens whose subject is what the visitor did. */
   session: Session
 
@@ -524,14 +562,33 @@ interface SessionAware {
   /** The rows the visitor has taken into one of their reports. */
   takenFor: (demandId: string) => string[]
 
-  /* The eleven steps, each counted at the period it is asked about. */
+  /**
+   * The eleven steps, each counted at the period it is asked about.
+   *
+   * WHAT THE FIVE ANSWERS ARE COUNTED OVER, AND WHY IT IS AN ARGUMENT.
+   *
+   * Five of these answer *about a set of requirements*, and the set is the rows
+   * the visitor has taken — which is what makes the eleven-step intake count
+   * what somebody agreed to rather than what an agent suggested. The Change
+   * action asks the same five questions about a set that has not been decided
+   * yet: four agents answering four kinds of question about one requirement is
+   * the whole payload, and it cannot wait until the row has been accepted,
+   * because *whether it can be delivered* and *whether the term is already read
+   * differently* are precisely what somebody needs in order to decide.
+   *
+   * So the set is an argument with a default rather than an assumption. Absent
+   * means the rows taken, which is every existing caller and the honest count.
+   * Given, it means exactly those rows — and the caller is saying, in the shape
+   * of the call, that it is asking about a proposal rather than reporting a
+   * total.
+   */
   derivedRequirements: (demandId: string, period: Period) => ReturnType<typeof deriveRequirements>
   requirementProposals: (demandId: string, period: Period) => ReturnType<typeof requirementProposals>
   requirementProposalById: (id: string, period: Period) => ReturnType<typeof requirementProposalById>
-  demandConflicts: (demandId: string, period: Period) => ReturnType<typeof demandConflicts>
-  demandAvailability: (demandId: string, period: Period) => ReturnType<typeof demandAvailability>
-  demandGaps: (demandId: string, period: Period) => ReturnType<typeof demandGaps>
-  demandControls: (demandId: string, period: Period) => ReturnType<typeof demandControls>
+  demandConflicts: (demandId: string, period: Period, over?: readonly string[]) => ReturnType<typeof demandConflicts>
+  demandAvailability: (demandId: string, period: Period, over?: readonly string[]) => ReturnType<typeof demandAvailability>
+  demandGaps: (demandId: string, period: Period, over?: readonly string[]) => ReturnType<typeof demandGaps>
+  demandControls: (demandId: string, period: Period, over?: readonly string[]) => ReturnType<typeof demandControls>
   demandBuild: (demandId: string, period: Period) => ReturnType<typeof demandBuild>
   demandApprovals: (demandId: string, period: Period) => ReturnType<typeof demandApprovals>
 
@@ -596,8 +653,31 @@ interface SessionAware {
 
   /** Everything on a desk, whichever door it came through. */
   waitingOn: (period: Period) => Waiting[]
+  /**
+   * HOW LONG THE THINGS ON A QUEUE HAVE WAITED, AND HOW THAT QUEUE STANDS.
+   *
+   * Passed the entries rather than reading the queue itself, because there is
+   * more than one queue on more than one screen — the whole of what has been
+   * handed on, the handovers alone, the approvals of one report, one signature
+   * — and a median counted over the wrong population would be worse than no
+   * median. What is aged is exactly what is drawn.
+   */
+  queueAgeing: (entries: readonly Raised[], period: Period) => QueueAgeing
   /** The closing screen: what this visitor decided, what it did, and what it would cost. */
   whatYouDecided: (period: Period) => WhatYouDecided
+
+  /* --------------------------------------------------------- the front door */
+
+  /**
+   * The four tiles of the dashboard, counted through this same estate.
+   *
+   * It sits here rather than being imported by the screen for the reason
+   * everything else in this interface does: a tile saying nine terms are
+   * waiting while the queue two clicks away shows eight would be the single
+   * contradiction this environment cannot survive — and the dashboard is the
+   * first thing a visitor sees, so it would be the first place they caught it.
+   */
+  homeTiles: (period: Period) => HomeTile[]
 }
 
 /**
@@ -626,7 +706,14 @@ export interface Waiting {
   waitingOn: string
   status: 'requested' | 'in-progress' | 'approved'
   says: string
+  /**
+   * The month it was raised in. Its age is the distance from here to the month
+   * the queue is read at, counted at the moment it is shown — see
+   * `derive/ageing.ts` for why nothing here holds a number of months.
+   */
   raisedAt: Period
+  /** What cannot move until this does. A wait with no consequence attached is how one sits for a year. */
+  blocking: string
 }
 
 /** One figure a decision moved, counted twice over the same period rather than remembered. */
@@ -747,6 +834,13 @@ export function estateWith(session: Session): Estate {
       status: 'requested' as const,
       says: `Raised as at ${periodLabel(request.period)}, carrying ${request.carried.length} things the search already knew so that none of them is typed twice.`,
       raisedAt: request.period,
+      /*
+        A search that came back short blocks the person who ran it and nobody
+        else, and saying so is better than inventing a downstream for it. It is
+        the one entry on this queue whose consequence is honestly small — which
+        is exactly why it should not be dressed up to match the others.
+      */
+      blocking: `Whatever “${request.wording}” was going to be used for. Nothing else in the estate is waiting on it, because nothing else knows it was asked.`,
     })),
     ...session.demands.flatMap((raised) => demandApprovals(raised, period, takenBy(session, raised.id), overlay)),
     ...handovers(session),
@@ -763,9 +857,19 @@ export function estateWith(session: Session): Estate {
     return found === null ? none : answer(found)
   }
 
-  return {
+  /**
+   * NAMED RATHER THAN RETURNED STRAIGHT, BECAUSE ONE ENTRY READS THE WHOLE.
+   *
+   * The dashboard's tiles are not a new derivation: they are eleven figures
+   * this estate already counts, arranged four ways. So the entry composes the
+   * estate it is part of, which needs the estate to have a name — and which
+   * is precisely what keeps a tile from becoming a second expression of a
+   * figure the block screen behind it also prints.
+   */
+  const estate: Estate = {
     ...PASSED_THROUGH,
     session,
+    homeTiles: (period) => homeTiles(estate, period),
 
     /* ------------------------- counted once per reading, never once per row */
 
@@ -870,19 +974,19 @@ export function estateWith(session: Session): Estate {
       if (parsed === null) return null
       return forDemand(parsed.demandId, period, (found) => requirementProposalById(id, found, period, overlay), null)
     },
-    demandConflicts: (id, period) =>
-      forDemand(id, period, (found) => demandConflicts(found, period, takenBy(session, id), overlay), []),
-    demandAvailability: (id, period) =>
+    demandConflicts: (id, period, over) =>
+      forDemand(id, period, (found) => demandConflicts(found, period, over ?? takenBy(session, id), overlay), []),
+    demandAvailability: (id, period, over) =>
       forDemand(
         id,
         period,
-        (found) => demandAvailability(found, period, takenBy(session, id), overlay, assumed),
+        (found) => demandAvailability(found, period, over ?? takenBy(session, id), overlay, assumed),
         { rows: [], counts: EMPTY_DEGREES, summary: { usable: 0, decision: 0, agreement: 0 }, says: '' },
       ),
-    demandGaps: (id, period) =>
-      forDemand(id, period, (found) => demandGaps(found, period, takenBy(session, id), overlay), []),
-    demandControls: (id, period) =>
-      forDemand(id, period, (found) => demandControls(found, period, takenBy(session, id)), []),
+    demandGaps: (id, period, over) =>
+      forDemand(id, period, (found) => demandGaps(found, period, over ?? takenBy(session, id), overlay), []),
+    demandControls: (id, period, over) =>
+      forDemand(id, period, (found) => demandControls(found, period, over ?? takenBy(session, id)), []),
     demandBuild: (id, period) =>
       forDemand(
         id,
@@ -1023,6 +1127,7 @@ export function estateWith(session: Session): Estate {
     /* ------------------------------------------- what is waiting, and on whom */
 
     waitingOn,
+    queueAgeing,
 
     whatYouDecided: (period) => {
       /*
@@ -1147,5 +1252,8 @@ export function estateWith(session: Session): Estate {
         return proposal === null ? [] : [{ proposal, decision }]
       }),
     decisionFor: (proposalId) => decisionFor(session, proposalId),
+    precedentsFor: (proposal, period) => precedentsFor(session, proposal, period),
   }
+
+  return estate
 }

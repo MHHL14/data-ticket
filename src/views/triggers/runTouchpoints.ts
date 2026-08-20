@@ -23,7 +23,7 @@ import type { Touchpoint } from '../../model/types'
  */
 export const touchpoints: Touchpoint[] = [
   {
-    capabilityId: 'delivery-monitoring-orchestration',
+    capabilityId: 'delivery-monitoring',
     blockId: 'sourcing',
     triggerId: 'run',
     place: 'run-view:arrivals',

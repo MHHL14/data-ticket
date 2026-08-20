@@ -1,3 +1,4 @@
+import { CURRENT_PERIOD, periodLabel } from '../model/periods'
 import { useState } from 'react'
 import type { ViewState } from '../routes'
 
@@ -75,12 +76,13 @@ const STARTS: { label: string; says: string; go: (view: ViewState) => ViewState 
   {
     label: 'Ask whether we have a datum',
     says: 'The seven-degree answer, over the whole estate, with the near miss stated as one.',
-    go: (view) => ({ ...view, destination: 'explore', selected: null, about: false }),
+    /* The Explore action, inside the block that owns it — see `model/actions.ts`. */
+    go: (view) => ({ ...view, destination: 'requirements', do: 'explore', selected: null, about: false }),
   },
   {
     label: 'Raise a report of your own',
     says: 'Eleven steps from a request in your own words to what it would cost to answer it.',
-    go: (view) => ({ ...view, destination: 'change', selected: null, about: false }),
+    go: (view) => ({ ...view, destination: 'requirements', do: 'change', selected: null, about: false }),
   },
   {
     label: 'How much of this is invented',
@@ -110,8 +112,15 @@ export function FirstVisit({ view, onChange }: { view: ViewState; onChange: (nex
         A working view of what we know about our reporting data
       </h2>
       <p className="firstvisit__lead">
+        {/*
+          This said "for whichever month you pick in the bar above". There is
+          no month in the bar above: the estate is not period-bound, so the
+          month moved into the five questions that have one. A sentence
+          describing behaviour the product does not have is worse than no
+          sentence, and this is the first one anybody reads.
+        */}
         What we need, where it comes from, how it is built, and whether we can prove it — counted at the moment it is
-        shown, for whichever month you pick in the bar above.
+        shown, from the record as it stands at {periodLabel(CURRENT_PERIOD)}.
       </p>
       <p className="firstvisit__synthetic">
         <strong>Every figure in here is invented.</strong> The structure is real — the questions, the chain, the way the

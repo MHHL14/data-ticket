@@ -1,5 +1,6 @@
 import type { CapabilityKind, Lever, Size, TriggerId } from '../model/types'
 import { capabilities, capabilitiesToBuild } from '../model/capabilities'
+import { WRITE_BACK, ladder, rungByNumber } from '../model/agentLadder'
 import { blockById, blocks, builtBlocks } from '../model/blocks'
 import { registerById } from '../model/registers'
 import { initiativeById } from '../model/initiatives'
@@ -13,7 +14,7 @@ import { ToBuild } from '../ui/ObjectDrawer'
  *
  * **Three things are drawn rather than written, and they are the three a
  * letter cannot carry.** An M against an XL says nothing about where either
- * sits among the other thirty; a bar against the same scale says it
+ * sits among the other twenty-four; a bar against the same scale says it
  * without a sentence. The same for materiality, and the same for the count of
  * places — whose split across blocks and triggers is the difference between
  * "needed twice" and "needed in two different blocks by two different kinds of
@@ -124,7 +125,7 @@ function findCapability(capabilityId: string) {
   return capabilities.find((candidate) => candidate.id === capabilityId) ?? null
 }
 
-/** How many of the thirty are sized above this one. The comparison the bar draws, in words. */
+/** How many of the twenty-five are sized above this one. The comparison the bar draws, in words. */
 function biggerThan(size: Size, field: 'build' | 'materiality'): number {
   const rank = SIZE_SCALE.indexOf(size)
   return capabilitiesToBuild().filter((candidate) => SIZE_SCALE.indexOf(candidate[field]) > rank).length
@@ -170,6 +171,8 @@ export function CapabilityDrawer({
 
   const summary = estate.investmentFor(capabilityId)
   const wave = estate.waves.find((candidate) => candidate.number === summary.wave)!
+  const rung = rungByNumber(capability.rung)
+  const topRung = rungByNumber(WRITE_BACK)
   const maxPlaces = Math.max(...capabilitiesToBuild().map((candidate) => estate.investmentFor(candidate.id).places))
   const dependents = capabilities.filter((candidate) => candidate.dependsOn.includes(capabilityId))
   const partOf = capabilities.filter((candidate) => candidate.composedOf.includes(capabilityId))
@@ -198,7 +201,7 @@ export function CapabilityDrawer({
         </p>
 
         {/*
-          The kind is not decoration. A room that hears "thirty AI use
+          The kind is not decoration. A room that hears "twenty AI use
           cases" checks out; a room that hears "five of these are databases
           and three are plumbing" starts asking the right questions.
         */}
@@ -219,6 +222,36 @@ export function CapabilityDrawer({
             {capability.humanDecision}
           </p>
         )}
+      </section>
+
+      {/* ------------------------------------------------ HOW DEEP IT REACHES */}
+      {/*
+        The risk axis, and it sits directly under what the capability does
+        because it is a statement about that and nothing else — not about what
+        it costs, not about when it would be built. A rung number on its own
+        reads as a rank, so the verb and the risk sentence travel with it
+        every time; there is no version of this section that is just a 3.
+
+        The last line is on every capability rather than only on the ones near
+        the top. *Does it change anything by itself?* is asked of whichever one
+        happens to be open, and an answer that only appeared on the investment
+        list would be missing from every screen somebody actually arrives on.
+      */}
+      <section className="drawer__section" data-testid="rung">
+        <h3 className="drawer__question">How deep into the process it reaches</h3>
+
+        <p className="drawer__answer">
+          <strong>
+            Rung {rung.rung} of {ladder.length} · {rung.name}
+          </strong>{' '}
+          — it {rung.what}.
+        </p>
+        <p className="drawer__meta">{rung.risk}</p>
+        <p className="drawer__meta">
+          The rung is the deepest thing it does, never the shallowest. The top of the ladder — {topRung.rung} ·{' '}
+          {topRung.name} — is empty: <strong>nothing in this design changes a register on its own authority.</strong>{' '}
+          This ordering is one person's and is meant to be argued with, in the way the sizes below are.
+        </p>
       </section>
 
       {/* -------------------------------------------------- WHERE IT IS NEEDED */}
@@ -339,7 +372,7 @@ export function CapabilityDrawer({
         <h3 className="drawer__question">What it would cost, and what it would return</h3>
 
         <p className="drawer__answer">
-          {/* The other ones, so 29 rather than 30 — this capability is in that list too. */}
+          {/* The other ones, so 24 rather than 25 — this capability is in that list too. */}
           One person’s estimate, sized by eye against the other {capabilitiesToBuild().length - 1}. Nothing above this line
           rests on it, and somebody who disagrees is giving this session exactly what it came for.
         </p>

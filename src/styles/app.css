@@ -623,6 +623,16 @@
    it should be findable without competing with the figures it sits under. Set
    as a link because it fetches a file, and underlined because a link that is
    only a colour is a link half the room cannot see. */
+/* Two ways to take the same thing away, side by side and wrapping together
+   rather than stacking — they are one control with two outputs, not two
+   controls. */
+.list__exports {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-xs) var(--space-sm);
+}
+
 .list__export {
   display: inline-block;
   margin-top: var(--space-xs);
@@ -1456,7 +1466,7 @@
 /* ====================================================================== BARS
    Three things in the capability drawer are drawn rather than written, because
    a letter cannot carry a comparison: an M says nothing about where it sits
-   among the other thirty-one, and a bar against the same scale says it without
+   among the other twenty-four, and a bar against the same scale says it without
    a sentence.
 
    The counted bar and the estimated ones are deliberately different shapes.
@@ -1538,7 +1548,7 @@
 }
 
 /* The two estimates, each a letter, a bar and the count of how many of the
-   thirty-two sit above it — the comparison in words beside the comparison in
+   twenty-five sit above it — the comparison in words beside the comparison in
    shape, because one of the two survives being printed in black and white and
    the other survives being read aloud. */
 .sized {
@@ -2199,7 +2209,7 @@
 }
 
 /* align-items: start, or a grid row stretches every box to the height of the
-   tallest thing in it — and the provenance log has twenty-seven capabilities
+   tallest thing in it — and the provenance log has twenty-one capabilities
    against the evidence store's three, which left three empty boxes the height
    of a viewport standing beside it. */
 .arch__layer-registers {
@@ -2680,6 +2690,7 @@
 
 .proposal__confidence,
 .proposal__open,
+.proposal__counterfactual,
 .proposal__as-at {
   max-width: 86ch;
   font-size: var(--fs-body-sm);
@@ -2693,6 +2704,51 @@
   background: var(--yellow-vlight);
   border: var(--border-default) dashed var(--yellow-light);
   padding: var(--space-xs);
+}
+
+/* What the answer turned on, in a solid rule rather than a dashed one: unlike
+   the open question it is not a gap in the estate, it is a fact the estate
+   holds — so it reads as a place to go rather than as something missing. */
+.proposal__counterfactual {
+  border-left: var(--border-accent) solid var(--surface-border);
+  padding-left: var(--space-xs);
+}
+
+/* What the record already decided about a question of this shape. Set on the
+   pale card surface rather than ruled, because it is neither a gap nor the
+   proposal itself — it is the ground the proposal is being taken against. */
+.proposal__precedent {
+  max-width: 86ch;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin-top: var(--space-xs);
+  background: var(--surface-card);
+  border: var(--border-default) solid var(--surface-border-light);
+  padding: var(--space-xs);
+}
+
+.proposal__precedent-list {
+  list-style: none;
+  margin: var(--space-xs) 0 0;
+  padding: 0;
+}
+
+.proposal__precedent-list li + li {
+  margin-top: var(--space-xs);
+}
+
+.proposal__precedent-what {
+  display: block;
+}
+
+.proposal__precedent-who,
+.proposal__precedent-more {
+  display: block;
+  color: var(--text-muted);
+}
+
+.proposal__precedent-more {
+  margin-top: var(--space-xs);
 }
 
 .proposal__as-at {
@@ -2864,26 +2920,6 @@
   padding: 0 var(--space-md);
 }
 
-/* The three doors. Side by side at laptop width so none of them is below the
-   fold: a way in you have to scroll to is not one. */
-.change__doors {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(30ch, 1fr));
-  gap: var(--space-md);
-  padding: var(--space-md);
-}
-
-.change__door {
-  border-top: var(--accent-bar-w) solid var(--green-dark);
-  background: var(--surface-card);
-  padding: var(--space-sm);
-}
-
-.change__door-title {
-  font-size: var(--fs-subheading);
-  color: var(--text-heading);
-}
-
 /* The eleven, as a rail. Numbered, because "step 5 of 11" is a fact about how
    much is left and a row of unnumbered labels is not. */
 .change__steps {
@@ -2947,8 +2983,7 @@
   margin-top: var(--space-lg);
 }
 
-.change__panel-title,
-.change__door-title {
+.change__panel-title {
   font-size: var(--fs-subheading);
   color: var(--text-heading);
 }
@@ -3235,6 +3270,33 @@
   margin-top: var(--space-2xs);
 }
 
+/* How long the queue as a whole has been standing, above the desks — the
+   judgement a reader needs before any single wait means anything. */
+.queue__ageing {
+  max-width: 86ch;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin-bottom: var(--space-sm);
+}
+
+/* The wait, in the body colour rather than the muted one: it is the finding on
+   this list, not a footnote under it. */
+.queue__age {
+  display: block;
+  color: var(--text-body);
+  margin-top: var(--space-2xs);
+}
+
+.queue__age .tag {
+  margin-left: var(--space-2xs);
+}
+
+.queue__blocking {
+  display: block;
+  color: var(--text-body);
+  margin-top: var(--space-2xs);
+}
+
 .queue__empty {
   max-width: 86ch;
   font-size: var(--fs-body-sm);
@@ -3413,4 +3475,787 @@
 
 .assume__adjusted .button {
   margin-top: var(--space-xs);
+}
+
+/* ============================================================== THE LADDER
+   Six rungs under the investment table, ordering the same capabilities by how
+   deep into the process they reach.
+
+   DRAWN AS A LADDER, WHICH MEANS THE NUMBER CARRIES THE POSITION. The rung
+   number is set large in its own column, so a reader scanning down sees the
+   climb without reading a word — and the list marker is suppressed, because an
+   ordered list numbering its own items beside a number that means something
+   would print every rung twice.
+
+   The empty rung is drawn like the others and not like a gap. Dashed, in the
+   same language "to build" uses for something that is not settled, and holding
+   a sentence rather than a blank: the top of this ladder is empty on purpose,
+   and a row that faded out would read as a rendering oversight instead of the
+   answer to the first question anybody asks.
+
+   The risk sentence is body text at full width because it is the content. The
+   capabilities are chips because they are a second reading of rows the reader
+   has already met in the table above; setting them as another table would
+   invite the two to be compared row by row, which is not what the ladder is
+   for. */
+.ladder {
+  max-width: 92ch;
+  margin: var(--space-lg) var(--space-md) var(--space-md);
+}
+
+.ladder__title {
+  font-size: var(--fs-section);
+  color: var(--text-heading);
+}
+
+.ladder__lead {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin-top: var(--space-2xs);
+}
+
+.ladder__rungs {
+  list-style: none;
+  margin: var(--space-sm) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--card-gap);
+}
+
+.ladder__rung {
+  background: var(--surface-card);
+  border: var(--border-default) solid var(--surface-border);
+  border-left: var(--accent-bar-w) solid var(--green);
+  padding: var(--space-sm) var(--space-md);
+}
+
+/* Not a gap: the same box, in the language this environment uses everywhere
+   else for something that does not exist yet. */
+.ladder__rung--empty {
+  background: var(--surface-white);
+  border-style: dashed;
+  border-left-color: var(--medium-grey);
+}
+
+.ladder__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-md);
+  align-items: baseline;
+}
+
+.ladder__name {
+  font-size: var(--fs-subheading);
+  color: var(--text-heading);
+}
+
+.ladder__number {
+  display: inline-block;
+  min-width: 1.6em;
+  font-size: var(--fs-heading);
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--green-dark);
+}
+
+.ladder__rung--empty .ladder__number {
+  color: var(--text-muted);
+}
+
+.ladder__what {
+  font-weight: var(--fw-regular);
+  color: var(--text-body);
+}
+
+/* The counted half, right-aligned against the name so the figures line up down
+   the ladder and the shape of "where the value is" can be read without adding
+   anything up. */
+.ladder__count {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ladder__count .table__sub {
+  display: block;
+}
+
+/* Full width under both, because the risk is the content and a sentence in a
+   column is a sentence nobody finishes. */
+.ladder__risk {
+  grid-column: 1 / -1;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin-top: var(--space-xs);
+}
+
+.ladder__none {
+  grid-column: 1 / -1;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  border-top: var(--border-default) dashed var(--medium-grey);
+  margin-top: var(--space-xs);
+  padding-top: var(--space-xs);
+}
+
+.ladder__none strong {
+  color: var(--text-heading);
+}
+
+.ladder__list {
+  grid-column: 1 / -1;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs) var(--space-sm);
+  margin: var(--space-xs) 0 0;
+  padding: 0;
+  border-top: var(--border-default) solid var(--surface-border);
+  padding-top: var(--space-xs);
+}
+
+.ladder__list li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2xs);
+}
+
+/* The count of places beside each name, so a rung's total can be seen to be
+   made of something rather than asserted. */
+.ladder__list .table__sub {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The row the drawer is open on, marked rather than tinted — the same
+   treatment the table gives its selected row. */
+.ladder__on {
+  font-weight: var(--fw-bold);
+  text-decoration-thickness: var(--accent-line-w);
+}
+
+/* ====================================================================== HOME
+   The front door: four tiles over four blocks, each carrying that block's
+   headline figures, what in it needs attention, and what a visitor can do
+   about it.
+
+   Two columns rather than four. Four tiles across a 1440px viewport leaves
+   each one about 300px wide, which is not enough for a sentence naming a
+   finding — and the findings are the reason the tile exists rather than
+   decoration on it. Two columns give every tile room for prose, and the four
+   still land above the fold at 1440x860.
+   ============================================================================ */
+.home {
+  padding-bottom: var(--space-lg);
+}
+
+.home__tiles {
+  list-style: none;
+  margin: var(--space-md) 0 0;
+  padding: 0 var(--space-md);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  gap: var(--space-md);
+}
+
+.home__tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-sm) var(--space-md);
+  background: var(--surface-white);
+  border: var(--border-default) solid var(--surface-border);
+  border-left: var(--accent-bar-w) solid var(--green);
+  border-radius: var(--radius-card);
+}
+
+.home__tile-title {
+  font-size: var(--fs-section);
+  color: var(--text-heading);
+}
+
+.home__tile-question {
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  margin-top: var(--space-2xs);
+}
+
+/* The headline figures, set as a row of counted numbers with what each one
+   counts underneath. A definition list because that is what it is: a figure
+   and the thing it is a figure of. */
+.home__figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  margin: 0;
+  padding: var(--space-xs) 0;
+  border-top: var(--border-default) solid var(--surface-border-light);
+  border-bottom: var(--border-default) solid var(--surface-border-light);
+}
+
+.home__figure {
+  min-width: 96px;
+  flex: 0 1 auto;
+}
+
+.home__figure-count {
+  font-size: var(--fs-section);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--lh-default);
+}
+
+.home__figure-of {
+  margin: 0;
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  max-width: 22ch;
+}
+
+.home__section-title {
+  font-size: var(--fs-label);
+  letter-spacing: var(--ls-widest);
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: var(--space-2xs);
+}
+
+.home__attention {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+.home__attention li {
+  font-size: var(--fs-body);
+  color: var(--text-body);
+  padding-left: var(--space-sm);
+  border-left: var(--border-strong) solid var(--yellow);
+}
+
+/* The sentence a tile prints where it has nothing to report, and the one
+   explaining why Integration has three actions rather than four. Quiet
+   because neither is a finding — both are the absence of one, said out loud
+   so that an empty space is never mistaken for an unfinished screen. */
+.home__quiet {
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  max-width: 62ch;
+  margin-top: var(--space-2xs);
+}
+
+.home__actions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+.home__actions li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-xs);
+  flex-wrap: wrap;
+}
+
+.home__action {
+  flex: 0 0 auto;
+}
+
+.home__action-returns {
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  flex: 1 1 20ch;
+}
+
+.home__open {
+  align-self: flex-start;
+  margin-top: var(--space-xs);
+}
+
+/* ================================================================ THE MONTH
+   What is left of the period switch that used to sit in the top bar. It
+   survives only on the five screens whose question has a month in it, and it
+   is styled to read as part of a sentence rather than as a setting: the label
+   is the screen's own question, the select sits on the same line, and the two
+   together read "rebuilds in ▾ June 2024".
+
+   Deliberately not a field with a boxed label. A control that looked like a
+   form control would read as a setting on the page, which is exactly what it
+   stopped being.
+   ============================================================================ */
+.asked {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-xs);
+  margin-top: var(--space-xs);
+  font-size: var(--fs-body);
+  color: var(--text-body);
+}
+
+.asked__label {
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+}
+
+.asked__select {
+  font-family: var(--font-base);
+  font-size: var(--fs-body);
+  color: var(--green-dark);
+  background: var(--surface-white);
+  border: 0;
+  border-bottom: var(--border-strong) solid var(--green);
+  border-radius: var(--radius-card);
+  padding: 0 var(--space-2xs) var(--space-2xs);
+  cursor: pointer;
+}
+
+.asked__select:focus-visible {
+  outline: var(--focus-ring-w) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* =================================================================== ACTIONS
+   What you can do in this block, under its table. This is where the "ways in"
+   went: a trigger is something you do inside a block, not a fifth place in the
+   ecosystem, so the fifteen actions live beside the estate they act on.
+
+   Set apart from the table above it by a rule and a tint rather than by a
+   card, because it is a continuation of the block rather than a panel beside
+   it — a reader scrolling past two hundred attributes should arrive at "and
+   here is what you can do about them".
+   ============================================================================ */
+.actions {
+  margin: var(--space-md) var(--space-md) var(--space-lg);
+  padding: var(--space-sm) var(--space-md) var(--space-md);
+  background: var(--green-vlight);
+  border-top: var(--border-accent) solid var(--green);
+}
+
+.actions__title {
+  font-size: var(--fs-label);
+  letter-spacing: var(--ls-widest);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.actions__list {
+  list-style: none;
+  margin: var(--space-xs) 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-sm) var(--space-md);
+}
+
+.actions__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  padding-top: var(--space-xs);
+  border-top: var(--border-default) solid var(--green-light);
+}
+
+/* The question somebody arrives with, above the name of the work — in that
+   order, because a person recognises their own question before they recognise
+   what the environment calls the answer. */
+.actions__question {
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.actions__name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  flex-wrap: wrap;
+}
+
+/* An action nothing answers yet: named in the same type as the ones that do,
+   because it is a real part of the programme rather than a placeholder, and
+   marked so nobody goes looking for a button that is not there. */
+.actions__label {
+  font-size: var(--fs-subheading);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+}
+
+.actions__count {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.actions__returns {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  max-width: 46ch;
+}
+
+.actions__note {
+  margin-top: var(--space-sm);
+  padding-top: var(--space-xs);
+  border-top: var(--border-default) solid var(--green-light);
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  max-width: 76ch;
+}
+
+/* The way back out of an open action. Above the action rather than below it,
+   so a visitor who followed a shared link into one can see, without scrolling,
+   which block they are standing in. */
+.actions__close {
+  margin: var(--space-md) 0 0 var(--space-md);
+}
+
+/* =====================================================================
+   THE ANATOMY OF AN ACTION
+   =====================================================================
+
+   One screen for all fifteen. The order down the page is the order of the
+   argument — the question and who will answer it, what you supply, the button
+   with the name of the work, the agents at work, what each came back with, and
+   only then what it did to the estate. Nothing here is per-action, and nothing
+   here may become per-action: a rule that holds in CSS as much as in the
+   component, because a block styled for one cell is how fifteen bespoke screens
+   start.
+   ------------------------------------------------------------------- */
+
+.action {
+  padding: var(--space-md) var(--space-md) var(--space-xl);
+  max-width: 112ch;
+}
+
+.action__question {
+  font-size: var(--fs-section);
+  color: var(--text-heading);
+  max-width: 70ch;
+  margin-top: var(--space-xs);
+}
+
+.action__section-title {
+  font-size: var(--fs-subheading);
+  color: var(--text-heading);
+}
+
+.action__lead,
+.action__ask-why,
+.action__field-help {
+  max-width: 86ch;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+}
+
+.action__field-help {
+  color: var(--text-muted);
+}
+
+.action__supply,
+.action__results,
+.action__changed,
+.action__export {
+  border-top: var(--border-default) solid var(--surface-border);
+  padding-top: var(--space-sm);
+  margin-top: var(--space-lg);
+}
+
+/* One thing asked, however many boxes it takes to answer it. A fieldset rather
+   than a heading and some inputs, so that the question is the group's label for
+   anybody reading it through assistive technology rather than only for anybody
+   looking at it. */
+.action__ask {
+  border: var(--border-default) solid var(--surface-border);
+  border-left: var(--accent-bar-w) solid var(--green-dark);
+  background: var(--surface-card);
+  padding: var(--space-sm);
+  margin: var(--space-sm) 0 0;
+}
+
+.action__ask:disabled {
+  border-left-color: var(--light-grey);
+  opacity: 0.72;
+}
+
+.action__ask-title {
+  font-size: var(--fs-subheading);
+  font-weight: var(--fw-bold);
+  color: var(--text-heading);
+  padding: 0;
+}
+
+.action__fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-top: var(--space-xs);
+}
+
+.action__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-width: 28ch;
+  flex: 1 1 28ch;
+}
+
+.action__field--wide {
+  flex-basis: 100%;
+}
+
+.action__field-label {
+  font-size: var(--fs-label);
+  letter-spacing: var(--ls-normal);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.action__input {
+  font: inherit;
+  font-size: var(--fs-body);
+  color: var(--text-body);
+  background: var(--white);
+  border: var(--border-default) solid var(--surface-border);
+  padding: var(--space-2xs) var(--space-xs);
+}
+
+.action__input:focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: 1px;
+}
+
+/* A library selected down to the article, drawn as chips under the document it
+   sits in. A native multiple-select hides everything past the fourth row and
+   wants a modifier key nobody uses, which would turn "selected out of a
+   structured library" into "typed into a box" in practice. */
+.action__group + .action__group {
+  margin-top: var(--space-xs);
+}
+
+.action__group-title {
+  font-size: var(--fs-label);
+  letter-spacing: var(--ls-normal);
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: var(--space-2xs);
+}
+
+.action__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs);
+}
+
+.action__chip-detail {
+  display: block;
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-regular);
+  opacity: 0.85;
+}
+
+.action__go {
+  margin-top: var(--space-md);
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+}
+
+.action__gate {
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  max-width: 76ch;
+}
+
+/* ---------------------------------------------------- the agents at work */
+
+.agentrun {
+  border-top: var(--border-default) solid var(--green-light);
+  background: var(--green-vlight);
+  padding: var(--space-sm);
+  margin-top: var(--space-lg);
+}
+
+.agentrun__title {
+  font-size: var(--fs-subheading);
+  color: var(--text-heading);
+}
+
+.agentrun__lead,
+.agentrun__note {
+  max-width: 86ch;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+}
+
+.agentrun__note {
+  color: var(--text-muted);
+  margin-top: var(--space-xs);
+  padding-top: var(--space-xs);
+  border-top: var(--border-default) solid var(--green-light);
+}
+
+.agentrun__steps {
+  list-style: none;
+  margin: var(--space-sm) 0 0;
+  padding: 0;
+}
+
+.agentrun__step {
+  display: grid;
+  grid-template-columns: minmax(18ch, 22ch) minmax(20ch, 34ch) 1fr;
+  gap: var(--space-xs);
+  align-items: baseline;
+  padding: var(--space-2xs) 0 var(--space-2xs) var(--space-xs);
+  border-left: var(--border-strong) solid var(--light-grey);
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+}
+
+.agentrun__step[data-state='reading'] {
+  border-left-color: var(--yellow);
+}
+
+.agentrun__step[data-state='done'] {
+  border-left-color: var(--green);
+}
+
+.agentrun__name {
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+}
+
+.agentrun__reads,
+.agentrun__found {
+  color: var(--text-body);
+}
+
+.agentrun__step[data-state='reading'] .agentrun__found {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/* ------------------------------------------------- one block per agent */
+
+.action__block {
+  border-top: var(--border-default) solid var(--surface-border);
+  padding-top: var(--space-sm);
+  margin-top: var(--space-md);
+}
+
+.action__block-title {
+  font-size: var(--fs-subheading);
+  color: var(--text-heading);
+}
+
+/* Attribution on the block rather than under the whole answer: four agents
+   returned four kinds of suggestion about one requirement, and "the agents said
+   so" would have thrown away the only property that makes any of it checkable. */
+.action__block-by {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2xs) var(--space-xs);
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+}
+
+.action__block-reads {
+  font-weight: var(--fw-regular);
+  color: var(--text-muted);
+  flex: 1 1 40ch;
+}
+
+.action__headline {
+  font-size: var(--fs-subheading);
+  color: var(--text-heading);
+  margin-top: var(--space-xs);
+}
+
+.action__empty {
+  max-width: 86ch;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  background: var(--surface-card);
+  border-left: var(--border-strong) solid var(--light-grey);
+  padding: var(--space-xs);
+  margin-top: var(--space-xs);
+}
+
+/* ------------------------------------------------------- one suggestion */
+
+.suggestion {
+  margin-top: var(--space-sm);
+  padding-top: var(--space-xs);
+  border-top: var(--border-default) solid var(--surface-border-light);
+}
+
+.suggestion__says {
+  font-size: var(--fs-body);
+  color: var(--text-body);
+  max-width: 92ch;
+}
+
+.suggestion__note {
+  margin-top: var(--space-xs);
+  padding: var(--space-xs);
+  border-left: var(--border-strong) solid var(--light-grey);
+  background: var(--surface-card);
+}
+
+.suggestion__note--warn {
+  border-left-color: var(--yellow);
+  background: var(--yellow-vlight);
+}
+
+/* The payload of the whole path. Against the row that caused it, dated, with
+   the readings already in force — under the panel it is a footnote nobody
+   reads. */
+.suggestion__note--conflict {
+  border-left-color: var(--yellow);
+  background: var(--yellow-vlight);
+}
+
+.suggestion__note-says {
+  font-size: var(--fs-body);
+  color: var(--text-heading);
+  max-width: 86ch;
+}
+
+.suggestion__note-detail {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  max-width: 86ch;
+  margin-top: var(--space-2xs);
+}
+
+/* Where an answer goes on to. Under the answer rather than beside it: a way
+   onward offered before the answer has been read is a way past the answer. */
+.action__onward-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(28ch, 1fr));
+  gap: var(--space-sm);
+  margin-top: var(--space-sm);
+}
+
+.action__onward-door {
+  border-top: var(--accent-bar-w) solid var(--green-dark);
+  background: var(--surface-card);
+  padding: var(--space-sm);
+}
+
+.action__onward-title {
+  font-size: var(--fs-subheading);
+  color: var(--text-heading);
+}
+
+.action__onward {
+  border-top: var(--border-default) solid var(--surface-border);
+  padding-top: var(--space-sm);
+  margin-top: var(--space-lg);
 }

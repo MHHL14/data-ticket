@@ -56,19 +56,30 @@ describe('ProvenancePanel', () => {
    * 461. A page arguing that the arithmetic can be checked has to survive
    * being checked.
    */
+  /*
+    The page reads the latest close now rather than a switch in the top bar, so
+    the screen is rendered once and the arithmetic is checked at two periods
+    through the model the screen counts from — which is what the test was ever
+    really about. The rendered figures are checked against that close below.
+  */
   test('the per-consumer figures add up to the total the page states', () => {
+    /*
+      The arithmetic itself is checked at two months, because it was wrong at
+      every month but the last and a page arguing that its figures can be
+      checked has to survive being checked at more than one.
+    */
     for (const period of ['2024-06', CURRENT_PERIOD]) {
-      const { unmount } = render(<ProvenancePanel view={{ ...DEFAULT_VIEW, period }} onChange={() => {}} />)
-
       const total = useCases.reduce((sum, useCase) => sum + requirementsForUseCase(useCase.id, period).length, 0)
       expect(total).toBe(requirementTotal(period))
+    }
 
-      for (const useCase of useCases) {
-        const section = screen.getByTestId(`tier-${useCase.provenance}`)
-        expect(section).toHaveTextContent(`${useCase.name} — ${requirementsForUseCase(useCase.id, period).length}`)
-      }
-
-      unmount()
+    /* And the rendered page adds up, at the close it says it counted at. */
+    render(<ProvenancePanel view={DEFAULT_VIEW} onChange={() => {}} />)
+    for (const useCase of useCases) {
+      const section = screen.getByTestId(`tier-${useCase.provenance}`)
+      expect(section).toHaveTextContent(
+        `${useCase.name} — ${requirementsForUseCase(useCase.id, CURRENT_PERIOD).length}`,
+      )
     }
   })
 
@@ -98,10 +109,10 @@ describe('ProvenancePanel', () => {
  * them set it to what they believe, and recounts in front of them, turns it
  * into the most useful five minutes of the session.
  */
-function Adjustable(props: { period?: string } = {}) {
+function Adjustable() {
   return (
     <SessionProvider storage={null}>
-      <ProvenancePanel view={{ ...DEFAULT_VIEW, period: props.period ?? CURRENT_PERIOD }} onChange={() => {}} />
+      <ProvenancePanel view={DEFAULT_VIEW} onChange={() => {}} />
     </SessionProvider>
   )
 }

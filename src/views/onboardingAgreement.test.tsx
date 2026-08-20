@@ -27,7 +27,7 @@ const PERIODS: Period[] = ['2022-01', '2022-06', '2026-06']
 /** The entities the sourcing screen marks as onboarding, read off the rendered table. */
 function onboardingOnSourcingScreen(period: Period): string[] {
   const { unmount } = render(
-    <SourcingView view={{ ...DEFAULT_VIEW, destination: 'sourcing', tab: 'entities', period }} onChange={() => {}} />,
+    <SourcingView view={{ ...DEFAULT_VIEW, destination: 'sourcing', tab: 'entities', askedPeriod: period }} onChange={() => {}} />,
   )
 
   const table = screen.getByRole('table', { name: 'Entities delivering into the estate' })
@@ -80,7 +80,7 @@ describe('who is onboarding, asked on two screens', () => {
   test('neither screen calls the opening month a migration month', () => {
     const { unmount } = render(
       <SourcingView
-        view={{ ...DEFAULT_VIEW, destination: 'sourcing', tab: 'entities', period: '2022-01' }}
+        view={{ ...DEFAULT_VIEW, destination: 'sourcing', tab: 'entities', askedPeriod: '2022-01' }}
         onChange={() => {}}
       />,
     )

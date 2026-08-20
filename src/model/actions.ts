@@ -1,0 +1,556 @@
+import type { BlockId, TriggerId } from './types'
+import type { Period } from './periods'
+import type { Proposal } from './proposals'
+import type { RaisedDemand } from './demand'
+/*
+  Type-only, and it has to stay that way. `derive/withSession` reads half the
+  model, so a value imported from it here would close a cycle through every
+  screen that resolves an address. What a declaration gets is the estate handed
+  to it as an argument — which is also what stops a declaration counting a
+  figure of its own behind the session layer's back.
+*/
+import type { Estate } from '../derive/withSession'
+import type { ViewState } from '../routes'
+/*
+  The declarations themselves. They import their types back from here, and only
+  as types — so the cycle exists on paper and not at run time, which is what
+  lets the fifteen and what runs them live in one file.
+*/
+import { deriveDataRequirements } from '../actions/deriveDataRequirements'
+import { proposeTheGoldenSource } from '../actions/proposeTheGoldenSource'
+import { proposeTheMapping } from '../actions/proposeTheMapping'
+import { proposeDqRequirements } from '../actions/proposeDqRequirements'
+import {
+  checkAvailability,
+  explainThisTransformation,
+  searchTheRepository,
+  showTheRules,
+} from '../actions/exploreActions'
+import {
+  assembleTheEvidencePack,
+  showTheBuildChain,
+  showTheDefinitionAsItStood,
+  traceToSource,
+} from '../actions/proveActions'
+import { checkTheApprovalQueue, checkTheDeliveries, runTheChecks } from '../actions/runActions'
+
+/**
+ * THE FIFTEEN THINGS A PERSON CAN COME HERE TO DO.
+ *
+ * The blocks are where you are; the triggers are what you came to do. Until
+ * now those were two axes of navigation — pick a way in, then pick a block —
+ * and a visitor had to choose twice before seeing anything. They are one axis
+ * now: an action is a thing you do *inside* a block, and this file is the only
+ * place the fifteen are written down.
+ *
+ * One declaration, read by three screens. The home dashboard lists a block's
+ * actions on its tile, the block screen lists them again under its table, and
+ * the action shell will run them. Three lists of the same fifteen, written
+ * three times, is how two of them come to disagree about what this environment
+ * can do — which in a place whose entire argument is that the same figure
+ * counted twice must agree is not a tidiness problem.
+ *
+ * **Fifteen and not sixteen.** Integration & Products has three: no capability
+ * in the catalogue answers *was it built properly this month*, and drawing an
+ * action with no agent behind it would fill the grid at the cost of hiding the
+ * one finding that block exists to make — that it is served entirely by its
+ * neighbours' agents and owns none of its own.
+ *
+ * **The button never says Run.** It says the name of the work, because a
+ * person about to hand a question to four agents should be able to read what
+ * they are about to set going without having read the paragraph above it.
+ */
+
+/* ======================================================================== */
+/*  AN ACTION IS DECLARED, NOT WRITTEN                                      */
+/* ======================================================================== */
+
+/**
+ * THE ANATOMY OF AN ACTION, WRITTEN DOWN ONCE SO IT CAN BE DRAWN ONCE.
+ *
+ * Seven stages and an export — the question with the agents that will work on
+ * it · what you supply · the button with the name of the work · the agents
+ * running visibly · one result block per agent · the decision per row · what it
+ * did to the environment, counted · and the file you take away. `ui/Action.tsx`
+ * draws every one of those and knows nothing about any particular action.
+ *
+ * **The failure mode this shape exists to prevent is fifteen bespoke screens.**
+ * A screen written per action would be fifteen chances to draw the basis
+ * differently, fifteen empty states nobody rehearsed, and fifteen places for
+ * "the agents ran" to quietly become "the form submitted". So when a cell seems
+ * to need something the shell cannot do, the thing to change is what is
+ * declared here — a new field kind, a new note tone — and never a special case
+ * in the component. Everything below is a vocabulary rather than a hook: adding
+ * to it costs every action a little and costs no action anything specific.
+ *
+ * **The declaration computes; it does not fetch and it does not guess.** There
+ * is no language model anywhere in this environment. A `run` is a pure function
+ * of the estate as this visitor has left it, the period, and what the person
+ * supplied — call it twice and it answers twice the same. The *interaction* is
+ * agentic; the intelligence is prepared, which is exactly what you want in a
+ * room where a live model proposing nonsense halfway through would cost the
+ * conversation.
+ */
+
+/** The kinds of thing a person can be asked for. A vocabulary, not a list of screens. */
+export type FieldKind =
+  /** One line. */
+  | 'text'
+  /** Several — the box somebody describes what they want in. */
+  | 'longtext'
+  /** A number typed as text, so an empty box is empty rather than nought. */
+  | 'number'
+  /** Exactly one of a list. */
+  | 'choice'
+  /** Any number of a list, drawn as chips so the whole list is visible at once. */
+  | 'multi'
+  /**
+   * A REPORTING MONTH OUT OF THE RECORD'S OWN PERIODS, AND THE ONE FIELD THE
+   * SHELL TREATS AS MORE THAN A BOX.
+   *
+   * The month left the top bar because it framed everything: an attribute, a
+   * term, a register and a delivery agreement simply exist, and a control above
+   * all of them made the whole environment read as *the state of June 2026*. It
+   * comes back here, inside the questions that genuinely have a month in them —
+   * Run and Prove — labelled with that action's own words rather than with
+   * "reporting period", so that read aloud the control and its value are the
+   * sentence: *reading the close of ▾ June 2024*.
+   *
+   * A declaration that asks for one is asking its whole question at that month,
+   * so the shell answers it there: the month the person picked is the period
+   * every agent is run at, the period a decision is recorded at, and the period
+   * the file is named for. Anything less would leave one action able to show a
+   * June answer under a March filename — the same figure expressed twice, which
+   * is the failure this whole environment argues against. It rides in the
+   * address for the same reason, so that the answer forwards.
+   *
+   * At most one per declaration. Two months in one question are two questions.
+   */
+  | 'period'
+
+export interface FieldOption {
+  value: string
+  label: string
+  /**
+   * The heading this option sits under, where the list has headings. It is what
+   * lets a regulation library be offered *down to the article* out of an
+   * ordinary multi-select rather than out of a widget written for it — the
+   * document is the group, the article is the option, and the shell has never
+   * heard of either.
+   */
+  group?: string
+  /** A line under the option, where the option needs one to be choosable. */
+  detail?: string
+}
+
+export interface ActionField {
+  id: string
+  label: string
+  kind: FieldKind
+  /**
+   * Where the options come from, computed rather than written out. A catalogue
+   * copied into a declaration is a catalogue that will disagree with itself by
+   * the end of the quarter.
+   */
+  options?: () => FieldOption[]
+  placeholder?: string
+  /** What the sentence under the field says, where it needs one. */
+  help?: string
+  /** Whether the run is gated on it. */
+  required?: boolean
+  /**
+   * What the box holds on arrival — a constant, or something read out of the
+   * address.
+   *
+   * The second form is what lets a forwarded link land on a question that is
+   * already asked rather than on an empty form. `#/quality?do=prove&period=2024-06`
+   * arrives with June 2024 in the month box, and a search reached from an old
+   * `?q=` arrives with the wording in it, without the shell having heard of
+   * either action. It is read once, on arrival: a field is what somebody typed
+   * from then on, and an initial value that kept overwriting it would be the
+   * form arguing with the person filling it in.
+   */
+  initial?: string | string[] | ((view: ViewState) => string | string[])
+}
+
+/**
+ * One thing the person is asked, which may take more than one field to answer.
+ *
+ * *Which report* is a name, a kind, a cadence and a grain — four boxes and one
+ * question. Splitting it into four questions would make a five-question intake
+ * read as a fourteen-question form, which is the difference between a short
+ * guided sequence and the thing this environment exists to argue against.
+ */
+export interface SubQuestion {
+  id: string
+  asks: string
+  why: string
+  fields: readonly ActionField[]
+}
+
+/**
+ * ONE AGENT, AND THE ONE BLOCK IT COMES BACK WITH.
+ *
+ * One apiece, deliberately. A block that two agents contributed to could not be
+ * attributed to either, and *which agent said this* is the question the whole
+ * provenance argument rests on — so the block is identified by the capability
+ * that produced it and by nothing else.
+ */
+export interface ActionAgent {
+  /** The capability in the catalogue that would do this. Its name and registers come from there. */
+  capabilityId: string
+  /** What it reads, in words a visitor can check against the register list. */
+  reads: string
+  /** What it is doing while it reads, shown in the present tense while it runs. */
+  doing: string
+  title: string
+  lead: string
+  /** Why a block came back with nothing. An empty panel is the one thing it may never be. */
+  emptyBecause: string
+}
+
+/** How a note beside a row is drawn, and how loudly. */
+export type NoteTone = 'plain' | 'warn' | 'conflict'
+
+/**
+ * Something the agent has to say about a row beyond the row itself.
+ *
+ * The conflict is why this exists. *You have just created the fourth definition
+ * of default status* is not a second row and it is not a footnote at the bottom
+ * of a panel — it belongs against the requirement that caused it, with the
+ * readings already in force and the reports that stop reconciling, or a visitor
+ * reads past it.
+ */
+export interface ResultNote {
+  tone: NoteTone
+  says: string
+  detail?: string
+  table?: {
+    caption: string
+    head: readonly string[]
+    rows: readonly (readonly string[])[]
+    /** The row of the table that is the visitor's own, where one is. */
+    mine?: number
+  }
+  list?: readonly { what: string; says: string; flag?: string }[]
+}
+
+export interface ResultRow {
+  id: string
+  /** What the agent is saying about this row, in one line. */
+  says: string
+  /**
+   * The decision, where this row carries one.
+   *
+   * Null on a row that reports rather than proposes — the seven-degree answer
+   * for a datum is a fact about the estate and there is nothing to accept about
+   * it. Drawing three buttons under one anyway would be the environment asking
+   * for a decision it cannot record, which is worse than not offering one.
+   */
+  proposal: Proposal | null
+  notes: readonly ResultNote[]
+}
+
+/** What one agent came back with. */
+export interface AgentAnswer {
+  /** The one line it reports as it finishes, in the run and above its block. */
+  found: string
+  /** A counted sentence above the rows, where the block has one. */
+  headline?: string
+  rows: readonly ResultRow[]
+}
+
+/** Every agent's answer, keyed by the capability that produced it. */
+export type ActionOutcome = Record<string, AgentAnswer>
+
+export interface ActionInput {
+  answers: Readonly<Record<string, string | string[]>>
+  /** The estate as this visitor has left it. The only door into a derivation. */
+  estate: Estate
+  period: Period
+  /**
+   * What the answer is about, once the work has been set going: the report that
+   * was raised, or the datum that was chosen.
+   *
+   * It is the one thing about a run that goes into the address, which is what
+   * makes an answer forwardable and what makes a reload land on the answer
+   * rather than on an empty form. A declaration that wants to survive being
+   * shared therefore puts everything it needs into the subject — the half-typed
+   * form does not travel, on the same rule the rest of this environment follows.
+   */
+  subject: string | null
+}
+
+/** What the shell may do to the session on the visitor's behalf when the work starts. */
+export interface CommitApi {
+  estate: Estate
+  raiseDemand: (demand: RaisedDemand) => void
+  period: Period
+}
+
+/**
+ * WHERE AN ANSWER GOES ON TO, WHERE IT GOES ON ANYWHERE.
+ *
+ * Declared rather than written into a screen, for the reason everything else
+ * here is: an action that offered a way onward from inside the shell would be
+ * the first branch in the shell that knew which action it was drawing.
+ *
+ * It exists because the same chain is entered at more than one point. Deriving
+ * requirements for a demand nobody has raised before is one of three ways a
+ * change arrives — the other two being a change to a report that already exists
+ * and a change at a register, traced backwards — and those two are the ones
+ * that carry the volume in real life. They were reachable only from a screen
+ * this action replaced, so without this they would still run and nobody could
+ * get to them.
+ */
+export interface ActionOnward {
+  label: string
+  detail: string
+  /**
+   * What changes in the address. Merged over the open view.
+   *
+   * A function where the onward move is about the thing this run answered
+   * about — the datum that was traced, the wording that was searched for. A
+   * "see it drawn" that landed on the lineage tab with nothing selected would
+   * be a way onward that made the visitor start again, which is worse than not
+   * offering one.
+   */
+  go: Partial<ViewState> | ((subject: string | null) => Partial<ViewState>)
+}
+
+export interface ActionRun {
+  asks: readonly SubQuestion[]
+  agents: readonly ActionAgent[]
+  /** Ways onward from this answer. Drawn under it, never instead of it. */
+  seeAlso?: readonly ActionOnward[]
+  /**
+   * What has to exist before the agents can answer, and what the answer is
+   * about. Returns the subject — the demand it raised, or the datum that was
+   * chosen — or null where the action needs nothing to exist first.
+   */
+  commit?: (answers: Readonly<Record<string, string | string[]>>, api: CommitApi) => string | null
+  run: (input: ActionInput) => ActionOutcome
+  /** What the file a visitor takes away is called. */
+  exportAs: string
+}
+
+export interface Action {
+  id: string
+  block: BlockId
+  trigger: TriggerId
+  /** The question somebody arrives with, in their words rather than the model's. */
+  question: string
+  /** The name of the work. Never "Run". */
+  button: string
+  /** What comes back, so a tile can say what it would produce before it produces it. */
+  returns: string
+  /**
+   * THE SCREEN THAT ALREADY ANSWERS THIS, WHERE ONE DOES.
+   *
+   * Four of the fifteen have an answer in the environment today — the four
+   * screens that used to be the "ways in", each of which turns out to be one
+   * block's action of one trigger wearing a navigation group as a hat. They
+   * are addressed through the block now: `#/requirements?do=explore` rather
+   * than `#/explore`.
+   *
+   * The other eleven answer null, and the screens listing them say so in
+   * words. A declaration that claimed an answer which is not there would put
+   * a button on a tile that leads nowhere, and a button that visibly does
+   * nothing does not read as candid — it reads as broken.
+   */
+  answeredBy: TriggerId | null
+  /**
+   * WHAT THE SHELL NEEDS TO RUN IT, WHERE IT HAS BEEN DECLARED.
+   *
+   * The point of the whole file. An action with one of these is a working
+   * action: `ui/Action.tsx` draws its sub-questions, runs its agents, shows
+   * their blocks and records the decisions, and knows nothing about which
+   * action it happens to be drawing. An action without one is named on its
+   * block and marked as not built yet, which is candid; a button that lights up
+   * and does nothing is not.
+   */
+  runs?: ActionRun
+}
+
+export const ACTIONS: readonly Action[] = [
+  /* ------------------------------------------- Requirements & Definitions */
+  {
+    id: 'search-the-repository',
+    block: 'requirements',
+    trigger: 'explore',
+    question: 'I want to search the requirements repository',
+    button: 'Search the repository',
+    returns: 'whether this concept exists already, in which reports, under which definition — and the near misses',
+    answeredBy: 'explore',
+    runs: searchTheRepository,
+  },
+  {
+    id: 'derive-data-requirements',
+    block: 'requirements',
+    trigger: 'change',
+    question: 'A new reporting demand is arriving. What do I need?',
+    button: 'Derive data requirements',
+    returns: 'requirements in stacks, each with its term, attribute, critical status, quality demands and availability',
+    answeredBy: 'change',
+    runs: deriveDataRequirements,
+  },
+  {
+    id: 'check-the-approval-queue',
+    block: 'requirements',
+    trigger: 'run',
+    question: 'What is waiting for approval, and on whose desk?',
+    button: 'Check the approval queue',
+    returns: 'the new terms that are stuck, how long they have waited, and who is holding each one',
+    answeredBy: null,
+    runs: checkTheApprovalQueue,
+  },
+  {
+    id: 'show-the-definition-as-it-stood',
+    block: 'requirements',
+    trigger: 'prove',
+    question: 'Which definition held in June 2024?',
+    button: 'Show the definition as it stood',
+    returns: 'the wording of the time, the change that replaced it, and the reason it was replaced',
+    answeredBy: null,
+    runs: showTheDefinitionAsItStood,
+  },
+
+  /* ------------------------------------------------------------- Sourcing */
+  {
+    id: 'check-availability',
+    block: 'sourcing',
+    trigger: 'explore',
+    question: 'Do we have this already, and for which entities?',
+    button: 'Check availability',
+    returns: 'the seven-degree answer per entity, with how far back the history goes',
+    answeredBy: null,
+    runs: checkAvailability,
+  },
+  {
+    id: 'propose-the-golden-source',
+    block: 'sourcing',
+    trigger: 'change',
+    question: 'Where should this come from?',
+    button: 'Propose the golden source',
+    returns: 'the authoritative register with its reasoning, the candidates that contradict it, and a draft amendment',
+    answeredBy: null,
+    runs: proposeTheGoldenSource,
+  },
+  {
+    id: 'check-this-periods-deliveries',
+    block: 'sourcing',
+    trigger: 'run',
+    question: 'What arrived this month?',
+    button: 'Check the deliveries',
+    returns: 'per entity: on time, complete, and where it departs from what was signed',
+    answeredBy: null,
+    runs: checkTheDeliveries,
+  },
+  {
+    id: 'trace-to-source',
+    block: 'sourcing',
+    trigger: 'prove',
+    question: 'Where did this figure come from?',
+    button: 'Trace to source',
+    returns: 'the path back to the register it originated in, with the breaks in it marked',
+    answeredBy: null,
+    runs: traceToSource,
+  },
+
+  /* --------------------------------------------- Integration & Products */
+  {
+    id: 'explain-this-transformation',
+    block: 'integration',
+    trigger: 'explore',
+    question: 'What does this step actually do?',
+    button: 'Explain this transformation',
+    returns: 'the logic in plain language, tied back to the lexicon term and the attribute',
+    answeredBy: null,
+    runs: explainThisTransformation,
+  },
+  {
+    id: 'propose-the-mapping',
+    block: 'integration',
+    trigger: 'change',
+    question: 'How does this get from source to data product?',
+    button: 'Propose the mapping',
+    returns: 'the proposed step and where it would land',
+    answeredBy: null,
+    runs: proposeTheMapping,
+  },
+  {
+    id: 'show-the-build-chain',
+    block: 'integration',
+    trigger: 'prove',
+    question: 'Show me the chain from source to reported line',
+    button: 'Show the build chain',
+    returns: 'the whole chain, with the undocumented steps marked as undocumented',
+    answeredBy: null,
+    runs: showTheBuildChain,
+  },
+
+  /* --------------------------------------- Quality, Controls & Lineage */
+  {
+    id: 'show-the-rules',
+    block: 'quality',
+    trigger: 'explore',
+    question: 'Which rules watch this, and what do they check?',
+    button: 'Show the rules',
+    returns: 'the rules standing over this attribute, or the fact that there are none',
+    answeredBy: null,
+    runs: showTheRules,
+  },
+  {
+    id: 'propose-dq-requirements',
+    block: 'quality',
+    trigger: 'change',
+    question: 'Which quality demands follow from this?',
+    button: 'Propose DQ requirements',
+    returns: 'draft checks derived from the definition and the critical status',
+    answeredBy: null,
+    runs: proposeDqRequirements,
+  },
+  {
+    id: 'run-the-checks',
+    block: 'quality',
+    trigger: 'run',
+    question: 'Run the checks on a month and show me what broke',
+    button: 'Run the checks',
+    returns: 'outcomes per entity, with the deviations and how large each one is',
+    answeredBy: 'run',
+    runs: runTheChecks,
+  },
+  {
+    id: 'assemble-the-evidence-pack',
+    block: 'quality',
+    trigger: 'prove',
+    question: 'Somebody is asking what stands behind this control',
+    button: 'Assemble the evidence pack',
+    returns: 'what ran, what came out, and who signs — as something you can hand over',
+    answeredBy: 'prove',
+    runs: assembleTheEvidencePack,
+  },
+]
+
+export function actionsForBlock(blockId: BlockId): Action[] {
+  return ACTIONS.filter((action) => action.block === blockId)
+}
+
+export function actionsForTrigger(trigger: TriggerId): Action[] {
+  return ACTIONS.filter((action) => action.trigger === trigger)
+}
+
+/**
+ * Null rather than a throw, for the reason every other lookup reached from a
+ * URL answers null: an address is typed, truncated and forwarded, and a blank
+ * screen with a stack trace is the one failure this environment cannot afford
+ * in front of the people it is being shown to.
+ */
+export function actionById(id: string): Action | null {
+  return ACTIONS.find((action) => action.id === id) ?? null
+}
+
+/** The action a block answers with a given trigger, where it has one. */
+export function actionFor(blockId: BlockId, trigger: TriggerId): Action | null {
+  return ACTIONS.find((action) => action.block === blockId && action.trigger === trigger) ?? null
+}

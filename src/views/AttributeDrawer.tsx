@@ -48,15 +48,14 @@ import { useEstate } from '../ui/SessionContext'
  * Requirements screen. That is the whole reason a capability has no home: the
  * sourcing section belongs to Sourcing whatever screen it is painted on.
  *
- * The build section is declared against the **semantic bridge**, not the
- * transformation proposal, and the difference is not pedantry. This drawer
+ * The build section is declared against the **semantic bridge**, not the PDM
+ * functional mapping, and the difference is not pedantry. This drawer
  * describes a transformation that already exists and cannot say what it does;
  * reading an existing transformation and saying what it means is the semantic
  * bridge, and the spec puts the semantic bridge in this block for exactly
- * that reason. The transformation proposal proposes a *new* transformation for
- * a requirement nothing has been built for yet, and there is nowhere in the
- * environment today where that happens — so it is declared nowhere, and its
- * count of zero is a true statement about how far the environment has got.
+ * that reason. The mapping proposes where a requirement nothing has been built
+ * for yet would *land*, which is a different question asked at a different
+ * moment — and it is declared where that moment is, inside the intake.
  */
 export { touchpoints } from './attributeTouchpoints'
 
@@ -72,7 +71,7 @@ export { touchpoints } from './attributeTouchpoints'
  * any entity has completed a first year there is no steady-state supplier to
  * judge on, so the sentence must not claim there was one.
  */
-function basisLine(basis: AvailabilityBasis, meaningfulPresence: number): string {
+function basisLine(basis: AvailabilityBasis, meaningfulPresence: number, period: Period): string {
   /*
     The same sentence the sourcing screen's caption makes about the same
     entities, because a visitor can hold the two open side by side. "Past a full
@@ -83,23 +82,23 @@ function basisLine(basis: AvailabilityBasis, meaningfulPresence: number): string
   */
   const scope = basis.steadyState
     ? 'past a full year of delivery or already delivering when this record opened'
-    : 'delivering at this period'
+    : `delivering as at ${periodLabel(period)}`
   const settledOnMeaning = 'Settled on the definition, before supply was asked about: '
 
   switch (basis.reason) {
     case 'no-term':
       return `${settledOnMeaning}nothing in the lexicon says what this is, and the data arrives anyway. That is the one degree nobody goes looking for, because you cannot search for a definition you do not know is missing.`
     case 'term-not-yet-requested':
-      return `${settledOnMeaning}as at this period nobody had yet asked for this term, while the data was already being delivered against it.`
+      return `${settledOnMeaning}as at ${periodLabel(period)} nobody had yet asked for this term, while the data was already being delivered against it.`
     case 'awaiting-approval':
-      return `${settledOnMeaning}the term sat in the approval queue at this period, so what this is had not been agreed.`
+      return `${settledOnMeaning}the term sat in the approval queue at ${periodLabel(period)}, so what this is had not been agreed.`
     case 'conflict':
       return `${settledOnMeaning}the definition is agreed, and more than one consumer reads it differently anyway.`
     case 'not-sourced':
       return 'No source is registered for it. It is modelled and it is agreed, and nothing arrives from anybody — which is why every entity below reads zero: there is no feed here to be incomplete about.'
     case 'nothing-delivered':
       return basis.best === null
-        ? 'No entity was delivering at this period, so there is nothing anywhere to extend.'
+        ? `No entity was delivering as at ${periodLabel(period)}, so there is nothing anywhere to extend.`
         : `No entity delivers it meaningfully. The strongest, ${basis.best.entityName}, is at ${Math.round(
             basis.best.fraction * 100,
           )}% — below the ${Math.round(meaningfulPresence * 100)}% at which a feed is something you can build on.`
@@ -215,7 +214,7 @@ export function AttributeDrawer({
                 */
                 <p className="drawer__definition" data-testid="definition">
                   This term <strong>did not exist yet</strong> at {periodLabel(period)}. It was first requested in{' '}
-                  {recordDateLabel(term.requestedAt)}, so as at this period there is no definition to state — and
+                  {recordDateLabel(term.requestedAt)}, so as at {periodLabel(period)} there is no definition to state — and
                   nothing downstream of one either.
                 </p>
               ) : (
@@ -274,15 +273,26 @@ export function AttributeDrawer({
                   </ul>
                   <p className="callout__note">
                     Each of these is defensible on its own. Together, the two reports will not reconcile — and nothing
-                    today says so until someone tries to tie the figures out.
+                    today says so until someone tries to tie the figures out. What would notice it is the same agent
+                    that proposes the term above: proposing a term and noticing that two reports have been reading one
+                    differently are the same comparison against a different set, so neither can be built without the
+                    other.
                   </p>
+                  {/*
+                    Named without a way through, which is the one place in this
+                    environment that is deliberate. The agent that would notice
+                    this is the same agent named under the answer above, and
+                    that footer is already a control. A second button with the
+                    same name in the same section would give the panel two
+                    doors into one drawer and read as two capabilities — which
+                    is precisely the reading this fold exists to prevent. The
+                    sentence explaining that sits in the note above rather than
+                    here, because this line is set as a small-caps label and a
+                    sentence in it would be forty words of capitals.
+                  */}
                   <p className="callout__requires">
                     <span>Requires · </span>
-                    <CapabilityName
-                      capabilityId={conflictDetection.id}
-                      name={conflictDetection.name}
-                      onOpenCapability={onOpenCapability}
-                    />
+                    <CapabilityName capabilityId={conflictDetection.id} name={conflictDetection.name} />
                   </p>
                 </div>
               )}
@@ -308,7 +318,7 @@ export function AttributeDrawer({
                 the same defect wearing a different statistic.
               */}
               <p className="drawer__meta" data-testid="availability-basis">
-                {basisLine(basis, estate.MEANINGFUL_PRESENCE)}
+                {basisLine(basis, estate.MEANINGFUL_PRESENCE, period)}
                 {basis.reason === 'weakest-entity' &&
                   basis.onboarding.length > 0 &&
                   ` ${basis.onboarding
@@ -321,7 +331,7 @@ export function AttributeDrawer({
               </p>
 
               {coverage.length === 0 ? (
-                <p className="drawer__meta">No entity delivers anything at this period.</p>
+                <p className="drawer__meta">No entity delivers anything as at {periodLabel(period)}.</p>
               ) : (
                 <>
                   {/*

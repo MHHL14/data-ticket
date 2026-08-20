@@ -7,13 +7,15 @@ import type { ViewState } from '../routes'
 import { dataProductById, dataProductsAsAt } from '../model/dataProducts'
 import { rebuildsIn } from '../model/rebuilds'
 import { transformations, undocumentedTransformations, transformationsOutsidePlatform } from '../model/transformations'
-import { capabilityById } from '../model/capabilities'
+import { capabilities, capabilityById } from '../model/capabilities'
+import { initiativeById } from '../model/initiatives'
+import { blocksFor } from '../model/touchpoints'
 import { blocksNoInitiativeCovers } from '../derive/initiatives'
 import { leadTimeFor } from '../derive/leadTime'
 import { attributesInNoProduct } from '../derive/build'
 
-const AT_2022: ViewState = { ...DEFAULT_VIEW, destination: 'integration', period: '2022-06' }
-const AT_2026: ViewState = { ...DEFAULT_VIEW, destination: 'integration', period: '2026-06' }
+const AT_2022: ViewState = { ...DEFAULT_VIEW, destination: 'integration', askedPeriod: '2022-06' }
+const AT_2026: ViewState = { ...DEFAULT_VIEW, destination: 'integration', askedPeriod: '2026-06' }
 const PERIOD_2026: ViewState = { ...AT_2026, tab: 'period' }
 
 function productsTable() {
@@ -21,7 +23,7 @@ function productsTable() {
 }
 
 function rebuildsTable() {
-  return screen.getByRole('table', { name: 'Rebuilds of this period' })
+  return screen.getByRole('table', { name: 'Rebuilds' })
 }
 
 function bodyRows(table: HTMLElement) {
@@ -36,12 +38,23 @@ describe('IntegrationView', () => {
     expect(bodyRows(productsTable())).toHaveLength(dataProductsAsAt('2026-06').length)
   })
 
-  test('the product list moves with the period', () => {
-    const { rerender } = render(<IntegrationView view={AT_2026} onChange={() => {}} />)
-    expect(productsTable()).toHaveTextContent('the lifetime loss parameter product')
+  /*
+    THE STANDING LIST IS AS AT A CLOSE, AND THE PRODUCTS TAB READS THE LATEST.
 
-    rerender(<IntegrationView view={AT_2022} onChange={() => {}} />)
-    expect(productsTable()).not.toHaveTextContent('the lifetime loss parameter product')
+    This rerendered the tab at June 2022 to show a product that did not exist
+    yet was absent. The products tab asks no month now — a data product is a
+    thing that exists rather than an event in a month — so the narrowing is
+    asserted of the model, and the tab is checked against the close it names.
+    The rebuilds tab, whose every row *is* an event in a month, keeps its own
+    control and is exercised below.
+  */
+  test('the standing list narrows earlier in the record, and the tab reads the latest close', () => {
+    expect(dataProductsAsAt('2022-06').map((product) => product.id)).not.toContain('lifetime-loss-parameters')
+    expect(dataProductsAsAt('2026-06').map((product) => product.id)).toContain('lifetime-loss-parameters')
+
+    render(<IntegrationView view={AT_2026} onChange={() => {}} />)
+    expect(productsTable()).toHaveTextContent('the lifetime loss parameter product')
+    expect(bodyRows(productsTable())).toHaveLength(dataProductsAsAt('2026-06').length)
   })
 
   test('the tab the visitor picks goes into the view state, and the selection does not travel with it', async () => {
@@ -49,7 +62,7 @@ describe('IntegrationView', () => {
     const onChange = vi.fn()
     render(<IntegrationView view={{ ...AT_2026, selected: 'ledger-position' }} onChange={onChange} />)
 
-    await user.click(screen.getByRole('button', { name: 'This period' }))
+    await user.click(screen.getByRole('button', { name: 'Rebuilds' }))
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ tab: 'period', selected: null }))
   })
 
@@ -58,7 +71,7 @@ describe('IntegrationView', () => {
 
     expect(rebuildsTable()).toBeInTheDocument()
     expect(screen.queryByRole('table', { name: 'Data products and the sets drawn from them' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'This period' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('button', { name: 'Rebuilds' })).toHaveAttribute('aria-current', 'page')
   })
 
   test('the rebuild rows are the rebuilds of the selected period, and change with it', () => {
@@ -116,6 +129,29 @@ describe('IntegrationView', () => {
     const caption = screen.getByTestId('caption-no-owner')
     expect(caption).toHaveTextContent(/no initiative/i)
     expect(caption).toHaveTextContent(/blind spot|decision/i)
+  })
+
+  /**
+   * The sharper half, and it changed when the catalogue was cut. This block
+   * used to be the home of two capabilities nobody owned; after the cut every
+   * capability landing here belongs to somebody whose own block is elsewhere.
+   * The finding got stronger rather than weaker — the block has no work of its
+   * own, it is worked by its neighbours — and the caption has to say which
+   * neighbours, counted, or it is asserting the interesting half.
+   */
+  test('it names the neighbours who answer its questions, counted from the declarations', () => {
+    render(<IntegrationView view={AT_2026} onChange={() => {}} />)
+    const caption = screen.getByTestId('caption-no-owner')
+
+    const owners = new Set(
+      capabilities
+        .filter((capability) => blocksFor(capability.id).includes('integration'))
+        .flatMap((capability) => capability.initiativeIds.map((id) => initiativeById(id).owner)),
+    )
+
+    expect(owners.size).toBeGreaterThan(0)
+    for (const owner of owners) expect(caption).toHaveTextContent(owner)
+    expect(caption).toHaveTextContent(/served by its neighbours/i)
   })
 
   test('the no-owner statement is made once per block rather than on every screen', () => {

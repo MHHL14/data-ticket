@@ -19,8 +19,15 @@ describe('parseHash', () => {
     expect(parseHash('#/requirements?sel=default-status').selected).toBe('default-status')
   })
 
-  test('reads the period', () => {
-    expect(parseHash('#/requirements?period=2024-06').period).toBe('2024-06')
+  /*
+    The period is read only where the screen asks one. It used to be read
+    everywhere, which is exactly what made it the frame rather than part of a
+    question — see routes.asksAPeriod. An address carrying one into a screen
+    that asks nothing still resolves; the parameter is dropped. Both halves are
+    pinned in ui/period.test.tsx.
+  */
+  test('reads the period on a screen whose question has one in it', () => {
+    expect(parseHash('#/quality?tab=period&period=2024-06').askedPeriod).toBe('2024-06')
   })
 
   test('reads the query', () => {
@@ -47,11 +54,33 @@ describe('parseHash', () => {
   })
 
   test('ignores a period outside the range', () => {
-    expect(parseHash('#/requirements?period=1999-01').period).toBe(DEFAULT_VIEW.period)
+    expect(parseHash('#/quality?tab=period&period=1999-01').askedPeriod).toBeUndefined()
   })
 
   test('ignores an unknown destination', () => {
     expect(parseHash('#/nonsense').destination).toBe(DEFAULT_VIEW.destination)
+  })
+
+  /**
+   * THE FRONT DOOR IS THE DASHBOARD, AND THE OLD ONE STILL WORKS.
+   *
+   * The landing route was the requirements block, and links to it have been
+   * shared. It resolves to the requirements block, exactly as it did — what
+   * changed is only where a visitor with no address at all arrives.
+   */
+  test('an address with nothing in it lands on the dashboard', () => {
+    expect(parseHash('').destination).toBe('home')
+    expect(parseHash('#/').destination).toBe('home')
+    expect(parseHash('#').destination).toBe('home')
+  })
+
+  test('the old landing route still resolves to the block it named', () => {
+    expect(parseHash('#/requirements').destination).toBe('requirements')
+    expect(parseHash('#/requirements?sel=default-status').selected).toBe('default-status')
+  })
+
+  test('reads the dashboard', () => {
+    expect(parseHash('#/home').destination).toBe('home')
   })
 
   test('survives a malformed hash without throwing', () => {
@@ -61,12 +90,18 @@ describe('parseHash', () => {
 
 describe('toHash', () => {
   test('round-trips a full view state', () => {
+    /*
+      On its runs tab, because that is one of the five screens whose question
+      has a month in it — a period on a screen that asks none is dropped rather
+      than round-tripped, which is what keeps the switch from coming back.
+    */
     const view = {
       destination: 'quality' as const,
       selected: 'sme-indicator',
-      period: '2025-03' as const,
+      askedPeriod: '2025-03' as const,
       query: 'sme',
       about: false,
+      tab: 'period',
     }
     expect(parseHash(toHash(view))).toEqual(view)
   })
@@ -75,7 +110,7 @@ describe('toHash', () => {
     const view = {
       destination: 'sourcing' as const,
       selected: 'arrears-register',
-      period: '2024-06' as const,
+      askedPeriod: '2024-06' as const,
       query: 'arrears',
       about: false,
       tab: 'entities',
@@ -107,7 +142,12 @@ describe('toHash', () => {
   })
 
   test('omits empty parts', () => {
-    expect(toHash({ ...DEFAULT_VIEW, selected: null, query: '' })).toBe('#/requirements')
+    /*
+      The default landing route is the dashboard now rather than the
+      requirements block. The rule under test is unchanged: a view carrying
+      nothing but its destination writes no parameters at all.
+    */
+    expect(toHash({ ...DEFAULT_VIEW, selected: null, query: '' })).toBe('#/home')
   })
 
   test('round-trips a query containing a space', () => {
@@ -172,18 +212,33 @@ describe('toHash', () => {
  * across a nav click cannot leave `#/requirements?step=6` naming a control the
  * requirements screen has never heard of.
  */
-describe('the change trigger in the URL', () => {
+describe('the change action in the URL', () => {
+  /*
+    Change is an action inside the requirements block now rather than a
+    destination of its own, and `#/change` redirects there — see
+    views/blockActions.test.tsx. The three parameters the intake adds belong to
+    the action wherever it is addressed from, so an old link still carries a
+    visitor to the step they were on.
+  */
   test('carries the flow, the report and the step', () => {
     const view = parseHash('#/change?flow=new&demand=user-1&step=5')
 
-    expect(view.destination).toBe('change')
+    expect(view.destination).toBe('requirements')
+    expect(view.do).toBe('change')
     expect(view.flow).toBe('new')
     expect(view.demand).toBe('user-1')
     expect(view.step).toBe(5)
   })
 
   test('round-trips', () => {
-    const view = { ...DEFAULT_VIEW, destination: 'change' as const, flow: 'delta' as const, demand: 'user-2', step: 3 }
+    const view = {
+      ...DEFAULT_VIEW,
+      destination: 'requirements' as const,
+      do: 'change' as const,
+      flow: 'delta' as const,
+      demand: 'user-2',
+      step: 3,
+    }
     expect(parseHash(toHash(view))).toEqual(view)
   })
 

@@ -2,7 +2,8 @@ import type { Term } from './types'
 import { terms, termById, approvedAsAt, existsAsAt, type TermOverlay } from './terms'
 import { attributes } from './attributes'
 import { useCasesForAttribute } from './requirements'
-import { recordDateLabel, recordIndex, periodIndex, type Period } from './periods'
+import { periodLabel, recordDateLabel, recordIndex, periodIndex, type Period } from './periods'
+import { lineageNodeId } from './nodeIds'
 
 /**
  * ONE ACTION MODEL, AND WHY IT IS ONE.
@@ -141,6 +142,83 @@ export interface ProposalBasis {
   detail: string
 }
 
+/**
+ * WHAT WOULD HAVE CHANGED MY MIND.
+ *
+ * The third of the four things that make a proposal trustworthy, and the one
+ * almost nothing has. *I am seventy per cent sure* tells a reader nothing they
+ * can do anything with; **the one fact this answer turned on, and what the
+ * answer would have been without it** tells them where to go and look. That is
+ * the difference between deciding whether to believe a proposal and deciding
+ * where to check it — and in a bank it is the difference between a proposal
+ * somebody can act on and one they cannot.
+ *
+ * **It is a property of how the proposal was reached, so it is produced where
+ * the proposal is produced.** Written per screen it would be a sentence
+ * somebody composed about an answer they did not compute, and it would go on
+ * reading plausibly for months after the derivation underneath it had changed.
+ * There are three places in this environment that make a proposal — the lexicon
+ * queue, the intake and the month's checks — and the counterfactual is built in
+ * each of them, out of the same branch that decided the proposal.
+ *
+ * **A counterfactual nobody can check is a sentence rather than a property**,
+ * which is why `turnsOn` is here beside the prose. It is a node id in the same
+ * grammar the chain is addressed by — `term:days-past-due`,
+ * `attribute:collateral-value` — so a reader can go straight to the thing, and
+ * a test can resolve it rather than take the wording on trust. See
+ * `derive/counterfactual.test.ts`, which also flips each of the three and
+ * insists the proposal comes back different.
+ */
+export interface Counterfactual {
+  /** The one thing in the estate this answer turned on, in words. */
+  hinges: string
+  /** What would have been proposed instead, had that thing been otherwise. */
+  otherwise: string
+  /** That thing as a node id, so it resolves rather than merely reads well. */
+  turnsOn: string
+}
+
+/**
+ * WHAT CLASS OF QUESTION A PROPOSAL SETTLES, AND WHOSE DESK IT IS ON.
+ *
+ * The two fields that make a decision citable afterwards. Without the first,
+ * the decision record is a list in date order and nothing in it can be found
+ * when it would be useful; without the second, a citation cannot say who took
+ * the decision, which is half of what makes a precedent worth anything.
+ *
+ * **The class is the question, not the object.** Approving a term into the
+ * lexicon and taking a requirement whose term nobody has agreed are two
+ * different acts on two different screens, and they settle exactly the same
+ * question — *what does this datum mean*. Keying comparability on the kind of
+ * effect would have put them in different drawers, which is the precise failure
+ * that makes today's decisions un-citable: they are recorded by the system that
+ * happened to record them rather than by what they answered.
+ */
+export interface Settles {
+  /** The class of question, in words. What makes one decision comparable to another. */
+  question: string
+  /** The desk the decision belongs to. A role, never a person. */
+  desk: string
+}
+
+/**
+ * The classes of question this environment records decisions about, written
+ * once. Two proposals are comparable when they carry the same one — so a
+ * literal typed into a second file is two drawers where there should be one.
+ */
+export const SETTLES = {
+  meaning: 'what a datum means',
+  demand: 'what a report is entitled to ask for',
+  deviation: 'what to do about a check that failed',
+} as const
+
+/** The desks a decision in this environment lands on. Roles, never people. */
+export const DESKS = {
+  lexicon: 'the lexicon owner',
+  report: 'the owner of the report',
+  data: 'the data owner',
+} as const
+
 export interface Proposal {
   /** Stable across renders and across a reload, because a decision names it. */
   id: string
@@ -154,6 +232,19 @@ export interface Proposal {
    * and reads as one.
    */
   openQuestion: string | null
+  /**
+   * The fact this answer turned on, and what it would have been without it.
+   * Required, because a proposal that cannot say what would change its mind has
+   * not been reasoned to — it has been asserted.
+   */
+  wouldChange: Counterfactual
+  /**
+   * The class of question this settles and the desk it is on, so that the
+   * decision taken on it can be cited by the next proposal asking the same
+   * thing. Required, because a decision nobody can find later is a decision
+   * that has to be taken again from nothing.
+   */
+  settles: Settles
   effect: ProposalEffect
   /** What the three actions are called on this kind of proposal. Absent means the ordinary three. */
   wording?: ActionWording
@@ -179,6 +270,24 @@ export interface Decision {
   /** Present only on a rejection: why. */
   reason?: string
   effect: ProposalEffect
+  /**
+   * WHAT WAS PROPOSED, AS IT STOOD WHEN SOMEBODY DECIDED IT.
+   *
+   * The one thing on a decision that is not derivable, beside the decision
+   * itself. Everything else here is re-counted from the estate whenever it is
+   * shown — but a proposal is a function of the estate *at the period it was
+   * made*, and by the time a later proposal wants to cite this one the estate
+   * has moved, the term may have been approved, and the proposal may no longer
+   * be made at all. Re-deriving it would be citing what the environment would
+   * say today, not what was on the table when the decision was taken.
+   *
+   * Optional so that a session written before precedent existed still reads:
+   * an older file holds decisions that are simply not citable, which is exactly
+   * what it means.
+   */
+  proposed?: string
+  /** The class of question it settled, and the desk it was on. See `Settles`. */
+  settles?: Settles
 }
 
 export interface DecisionDetail {
@@ -205,7 +314,20 @@ export function decide(
   detail: DecisionDetail,
   period: Period,
 ): Decision {
-  const base = { proposalId: proposal.id, action, period, effect: proposal.effect }
+  /*
+    What was proposed and what class of question it settled travel with the
+    decision, because a later proposal citing this one has to be able to say
+    what was decided — and by then the estate has moved past the proposal that
+    was on the table.
+  */
+  const base = {
+    proposalId: proposal.id,
+    action,
+    period,
+    effect: proposal.effect,
+    proposed: proposal.proposes,
+    settles: proposal.settles,
+  }
 
   if (action === 'adjust') {
     const adjustment = (detail.adjustment ?? '').trim()
@@ -279,7 +401,7 @@ function confidenceOf(termId: string, period: Period): Confidence {
 
   return {
     level: 'low',
-    because: 'No consumer asks for it as at this period, so approving it adds a term to the lexicon that nothing yet reads.',
+    because: `No consumer asks for it as at ${periodLabel(period)}, so approving it adds a term to the lexicon that nothing yet reads.`,
   }
 }
 
@@ -302,6 +424,45 @@ function openQuestionOf(term: Term): string | null {
   return 'Whether another domain already defines this concept under a different name. The models of Credits, Consumer and Markets cannot be read from here, so this proposal cannot rule out that the bank is about to hold the same definition twice.'
 }
 
+/**
+ * WHAT THIS APPROVAL TURNED ON.
+ *
+ * The same branch that decided the confidence, said the other way round — which
+ * is the point of building it here rather than writing it on a screen. What
+ * decides whether approving a term is settling a wording already in use or
+ * adding an entry nothing reads is the demand standing on it, and that demand
+ * reaches the term through the attributes carrying it. So a term the estate
+ * leans on turns on the attribute the consumers actually ask for, and one
+ * nothing reads turns on the term itself and the grounds it rests on.
+ */
+function counterfactualFor(term: Term, period: Period): Counterfactual {
+  const consumers = consumersOf(term.id, period)
+  const carried = attributesOf(term.id)
+  const attribute = carried.length === 0 ? null : attributes.find((candidate) => candidate.id === carried[0]) ?? null
+
+  if (consumers.length === 0 || attribute === null) {
+    return {
+      hinges: `Nothing in the estate reads ${term.name} as at ${periodLabel(period)}. It rests on ${term.basis} and on no demand at all.`,
+      otherwise: `Had even one report been asking for ${term.name}, this would have come back as a wording already in use and worth settling. As it stands, approving it adds an entry to the lexicon that nothing yet reads — which is a decision about the future rather than about the estate.`,
+      turnsOn: lineageNodeId('term', term.id),
+    }
+  }
+
+  if (consumers.length >= 3) {
+    return {
+      hinges: `${consumers.length} consumers already read ${attribute.name} under this wording, approved or not.`,
+      otherwise: `Had no consumer been asking for ${attribute.name} as at ${periodLabel(period)}, this would have come back as a wording to leave in the queue rather than one to settle — nothing would be being read differently while it waited, so waiting would cost nothing.`,
+      turnsOn: lineageNodeId('attribute', attribute.id),
+    }
+  }
+
+  return {
+    hinges: `${consumers.length} ${consumers.length === 1 ? 'consumer asks' : 'consumers ask'} for ${attribute.name} as at ${periodLabel(period)} — enough for the wording to matter, not enough to say the bank has settled on it.`,
+    otherwise: `Had three or more been reading it, this would have come back as a wording in use whatever anybody decides, and approving would be a description of the estate rather than a choice about it.`,
+    turnsOn: lineageNodeId('attribute', attribute.id),
+  }
+}
+
 function proposalFor(term: Term, period: Period): Proposal {
   const consumers = consumersOf(term.id, period)
   const waiting = periodIndex(period) - recordIndex(term.requestedAt)
@@ -313,18 +474,20 @@ function proposalFor(term: Term, period: Period): Proposal {
       { what: 'The basis stated on the term', detail: term.basis },
       {
         what: 'Waiting since',
-        detail: `${recordDateLabel(term.requestedAt)} — ${waiting} ${waiting === 1 ? 'month' : 'months'} in the queue as at this period.`,
+        detail: `${recordDateLabel(term.requestedAt)} — ${waiting} ${waiting === 1 ? 'month' : 'months'} in the queue as at ${periodLabel(period)}.`,
       },
       {
         what: 'Already asked for by',
         detail:
           consumers.length === 0
-            ? 'No consumer, as at this period.'
+            ? `No consumer, as at ${periodLabel(period)}.`
             : `${consumers.length} ${consumers.length === 1 ? 'consumer' : 'consumers'}, across ${attributesOf(term.id).length} ${attributesOf(term.id).length === 1 ? 'attribute' : 'attributes'} in the store.`,
       },
     ],
     confidence: confidenceOf(term.id, period),
     openQuestion: openQuestionOf(term),
+    wouldChange: counterfactualFor(term, period),
+    settles: { question: SETTLES.meaning, desk: DESKS.lexicon },
     effect: { kind: 'approve-term', termId: term.id },
   }
 }

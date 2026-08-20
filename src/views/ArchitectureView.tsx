@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { Capability } from '../model/types'
 import type { Register, RegisterLayer } from '../model/registers'
 import type { ViewState } from '../routes'
-import { bands } from '../model/bands'
+import { bandById, bands } from '../model/bands'
 import {
   existingRegisters,
   infrastructureRegisterIds,
@@ -14,7 +14,11 @@ import {
 import { blockById, blocks } from '../model/blocks'
 import { capabilities, capabilitiesToBuild } from '../model/capabilities'
 import { initiatives } from '../model/initiatives'
+import { CURRENT_PERIOD } from '../model/periods'
 import { useEstate } from '../ui/SessionContext'
+import { Export } from '../ui/Export'
+import { toCsv } from '../ui/csv'
+import { typed } from '../ui/workbook'
 import { ToBuild } from '../ui/ObjectDrawer'
 
 /**
@@ -59,7 +63,7 @@ import { ToBuild } from '../ui/ObjectDrawer'
  * a plain button at the top rather than an option inside a menu, because the
  * before-and-after is the argument and an argument nobody finds is not made.
  *
- * **Density is answered with filters that account for themselves.** Thirty-one
+ * **Density is answered with filters that account for themselves.** Twenty-five
  * capabilities attached to nineteen registers is a lot of chips, and the honest
  * response is to let a reader cut the picture down by initiative, by person, by
  * wave or to what has still to be built — never to thin it silently. Every
@@ -141,7 +145,7 @@ function CapabilityNode({
  * One register, and everything hanging off it.
  *
  * The count above the chips is there for the reader who is not going to read
- * one hundred and fifty-seven names: twenty-seven capabilities write to the
+ * one hundred and thirty names: twenty-one capabilities write to the
  * provenance log and one touches agent orchestration, and that difference is
  * the argument for building the first one first.
  */
@@ -159,7 +163,7 @@ function RegisterBox({
    * question as whether any are attached here, and conflating the two put a
    * falsehood on the screen: under *show only what exists today* every register
    * announced that nothing read or wrote it, which reads as a claim about the
-   * register when it is a fact about the switch. Seventeen capabilities read
+   * register when it is a fact about the switch. Fifteen capabilities read
    * the store; the switch had merely taken them away.
    */
   capabilitiesInPicture: boolean
@@ -515,7 +519,7 @@ export function ArchitectureView({ view, onChange }: { view: ViewState; onChange
 
         {/*
           The one filter that currently removes nothing, saying so itself. Not
-          one of the thirty exists, so "only what still has to be built" is
+          one of the twenty-five exists, so "only what still has to be built" is
           the whole catalogue — which is the finding rather than a broken
           control, and a reader who ticks it and sees no change deserves the
           reason rather than a shrug.
@@ -526,6 +530,35 @@ export function ArchitectureView({ view, onChange }: { view: ViewState; onChange
             the {existingRegisters().length} registers that do exist, which is the picture of what this programme would add.
           </p>
         )}
+
+        {/*
+          THE REGISTER LIST, AS SOMETHING THAT LEAVES THE DRAWING.
+
+          The picture is the argument in the room; the list is what the person
+          whose name is on one of these rows takes back to their desk. It is
+          built from the registers actually in the picture rather than from the
+          catalogue, so a drawing cut down to one owner exports that owner's
+          registers and says so on its cover — the same rule every table here
+          follows about a filter.
+        */}
+        <Export
+          build={() => toCsv(registerRows(shownRegisters))}
+          sheets={() => [
+            {
+              name: 'Registers on the drawing',
+              columns: REGISTER_COLUMNS,
+              rows: registerRows(shownRegisters)
+                .slice(1)
+                .map((row) => row.map(typed)),
+              emptyBecause: 'Every filter above is cutting everything out, so there is no register left in the picture.',
+            },
+          ]}
+          what="Registers in the architecture"
+          question="Which registers does this architecture rest on, which of them exist, and what does each hold?"
+          period={CURRENT_PERIOD}
+          rows={shownRegisters.length}
+          label={`Export ${shownRegisters.length} ${shownRegisters.length === 1 ? 'register' : 'registers'} as CSV`}
+        />
       </div>
 
       <div className="arch">
@@ -643,4 +676,35 @@ export function ArchitectureView({ view, onChange }: { view: ViewState; onChange
       </div>
     </section>
   )
+}
+
+/**
+ * The register list behind the drawing, as rows.
+ *
+ * Built from the registers in the picture rather than from the catalogue, so a
+ * filtered drawing exports what it shows — the same rule every table in this
+ * environment follows about a filter, on the one screen that has no table to
+ * read it off.
+ */
+const REGISTER_COLUMNS: readonly string[] = [
+  'Register',
+  'What it holds',
+  'Which layer',
+  'Which band',
+  'Does it exist today',
+  'Capabilities that read it',
+]
+
+function registerRows(shown: readonly Register[]): string[][] {
+  return [
+    [...REGISTER_COLUMNS],
+    ...shown.map((register) => [
+      register.name,
+      register.holds,
+      register.layer ?? 'On no layer',
+      register.bandId === null ? 'Off the drawing' : bandById(register.bandId).label,
+      register.status === 'exists' ? 'Yes' : 'No — still to be built',
+      `${capabilities.filter((capability) => capability.reads.includes(register.id)).length}`,
+    ]),
+  ]
 }

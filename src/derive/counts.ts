@@ -1,5 +1,5 @@
 import type { BlockId, TermStatus, TriggerId } from '../model/types'
-import type { UnderneathId } from '../model/destinations'
+import { CLOSING_ID, type ClosingId, type UnderneathId } from '../model/destinations'
 import { termsAwaitingApproval } from '../model/proposals'
 import { capabilitiesToBuild } from '../model/capabilities'
 import { initiatives } from '../model/initiatives'
@@ -171,6 +171,59 @@ export function underneathCount(id: UnderneathId): number | null {
       return null
     case 'initiatives':
       return initiatives.length
+  }
+}
+
+/**
+ * WHAT EACH OF THOSE FIGURES IS A COUNT OF, IN ONE WORD OR TWO.
+ *
+ * Here rather than beside the labels, because it has to move with the
+ * arithmetic above it and nowhere else: the sourcing figure was the entities
+ * once and could be the registers tomorrow, and a noun kept next to the label
+ * would go on saying the old thing while the number said the new one.
+ *
+ * It exists because the nav prints six bare numbers — 558, 6, 14, 179, 25, 4 —
+ * each counting a different population, and nothing beside them says which.
+ * Read cold against the dashboard, which heads the sourcing tile with *13
+ * registers of record*, the 6 in the nav looks like the same quantity counted
+ * differently, which is the one thing this environment cannot be caught doing.
+ * It is not read aloud on the screen — the nav was cut back to labels and
+ * figures deliberately — but it names the population for anybody who hovers,
+ * and for everybody reading with a screen reader, who otherwise hears
+ * "Sourcing, 6".
+ */
+export function countsWhat(id: BlockId | UnderneathId | ClosingId): string | null {
+  switch (id) {
+    case 'requirements':
+      return 'requirements raised'
+    case 'sourcing':
+      return 'entities delivering'
+    /*
+      Both kinds, because `blockCount` counts both — eleven data products and
+      three consumer data sets. Calling the fourteen "data products" here would
+      have put a wrong noun on a right number, which is worse than no noun:
+      the dashboard tile heads the same block with *11 data products*, and a
+      reader comparing the two would find the environment apparently counting
+      one thing twice and getting a different answer.
+    */
+    case 'integration':
+      return 'data products and consumer data sets'
+    case 'quality':
+      return 'quality rules in force'
+    case 'to-be-built':
+      return 'capabilities still to build'
+    case 'initiatives':
+      return 'initiatives'
+    /*
+      The visitor's own, and the only figure here that starts at nought for
+      everybody. It is counted in `SideNav` rather than by either function
+      above, because it is a reading of the person and not of the estate.
+    */
+    case CLOSING_ID:
+      return 'decisions you have taken'
+    /* The drawing has no single population to count; see `underneathCount`. */
+    case 'architecture':
+      return null
   }
 }
 

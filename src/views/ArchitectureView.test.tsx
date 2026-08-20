@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { ArchitectureView } from './ArchitectureView'
 import { DEFAULT_VIEW } from '../routes'
 import { bandsHoldingNoRegister } from '../model/registers'
-import { capabilitiesToBuild } from '../model/capabilities'
+import { capabilities, capabilitiesForInitiative, capabilitiesToBuild } from '../model/capabilities'
 import { bands } from '../model/bands'
 import { initiatives } from '../model/initiatives'
 
@@ -118,8 +118,15 @@ describe('ArchitectureView', () => {
 
     await user.selectOptions(screen.getByLabelText(/initiative/i), 'sourcing')
 
+    /*
+      Counted rather than typed. This read `4 of the 30` and `26`, which were
+      right when the catalogue held thirty and silently wrong the moment it
+      held twenty-five — a test with a hand-typed total is the same failure the
+      screen it guards is built to avoid.
+    */
+    const carried = capabilitiesForInitiative('sourcing').length
     const shown = screen.getByTestId('filtered').textContent ?? ''
-    expect(shown).toMatch(/\b4 of the 30\b/)
-    expect(shown).toMatch(/26/)
+    expect(shown).toMatch(new RegExp(`\\b${carried} of the ${capabilities.length}\\b`))
+    expect(shown).toMatch(new RegExp(`\\b${capabilities.length - carried}\\b`))
   })
 })

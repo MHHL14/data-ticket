@@ -25,7 +25,25 @@ import { capabilityById } from '../../model/capabilities'
  * the Change trigger can be shown counting it.
  */
 
-const AT: ViewState = { ...DEFAULT_VIEW, destination: 'change', period: '2026-06' }
+/**
+ * WHERE A VISITOR ACTUALLY ARRIVES.
+ *
+ * With the flow already named, because that is the only way any address
+ * reaches this screen: `App.tsx` draws `ChangeView` where the URL carries a
+ * `flow=`, and the three onward links under *Derive data requirements* each
+ * write one. There used to be a chooser underneath — three doors, a heading
+ * reading *Change*, the queue — and these tests entered through it. It had been
+ * unreachable since the triggers became actions inside the blocks, so a test
+ * clicking its way in was rehearsing a route no visitor has.
+ */
+const AT: ViewState = {
+  ...DEFAULT_VIEW,
+  destination: 'requirements',
+  do: 'change',
+  askedPeriod: '2026-06',
+  flow: 'new',
+  step: 1,
+}
 
 /**
  * The whole app's state loop in miniature. The flow writes the step and the
@@ -52,8 +70,6 @@ function renderChange(start: ViewState = AT, also?: 'requirements') {
  * request, the internal steering clause as the basis, and a scope.
  */
 async function supplyAndRaise(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole('button', { name: 'Raise a reporting demand' }))
-
   await user.type(screen.getByLabelText('What is it called'), 'CRE concentration MI')
   await user.type(
     screen.getByLabelText('Describe your data need in your own words'),
@@ -69,24 +85,38 @@ async function supplyAndRaise(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: 'Raise it — and see what the agent makes of it' }))
 }
 
-describe('the three doors', () => {
-  test('offers all three ways something new arrives', () => {
-    renderChange()
-    const doors = screen.getByTestId('change-doors')
-
-    expect(within(doors).getByRole('heading', { name: 'A report somebody wants' })).toBeInTheDocument()
-    expect(within(doors).getByRole('heading', { name: 'A change to a report that exists' })).toBeInTheDocument()
-    expect(within(doors).getByRole('heading', { name: 'A change at the source' })).toBeInTheDocument()
+/**
+ * WHAT REPLACED "THE THREE DOORS".
+ *
+ * Two tests stood here: one asserting the chooser offered all three ways
+ * something new arrives, and one asserting the queue underneath it explained
+ * itself rather than rendering blank. Both passed, and both were rehearsing a
+ * screen no address could reach — `App.tsx` draws this component only where the
+ * URL carries a `flow=`, and every value of `flow` routes past the chooser. The
+ * chooser is gone; what these assert now is the thing that is actually true of
+ * this file, which is that it routes.
+ *
+ * The two claims the deleted tests were protecting did not go with them. The
+ * three ways in are the three onward links under *Derive data requirements*,
+ * asserted in `deriveDataRequirements.test.tsx`; the queue and its empty state
+ * are the second agent of *Check the approval queue*, asserted in
+ * `runActions.test.ts` and in `Queue.test.tsx`.
+ */
+describe('the three flows', () => {
+  test('routes each flow to its own screen and draws no chooser of its own', () => {
+    renderChange({ ...AT, flow: 'new', step: 1 })
+    expect(screen.getByRole('heading', { name: 'Raise a reporting demand' })).toBeInTheDocument()
+    expect(screen.queryByTestId('change-doors')).not.toBeInTheDocument()
   })
 
-  /**
-   * The queue is on the screen before anything is raised, and it says so
-   * rather than being absent. An empty queue that renders as nothing tells a
-   * visitor the environment has no queue.
-   */
-  test('shows an empty queue explained rather than a blank', () => {
-    renderChange()
-    expect(screen.getByTestId('queue-empty-state')).toHaveTextContent('Nothing is waiting on anybody')
+  test('opens a change to a report that already exists', () => {
+    renderChange({ ...AT, flow: 'delta', step: 1 })
+    expect(screen.getByTestId('delta-flow')).toBeInTheDocument()
+  })
+
+  test('opens a change traced back from a register', () => {
+    renderChange({ ...AT, flow: 'source', step: 1 })
+    expect(screen.getByTestId('source-change-flow')).toBeInTheDocument()
   })
 })
 
@@ -94,7 +124,6 @@ describe('raising a demand', () => {
   test('asks the person for everything before any agent runs', async () => {
     const user = userEvent.setup()
     renderChange()
-    await user.click(screen.getByRole('button', { name: 'Raise a reporting demand' }))
 
     expect(screen.getByLabelText('Describe your data need in your own words')).toBeInTheDocument()
     expect(screen.getByLabelText('Down to the article')).toBeInTheDocument()
@@ -105,7 +134,6 @@ describe('raising a demand', () => {
   test('names all eleven steps', async () => {
     const user = userEvent.setup()
     renderChange()
-    await user.click(screen.getByRole('button', { name: 'Raise a reporting demand' }))
 
     expect(STEPS).toHaveLength(11)
     for (const step of STEPS) {
@@ -117,7 +145,6 @@ describe('raising a demand', () => {
   test('turns a selected article into a citable basis', async () => {
     const user = userEvent.setup()
     renderChange()
-    await user.click(screen.getByRole('button', { name: 'Raise a reporting demand' }))
 
     await user.selectOptions(screen.getByLabelText('Regulation or policy'), 'capital-requirements')
     await user.selectOptions(screen.getByLabelText('Down to the article'), 'capital-requirements:art-178')
@@ -132,7 +159,6 @@ describe('raising a demand', () => {
   test('takes a basis outside the library and says it cannot cite it', async () => {
     const user = userEvent.setup()
     renderChange()
-    await user.click(screen.getByRole('button', { name: 'Raise a reporting demand' }))
 
     await user.type(screen.getByLabelText('In your own words, what it rests on'), 'A desk note.')
     await user.click(screen.getByRole('button', { name: 'Add it as outside the library' }))
@@ -143,7 +169,6 @@ describe('raising a demand', () => {
   test('will not scope a report that has no name, or raise one with no entity', async () => {
     const user = userEvent.setup()
     renderChange()
-    await user.click(screen.getByRole('button', { name: 'Raise a reporting demand' }))
 
     expect(screen.getByRole('button', { name: 'Next — the scope' })).toBeDisabled()
     await user.type(screen.getByLabelText('What is it called'), 'A report')

@@ -116,8 +116,56 @@ export function isClosing(value: string): value is ClosingId {
   return value === CLOSING_ID
 }
 
-/** What a hash route may name: a way in, a block, one of the three underneath, or the closing screen. */
-export type Destination = BlockId | UnderneathId | TriggerId | ClosingId
+/**
+ * WHERE A VISITOR ARRIVES.
+ *
+ * Not a way in, not a part of the estate, not a view of the environment and
+ * not a view of the person: it is the front door, and it is about all four
+ * blocks at once. Before it existed the landing screen was one of the blocks,
+ * which made that block the front door — something the design says none of
+ * them is — and left a visitor reading two hundred attributes with no
+ * indication of what they were meant to do.
+ *
+ * Its own kind for the reason `ClosingId` and `UnderneathId` are theirs:
+ * widening one of the existing groups to swallow it would put a screen with
+ * no population to count into a list whose entries all carry a count of a
+ * population, and every later reader of the word would have to know which of
+ * two things it meant here.
+ */
+export const HOME_ID = 'home'
+
+export type HomeId = typeof HOME_ID
+
+export const home = {
+  id: HOME_ID,
+  label: 'Home',
+  question: 'how does the estate stand, and what can I do about it',
+  holds:
+    'one tile per block — its headline figures, what in it needs attention, and the actions that block offers — so that arriving somewhere and doing something are one step rather than two',
+} as const
+
+export function isHome(value: string): value is HomeId {
+  return value === HOME_ID
+}
+
+/** What a hash route may name: the front door, a way in, a block, one of the three underneath, or the closing screen. */
+export type Destination = HomeId | BlockId | UnderneathId | TriggerId | ClosingId
+
+/**
+ * WHERE A VISITOR CAN ACTUALLY BE.
+ *
+ * Narrower than `Destination`, and the difference is the four triggers. A way
+ * in is not a place any more — it is an action inside the block that owns the
+ * work — so `parseHash` rewrites `#/run` into the quality block with its Run
+ * action open, and no view state can hold a trigger as its destination.
+ *
+ * `Destination` stays wide because the *address* still names one: a link to
+ * `#/run` has been shared and must resolve rather than be treated as a typo.
+ * This is the type of what comes out the other side, so a screen that narrows
+ * to a block cannot be handed a trigger by a path the compiler has not
+ * checked.
+ */
+export type Landing = Exclude<Destination, TriggerId>
 
 export interface Underneath {
   id: UnderneathId
@@ -160,10 +208,13 @@ export function isUnderneath(value: string): value is UnderneathId {
 }
 
 export function isDestination(value: string): value is Destination {
-  return isWayIn(value) || isUnderneath(value) || isClosing(value) || blocks.some((block) => block.id === value)
+  return (
+    isHome(value) || isWayIn(value) || isUnderneath(value) || isClosing(value) || blocks.some((block) => block.id === value)
+  )
 }
 
 export function destinationLabel(destination: Destination): string {
+  if (isHome(destination)) return home.label
   if (isWayIn(destination)) return wayInById(destination).label
   if (isClosing(destination)) return closing.label
   return isUnderneath(destination) ? underneathById(destination).label : blockById(destination).label

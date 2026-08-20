@@ -70,11 +70,20 @@ describe('FirstVisit', () => {
   test('each starting place is somewhere to go, and going there is one click', async () => {
     const user = userEvent.setup()
     const went: string[] = []
-    render(<FirstVisit view={DEFAULT_VIEW} onChange={(next) => went.push(next.about ? 'about' : next.destination)} />)
+    /*
+      The first two are actions inside a block now rather than places of their
+      own, so what each start names is the block and the action it opens.
+    */
+    render(
+      <FirstVisit
+        view={DEFAULT_VIEW}
+        onChange={(next) => went.push(next.about ? 'about' : `${next.destination}:${next.do}`)}
+      />,
+    )
 
     for (const start of screen.getAllByTestId('first-visit-start')) await user.click(start)
 
-    expect(went).toEqual(['explore', 'change', 'about'])
+    expect(went).toEqual(['requirements:explore', 'requirements:change', 'about'])
   })
 
   /**

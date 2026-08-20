@@ -25,14 +25,14 @@ import type { Touchpoint } from '../model/types'
  */
 export const integrationTouchpoints: Touchpoint[] = [
   {
-    capabilityId: 'chain-gap-detection',
+    capabilityId: 'lineage-qa',
     blockId: 'integration',
     triggerId: 'explore',
     place: 'integration-view:undocumented',
     need: 'How many of the steps between a register and a published product nobody ever wrote down, and which chains run through one — a count that today means reading the code of every job in the estate.',
   },
   {
-    capabilityId: 'delivery-monitoring-orchestration',
+    capabilityId: 'delivery-monitoring',
     blockId: 'integration',
     triggerId: 'run',
     place: 'integration-view:lead-time',

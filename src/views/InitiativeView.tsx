@@ -1,3 +1,4 @@
+import { CURRENT_PERIOD } from '../model/periods'
 import { useRef } from 'react'
 import type { BlockId } from '../model/types'
 import type { ViewState } from '../routes'
@@ -6,7 +7,7 @@ import { capabilities, capabilityById, ownedCapabilities, unownedCapabilities } 
 import { initiativeById, initiatives } from '../model/initiatives'
 import { touchpointCount } from '../model/touchpoints'
 import { useEstate } from '../ui/SessionContext'
-import { ExportCsv } from '../ui/ExportCsv'
+import { Export } from '../ui/Export'
 
 /**
  * The same work, read along the project organisation instead of along the
@@ -26,9 +27,9 @@ import { ExportCsv } from '../ui/ExportCsv'
  *
  * *The block nobody covers.* One of the four is no initiative's home.
  *
- * *The capabilities nobody owns.* Five of them, and two of those five are the
- * whole of that uncovered block, which is how the block comes to be uncovered
- * at all.
+ * *The capabilities nobody owns.* Five of them, and they are the shared
+ * preconditions rather than five use cases somebody forgot — which is why
+ * nobody has been made responsible: none of them delivers anything on its own.
  *
  * *The crossings.* Derived rather than listed — see `derive/initiatives.ts` for
  * why that distinction is the point rather than a tidiness. Two came out of the
@@ -148,10 +149,10 @@ export function InitiativeView({ view, onChange }: { view: ViewState; onChange: 
           "every table exports", which is why a test names this route with the
           rest of them rather than trusting the shared shape.
         */}
-        <ExportCsv
+        <Export
           table={table}
           what="Initiatives and what each one carries"
-          period={view.period}
+          period={CURRENT_PERIOD}
           rows={initiatives.length}
         />
       </header>

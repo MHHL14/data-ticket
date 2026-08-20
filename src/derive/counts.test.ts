@@ -1,4 +1,4 @@
-import { blockCount, requirementCountsByStatus, requirementTotal, termCountsByStatus, termTotal, termTotalAsAt } from './counts'
+import { blockCount, countsWhat, requirementCountsByStatus, requirementTotal, termCountsByStatus, termTotal, termTotalAsAt, underneathCount } from './counts'
 import { CURRENT_PERIOD, periods } from '../model/periods'
 import { requirementsAsAt } from '../model/requirements'
 import { approvedAsAt, termById } from '../model/terms'
@@ -6,7 +6,7 @@ import { blocks } from '../model/blocks'
 import { rulesAsAt } from '../model/dqRules'
 import { conflicts } from './conflicts'
 import { deliversIn, entities } from '../model/entities'
-import { dataProductsAsAt } from '../model/dataProducts'
+import { consumerDataSets, dataProductsAsAt, products } from '../model/dataProducts'
 
 describe('requirementCountsByStatus', () => {
   test('the three buckets add up to the total', () => {
@@ -153,5 +153,37 @@ describe('requirementTotal', () => {
     for (const id of early) {
       expect(requirementsAsAt('2026-06').some((requirement) => requirement.id === id)).toBe(true)
     }
+  })
+})
+
+/* ------------------------------------------ the noun over each nav figure */
+
+/**
+ * WHAT THE SIX BARE NUMBERS IN THE NAV ARE COUNTS OF.
+ *
+ * The point of the noun is that a reader can check it against the screen
+ * behind the figure. So it is only worth having where there is a figure, and it
+ * is worth nothing if it names a different population than the arithmetic does
+ * — which is exactly what "data products" did over a fourteen that is eleven
+ * products and three consumer data sets.
+ */
+describe('what each nav figure counts', () => {
+  test('every counted entry has a noun, and every uncounted one has none', () => {
+    for (const block of blocks) {
+      const count = blockCount(block.id, CURRENT_PERIOD)
+      expect(count === null).toBe(countsWhat(block.id) === null)
+    }
+
+    for (const id of ['to-be-built', 'architecture', 'initiatives'] as const) {
+      expect(underneathCount(id) === null).toBe(countsWhat(id) === null)
+    }
+  })
+
+  test('the integration noun covers both kinds, because the figure does', () => {
+    const counted = blockCount('integration', CURRENT_PERIOD)
+
+    expect(counted).toBe(products().length + consumerDataSets().length)
+    expect(countsWhat('integration')).toContain('data products')
+    expect(countsWhat('integration')).toContain('consumer data sets')
   })
 })

@@ -145,7 +145,7 @@ export function ControlDrawer({
               </p>
               <p className="drawer__meta" data-testid="claimed-by">
                 {consumers.length === 0
-                  ? 'No consumer had asked for this element as at this period.'
+                  ? `No consumer had asked for this element as at ${periodLabel(period)}.`
                   : `${consumers.length} consumers ask for it, and this framework claims it on the strength of ${consumers
                       .slice(0, 3)
                       .map((useCaseId) => estate.useCaseById(useCaseId, period).name)

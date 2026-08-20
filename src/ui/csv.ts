@@ -24,29 +24,65 @@
  */
 
 /**
+ * THE SEPARATOR THIS AUDIENCE'S OWN MACHINE USES.
+ *
+ * Excel takes the field separator from the machine's regional settings rather
+ * than from the file, and under Dutch settings that is a semicolon — the comma
+ * is the decimal mark there and cannot be the separator as well. So a
+ * comma-separated file opens as a **single column** for exactly the people this
+ * environment is built for, and it fails silently: the file opens, it looks
+ * like a spreadsheet, and every row is one cell wide. That is what shipped
+ * here, and it is repaired rather than argued about.
+ *
+ * A semicolon alone would only move the failure to the other machine. What
+ * stops that is the line below.
+ */
+const SEPARATOR = ';'
+
+/**
+ * The separator, stated in the file instead of left to be guessed.
+ *
+ * Excel honours a first line of `sep=;` whatever the machine's regional
+ * settings say, which is what makes one file open as columns on a Dutch laptop
+ * and on an English one. Anything else that reads CSV — a script, a notebook,
+ * a web spreadsheet — either honours it too or shows one extra row at the top,
+ * which is a visible, harmless cost against a silent, damaging one.
+ */
+const DECLARATION = `sep=${SEPARATOR}`
+
+/**
  * One field, quoted only where it has to be.
  *
- * RFC 4180: a field carrying a comma, a quote or a newline is wrapped, and a
- * quote inside it is doubled rather than escaped with a backslash. All three
- * are silent when wrong — the file still opens, and one row somewhere in the
- * middle is shifted a column to the right, which is the kind of error that gets
- * found in a board pack rather than in a review.
+ * RFC 4180: a field carrying the separator, a quote or a newline is wrapped,
+ * and a quote inside it is doubled rather than escaped with a backslash. All
+ * three are silent when wrong — the file still opens, and one row somewhere in
+ * the middle is shifted a column to the right, which is the kind of error that
+ * gets found in a board pack rather than in a review.
+ *
+ * A comma is ordinary text now and is deliberately not quoted: it is a decimal
+ * mark to half this audience, and quoting every figure that carries one would
+ * make a column of numbers a column of text.
  */
 function field(value: string): string {
-  if (!/[",\n\r]/.test(value)) return value
+  if (!new RegExp(`["${SEPARATOR}\\n\\r]`).test(value)) return value
   return `"${value.replaceAll('"', '""')}"`
 }
 
 /**
- * Rows to a file.
+ * Rows to a file, under the declaration.
  *
  * CRLF between rows, because that is what the standard says and what Excel on
  * a Windows machine expects; a lone newline is read correctly by most things
  * and by not quite all of them, and this file is going to somebody else's
  * laptop.
+ *
+ * An empty table is an empty file rather than a declaration standing over
+ * nothing: a file holding one line that says how its absent columns would have
+ * been separated is a file that opens as one stray cell.
  */
 export function toCsv(rows: readonly (readonly string[])[]): string {
-  return rows.map((row) => row.map(field).join(',')).join('\r\n')
+  if (rows.length === 0) return ''
+  return [DECLARATION, ...rows.map((row) => row.map(field).join(SEPARATOR))].join('\r\n')
 }
 
 /**
@@ -108,15 +144,27 @@ function cellText(cell: Element): string {
   return parts.join('\n')
 }
 
-/** Every row of a rendered table, headers first, exactly as drawn. */
-export function csvFromTable(table: HTMLTableElement): string {
+/**
+ * Every row of a rendered table, headers first, exactly as drawn.
+ *
+ * Named apart from the CSV because the workbook reads the same rows — and it
+ * has to be the same reading, not a second one. Two functions walking one table
+ * would agree on the day they were written and disagree the first time a column
+ * grew a sub-line, and the two files a visitor took away from one screen would
+ * then say different things.
+ */
+export function rowsFromTable(table: HTMLTableElement): string[][] {
   const rows: string[][] = []
 
   for (const line of table.querySelectorAll('thead tr, tbody tr')) {
     rows.push([...line.children].map(cellText))
   }
 
-  return toCsv(rows)
+  return rows
+}
+
+export function csvFromTable(table: HTMLTableElement): string {
+  return toCsv(rowsFromTable(table))
 }
 
 /**

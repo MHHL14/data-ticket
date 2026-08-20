@@ -57,19 +57,20 @@ function hollow(container: HTMLElement): string[] {
 
 /** Every route a visitor can reach without deciding anything. */
 const ROUTES: readonly [name: string, hash: string][] = [
+  ['home', '#/home'],
   ['requirements', '#/requirements'],
   ['sourcing — registers', '#/sourcing'],
   ['sourcing — delivering entities', '#/sourcing?tab=entities'],
   ['integration — products', '#/integration'],
-  ['integration — the monthly rebuild', '#/integration?tab=rebuild'],
+  ['integration — the monthly rebuild', '#/integration?tab=period'],
   ['quality — rules', '#/quality'],
   ['quality — this period', '#/quality?tab=period'],
   ['quality — coverage', '#/quality?tab=coverage'],
   ['quality — lineage', '#/quality?tab=lineage&node=attribute:gross-carrying-amount'],
-  ['explore', '#/explore'],
-  ['change', '#/change'],
-  ['run', '#/run'],
-  ['prove', '#/prove'],
+  ['requirements — the Explore action', '#/requirements?do=explore'],
+  ['requirements — the Change action', '#/requirements?do=change'],
+  ['quality — the Run action', '#/quality?do=run'],
+  ['quality — the Prove action', '#/quality?do=prove'],
   ['to be built', '#/to-be-built'],
   ['architecture', '#/architecture'],
   ['initiatives', '#/initiatives'],
@@ -140,7 +141,12 @@ describe('nowhere a blank panel', () => {
 
   test('a destination that does not exist lands somewhere real rather than blank', async () => {
     await open('#/no-such-place')
-    expect(screen.getByRole('heading', { name: 'Requirements & Definitions', level: 1 })).toBeInTheDocument()
+    /*
+      The default destination is the dashboard rather than the requirements
+      block. The rule is unchanged: an address naming nothing lands on a real
+      screen rather than on a blank one.
+    */
+    expect(screen.getByRole('heading', { name: /Four blocks/, level: 1 })).toBeInTheDocument()
   })
 
   /**
@@ -191,28 +197,61 @@ describe('nowhere a blank panel', () => {
   /**
    * And the claim the top of this file makes, kept honest rather than asserted.
    *
-   * There is no loading state because nothing waits: no request goes out, no
-   * module is loaded on demand, nothing is scheduled for later. A screen that
-   * one day did wait and did not say so would be a blank panel with a good
-   * excuse — so the property is scanned for rather than remembered, and the one
-   * place that legitimately waits is named.
+   * There is no loading state because **nothing is fetched**: no request goes
+   * out, no module is loaded on demand, and every figure is counted from a
+   * deterministic generator at the moment it is shown. A screen that one day
+   * did wait on something outside itself and did not say so would be a blank
+   * panel with a good excuse, so the property is scanned for rather than
+   * remembered.
    */
-  test('nothing waits on anything, which is why there is no loading state', () => {
+  test('nothing is fetched, which is why there is no loading state', () => {
     cleanup()
-    const waiting: string[] = []
+    const fetching: string[] = []
 
     for (const file of sourceFiles()) {
       const source = readFileSync(file, 'utf8')
       const where = file.replace(join(process.cwd(), 'src'), '')
 
-      for (const pattern of [/\bfetch\s*\(/, /XMLHttpRequest/, /\bimport\s*\(/, /setTimeout|setInterval/]) {
-        if (!pattern.test(source)) continue
-        /* The visitor chose a file and it has to be read. It is the only one. */
-        if (where === '/ui/SessionBar.tsx') continue
-        waiting.push(`${where} — ${pattern.source}`)
+      for (const pattern of [/\bfetch\s*\(/, /XMLHttpRequest/, /\bimport\s*\(/]) {
+        if (pattern.test(source)) fetching.push(`${where} — ${pattern.source}`)
       }
     }
 
-    expect(waiting).toEqual([])
+    expect(fetching).toEqual([])
+  })
+
+  /**
+   * SCHEDULING FOR LATER IS A DIFFERENT CLAIM, AND IT USED TO BE THE SAME ONE.
+   *
+   * This test scanned for `setTimeout` alongside `fetch` and called both
+   * "waiting", on the reasoning that a timer in a screen is a loading state
+   * wearing a different coat. That reasoning was right while the environment
+   * only read; it is wrong now that it also works, and pretending otherwise
+   * would have meant either a shell whose agents finish before a visitor can
+   * see that there were four of them, or a rule quietly ignored.
+   *
+   * So the two claims are separated. **Nothing is fetched** is absolute, above,
+   * and has no exemptions at all — the one asynchronous boundary in the product,
+   * reading a session file the visitor picked, is an await on a File they
+   * already hold and matches none of those patterns, which is why the exemption
+   * that used to be written for it turns out never to have been needed.
+   *
+   * **Nothing is scheduled** has exactly one exemption, named here with what it
+   * is: the pacing of a sequence a person is meant to watch. It is not waiting
+   * on anything — the shell's whole answer is computed before the first agent
+   * reports, which `Action.test.tsx` pins by running it at nought pace and
+   * getting the complete answer back.
+   */
+  test('and the only thing scheduled for later is named, with what it is', () => {
+    cleanup()
+    const scheduling: string[] = []
+
+    for (const file of sourceFiles()) {
+      if (!/setTimeout|setInterval/.test(readFileSync(file, 'utf8'))) continue
+      scheduling.push(file.replace(join(process.cwd(), 'src'), ''))
+    }
+
+    /* The agents report one after another, because four at once is a flash. */
+    expect(scheduling.sort()).toEqual(['/ui/Action.tsx'])
   })
 })

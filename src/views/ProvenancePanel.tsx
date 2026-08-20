@@ -11,7 +11,7 @@ import { useCaseById } from '../model/useCases'
 */
 import { attributes } from '../model/attributes'
 import { entities } from '../model/entities'
-import { periods, periodLabel } from '../model/periods'
+import { CURRENT_PERIOD, periods, periodLabel } from '../model/periods'
 import { PROVENANCE_CLAIMS, PROVENANCE_LABELS, PROVENANCE_TIERS } from '../model/provenance'
 import { useEstate, useSession } from '../ui/SessionContext'
 
@@ -38,7 +38,7 @@ export function ProvenancePanel({ view, onChange }: { view: ViewState; onChange:
     Architecture" from being an exception somebody has to remember to add.
   */
   const back = destinationLabel(view.destination)
-  const consumers = estate.consumers(view.period)
+  const consumers = estate.consumers(CURRENT_PERIOD)
 
   return (
     <section className="list">
@@ -49,7 +49,7 @@ export function ProvenancePanel({ view, onChange }: { view: ViewState; onChange:
           Nothing here is stored. Every figure on every screen is counted at the moment it is shown, from a model of{' '}
           <strong>{attributes.length} attributes</strong>, {estate.termTotal()} lexicon terms, {consumers.length} consumers and{' '}
           {entities.length} delivering entities over {periods.length} month-ends. The requirements raised as at{' '}
-          {periodLabel(view.period)} number {estate.requirementTotal(view.period)} — a figure that climbs across the history,
+          {periodLabel(CURRENT_PERIOD)} number {estate.requirementTotal(CURRENT_PERIOD)} — a figure that climbs across the history,
           because requirements accumulate and this counts the ones that had been raised by the period you chose.
         </p>
         <p className="list__caption">
@@ -65,8 +65,8 @@ export function ProvenancePanel({ view, onChange }: { view: ViewState; onChange:
           on a page that is asking to be trusted about arithmetic.
         */}
         <p className="list__caption">
-          The figure beside each consumer below is what that consumer had raised as at {periodLabel(view.period)}, so
-          the {consumers.length} of them add up to the {estate.requirementTotal(view.period)} above.
+          The figure beside each consumer below is what that consumer had raised as at {periodLabel(CURRENT_PERIOD)}, so
+          the {consumers.length} of them add up to the {estate.requirementTotal(CURRENT_PERIOD)} above.
         </p>
       </header>
 
@@ -88,7 +88,7 @@ export function ProvenancePanel({ view, onChange }: { view: ViewState; onChange:
                   <li key={useCase.id}>
                     {useCase.name}
                     {useCase.userCreated === true && <span className="tag tag--build">you raised this</span>} —{' '}
-                    {estate.requirementsForUseCase(useCase.id, view.period).length} requirements
+                    {estate.requirementsForUseCase(useCase.id, CURRENT_PERIOD).length} requirements
                   </li>
                 ))}
               </ul>
@@ -98,7 +98,7 @@ export function ProvenancePanel({ view, onChange }: { view: ViewState; onChange:
         })}
       </div>
 
-      <Assumptions period={view.period} />
+      <Assumptions period={CURRENT_PERIOD} />
 
       <div className="placeholder">
         <p className="placeholder__line placeholder__line--plain">

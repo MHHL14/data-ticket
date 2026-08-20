@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
 import type { Touchpoint } from '../model/types'
 import { touchpoints } from './sourcingTouchpoints'
-import type { ViewState } from '../routes'
+import { periodAsked, type ViewState } from '../routes'
+import { AskedPeriod } from '../ui/AskedPeriod'
 import type { Source } from '../model/sources'
 import type { DeliveringEntity } from '../model/types'
-import { periodLabel, periods, type Period } from '../model/periods'
+import { CURRENT_PERIOD, periodLabel, periods, type Period } from '../model/periods'
 import { attributes } from '../model/attributes'
 import { blockById, tabsFor, defaultTab } from '../model/blocks'
 import { contestedAttributeIds, registrationsForSource, sourcesAsAt } from '../model/sources'
@@ -139,16 +140,22 @@ interface TabProps {
 }
 
 function SourcesTab({ view, onChange, tabs, query }: TabProps) {
+  /*
+    The registers as they stand. A register of record is not an event in a
+    month — it is where a datum is established — so this screen asks no
+    period and names the close its figures are counted at instead.
+  */
+  const period = CURRENT_PERIOD
   const estate = useEstate()
-  const standing = sourcesAsAt(view.period)
+  const standing = sourcesAsAt(period)
   const rows = query ? standing.filter((source) => matchesSource(source, query)) : standing
 
   const registersOfRecord = standing.filter((source) => source.authoritative)
   const copies = standing.length - registersOfRecord.length
   const sourced = attributes.length - estate.sourcingGapCount()
-  const contested = estate.contestedSources(view.period)
-  const authorised = standing.filter((source) => agreementsAuthorising(source.id, view.period).length > 0)
-  const withdrawn = estate.estateDrift(view.period).filter((drift) => drift.kind === 'authorised-source-withdrawn')
+  const contested = estate.contestedSources(period)
+  const authorised = standing.filter((source) => agreementsAuthorising(source.id, period).length > 0)
+  const withdrawn = estate.estateDrift(period).filter((drift) => drift.kind === 'authorised-source-withdrawn')
 
   return (
     <ObjectList
@@ -159,7 +166,7 @@ function SourcesTab({ view, onChange, tabs, query }: TabProps) {
           id: 'caption-sources',
           body: (
             <>
-              <strong>{registersOfRecord.length} registers of record</strong> stood as at {periodLabel(view.period)},
+              <strong>{registersOfRecord.length} registers of record</strong> stood as at {periodLabel(period)},
               across the {domains.length} domains — the places these data were established, as opposed to the dozen each of them is
               also stored in.
               {copies > 0 && (
@@ -244,7 +251,7 @@ function SourcesTab({ view, onChange, tabs, query }: TabProps) {
       ]}
       rows={rows}
       rowKey={(source) => source.id}
-      period={view.period}
+      period={period}
       selected={view.selected}
       onSelect={(source) => onChange({ ...view, selected: source.id })}
       query={view.query}
@@ -256,9 +263,9 @@ function SourcesTab({ view, onChange, tabs, query }: TabProps) {
           the estate — truthful, and a column whose every row says the same
           thing spends width on nothing while telling a reader nothing.
         */
-        const attributeCount = estate.dependencyOnSource(source.id, view.period).attributeCount
-        const contestedHere = contestedAttributesOf(source, view.period)
-        const authorising = agreementsAuthorising(source.id, view.period).length
+        const attributeCount = estate.dependencyOnSource(source.id, period).attributeCount
+        const contestedHere = contestedAttributesOf(source, period)
+        const authorising = agreementsAuthorising(source.id, period).length
 
         return (
           <>
@@ -287,7 +294,7 @@ function SourcesTab({ view, onChange, tabs, query }: TabProps) {
       empty={(searching) =>
         searching ? (
           <>
-            <p className="list__empty-line">No register standing as at {periodLabel(view.period)} matches “{view.query}”.</p>
+            <p className="list__empty-line">No register standing as at {periodLabel(period)} matches “{view.query}”.</p>
             <p className="list__empty-note">
               {/*
                 Twice now. This said data products belonged to a block with no
@@ -307,7 +314,7 @@ function SourcesTab({ view, onChange, tabs, query }: TabProps) {
           </>
         ) : (
           <p className="list__empty-line">
-            No register of record stood as at {periodLabel(view.period)}, which the estate underneath this screen cannot
+            No register of record stood as at {periodLabel(period)}, which the estate underneath this screen cannot
             actually produce — if you are reading this, the period filter and the register list have come apart.
           </p>
         )
@@ -317,8 +324,16 @@ function SourcesTab({ view, onChange, tabs, query }: TabProps) {
 }
 
 function EntitiesTab({ view, onChange, tabs, query }: TabProps) {
+  /*
+    THE ONE TAB IN THIS BLOCK WHOSE EVERY COLUMN IS AN EVENT IN A MONTH.
+
+    What arrived, how completely, how late, against which scope: none of it
+    means anything without a month, so the month is asked for here, inside
+    this screen's own question, and travels no further than this tab.
+  */
+  const period = periodAsked(view)
   const estate = useEstate()
-  const live = entities.filter((entity) => deliversIn(entity, view.period))
+  const live = entities.filter((entity) => deliversIn(entity, period))
   const rows = query ? live.filter((entity) => entity.name.toLowerCase().includes(query)) : live
 
   /*
@@ -328,16 +343,17 @@ function EntitiesTab({ view, onChange, tabs, query }: TabProps) {
     who is onboarding — they did, for the whole of 2022, when each worked it out
     for itself.
   */
-  const steady = live.filter((entity) => !stillOnboarding(entity, view.period))
+  const steady = live.filter((entity) => !stillOnboarding(entity, period))
   const onboarding = live.length - steady.length
-  const below = estate.entitiesBelowStandard(view.period)
-  const late = live.filter((entity) => (estate.timelinessFor(entity.id, view.period)?.daysLate ?? 0) > 0)
-  const recurring = estate.estateLatenessPatterns(view.period).filter((pattern) => pattern.kind !== 'isolated')
+  const below = estate.entitiesBelowStandard(period)
+  const late = live.filter((entity) => (estate.timelinessFor(entity.id, period)?.daysLate ?? 0) > 0)
+  const recurring = estate.estateLatenessPatterns(period).filter((pattern) => pattern.kind !== 'isolated')
 
   return (
     <ObjectList
       title={BLOCK.label}
       tabs={tabs}
+      ask={<AskedPeriod view={view} onChange={onChange} label="Delivering in" />}
       captions={[
         {
           id: 'caption-entities',
@@ -346,7 +362,7 @@ function EntitiesTab({ view, onChange, tabs, query }: TabProps) {
               <strong>
                 {live.length} of the {entities.length} entities
               </strong>{' '}
-              were delivering as at {periodLabel(view.period)}
+              were delivering as at {periodLabel(period)}
               {live.length < entities.length
                 ? `; the other ${entities.length - live.length} had not onboarded yet, so they have no row rather than a row of zeroes.`
                 : ', each through the standard source feed and against a signed agreement.'}
@@ -379,13 +395,13 @@ function EntitiesTab({ view, onChange, tabs, query }: TabProps) {
       findings={[
         {
           id: 'finding-below-standard',
-          what: `Delivering less than they signed up to, as at ${periodLabel(view.period)}`,
+          what: `Delivering less than they signed up to, as at ${periodLabel(period)}`,
           figure: `${below.length} of ${live.length}`,
           note: 'Counted by reading what arrived against the completeness the agreement asks for, as amended — not against a target anybody wrote down beside the delivery.',
         },
         {
           id: 'finding-late',
-          what: `Arriving after the deadline the agreement sets, in ${periodLabel(view.period)}`,
+          what: `Arriving after the deadline the agreement sets, in ${periodLabel(period)}`,
           figure: `${late.length} of ${live.length}`,
           note: 'One month answers whether this one was late. It cannot answer the question a reporting calendar is run on, which is whether it is the same close slipping every year.',
         },
@@ -400,7 +416,7 @@ function EntitiesTab({ view, onChange, tabs, query }: TabProps) {
         {
           id: 'finding-drift',
           what: 'Agreements disagreeing with another document describing the same delivery',
-          figure: `${estate.driftingAgreementCount(view.period)} of ${live.length}`,
+          figure: `${estate.driftingAgreementCount(period)} of ${live.length}`,
           note: 'Three artefacts describe one delivery — the agreement, the authorised source list and the feed definition — kept by hand by three people. The disagreement is derived by comparing them, never recorded, which is why it moves with the period.',
         },
       ]}
@@ -418,14 +434,14 @@ function EntitiesTab({ view, onChange, tabs, query }: TabProps) {
       ]}
       rows={rows}
       rowKey={(entity) => entity.id}
-      period={view.period}
+      period={period}
       selected={view.selected}
       onSelect={(entity) => onChange({ ...view, selected: entity.id })}
       query={view.query}
       renderRow={(entity: DeliveringEntity) => {
         const agreement = agreementFor(entity.id)
-        const timeliness = estate.timelinessFor(entity.id, view.period)
-        const depth = historyDepth(entity, view.period)
+        const timeliness = estate.timelinessFor(entity.id, period)
+        const depth = historyDepth(entity, period)
 
         return (
           <>
@@ -433,10 +449,10 @@ function EntitiesTab({ view, onChange, tabs, query }: TabProps) {
               <button className="table__name" type="button" onClick={() => onChange({ ...view, selected: entity.id })}>
                 {entity.name}
               </button>
-              {stillOnboarding(entity, view.period) && <span className="table__sub">onboarding</span>}
+              {stillOnboarding(entity, period) && <span className="table__sub">onboarding</span>}
             </td>
             <td>{periodLabel(entity.onboardedAt)}</td>
-            <td className="table__num">{scopeAsAt(agreement, view.period).length}</td>
+            <td className="table__num">{scopeAsAt(agreement, period).length}</td>
             <td className="table__num">
               {timeliness === null ? (
                 <span className="table__none">—</span>
@@ -457,7 +473,7 @@ function EntitiesTab({ view, onChange, tabs, query }: TabProps) {
               )}
             </td>
             <td className="table__num">{months(depth)}</td>
-            <td className="table__num">{amendmentsAsAt(agreement, view.period).length}</td>
+            <td className="table__num">{amendmentsAsAt(agreement, period).length}</td>
           </>
         )
       }}
@@ -465,7 +481,7 @@ function EntitiesTab({ view, onChange, tabs, query }: TabProps) {
         searching ? (
           <>
             <p className="list__empty-line">
-              No entity delivering as at {periodLabel(view.period)} carries the name “{view.query}”.
+              No entity delivering as at {periodLabel(period)} carries the name “{view.query}”.
             </p>
             <p className="list__empty-note">
               {/*
@@ -475,13 +491,13 @@ function EntitiesTab({ view, onChange, tabs, query }: TabProps) {
                 entity arrived.
               */}
               {entities.length} entities deliver into this estate and this tab searches their names. An entity that had
-              not onboarded as at this period is absent rather than empty — try a later month, or the registers tab for
+              not onboarded as at {periodLabel(period)} is absent rather than empty — try a later month, or the registers tab for
               where a datum originates rather than who sends it.
             </p>
           </>
         ) : (
           <p className="list__empty-line">
-            No entity had onboarded as at {periodLabel(view.period)}. The record opens with{' '}
+            No entity had onboarded as at {periodLabel(period)}. The record opens with{' '}
             {entities.filter((entity) => deliversIn(entity, periods[0]!)).length} of them already delivering, so this is
             not a month the estate can reach.
           </p>

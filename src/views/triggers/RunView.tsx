@@ -1,6 +1,7 @@
 import type { ViewState, RunPath } from '../../routes'
 import type { Deviation } from '../../derive/quality'
-import { RUN_PATHS } from '../../routes'
+import { periodAsked, RUN_PATHS } from '../../routes'
+import { AskedPeriod } from '../../ui/AskedPeriod'
 import { touchpoints } from './runTouchpoints'
 import { attributeById } from '../../model/attributes'
 import { entities, deliversIn } from '../../model/entities'
@@ -50,11 +51,14 @@ function percent(share: number): string {
 }
 
 export function RunView({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
+  /* The month is part of what is being asked here, so it is read from the
+     question rather than from a frame around it. See `AskedPeriod`. */
+  const period = periodAsked(view)
   const { estate, decide } = useSession()
 
   const path = (RUN_PATHS.includes(view.path as RunPath) ? view.path : 'period') as RunPath
-  const month = estate.periodRun(view.period)
-  const waiting = estate.undecidedDeviations(view.period)
+  const month = estate.periodRun(period)
+  const waiting = estate.undecidedDeviations(period)
 
   /* The way through from anywhere on this screen to the decision it ends in. */
   const openDeviation = (deviation: Deviation) =>
@@ -63,14 +67,20 @@ export function RunView({ view, onChange }: { view: ViewState; onChange: (next: 
   return (
     <section className="change" data-testid="run-view">
       <header className="change__head">
-        <h1 className="list__title">Run · {periodLabel(view.period)}</h1>
+        <h1 className="list__title">Run the month</h1>
         <hr className="list__rule" />
+        {/*
+          The month is the question here rather than a frame around it: this
+          screen is about what arrived, what was rebuilt, what ran and what
+          went wrong, and every one of those is an event in a particular close.
+        */}
+        <AskedPeriod view={view} onChange={onChange} label="Reading the close of" />
         <p className="list__caption">{month.says}</p>
         <p className="change__headline">
           <span data-testid="run-found">{month.deviations.length}</span> deviations found this month, of which{' '}
           <strong data-testid="run-waiting">{waiting.length}</strong> are still waiting on somebody to decide what
-          happens next. That second figure is the one you can move from here, and it is the figure in the nav beside
-          this screen.
+          happens next. That second figure is the one you can move from here, and it is the figure printed beside{' '}
+          <em>Run the checks</em> on the quality block.
         </p>
       </header>
 
@@ -96,7 +106,7 @@ export function RunView({ view, onChange }: { view: ViewState; onChange: (next: 
           <div className="change__panel">
             <h2 className="change__panel-title">
               {view.selected === null
-                ? `The ${Math.min(SHOWN, month.deviations.length)} largest breaks of ${periodLabel(view.period)}`
+                ? `The ${Math.min(SHOWN, month.deviations.length)} largest breaks of ${periodLabel(period)}`
                 : 'This break'}
             </h2>
             <p className="change__lead">
@@ -108,13 +118,13 @@ export function RunView({ view, onChange }: { view: ViewState; onChange: (next: 
 
             {month.deviations.length === 0 ? (
               <p className="change__note" data-testid="run-no-deviations">
-                Not one check deviated in {periodLabel(view.period)}. There is nothing here to decide, which is the one
+                Not one check deviated in {periodLabel(period)}. There is nothing here to decide, which is the one
                 state this screen is glad to be in.
               </p>
             ) : (
               (view.selected === null
-                ? estate.deviationProposals(view.period).slice(0, SHOWN)
-                : [estate.deviationProposalById(view.selected, view.period)].filter(
+                ? estate.deviationProposals(period).slice(0, SHOWN)
+                : [estate.deviationProposalById(view.selected, period)].filter(
                     (proposal): proposal is NonNullable<typeof proposal> => proposal !== null,
                   )
               ).map((proposal) => (
@@ -122,8 +132,8 @@ export function RunView({ view, onChange }: { view: ViewState; onChange: (next: 
                   key={proposal.id}
                   proposal={proposal}
                   decision={estate.decisionFor(proposal.id)}
-                  period={view.period}
-                  onDecide={(action, detail) => decide(proposal, action, detail, view.period)}
+                  period={period}
+                  onDecide={(action, detail) => decide(proposal, action, detail, period)}
                 />
               ))
             )}
@@ -155,7 +165,8 @@ export function RunView({ view, onChange }: { view: ViewState; onChange: (next: 
           <div className="change__panel" data-testid="run-handed-on">
             <h2 className="change__panel-title">And what that handed to somebody else</h2>
             <Queue
-              entries={estate.waitingOn(view.period).filter((entry) => entry.id.startsWith('handover:'))}
+              period={period}
+              entries={estate.waitingOn(period).filter((entry) => entry.id.startsWith('handover:'))}
               empty={
                 <>
                   Nothing has been handed on. Either nothing has been decided here yet, or what was decided was accepted
@@ -192,8 +203,11 @@ export function RunView({ view, onChange }: { view: ViewState; onChange: (next: 
  * several steps upstream of where anybody notices it.
  */
 function FromThePeriod({ view, onOpen }: { view: ViewState; onOpen: (deviation: Deviation) => void }) {
+  /* The month is part of what is being asked here, so it is read from the
+     question rather than from a frame around it. See `AskedPeriod`. */
+  const period = periodAsked(view)
   const { estate } = useSession()
-  const month = estate.periodRun(view.period)
+  const month = estate.periodRun(period)
   const lead = month.leadTime
 
   return (
@@ -331,8 +345,11 @@ function FromAReport({
   onChange: (next: ViewState) => void
   onOpen: (deviation: Deviation) => void
 }) {
+  /* The month is part of what is being asked here, so it is read from the
+     question rather than from a frame around it. See `AskedPeriod`. */
+  const period = periodAsked(view)
   const { estate } = useSession()
-  const consumers = estate.consumers(view.period)
+  const consumers = estate.consumers(period)
   const chosen = consumers.find((useCase) => useCase.id === view.selected) ?? null
 
   if (chosen === null) {
@@ -362,7 +379,7 @@ function FromAReport({
     )
   }
 
-  const run = estate.reportRun(chosen.id, view.period)
+  const run = estate.reportRun(chosen.id, period)
 
   return (
     <div className="change__body" data-testid="run-report">
@@ -370,8 +387,8 @@ function FromAReport({
         <h2 className="change__panel-title">{run.useCaseName}</h2>
         <p className="change__headline" data-testid="run-delivered">
           {run.delivered
-            ? `It could be delivered for ${periodLabel(view.period)}.`
-            : `It could not be delivered for ${periodLabel(view.period)}.`}
+            ? `It could be delivered for ${periodLabel(period)}.`
+            : `It could not be delivered for ${periodLabel(period)}.`}
         </p>
         <ul className="change__breaks" data-testid="run-because">
           {run.because.map((line) => (
@@ -411,7 +428,7 @@ function FromAReport({
           </tbody>
         </table>
         <p className="change__note">
-          {run.checks} checks stand over the data behind it as at {periodLabel(view.period)}, and{' '}
+          {run.checks} checks stand over the data behind it as at {periodLabel(period)}, and{' '}
           {run.deviations.length} of them deviated.
         </p>
       </section>
@@ -458,8 +475,11 @@ function FromAnEntity({
   onChange: (next: ViewState) => void
   onOpen: (deviation: Deviation) => void
 }) {
+  /* The month is part of what is being asked here, so it is read from the
+     question rather than from a frame around it. See `AskedPeriod`. */
+  const period = periodAsked(view)
   const { estate } = useSession()
-  const live = entities.filter((entity) => deliversIn(entity, view.period))
+  const live = entities.filter((entity) => deliversIn(entity, period))
   const chosen = live.find((entity) => entity.id === view.selected) ?? null
 
   if (chosen === null) {
@@ -468,7 +488,7 @@ function FromAnEntity({
         <section className="change__panel">
           <h2 className="change__panel-title">What does this supplier's history actually look like?</h2>
           <p className="change__lead">
-            {live.length} entities were delivering as at {periodLabel(view.period)}. A late January is worth a
+            {live.length} entities were delivering as at {periodLabel(period)}. A late January is worth a
             conversation only when it is the fourth late January, and that is a thing to be seen rather than described.
           </p>
           <div className="change__chips">
@@ -488,7 +508,7 @@ function FromAnEntity({
     )
   }
 
-  const run = estate.entityRun(chosen.id, view.period)
+  const run = estate.entityRun(chosen.id, period)
 
   return (
     <div className="change__body" data-testid="run-entity">
@@ -541,7 +561,7 @@ function FromAnEntity({
       <section className="change__panel">
         <h2 className="change__panel-title">And what its book failed on this month</h2>
         <p className="change__note">
-          {run.quality.checked.toLocaleString('en-GB')} checks ran against this book in {periodLabel(view.period)} and{' '}
+          {run.quality.checked.toLocaleString('en-GB')} checks ran against this book in {periodLabel(period)} and{' '}
           {run.quality.deviated.toLocaleString('en-GB')} deviated — {percent(run.quality.passRate)} of what ran. The
           estate-wide figure is an average over six books in wildly different health, and is true of none of them.
         </p>

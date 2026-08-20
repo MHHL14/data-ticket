@@ -40,7 +40,7 @@ export const touchpoints: Touchpoint[] = [
     need: 'How many attributes are modelled and agreed with no register of record behind them at all.',
   },
   {
-    capabilityId: 'delivery-monitoring-orchestration',
+    capabilityId: 'delivery-monitoring',
     blockId: 'sourcing',
     triggerId: 'run',
     place: 'sourcing-view:delivery',

@@ -1,5 +1,6 @@
 import type { ViewState, ProvePath } from '../../routes'
-import { PROVE_PATHS } from '../../routes'
+import { periodAsked, PROVE_PATHS } from '../../routes'
+import { AskedPeriod } from '../../ui/AskedPeriod'
 import { touchpoints } from './proveTouchpoints'
 import { attributes } from '../../model/attributes'
 import { controlsAsAt } from '../../model/controls'
@@ -8,7 +9,10 @@ import { periodLabel, periods, periodIndex } from '../../model/periods'
 import { Queue } from '../../ui/Queue'
 import { useSession } from '../../ui/SessionContext'
 import { capabilityAt, ToBuild} from '../../ui/ObjectDrawer'
-import { asAtFilenameOf } from '../../ui/csv'
+import { asAtFilenameOf, toCsv } from '../../ui/csv'
+import { Export } from '../../ui/Export'
+import { typed } from '../../ui/workbook'
+import type { Difference, Origin, PackAssembly, Reproduction } from '../../derive/prove'
 
 export { touchpoints } from './proveTouchpoints'
 
@@ -62,12 +66,21 @@ function download(text: string): string {
 }
 
 export function ProveView({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
+  /* The month is part of what is being asked here, so it is read from the
+     question rather than from a frame around it. See `AskedPeriod`. */
+  const period = periodAsked(view)
   const path = (PROVE_PATHS.includes(view.path as ProvePath) ? view.path : 'origin') as ProvePath
 
   return (
     <section className="change" data-testid="prove-view">
       <header className="change__head">
-        <h1 className="list__title">Prove · {periodLabel(view.period)}</h1>
+        <h1 className="list__title">Prove it</h1>
+        {/*
+          Prove is always asked *as at* a moment — which definition held, what
+          the control found, whether a close from two years ago recomputes — so
+          the month is part of the question rather than a setting on the page.
+        */}
+        <AskedPeriod view={view} onChange={onChange} label="As at" />
         <hr className="list__rule" />
         <p className="list__caption">
           Four questions an estate is judged on, and three of them cannot be answered in this bank today. Where a figure
@@ -101,11 +114,14 @@ export function ProveView({ view, onChange }: { view: ViewState; onChange: (next
 /* ============================================================ 1 · the origin */
 
 function Origin({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
+  /* The month is part of what is being asked here, so it is read from the
+     question rather than from a frame around it. See `AskedPeriod`. */
+  const period = periodAsked(view)
   const { estate } = useSession()
 
   const critical = attributes.filter((attribute) => attribute.cde).slice(0, SHOWN)
   const nodeId = view.selected ?? null
-  const chain = nodeId === null ? null : estate.originOf(nodeId, view.period)
+  const chain = nodeId === null ? null : estate.originOf(nodeId, period)
 
   return (
     <div className="change__body" data-testid="prove-origin">
@@ -179,11 +195,36 @@ function Origin({ view, onChange }: { view: ViewState; onChange: (next: ViewStat
             </p>
             <a
               className="button"
-              download={asAtFilenameOf(`Origin of ${chain.nodeId.replace(':', ' ')}`, view.period, 'txt')}
+              download={asAtFilenameOf(`Origin of ${chain.nodeId.replace(':', ' ')}`, period, 'txt')}
               href={download(estate.originArtefact(chain))}
             >
               Export it
             </a>
+            {/*
+              And as a workbook, because the two are for different people. The
+              filed text is for whoever reads it two years later with nothing
+              installed; the workbook is for the person who has to check the
+              chain step by step this afternoon, and a chain in rows is a chain
+              you can sort, filter and paste beside another one.
+            */}
+            <Export
+              build={() => toCsv(chainRows(chain))}
+              sheets={() => [
+                {
+                  name: 'The chain back to the source',
+                  columns: CHAIN_COLUMNS,
+                  rows: chainRows(chain)
+                    .slice(1)
+                    .map((row) => row.map(typed)),
+                  emptyBecause: 'The chain reaches nothing from here at this month.',
+                },
+              ]}
+              what={`Origin of ${chain.nodeId.replace(':', ' ')}`}
+              question="Where did this figure come from, and what happened to it on the way?"
+              period={period}
+              rows={chain.walk.steps.length}
+              label={`Export ${chain.walk.steps.length} ${chain.walk.steps.length === 1 ? 'step' : 'steps'} as CSV`}
+            />
             <details className="findings">
               <summary className="findings__summary">What would be exported</summary>
               <pre className="artefact" data-testid="prove-artefact">
@@ -200,17 +241,20 @@ function Origin({ view, onChange }: { view: ViewState; onChange: (next: ViewStat
 /* =============================================================== 2 · the pack */
 
 function Pack({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
+  /* The month is part of what is being asked here, so it is read from the
+     question rather than from a frame around it. See `AskedPeriod`. */
+  const period = periodAsked(view)
   const { estate } = useSession()
 
-  const standing = controlsAsAt(view.period)
-  const assembly = view.selected === null ? null : estate.packAssembly(view.selected, view.period)
+  const standing = controlsAsAt(period)
+  const assembly = view.selected === null ? null : estate.packAssembly(view.selected, period)
 
   return (
     <div className="change__body" data-testid="prove-pack">
       <section className="change__panel">
         <h2 className="change__panel-title">Show me the evidence behind this control</h2>
         <p className="change__lead">
-          {standing.length} controls stood over this estate as at {periodLabel(view.period)}. Everything a pack contains
+          {standing.length} controls stood over this estate as at {periodLabel(period)}. Everything a pack contains
           is already here — the runs, what they read, what they found, the role that has to sign. What does not exist is
           anybody putting it together, which is why most of the {periods.length} closes in this record have nothing
           behind them at all.
@@ -263,12 +307,21 @@ function Pack({ view, onChange }: { view: ViewState; onChange: (next: ViewState)
           <section className="change__panel" data-testid="prove-queue">
             <h2 className="change__panel-title">And then it waits</h2>
             <Queue
+              period={assembly.period}
               entries={[
                 {
                   id: `signature:${assembly.controlId}:${assembly.period}`,
                   what: `Sign the evidence pack behind ${assembly.controlName} for ${periodLabel(assembly.period)}`,
                   waitingOn: assembly.signedOffBy,
                   status: assembly.assembled === null ? ('requested' as const) : ('approved' as const),
+                  /*
+                    The close it is a pack for. A signature is asked for at the
+                    month the evidence covers, so that is the month it starts
+                    waiting from — anything else would date the wait from when
+                    somebody happened to open this screen.
+                  */
+                  raisedAt: assembly.period,
+                  blocking: `Every attestation resting on ${assembly.controlName} for ${periodLabel(assembly.period)}. Until it is signed the control has run and cannot be shown to have run, which to a supervisor is the same as not having run.`,
                   says:
                     assembly.assembled === null
                       ? `Assembling it is ${assembly.cost === null ? 'not possible — nothing ran under it this month' : `${assembly.cost.gatherDays} working days of gathering`}, and then it sits for ${assembly.cost?.signOffDays ?? 0} more waiting for a signature. The agent assembles and never signs.`
@@ -288,6 +341,31 @@ function Pack({ view, onChange }: { view: ViewState; onChange: (next: ViewState)
             >
               Export it
             </a>
+            {/*
+              The same pack as a workbook. A supervisor asks what ran and what
+              it found, and the answer is a table of runs — which in a file
+              somebody can filter is a different thing from the same table
+              inside a paragraph.
+            */}
+            <Export
+              build={() => toCsv(packRows(assembly))}
+              sheets={() => [
+                {
+                  name: 'What ran under this control',
+                  columns: PACK_COLUMNS,
+                  rows: packRows(assembly)
+                    .slice(1)
+                    .map((row) => row.map(typed)),
+                  emptyBecause:
+                    'Nothing ran under this control at that close, which is why there is no pack to assemble rather than a pack that is empty.',
+                },
+              ]}
+              what={`Evidence pack ${assembly.controlName}`}
+              question="What stands behind this control, what did it find, and who signs it off?"
+              period={assembly.period}
+              rows={assembly.runs.length}
+              label={`Export ${assembly.runs.length} ${assembly.runs.length === 1 ? 'run' : 'runs'} as CSV`}
+            />
             <details className="findings">
               <summary className="findings__summary">What would be exported</summary>
               <pre className="artefact" data-testid="prove-artefact">
@@ -304,11 +382,14 @@ function Pack({ view, onChange }: { view: ViewState; onChange: (next: ViewState)
 /* ============================================================= 3 · coverage */
 
 function Coverage({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
+  /* The month is part of what is being asked here, so it is read from the
+     question rather than from a frame around it. See `AskedPeriod`. */
+  const period = periodAsked(view)
   const { estate } = useSession()
 
-  const summary = estate.coverageOfControlsAsAt(view.period)
-  const uncovered = estate.uncoveredAsAt(view.period)
-  const priority = estate.controlPriorityAsAt(view.period)
+  const summary = estate.coverageOfControlsAsAt(period)
+  const uncovered = estate.uncoveredAsAt(period)
+  const priority = estate.controlPriorityAsAt(period)
 
   return (
     <div className="change__body" data-testid="prove-coverage">
@@ -316,7 +397,7 @@ function Coverage({ view, onChange }: { view: ViewState; onChange: (next: ViewSt
         <h2 className="change__panel-title">What is nothing watching?</h2>
         <p className="change__headline">
           <span data-testid="prove-uncovered">{summary.uncovered}</span> of {summary.criticalElements} critical elements
-          have no control standing over them as at {periodLabel(view.period)}. {summary.stacked} have two or more, which
+          have no control standing over them as at {periodLabel(period)}. {summary.stacked} have two or more, which
           is the same evidence assembled twice by two signatories.
         </p>
         <p className="change__lead">
@@ -348,7 +429,7 @@ function Coverage({ view, onChange }: { view: ViewState; onChange: (next: ViewSt
               <span className="change__basis-where">
                 {element.says} {element.whatItWouldTake}{' '}
                 {element.consumers.length === 0
-                  ? 'No consumer asks for it as at this period.'
+                  ? `No consumer asks for it as at ${periodLabel(period)}.`
                   : `${element.consumers.length} ${element.consumers.length === 1 ? 'consumer asks' : 'consumers ask'} for it.`}
               </span>
             </li>
@@ -386,11 +467,14 @@ function Coverage({ view, onChange }: { view: ViewState; onChange: (next: ViewSt
 /* ========================================================== 4 · reproducing */
 
 function Reproduce({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
+  /* The month is part of what is being asked here, so it is read from the
+     question rather than from a frame around it. See `AskedPeriod`. */
+  const period = periodAsked(view)
   const { estate } = useSession()
 
-  const consumers = estate.consumers(view.period)
+  const consumers = estate.consumers(period)
   const chosen = consumers.find((useCase) => useCase.id === view.selected) ?? null
-  const reproduction = chosen === null ? null : estate.reproduce(chosen.id, view.period)
+  const reproduction = chosen === null ? null : estate.reproduce(chosen.id, period)
 
   return (
     <div className="change__body" data-testid="prove-reproduce">
@@ -424,7 +508,7 @@ function Reproduce({ view, onChange }: { view: ViewState; onChange: (next: ViewS
       <section className="change__panel">
         <h2 className="change__panel-title">What this can and cannot reproduce</h2>
         <p className="change__lead" data-testid="prove-limit">
-          {estate.reproduce(chosen?.id ?? consumers[0]!.id, view.period).reproduces}
+          {estate.reproduce(chosen?.id ?? consumers[0]!.id, period).reproduces}
         </p>
         <p className="callout__requires" data-testid="prove-limit-requires">
           Requires · {capabilityAt(touchpoints, 'prove-view:reproduce').name}
@@ -439,7 +523,7 @@ function Reproduce({ view, onChange }: { view: ViewState; onChange: (next: ViewS
       {reproduction !== null && (
         <section className="change__panel">
           <h2 className="change__panel-title">
-            {reproduction.useCaseName}, as at {periodLabel(view.period)}
+            {reproduction.useCaseName}, as at {periodLabel(period)}
           </h2>
 
           {reproduction.identical ? (
@@ -471,7 +555,7 @@ function Reproduce({ view, onChange }: { view: ViewState; onChange: (next: ViewS
                       <dt>Why it moved</dt>
                       <dd>
                         {difference.because}{' '}
-                        {periodIndex(difference.since) > periodIndex(view.period) &&
+                        {periodIndex(difference.since) > periodIndex(period) &&
                           `Dated ${periodLabel(difference.since)}, after this close.`}
                       </dd>
                     </div>
@@ -480,6 +564,40 @@ function Reproduce({ view, onChange }: { view: ViewState; onChange: (next: ViewS
               ))}
             </>
           )}
+
+          {/*
+            THE ONE ARTEFACT WITH TWO FIGURES SIDE BY SIDE.
+
+            As reported and as it would recompute are the whole product of this
+            path, and a file carrying only one of them would be the version of
+            this screen that invents a number. Where nothing differs the file is
+            still offered, because "we reproduced it and it came out the same"
+            is the finding a validator most wants in writing.
+          */}
+          <Export
+            build={() => toCsv(differenceRows(reproduction, estate.causeLabel))}
+            sheets={() => [
+              {
+                name: 'What would come out differently',
+                columns: DIFFERENCE_COLUMNS,
+                rows: differenceRows(reproduction, estate.causeLabel)
+                  .slice(1)
+                  .map((row) => row.map(typed)),
+                emptyBecause: reproduction.says,
+              },
+            ]}
+            what={`Reproducing ${reproduction.useCaseName}`}
+            question={`Recompute ${reproduction.useCaseName} as at ${periodLabel(period)} and name every reason it would come out differently.`}
+            supplied={() => [
+              { what: 'What is being reproduced, and what is not', detail: reproduction.reproduces },
+              { what: 'How it came out', detail: reproduction.says },
+            ]}
+            period={period}
+            rows={reproduction.differences.length}
+            label={`Export ${reproduction.differences.length} ${
+              reproduction.differences.length === 1 ? 'difference' : 'differences'
+            } as CSV`}
+          />
 
           <button
             className="button button--quiet"
@@ -492,4 +610,77 @@ function Reproduce({ view, onChange }: { view: ViewState; onChange: (next: ViewS
       )}
     </div>
   )
+}
+
+/* ============================================ the three artefacts, as rows */
+
+/**
+ * A chain as columns.
+ *
+ * The filed text is for whoever opens it two years later with nothing
+ * installed; this is for the person checking it step by step this afternoon,
+ * who wants to sort it, filter it and set it beside another one. Same walk,
+ * same order, same breaks — read off the same derivation, so the two cannot
+ * come to disagree.
+ */
+const CHAIN_COLUMNS: readonly string[] = ['Step', 'What it is', 'How the chain reached it', 'Where it breaks']
+
+function chainRows(chain: Origin): string[][] {
+  return [
+    [...CHAIN_COLUMNS],
+    ...chain.walk.steps.map((step) => [
+      step.node.label,
+      step.node.sub,
+      step.via === null ? 'The figure itself — the walk starts here.' : step.via.says,
+      chain.walk.breaks
+        .filter((gap) => gap.nodeId === step.node.id)
+        .map((gap) => gap.says)
+        .join(' · '),
+    ]),
+  ]
+}
+
+/** The pack as the table a supervisor actually asks for: what ran, and what it found. */
+const PACK_COLUMNS: readonly string[] = ['The check', 'At which book', 'Outcome', 'Records read', 'Records deviating']
+
+function packRows(assembly: PackAssembly): string[][] {
+  return [
+    [...PACK_COLUMNS],
+    ...assembly.runs.map((run) => [
+      run.ruleId,
+      run.entityId,
+      run.outcome,
+      `${run.recordsChecked}`,
+      `${run.recordsDeviating}`,
+    ]),
+  ]
+}
+
+/**
+ * The differences, as rows.
+ *
+ * The one export on this screen with two figures side by side, and it is right
+ * that it is: as reported and as it would recompute are the whole product of
+ * reproduce-and-compare, and a file with only one of them would be the version
+ * of this screen that invents a number.
+ */
+const DIFFERENCE_COLUMNS: readonly string[] = [
+  'What differs',
+  'Why it moved',
+  'As reported at the time',
+  'As it would recompute now',
+  'Moved in',
+]
+
+function differenceRows(reproduction: Reproduction, causeLabel: (cause: Difference['cause']) => string): string[][] {
+  return [
+    [...DIFFERENCE_COLUMNS],
+    ...reproduction.differences.map((difference) => [
+      difference.what,
+      `${causeLabel(difference.cause)} — ${difference.because}`,
+      difference.asReported,
+      difference.asRecomputed,
+      difference.since,
+    ]),
+  ]
 }

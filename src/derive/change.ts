@@ -393,7 +393,7 @@ export function changeImpact(originId: string, period: Period): ChangeImpact {
     regulatoryCount,
     says:
       down.steps.length === 0
-        ? 'Nothing in the estate reads this as at this period, so a change to it reaches nothing — which is an answer, and worth having before anybody spends a fortnight assuming otherwise.'
+        ? `Nothing in the estate reads this as at ${periodLabel(period)}, so a change to it reaches nothing — which is an answer, and worth having before anybody spends a fortnight assuming otherwise.`
         : `${attributes.length} attributes, ${products.length} data products, ${dataSets.length} consumer data sets and ${reports.length} reports, ${regulatoryCount} of them regulatory.`,
     repairs: repairsFor(attributes, reports, period),
   }

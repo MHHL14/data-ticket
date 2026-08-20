@@ -293,7 +293,7 @@ export function EntityDrawer({
               <p className="drawer__meta">
                 {withdrawn.size > 0
                   ? 'The list is a prose annexe to a signed document, and nothing compares it against the registrations. It still names a register that holds none of what is in scope — which only shows up when the two are read together, and nothing reads them together.'
-                  : 'A prose annexe to a signed document. Every register it names still holds something in scope as at this period, which is a comparison nothing performs today: it is made here, at read time, and it is why the answer changes with the month.'}
+                  : `A prose annexe to a signed document. Every register it names still holds something in scope as at ${periodLabel(period)}, which is a comparison nothing performs today: it is made here, at read time, and it is why the answer changes with the month.`}
               </p>
             </>
           ),

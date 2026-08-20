@@ -1,7 +1,15 @@
 import type { ViewState } from '../routes'
-import { waysIn, wayInById } from '../model/destinations'
-import { periodLabel } from '../model/periods'
+import type { Estate, Waiting } from '../derive/withSession'
+import { wayInById } from '../model/destinations'
+import { ACTIONS } from '../model/actions'
+
+/** The four of the fifteen a visitor can actually walk into today. */
+const ANSWERED = ACTIONS.filter((action) => action.answeredBy !== null)
+import { CURRENT_PERIOD, periodLabel } from '../model/periods'
 import { Queue } from '../ui/Queue'
+import { Export } from '../ui/Export'
+import { toCsv } from '../ui/csv'
+import { month, type Cell, type Sheet } from '../ui/workbook'
 import { useSession } from '../ui/SessionContext'
 import { ToBuild } from '../ui/ObjectDrawer'
 
@@ -28,8 +36,8 @@ import { ToBuild } from '../ui/ObjectDrawer'
 export function DecidedView({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
   const { estate } = useSession()
 
-  const summary = estate.whatYouDecided(view.period)
-  const waiting = estate.waitingOn(view.period)
+  const summary = estate.whatYouDecided(CURRENT_PERIOD)
+  const waiting = estate.waitingOn(CURRENT_PERIOD)
 
   if (summary.empty) {
     return (
@@ -47,16 +55,31 @@ export function DecidedView({ view, onChange }: { view: ViewState; onChange: (ne
             decide what happens to a break in the month. Nothing is stored anywhere but in this browser, and{' '}
             <em>Reset</em> at the top of the screen empties it again.
           </p>
-          <p className="change__lead">Four ways in, and each of them ends in something you can decide.</p>
+          {/*
+            The four occasions, each now an action inside the block that owns
+            the work rather than a place of its own — so a chip carries a
+            visitor to that block with that action open. Only the four that
+            have a screen behind them are here; the other eleven are named on
+            the blocks themselves and marked as not built. See `model/actions.ts`.
+          */}
+          <p className="change__lead">Four things to do, and each of them ends in something you can decide.</p>
           <div className="change__chips">
-            {waysIn.map((way) => (
+            {ANSWERED.map((action) => (
               <button
                 className="button button--quiet"
                 type="button"
-                key={way.id}
-                onClick={() => onChange({ ...view, destination: way.id, selected: null, path: undefined })}
+                key={action.id}
+                onClick={() =>
+                  onChange({
+                    ...view,
+                    destination: action.block,
+                    do: action.answeredBy!,
+                    selected: null,
+                    path: undefined,
+                  })
+                }
               >
-                {way.label} — {way.question}
+                {action.button} — {action.question.toLowerCase()}
               </button>
             ))}
           </div>
@@ -74,8 +97,26 @@ export function DecidedView({ view, onChange }: { view: ViewState; onChange: (ne
           {summary.acts.length} {summary.acts.length === 1 ? 'decision' : 'decisions'}, {summary.moved.length}{' '}
           {summary.moved.length === 1 ? 'figure' : 'figures'} moved because of them, and {waiting.length}{' '}
           {waiting.length === 1 ? 'thing' : 'things'} now waiting on somebody who is not you. Read as at{' '}
-          {periodLabel(view.period)}, like everything else here.
+          {periodLabel(CURRENT_PERIOD)}, like everything else here.
         </p>
+        {/*
+          THE SESSION TRAIL AS SOMETHING THAT LEAVES THE ROOM.
+
+          The one artefact on this screen a visitor would actually forward: what
+          they decided, what it moved, and what is now on somebody's desk. The
+          decisions and what-changed tabs are the two every workbook here
+          carries — on this screen they are the subject rather than the context,
+          and the data sheet is the queue those decisions created.
+        */}
+        <Export
+          build={() => toCsv(trail(summary, waiting))}
+          sheets={() => [waitingSheet(waiting)]}
+          what="What you decided in this session"
+          question="What did I decide, what did it move, and what is now waiting on somebody?"
+          period={CURRENT_PERIOD}
+          rows={summary.acts.length}
+          label={`Export ${summary.acts.length} ${summary.acts.length === 1 ? 'decision' : 'decisions'} as CSV`}
+        />
       </header>
 
       <div className="change__body">
@@ -140,6 +181,7 @@ export function DecidedView({ view, onChange }: { view: ViewState; onChange: (ne
           </p>
           <Queue
             entries={waiting}
+            period={CURRENT_PERIOD}
             empty={
               <>
                 Nothing is waiting on anybody. Everything you decided was settled by you — a break accepted with a
@@ -183,4 +225,49 @@ export function DecidedView({ view, onChange }: { view: ViewState; onChange: (ne
       </div>
     </section>
   )
+}
+
+/**
+ * THE TRAIL AS COLUMNS.
+ *
+ * Three sections in one file, each under its own heading row, because that is
+ * how somebody reads this screen and a file that split them into three
+ * downloads would be three things to attach to one mail. The workbook does the
+ * same three properly — a tab each — which is exactly the difference between
+ * the two formats.
+ */
+function trail(
+  summary: ReturnType<Estate['whatYouDecided']>,
+  waiting: readonly Waiting[],
+): string[][] {
+  return [
+    ['What you decided', '', '', ''],
+    ['What was decided about', 'What you did', 'On what grounds', 'As at'],
+    ...summary.acts.map((act) => [act.what, act.said, act.detail, act.period]),
+    ['', '', '', ''],
+    ['What it did to the environment', '', '', ''],
+    ['Figure', 'Before you', 'Now', 'Why it moved'],
+    ...summary.moved.map((row) => [row.what, `${row.from}`, `${row.to}`, row.because]),
+    ['', '', '', ''],
+    ['And what is now waiting on somebody', '', '', ''],
+    ['What is being asked for', 'On whose desk', 'Raised as at', 'What waits on it'],
+    ...waiting.map((entry) => [entry.what, entry.waitingOn, entry.raisedAt, entry.blocking]),
+  ]
+}
+
+/** The queue as the workbook's data sheet: what a decision handed to somebody else. */
+function waitingSheet(waiting: readonly Waiting[]): Sheet {
+  return {
+    name: 'Waiting on somebody',
+    columns: ['What is being asked for', 'On whose desk', 'Raised as at', 'What waits on it', 'Why the wait exists'],
+    rows: waiting.map((entry): Cell[] => [
+      entry.what,
+      entry.waitingOn,
+      month(entry.raisedAt),
+      entry.blocking,
+      entry.says,
+    ]),
+    emptyBecause:
+      'Nothing is waiting on anybody. Everything decided was settled by the person who decided it — a break accepted with a reason is closed by them, which is the one of the three actions that does not hand the work on.',
+  }
 }

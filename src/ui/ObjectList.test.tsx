@@ -339,7 +339,9 @@ describe('ObjectList', () => {
     await user.hover(link)
     const file = decodeURIComponent((link.getAttribute('href') ?? '').replace(/^data:text\/csv;charset=utf-8,/, ''))
 
-    expect(file).toContain('Name,Id')
+    /* Semicolons, and the declaration that makes them open as columns on either machine. */
+    expect(file).toContain('sep=;')
+    expect(file).toContain('Name;Id')
     expect(file).toContain('Second thing')
     expect(file).not.toContain('First thing')
     expect(file).not.toContain('Third thing')

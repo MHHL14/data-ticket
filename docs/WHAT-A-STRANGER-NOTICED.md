@@ -1,8 +1,8 @@
 # What a stranger noticed
 
 The built bundle, served from `dist`, opened on a profile with no session, no
-stored dismissal and nothing remembered. All four triggers walked. Every screen
-read as somebody who was in none of the conversations that produced it.
+stored dismissal and nothing remembered. Every screen read as somebody who was
+in none of the conversations that produced it.
 
 This is the list of everything that made that reader pause. Some of it was
 fixed. The rest is written down here, which is the more useful half: **a list of
@@ -11,46 +11,234 @@ is what should make the parts not listed here credible.
 
 ---
 
+## Two walks, and why this page has two halves
+
+The first walk was of an environment with four blocks and four ways in, and its
+list is at the bottom of this page under **Still true after the rebuild** — the
+items on it that the product has not moved past.
+
+The second walk, on 20 August 2026, was of the same environment after it became
+a workbench: a dashboard on the four blocks, fifteen actions inside them, the
+reporting period out of the top bar and back inside the questions that have a
+month in them, and every action a guided sequence — sub-questions, named agents
+running visibly, one result block each, accept · adjust · reject per row. The
+walk covered all four blocks and one action of each kind: *Search the
+repository* (Explore), *Propose the golden source* (Change), *Run the checks*
+(Run) and *Show the build chain* (Prove), with *Check the approval queue* and
+the search screen's handover read on the way past.
+
+Everything between here and that heading came out of the second walk.
+
+---
+
 ## Fixed
 
-### A percentage with no denominator
+### An instruction the screen gave no way to follow
 
-`Coverage` is a column on the landing table and a column in every attribute
-drawer, and it read as a number between 60 and 99 with a per-cent sign. A share
-of what? Records, months, entities and attributes would each have been a
-different claim, and two of them would have made the seven-degree answer
-printed directly above the table read as nonsense.
+Under every finished action stood *"Nothing has moved yet. The agents have
+answered and you have settled none of it… **Take a row above and this fills
+in**."*
 
-The drawer now says it, once, beside the table: coverage is the share of the
-records in scope for that entity in which the attribute actually arrives
-populated — not the share of entities, and not the share of months.
+Nine of the fifteen actions return rows that report rather than propose — a
+seven-degree answer, a step in a chain, a draft amendment the estate holds no
+proposal for — and on those there is no row above to take. *Propose the golden
+source*, *Propose the mapping* and *Propose DQ requirements* are all in that
+nine, so three of the four Change actions ended by asking for a decision the
+screen could not accept.
 
-It is stated in the drawer rather than on the landing column because the
-landing screen was deliberately cut back to a table rather than an essay, and
-the drawer is where a reader who cares about the figure has already clicked.
+It is the one instruction on the page a reader will actually try, and it is now
+told the truth: where nothing in the answer carries a proposal, the panel says
+so and says why. The shell works it out from the outcome it already has, so no
+declaration has to remember. That the three Change actions have nothing to
+settle is a real gap and is recorded below rather than papered over.
 
-### Sixteen of something
+### A panel that credited itself with somebody else's decision
 
-The delivering-entities table had a column headed `In scope` reading 16, 14,
-12. Sixteen attributes, sources, months or reports — nothing on the screen
-settled it. It is now `Attributes in scope`.
+The same panel was headed **What this did to the environment**, and what it
+counts is `whatYouDecided` — every decision taken anywhere in the session. So
+after deciding one break under *Run the checks*, the build chain — which has no
+decision on it at all — printed a table saying it had moved a figure it never
+touched.
 
-### Three registers named by an acronym alone
+The panel is right and its heading was wrong. It now reads **What your decisions
+have moved**, and says in its own lead that it counts the whole session,
+whichever action each decision was taken in. On a page whose argument is that
+one quantity is expressed once, a heading that misattributes it is that argument
+being lost on its own screen.
 
-`BLDM`, `PDM` and `DUR` appeared bare in the reads-from list of a drawer, where
-the sentence saying what they hold cannot travel with them. They now lead with
-what they are — the business logical data model (BLDM), the physical data model
-(PDM), the data request register (DUR) — as `the store (DDS)` already did, and
-as `bands.ts` already required of the systems on the drawing. Guarded by a test
-so the next name added has to make the same choice.
+### A count of registers a reader could not check
 
-### A hole in the check that guards the deployment
+Every result block names the registers its agent read and then says *"1 of those
+does not exist today."* Seven names, one of them missing, and nothing saying
+which. On the screen whose entire claim is that the working is shown, an
+unattributable count is the worst possible shape for one.
 
-Not a reading problem, but found in the same pass, and the most serious thing
-on this page. The confidentiality check walked `src` and `scripts` only, and
-`index.html` ships verbatim. An identifier planted there passed the check and
-produced a green build. It now reads everything that ships. See
-`docs/DEPLOYMENT.md`.
+Each register now says for itself: *the structured lexicon index (to build)*.
+Words rather than colour, on the rule `TO BUILD` follows everywhere else, and
+the sentence under it becomes checkable against the list above it.
+
+### A pointer to something that was never on the page
+
+The build chain's note against a consumer on an unmodelled extract read *"it is
+downstream of **every break above** without appearing anywhere as downstream of
+them."* There are no breaks above: that is the chain, and the breaks are in the
+month's checks two actions away. The sentence had been written for the screen
+that lists them and carried over unread.
+
+### A nought and a contradiction in one sentence
+
+The lineage block reports two different failures — steps nobody wrote down, and
+consumers reading an extract nothing models — and either on its own filled the
+block. So *days past due*, the first element anybody picks, whose every step
+**is** documented, was headed:
+
+> 0 of 3 steps behind days past due exist only as code as at Jun 2026. The chain
+> runs; it cannot be explained.
+
+Three cases now, not two. Where the steps are all written down and the far end
+is not, it says that.
+
+### Two more noughts said as negatives
+
+- *"…and **0 other stores** hold it without being the record of anything"* — a
+  nought inside a negative clause, which a reader has to unpick twice to arrive
+  at the plainest thing on the screen. It now says the register is the only
+  place in the estate that holds it.
+- *"**0 undocumented steps** and 6 consumers on an extract"* in an agent's
+  one-line finding. It now reports only the half there is something to report.
+
+The environment already had this rule written down — `Action.tsx` refuses to say
+*"of which 0 do not exist today"* for exactly this reason — and three places had
+not been held to it.
+
+### Two rows that read as one row
+
+The anomaly block printed *"Days past due at AAHG has failed every month since
+Oct 2025"* **twice**, and three more pairs like it on the same screen. Two rules
+can stand over the same element at the same book and both can have been failing
+for years. Read cold that is not a list with a repeat in it; it is a screen a
+reader stops trusting to count.
+
+Naming the category was not enough — two of the four pairs are both consistency
+rules — so each row now quotes the check that has been failing, which is the
+only thing that separates them and the thing a reader needs anyway.
+
+### One sentence printed twice
+
+In the approval queue, every row read *"Approve X into the lexicon, as worded
+when it was proposed"* and the card two lines below opened with the same
+sentence. Fourteen rows, each saying itself twice. Where the only thing an agent
+has to say about a row **is** what it proposes, the sentence is now printed once.
+Decided in `SuggestionRow` rather than in the declaration, because a declaration
+that had to remember not to repeat itself would be fifteen chances to forget.
+
+### A sentence a reader had to take two runs at
+
+The precedent card's empty state ran the class of question into the sentence:
+
+> Nothing in this record settles **what to do about a check that failed** yet…
+
+Two of the three classes are clauses rather than nouns. It is set apart now —
+*Nothing of this kind — what to do about a check that failed — has been decided
+in this record before* — and checked against every class the environment has,
+because the one that broke was the one nobody had read on this card.
+
+### A screen pointing at a navigation group that no longer exists
+
+*Run the month* said the figure a visitor can move *"is the figure in the nav
+beside this screen."* The ways-in group is gone; that figure sits beside **Run
+the checks** on the quality block, which is what the sentence now says.
+
+### A heading named after that same group
+
+The whole-estate search screen was headed **Explore** — the name of a nav group
+a visitor now arrives having never seen and cannot get back to. It is named for
+what it does: ask the whole estate, and raise a request where the answer is not
+enough.
+
+### The same figure printed two ways
+
+*"1068 checks ran"* stood beside *"8,594,466 records"* on one screen. One
+convention printed two ways is small to read past and exactly the kind of small
+thing that makes a reader wonder which of the two was typed by hand.
+
+### A superlative over a set of one
+
+*"1 attribute in the estate carries "collateral", and this is the answer for
+**the best of them**."* Also in the agent's finding line: *"3 things, best of
+them have it, but not like this."*
+
+### Six bare numbers over six different populations
+
+The nav prints 558, 6, 14, 179, 25, 4 with nothing beside them saying what any
+of them counts. Read against the dashboard, whose sourcing tile is headed *13
+registers of record*, the 6 in the nav looks like the same quantity counted a
+second way — which is the one thing this environment cannot be caught doing.
+
+They stay bare on the screen, because the nav was cut back to labels and figures
+on purpose. What they carry now is the noun, for anybody who hovers and for
+everybody reading with a screen reader, who otherwise hears *"Sourcing, 6"*. The
+noun lives beside the arithmetic in `derive/counts.ts`, so the two cannot drift
+apart, and it is read through the session layer like every other figure in that
+nav.
+
+Writing it down caught a second thing: the integration figure is fourteen and
+would have been labelled *data products*, when it is eleven data products and
+three consumer data sets — a wrong noun on a right number, next to a dashboard
+tile reading *11 data products*.
+
+### A box that quietly did two things
+
+*Propose the golden source* asks **From** — the month an amendment would run
+from. The shell runs every agent at the month a declaration asks for, so that
+box is also the month the record is read at. Set it to January 2023 and the
+agent correctly proposes sourcing against a register whose registration has
+since been withdrawn, and nothing on the screen says why.
+
+That behaviour is right and it was invisible. The field says now that it decides
+both, and the answer names the month it read the record at. A comment in
+`ui/Action.tsx` claiming *"Run and Prove ask a month, Explore and Change do
+not"* — which is the spec's rule and not what the declarations do — was
+corrected rather than left to mislead the next reader.
+
+### Unreachable code that shipped
+
+`ChangeView` drew a screen of its own: a heading reading *Change*, three doors,
+the reports raised so far, and the queue. `App.tsx` draws that component only
+where the address carries a `flow=`, and every value a `flow=` can take routes
+past it. No address anywhere resolved to that screen. It was in the bundle and
+nobody could open it.
+
+Unreachable code that ships is worse than absent code, because the next reader
+cannot tell a screen nobody uses from a screen nobody can reach. It is gone, and
+so are its styles and the two tests that were rehearsing a route no visitor has.
+Nothing on it was lost: the three doors are the three onward links under *Derive
+data requirements*, the queue is the second agent of *Check the approval queue*
+where it is counted against its own median, and the reports raised so far are in
+the consumer list, which was the claim that mattered.
+
+---
+
+## The four older trigger screens — what was decided
+
+`ExploreView`, `ChangeView`, `RunView` and `ProveView` are reached only from an
+action's *where this goes on to*, or from the intake's `flow=`. The question put
+was whether they come out.
+
+**Three of the four stay whole, one loses its own screen, and none of the four
+comes out** — because reading them showed that each still holds something no
+action answers. That is the finding: the premise that their default paths are
+superseded is true of two of them and false of the other two.
+
+| Screen | What it still holds that no action does | What reaches it |
+|---|---|---|
+| **ExploreView** (`path=ask`) | The way *out* of an answer that came back short: a request that carries the wording, what was searched, and what came closest, onto a named desk — which is where the lead time of this estate actually lives. | *Search the repository* → **Raise a request for it** |
+| **ChangeView** (`flow=new · delta · source`) | The eleven-step intake, and the two other ways a change arrives — a change to a report that already exists, and a change at a register traced backwards. Those two carry the volume in real life and no action touches them. | *Derive data requirements* → **Walk it in eleven steps** · **Change a report that already exists** · **Trace a change at the source**; and the first-visit note's *Raise a report of your own* |
+| **RunView** (`path=period · report · entity · deviation`) | The whole month across blocks — what arrived, what was rebuilt, what ran, and the lead time between them. *Run the checks* answers only the checks and *Check the deliveries* only the arrivals; nothing else puts the three together or reads the month from one consumer, one supplier, or one break. | *Check the deliveries* → **One supplier's whole history**; *Run the checks* → **Is my report all right this month**; the other two paths from the chips inside |
+| **ProveView** (`path=origin · pack · coverage · reproduce`) | Coverage and reproduce-and-compare, which no action answers at all. | *Show the definition as it stood* → **Reproduce a close and explain the difference**; *Assemble the evidence pack* → **What nothing is watching at all** |
+
+What came out is `ChangeView`'s own body, above. What did **not** come out, and
+why, is the next item.
 
 ---
 
@@ -59,29 +247,125 @@ produced a green build. It now reads everything that ships. See
 Each of these was noticed, considered, and left. The reason matters more than
 the item.
 
+### Three of the four Change actions have nothing to accept
+
+*Propose the golden source*, *Propose the mapping* and *Propose DQ requirements*
+return rows that all carry `proposal: null`. The spec's anatomy says every action
+ends in accept · adjust · reject per row; these three end in reading.
+
+**Left, and this is the one item on the page that is a gap rather than a
+choice.** Giving them a decision means the estate holding a proposal for a
+golden source, a mapping and a draft check — with its basis, its confidence, its
+counterfactual and its precedent class — which is a model this environment does
+not have, and adding one here would be growing the model inside a walk-through
+rather than in the design that should have carried it. What was fixed instead is
+the sentence that asked the reader for a decision the screen could not take. If
+this is picked up, the work is in `model/proposals.ts` and it is three new
+proposal kinds, not three new screens.
+
+### `Show the origin` and `Assemble an evidence pack` answer a question an action answers better
+
+Two of `ProveView`'s four paths ask what *Trace to source* and *Assemble the
+evidence pack* now ask, over the same derivations, with less around them.
+
+**Left, because each is the only place the filed plain-text artefact exists** —
+the document somebody forwards and reads two years later with nothing installed.
+The action shell emits CSV and a workbook and has never heard of a filed text,
+and teaching it would be adding a field to the declaration vocabulary. So they
+stay, and a visitor who reaches `ProveView` by either onward link can click a
+chip and get the older, thinner answer to a question the action answers better.
+That is a real duplication and it is written down rather than hidden. The fix,
+when it comes, is one field on `ActionRun`, not two more screens.
+
+### The near miss can be the top hit
+
+Search *collateral* and *Collateral value at reporting date* comes back as the
+best match **and** as *1 near miss*. A reader asks why their exact match is
+listed as a near miss.
+
+**Left.** The near miss is not about the name but about the degree: we have it,
+built and delivered, and only into three consumer data sets — so anything else
+asking for it is asking for a new data set, not for new data. That is the
+sentence the whole screen exists to produce, and it is worth the moment of
+double-take. If it is revisited, what changes is the heading over the section,
+not the answer under it.
+
+### The same nouns carry two populations on two screens
+
+The dashboard says *167 attributes they resolve to* and *178 lexicon terms in
+force*; the search screen says *204 attributes* and *192 lexicon terms*.
+
+**Left, because they are genuinely four different populations and each is
+labelled** — 167 is the attributes some requirement resolves to, 204 is every
+attribute in the store including the orphans nothing names; 178 is the terms in
+force at the close, 192 is every term the lexicon holds including the ones never
+approved. A reader who compares the two screens still has to read the label to
+see it, and this environment's own standard is that one quantity is expressed
+once. These are four quantities, expressed once each, with four labels. It is
+recorded because the distinction is real and thin.
+
+### `Four blocks, 15 things you can do`
+
+A spelled number and a numeral in one heading.
+
+**Left.** The fifteen is `ACTIONS.length` — counted, so it cannot come to
+disagree with the tiles underneath it — and spelling it would mean a
+number-to-words table whose only job is one heading. A counted figure that reads
+slightly awkwardly beats a written one that can go stale.
+
+### The export blurb names columns that are empty where nothing proposes
+
+*"…where it was unsure, what would have changed its mind and what you decided"*
+is said under every action, including the nine that propose nothing.
+
+**Left.** It describes the file's columns and the file genuinely has them; the
+line directly above it now says there was nothing to settle, so the two are read
+together. Making the blurb conditional would be a second place the answer's
+shape is decided.
+
+### The approval queue ages, but not against a median
+
+Each waiting term says *34 months in the queue as at Jun 2026*. The median
+comparison — *eight against a median of seven is an ordinary approval, eight
+against a median of one has been dropped* — is applied to the session's own
+handovers and not to the fourteen terms.
+
+**Left.** `derive/ageing.ts` counts the median over exactly the entries drawn
+beside it, which is the property that makes the comparison worth anything; the
+term queue is drawn by the proposal card, which shows one proposal and has no
+population to compare against. Wiring it in means the card knowing about the
+list it happens to be in, which is a worse trade than an absolute figure a
+reader can compare for themselves.
+
+---
+
+## Still true after the rebuild
+
+Carried forward from the first walk. Each was re-read on 20 August 2026 and
+still stands.
+
 ### The seven degrees have to be met before they are explained
 
-A stranger's first screen prints `Have it, but not like this` and `Have the
-data, not the concept` in a table column, several clicks before anything sets
-out what the seven degrees are.
+A stranger's first table prints `Have it, but not like this` and `Have the data,
+not the concept` several clicks before anything sets out what the seven degrees
+are.
 
 **Left, deliberately.** The phrases are close enough to plain English to survive
 being read cold, and every one of them is one click from a drawer that explains
-exactly how that answer was reached and which entity decided it. The
-alternative — a legend above the table — is the essay the landing screen was
-cut back to remove. If this is ever revisited, the fix is a hover definition on
-the column, not more prose on the page.
+exactly how that answer was reached and which entity decided it. The alternative
+— a legend above the table — is the essay the landing screen was cut back to
+remove. If this is ever revisited, the fix is a hover definition on the column,
+not more prose on the page.
 
 ### `Term status: Derivation` names a kind, not a state
 
-The other values in that column are states — `In lexicon`, `In approval`,
-`New term`, `Conflict`. `Derivation` is the odd one: it says what the attribute
-*is* rather than where its definition has got to.
+The other values in that column are states — `In lexicon`, `In approval`, `New
+term`, `Conflict`, `No term`. `Derivation` is the odd one: it says what the
+attribute *is* rather than where its definition has got to.
 
 **Left.** It is accurate, and it is the vocabulary the department already uses.
 Renaming it to something like `Derived, no term of its own` would be clearer to
-an outsider and less recognisable to the audience this is actually for, which is
-the wrong trade for this room.
+an outsider and less recognisable to the audience this is actually for.
 
 ### `critical` under an attribute name is a formal designation
 
@@ -94,14 +378,15 @@ scannable at two hundred rows.
 
 ### "cannot be answered in this bank today"
 
-The Prove screen says three of its four questions cannot be answered in this
-bank today, on a screen whose own note says nothing in it belongs to any bank.
+*Prove it* says three of its four questions cannot be answered in this bank
+today, on a screen whose own note says nothing in it belongs to any bank. It is
+now reached from an action's onward link rather than from a nav group, which
+does not change the tension.
 
 **Left, and the tension is real but the sentence is the correct one.** The
 figures are invented; the shape of the problem is not, and that distinction is
-the whole argument of the environment. Softening it to "in a bank like this
-one" would make the one true sentence on the screen sound as invented as the
-numbers.
+the whole argument of the environment. Softening it to "in a bank like this one"
+would make the one true sentence on the screen sound as invented as the numbers.
 
 ### The gate gives no hint of the password
 
@@ -131,8 +416,7 @@ first like a missing figure.
 
 **Left, and already answered on the screen.** The disclosure above the table
 states it: modelled and agreed, with no source registered — "there is no feed
-there to be incomplete about". A reader who wonders finds the answer without
-leaving the screen.
+there to be incomplete about".
 
 ### The six delivering entities carry the bank's own subsidiary names
 
@@ -149,7 +433,8 @@ way. See `docs/DEPLOYMENT.md`.
 
 ### `FRIM & BLDM agent` still leads with acronyms
 
-The registers were renamed to lead with what they are; this capability was not.
+The registers were renamed to lead with what they are; this capability was not,
+and it now appears at the head of a result block on two of the fifteen actions.
 
 **Left.** It is the name of an agent that works *on* the lexicon and the model,
 so the acronyms are its subject rather than its identity, and its purpose
@@ -164,6 +449,19 @@ sideways.
 **Accepted, and stated in the spec as a choice.** The target is a laptop at 1280
 and up. A phone is not a target device.
 
+### Fixed in the first walk, and still fixed
+
+- **`Coverage` says what it is a share of** — the records in scope for that
+  entity in which the attribute actually arrives populated, stated once in the
+  attribute drawer beside the table.
+- **`Attributes in scope`**, not a bare `In scope` reading 16.
+- **The registers lead with what they are** — the business logical data model
+  (BLDM), the physical data model (PDM), the data request register (DUR) — and a
+  test makes the next name added take the same decision. The action shell prints
+  the same names, from the same place.
+- **The confidentiality check reads everything that ships**, `index.html`
+  included. See `docs/DEPLOYMENT.md`.
+
 ---
 
 ## Checked and found sound
@@ -171,19 +469,29 @@ and up. A phone is not a target device.
 Worth recording, because the point of this page is that the unlisted parts can
 be trusted.
 
-- **All four triggers reach an end and offer a way on.** No screen ends flat;
-  the empty states name what to do rather than showing a blank panel.
-- **Every object answers all four questions**, including where the answer is
-  *not known* — it says why, and what would be needed.
-- **`TO BUILD — THIS DOES NOT EXIST TODAY`** is the clearest marker in the
-  environment. Never colour alone, never abbreviated, and never left to be
-  inferred.
-- **`High confidence` carries its reason** in the sentence directly beneath it,
-  so the marker is never a bare grade.
-- **The gate, the first-visit note and its dismissal** all behave on a genuinely
-  cold profile: the note appears once, never takes focus, covers nothing, and
-  does not return after it is dismissed.
-- **An adjusted assumption recomputes the environment**, and shows itself as an
-  adjustment with the record's own figure beside it.
-- **The bundle is four files and two images**, with nothing in it from the
-  previous product.
+- **All fifteen actions run, and every one of them ends somewhere.** No screen
+  ends flat; a result block with nothing in it says why rather than drawing an
+  empty panel, and the empty states name what to do.
+- **The agents are named before they answer, and each says what it is reading.**
+  Nothing is fetched and no model is called, and the screen says so in the same
+  breath.
+- **`TO BUILD — THIS DOES NOT EXIST TODAY`** is still the clearest marker in the
+  environment. Never colour alone, never abbreviated, never left to be inferred.
+- **Every proposal carries what would have changed its mind**, and cites
+  comparable earlier decisions — or says plainly that there are none and that
+  this becomes the first.
+- **A confidence grade never stands bare**: the reason is in the sentence
+  directly beneath it.
+- **The queue ages visibly** — months waited, against the median of the queue it
+  is drawn in, with the longest wait named.
+- **Every end product exports twice**, as a comma file and as a workbook with a
+  tab per agent, and both are named for the close they were taken at.
+- **The month is never ambient.** It is in the question where a question has one,
+  and named in the sentence everywhere else.
+- **The gate, the first-visit note and its dismissal** behave on a genuinely cold
+  profile: the note appears once, never takes focus, covers nothing, and does not
+  return after it is dismissed.
+- **A decision recomputes the environment** and shows itself, with the record's
+  own figure beside it.
+- **Integration & Products has three actions and says why**, rather than a
+  fourth invented to fill the grid.

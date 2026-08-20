@@ -1,5 +1,5 @@
 import type { ViewState } from '../../routes'
-import { periodLabel } from '../../model/periods'
+import { CURRENT_PERIOD, periodLabel } from '../../model/periods'
 import { Queue } from '../../ui/Queue'
 import { useSession } from '../../ui/SessionContext'
 import { capabilityAt, ToBuild} from '../../ui/ObjectDrawer'
@@ -31,7 +31,7 @@ import { touchpoints } from './changeTouchpoints'
 export function SourceChangeFlow({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
   const { estate } = useSession()
 
-  const origins = estate.impactOrigins(view.period)
+  const origins = estate.impactOrigins(CURRENT_PERIOD)
   const openId = view.demand ?? null
   const open = openId === null ? null : (origins.find((origin) => origin.nodeId === openId) ?? null)
 
@@ -94,7 +94,7 @@ export function SourceChangeFlow({ view, onChange }: { view: ViewState; onChange
     )
   }
 
-  const impact = estate.changeImpact(open.nodeId, view.period)
+  const impact = estate.changeImpact(open.nodeId, CURRENT_PERIOD)
 
   return (
     <section className="change" data-testid="source-change-flow">
@@ -102,7 +102,7 @@ export function SourceChangeFlow({ view, onChange }: { view: ViewState; onChange
         <h1 className="list__title">{impact.originLabel} is changing</h1>
         <hr className="list__rule" />
         <p className="list__caption">
-          Walked forwards through {impact.walked} nodes of the chain as at {periodLabel(view.period)}.{' '}
+          Walked forwards through {impact.walked} nodes of the chain as at {periodLabel(CURRENT_PERIOD)}.{' '}
           <strong>{impact.says}</strong>
         </p>
         <div className="change__chips">
@@ -113,7 +113,7 @@ export function SourceChangeFlow({ view, onChange }: { view: ViewState; onChange
             className="button button--quiet"
             type="button"
             onClick={() =>
-              onChange({ ...view, destination: 'quality', tab: 'lineage', node: open.nodeId, direction: 'downstream', selected: null })
+              onChange({ ...view, destination: 'quality', do: undefined, tab: 'lineage', node: open.nodeId, direction: 'downstream', selected: null })
             }
           >
             See it drawn
@@ -143,7 +143,7 @@ export function SourceChangeFlow({ view, onChange }: { view: ViewState; onChange
 
               <Layer
                 title={`${impact.attributes.length} attributes`}
-                lead="Everything this register or entity is the origin of, as at this period."
+                lead={`Everything this register or entity is the origin of, as at ${periodLabel(CURRENT_PERIOD)}.`}
                 rows={impact.attributes}
               />
               <Layer
@@ -181,12 +181,32 @@ export function SourceChangeFlow({ view, onChange }: { view: ViewState; onChange
               None of it is signed here.
             </p>
             <Queue
+              period={CURRENT_PERIOD}
               entries={impact.repairs.map((repair, index) => ({
                 id: `repair-${index}`,
                 what: repair.what,
                 waitingOn: repair.waitingOn,
                 status: 'requested' as const,
                 says: repair.because,
+                /*
+                  Raised at the close the impact was read at, which is what these
+                  are: a repair that follows from a change assessed at this
+                  month. They have waited no time yet, and the queue says so
+                  rather than dating them from nowhere.
+                */
+                raisedAt: CURRENT_PERIOD,
+                /*
+                  In order, forwards. Each step of a repair holds up every step
+                  after it, and that is the whole reason the list is ordered
+                  rather than grouped.
+                */
+                blocking:
+                  index === impact.repairs.length - 1
+                    ? 'The last step. Everything above it has to have happened first, and nothing waits behind it.'
+                    : `The ${impact.repairs.length - index - 1} ${impact.repairs.length - index - 1 === 1 ? 'step' : 'steps'} after it: ${impact.repairs
+                        .slice(index + 1)
+                        .map((later) => later.what)
+                        .join(' · ')}.`,
               }))}
               empty="Nothing to repair."
             />
@@ -229,7 +249,7 @@ function Layer({
       <p className="change__note">{lead}</p>
       {rows.length === 0 ? (
         <p className="change__note">
-          <span className="table__none">None at this period.</span>
+          <span className="table__none">None as at {periodLabel(CURRENT_PERIOD)}.</span>
         </p>
       ) : (
         <>

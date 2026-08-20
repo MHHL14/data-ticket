@@ -1,4 +1,4 @@
-import { PROPOSAL_ACTIONS, type Decision, type ProposalAction, type ProposalEffect } from './proposals'
+import { PROPOSAL_ACTIONS, type Decision, type ProposalAction, type ProposalEffect, type Settles } from './proposals'
 import { readDemand, type RaisedDemand } from './demand'
 import { isPeriod, type Period } from './periods'
 
@@ -266,6 +266,26 @@ function readEffect(value: unknown): ProposalEffect | null {
 }
 
 /**
+ * WHAT MAKES A STORED DECISION CITABLE, WHERE IT IS THERE.
+ *
+ * Both halves or neither. A decision that said what was proposed but not what
+ * class of question it settled could not be found by the proposal that wanted
+ * it; one that said the class but not what was proposed would be found and then
+ * cited as a blank. Neither is a partial record worth keeping, so a decision
+ * carrying only one of them is read as an older decision that carries neither.
+ */
+function readCitation(value: Record<string, unknown>): { proposed?: string; settles?: Settles } {
+  if (typeof value.proposed !== 'string' || value.proposed.trim() === '') return {}
+  if (!isRecord(value.settles)) return {}
+
+  const { question, desk } = value.settles
+  if (typeof question !== 'string' || question.trim() === '') return {}
+  if (typeof desk !== 'string' || desk.trim() === '') return {}
+
+  return { proposed: value.proposed, settles: { question, desk } }
+}
+
+/**
  * One decision, checked against exactly the rules `decide` enforces when the
  * decision is taken. A file somebody hand-edited is the same input as a
  * browser two versions old, and both have to meet the same bar: an adjustment
@@ -282,7 +302,20 @@ function readDecision(value: unknown): Decision | null {
   if (effect === null) return null
 
   const action = value.action as ProposalAction
-  const base: Decision = { proposalId: value.proposalId, action, period: value.period, effect }
+  const base: Decision = {
+    proposalId: value.proposalId,
+    action,
+    period: value.period,
+    effect,
+    /*
+      What was proposed and what class of question it settled, read back so that
+      precedent survives the file. Both absent is a decision from before any of
+      this existed: it still counts, it still moves every figure it moved
+      before, and it simply cannot be cited — which is exactly what it is.
+      Absent rather than guessed at, on the same rule the grounds follow.
+    */
+    ...readCitation(value),
+  }
 
   if (action === 'adjust') {
     if (typeof value.adjustment !== 'string' || value.adjustment.trim() === '') return null

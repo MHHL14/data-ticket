@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { ViewState } from '../../routes'
 import { attributes } from '../../model/attributes'
-import { periodLabel } from '../../model/periods'
+import { CURRENT_PERIOD, periodLabel } from '../../model/periods'
 import { useSession } from '../../ui/SessionContext'
 import { capabilityAt, ToBuild} from '../../ui/ObjectDrawer'
 import { touchpoints } from './changeTouchpoints'
@@ -30,7 +30,7 @@ import { touchpoints } from './changeTouchpoints'
 export function DeltaFlow({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
   const { estate } = useSession()
 
-  const consumers = estate.consumers(view.period)
+  const consumers = estate.consumers(CURRENT_PERIOD)
   const openId = view.demand ?? null
   const open = openId === null ? null : (consumers.find((useCase) => useCase.id === openId) ?? null)
 
@@ -79,8 +79,8 @@ export function DeltaFlow({ view, onChange }: { view: ViewState; onChange: (next
     )
   }
 
-  const delta = estate.deltaFor(open.id, added, removed, view.period)
-  const existing = estate.requirementsForUseCase(open.id, view.period).map((requirement) => requirement.attributeId)
+  const delta = estate.deltaFor(open.id, added, removed, CURRENT_PERIOD)
+  const existing = estate.requirementsForUseCase(open.id, CURRENT_PERIOD).map((requirement) => requirement.attributeId)
   const candidates = attributes.filter((attribute) => !existing.includes(attribute.id))
 
   return (
@@ -89,7 +89,7 @@ export function DeltaFlow({ view, onChange }: { view: ViewState; onChange: (next
         <h1 className="list__title">{open.name}</h1>
         <hr className="list__rule" />
         <p className="list__caption">
-          {existing.length} requirements as at {periodLabel(view.period)}. {delta?.says}
+          {existing.length} requirements as at {periodLabel(CURRENT_PERIOD)}. {delta?.says}
         </p>
         <div className="change__chips">
           <button className="button button--quiet" type="button" onClick={() => onChange({ ...view, demand: undefined })}>

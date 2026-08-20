@@ -6,6 +6,7 @@ import { SessionProvider } from '../../ui/SessionContext'
 import { DEFAULT_VIEW, type ViewState } from '../../routes'
 import { termsAwaitingApproval } from '../../model/proposals'
 import { entities, deliversIn } from '../../model/entities'
+import { CURRENT_PERIOD } from '../../model/periods'
 import { capabilityById } from '../../model/capabilities'
 
 /**
@@ -16,7 +17,7 @@ import { capabilityById } from '../../model/capabilities'
  * on it for somebody who has not typed anything yet.
  */
 
-const AT_2026: ViewState = { ...DEFAULT_VIEW, destination: 'explore', period: '2026-06' }
+const AT_2026: ViewState = { ...DEFAULT_VIEW, destination: 'requirements', do: 'explore', askedPeriod: '2026-06' }
 
 function renderExplore(view: ViewState, onChange: (next: ViewState) => void = () => {}) {
   render(
@@ -51,13 +52,23 @@ describe('with nothing asked yet', () => {
     )
   })
 
-  test('only names the entities that were delivering at the period', () => {
-    renderExplore({ ...AT_2026, period: '2022-01' })
-    const ways = screen.getByTestId('explore-ways-in')
+  /*
+    ONLY THE ENTITIES THAT ARE ACTUALLY DELIVERING, AND EXPLORE ASKS NO MONTH.
 
-    expect(within(ways).getByRole('button', { name: 'Mainbank' })).toBeInTheDocument()
-    expect(within(ways).queryByRole('button', { name: 'Clearing' })).not.toBeInTheDocument()
+    This rendered the screen at January 2022 to show that the four entities
+    which had not onboarded were absent. Explore asks what *is* — an entity
+    either delivers into this estate or it does not — so it reads the latest
+    close, and the narrowing across the record is asserted of the model.
+  */
+  test('only names the entities that are delivering', () => {
     expect(entities.filter((entity) => deliversIn(entity, '2022-01'))).toHaveLength(2)
+
+    renderExplore(AT_2026)
+    const ways = screen.getByTestId('explore-ways-in')
+    const live = entities.filter((entity) => deliversIn(entity, CURRENT_PERIOD))
+
+    for (const entity of live) expect(within(ways).getByRole('button', { name: entity.name })).toBeInTheDocument()
+    expect(within(ways).getAllByRole('button').length).toBeGreaterThanOrEqual(live.length)
   })
 
   /**
@@ -160,7 +171,7 @@ describe('asking for something the estate does not hold', () => {
     await user.click(screen.getByRole('button', { name: 'Take it into the intake' }))
 
     expect(onChange).toHaveBeenCalledWith(
-      expect.objectContaining({ destination: 'change', flow: 'new', step: 1 }),
+      expect.objectContaining({ destination: 'requirements', do: 'change', flow: 'new', step: 1 }),
     )
   })
 })

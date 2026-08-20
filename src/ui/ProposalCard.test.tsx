@@ -1,7 +1,9 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ProposalCard } from './ProposalCard'
-import { decide, termApprovalProposals, type Proposal } from '../model/proposals'
+import { SETTLES, decide, termApprovalProposals, type Proposal } from '../model/proposals'
+import { EMPTY_SESSION, serialiseSession, withDecision } from '../model/session'
+import { SessionProvider } from './SessionContext'
 import { periodLabel } from '../model/periods'
 
 /**
@@ -43,6 +45,98 @@ describe('ProposalCard', () => {
   test('prints the open question where the proposal has one', () => {
     renderCard()
     expect(screen.getByTestId('proposal-open-question')).toHaveTextContent(proposal.openQuestion!)
+  })
+
+  /**
+   * WHERE TO GO AND LOOK, RATHER THAN HOW MUCH TO DOUBT.
+   *
+   * The open question says where the agent does not know; this says which one
+   * fact the answer rests on and what it would have been without it. A card
+   * that carried the first and not the second leaves a reader with a number to
+   * weigh instead of a place to check, which is exactly the difference between
+   * a proposal somebody can act on in a bank and one they cannot.
+   */
+  test('prints what would have changed its mind, and names the thing it turns on', () => {
+    renderCard()
+
+    const said = screen.getByTestId('proposal-counterfactual')
+    expect(said).toHaveTextContent(proposal.wouldChange.hinges)
+    expect(said).toHaveTextContent(proposal.wouldChange.otherwise)
+  })
+
+  /**
+   * THE FIRST DECISION OF ITS KIND SAYS SO, AND SAYS WHAT IT BECOMES.
+   *
+   * An environment that reached for the nearest thing that looked like a
+   * precedent would be worse than one with none, because the invented one is
+   * the one that gets cited afterwards. So the empty state is where the
+   * argument is actually made rather than something to hide.
+   */
+  test('says plainly that nothing comparable has been decided, where nothing has', () => {
+    renderCard()
+
+    expect(screen.getByTestId('proposal-no-precedent')).toHaveTextContent(proposal.settles.question)
+    expect(screen.queryByTestId('proposal-precedent')).not.toBeInTheDocument()
+  })
+
+  /**
+   * AND IT READS AS ENGLISH FOR EVERY CLASS OF QUESTION.
+   *
+   * The class was run into the sentence — *nothing in this record settles
+   * {question} yet* — and two of the three classes are clauses rather than
+   * nouns, so the month's checks printed *nothing in this record settles what
+   * to do about a check that failed yet*, which a reader has to take two runs
+   * at. Checked against every class the environment has, because the one that
+   * broke was the one nobody had read on this card.
+   */
+  test('and the empty state reads as a sentence whichever class of question it names', () => {
+    for (const question of Object.values(SETTLES)) {
+      const { unmount } = render(
+        <ProposalCard
+          proposal={{ ...proposal, settles: { ...proposal.settles, question } }}
+          decision={null}
+          period={AT_2026}
+          onDecide={() => {}}
+        />,
+      )
+
+      const said = screen.getByTestId('proposal-no-precedent').textContent ?? ''
+      expect(said).toContain(`Nothing of this kind — ${question} — has been decided in this record before`)
+      expect(said).not.toContain(`settles ${question} yet`)
+      unmount()
+    }
+  })
+
+  /**
+   * And where something has, it is on the card rather than filed somewhere a
+   * person would have to go and look — which is the whole of the difference
+   * between approving as an investigation and approving as a decision.
+   */
+  test('cites a comparable earlier decision with what was decided, by which desk, and on what grounds', () => {
+    const queue = termApprovalProposals(AT_2026)
+    const reason = 'Credits may already hold this concept under another name.'
+    const earlier = decide(queue[1]!, 'reject', { reason }, AT_2026)
+
+    /*
+      Loaded from a stored file rather than pushed into state, because that is
+      the journey a colleague's session actually makes: somebody exports, sends
+      it on, and the precedent has to be there when the next person opens the
+      card.
+    */
+    const stored = serialiseSession(withDecision(EMPTY_SESSION, earlier))
+    const storage = { getItem: () => stored, setItem: () => {}, removeItem: () => {} }
+
+    render(
+      <SessionProvider storage={storage}>
+        <ProposalCard proposal={queue[0]!} decision={null} period={AT_2026} onDecide={vi.fn()} />
+      </SessionProvider>,
+    )
+
+    const cited = screen.getByTestId('proposal-precedent')
+    expect(cited).toHaveTextContent(queue[1]!.proposes)
+    expect(cited).toHaveTextContent(reason)
+    expect(cited).toHaveTextContent(queue[1]!.settles.desk)
+    expect(cited).toHaveTextContent('was declined')
   })
 
   test('accepting records the decision with no further asking', async () => {

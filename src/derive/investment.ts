@@ -1,5 +1,6 @@
-import type { BlockId, Capability, Size, TriggerId } from '../model/types'
+import type { BlockId, Capability, Rung, Size, TriggerId } from '../model/types'
 import { capabilitiesToBuild, capabilityById } from '../model/capabilities'
+import { ladder, type LadderRung } from '../model/agentLadder'
 import { initiativeById } from '../model/initiatives'
 import { blocksFor, touchpointCount, triggersFor } from '../model/touchpoints'
 
@@ -15,6 +16,14 @@ import { blocksFor, touchpointCount, triggersFor } from '../model/touchpoints'
  * person's t-shirt sizes and carry none of that weight — they are here to
  * start an argument with the owner, and an owner who has one is giving you
  * exactly what you came for.
+ *
+ * **Three orderings, and they answer three different questions.** The ranking
+ * is *what matters most* and it is counted. The wave is *what can be started*
+ * and it is authored. The rung is *how deep does it reach*, which is what a
+ * room means when it asks about risk — and it is neither counted nor
+ * scheduled, it is a property of the capability. Keeping them apart is what
+ * lets the environment answer each one without the others quietly leaning on
+ * the answer.
  *
  * **The waves encode four rules, in this order of precedence:** registers
  * before the agents that read them · questions that stop work before questions
@@ -51,7 +60,7 @@ export const waves: readonly Wave[] = [
   {
     number: 2,
     name: 'The questions that stop the chain',
-    why: 'The largest single saving is in "we already have it", because that is where the chain stops. The FRIM & BLDM agent carries maximum materiality against an effort anyone would call feasible. Conflict detection is cheap once the index exists and heads off the reconciliation problem at the source. The availability agent is the expensive one here, and the reason is the part of its question that reaches into another domain: access to another domain\'s models does not exist today and is real work rather than configuration.',
+    why: 'The largest single saving is in "we already have it", because that is where the chain stops. The FRIM & BLDM agent carries maximum materiality against an effort anyone would call feasible — and it is where the brake sits as well as the accelerator, because the comparison that spots a near-duplicate term is the same agent that proposes one. The availability agent is the expensive one here, and the reason is the part of its question that reaches into another domain: access to another domain\'s models does not exist today and is real work rather than configuration.',
     capabilityIds: [
       // Every question in this wave is asked *of* something, and today that
       // something is a loose question in somebody's own words. This agent is
@@ -60,9 +69,9 @@ export const waves: readonly Wave[] = [
       // agents that can be reached. Placed here rather than in wave 1 because
       // it reads the index, and rather than later because leaving it out
       // means the wave that carries the biggest saving has no front door.
-      // It used to share this wave with a separate `request-interpreter`
-      // entry doing that same on-ramping; the two are folded into one id now,
-      // so one line carries both jobs.
+      // It used to share this wave with a separate `request-interpreter` and a
+      // separate policy-and-definition agent, both doing part of that same
+      // on-ramping; all three are one id now, so one line carries the job.
       //
       // Moved out of the last wave, where it sat as an orchestration of four
       // agents that had to exist first. It is not one: it helps a person write
@@ -72,15 +81,20 @@ export const waves: readonly Wave[] = [
       // of anything worth asking them about.
       'intake-agent',
       'availability-readiness',
-      'definition-policy',
+      // Two entries used to sit beside this one in this wave: the element
+      // expression and the cross-report conflict detection. Both are this
+      // agent's own behaviour, and the second is why this line matters more
+      // than the schedule. Conflict detection is the brake on definition
+      // drift; keeping it as a separate row is what would let a programme fund
+      // the accelerator in wave 2 and postpone the brake to wave 5. It cannot
+      // be postponed now, because there is nothing separate to postpone.
       'frim-bldm-proposal',
-      'cross-report-conflict-detection',
     ],
   },
   {
     number: 3,
     name: 'Where most of the people are',
-    why: 'The precondition first: while the delivery arrangements are documents, carrying a change through them consistently means editing text in three places. Only then the things that run on them.',
+    why: 'The precondition first: while the delivery arrangement, the register of authorised sources and the feed definition are three documents, carrying a change through them consistently means editing text in three places. Only then the things that run on them.',
     capabilityIds: [
       'structured-delivery-agreements',
       'golden-source',
@@ -89,7 +103,7 @@ export const waves: readonly Wave[] = [
       // exactly that — "the precondition first, then what runs on it". It
       // cannot start until the agreements exist, which is why it sits behind
       // them inside this wave rather than beside them.
-      'delivery-monitoring-orchestration',
+      'delivery-monitoring',
     ],
   },
   {
@@ -108,10 +122,9 @@ export const waves: readonly Wave[] = [
   {
     number: 5,
     name: 'Closing the chain',
-    why: 'The semantic bridge is the piece you cannot buy anywhere, and everything downstream of business lineage waits on it. The chain gaps and the blast radius are what the graph is for once it can be read.',
+    why: 'The semantic bridge is the piece you cannot buy anywhere, and everything downstream of business lineage waits on it. The blast radius is what the graph is for once it can be read — and the mapping from a requirement to where it physically lands is the only thing anybody has proposed for the block no initiative covers.',
     capabilityIds: [
       'semantic-bridge',
-      'chain-gap-detection',
       'impact-analysis',
       // Christel's fourth, and the second crossing: it is impact analysis
       // pointed at a source, so it lands in the wave that builds impact
@@ -120,21 +133,23 @@ export const waves: readonly Wave[] = [
       // it in wave 6 would file a sourcing owner's own use case under ambition.
       'impact-of-sourcing-change',
       'pdm-functional-mapping',
-      'element-expression',
     ],
   },
   {
     number: 6,
     name: 'Ambition',
-    why: 'The one integrated workflow is what everything above it comes to live in, and its whole saving — retyping and handovers removed — only arrives once there is something to remove it between. Regulatory lineage is the highest ambition and the longest path, a direction of travel rather than a plan. The transformation proposal is the most expensive thing here with the lowest relative return, and it is precisely where human expertise is strongest today.',
+    why: 'The one integrated workflow is what everything above it comes to live in, and its whole saving — retyping and handovers removed — only arrives once there is something to remove it between. Orchestration is the same argument about state. Regulatory lineage is the highest ambition and the longest path, a direction of travel rather than a plan.',
     capabilityIds: [
       'one-integrated-workflow',
       'agent-orchestration',
       'reconciliation-explanation',
       'anomaly-detection',
+      // Reads the graph the semantic bridge fills in, which is why it waits a
+      // wave behind it. What it answers includes where the chain stops: that
+      // used to be a `chain-gap-detection` entry in wave 5, and it was never a
+      // separate act — you find a break by walking the chain.
       'lineage-qa',
       'regulatory-lineage',
-      'transformation-proposal',
     ],
   },
 ]
@@ -154,6 +169,8 @@ export interface InvestmentSummary {
   /** What stands between this and being startable: see `unblocked`. */
   blockedBy: string[]
   wave: number
+  /** How deep into the process it reaches. The risk axis, carried alongside the cost one. */
+  rung: Rung
 }
 
 export function waveFor(capabilityId: string): number {
@@ -221,6 +238,7 @@ export function investmentFor(capabilityId: string): InvestmentSummary {
     dependsOn: capability.dependsOn,
     blockedBy: blockedBy(capability),
     wave: waveFor(capabilityId),
+    rung: capability.rung,
   }
 }
 
@@ -252,6 +270,45 @@ export function rankedToBuild(): InvestmentSummary[] {
       }
       return a.capabilityId.localeCompare(b.capabilityId)
     })
+}
+
+/**
+ * THE SAME LIST, READ ALONG THE RISK AXIS INSTEAD OF THE NEED ONE.
+ *
+ * `rankedToBuild` answers *what matters most*, counted. This answers *how deep
+ * does it reach*, which is the question a management team asks second and the
+ * one it is usually asking underneath the first. Both orderings run over one
+ * list, because two lists of the same thing is how two screens come to
+ * disagree.
+ *
+ * Every rung comes back, including the one nothing is on. An empty rung
+ * dropped from the result would leave a screen unable to say the thing the
+ * ladder exists to say — that no capability in this design writes back to a
+ * register on its own authority — and it would look like a rendering
+ * oversight rather than the design.
+ *
+ * Inside a rung the counted ranking is preserved rather than re-sorted, so a
+ * reader moving between the two views sees the same order twice.
+ */
+export interface RungGroup {
+  ladder: LadderRung
+  capabilities: InvestmentSummary[]
+  /** Places the screens declare for everything on this rung. The claim about where the value is, counted. */
+  places: number
+}
+
+export function byRung(): RungGroup[] {
+  const ranked = rankedToBuild()
+
+  return ladder.map((entry) => {
+    const on = ranked.filter((summary) => summary.rung === entry.rung)
+
+    return {
+      ladder: entry,
+      capabilities: on,
+      places: on.reduce((total, summary) => total + summary.places, 0),
+    }
+  })
 }
 
 /**

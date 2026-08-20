@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { ProveView, touchpoints } from './ProveView'
-import { SideNav } from '../../ui/SideNav'
+import { BlockActions } from '../../ui/BlockActions'
 import { declaredTouchpoints } from '../touchpointDeclarations'
 import { SessionProvider } from '../../ui/SessionContext'
 import { DEFAULT_VIEW, type ViewState } from '../../routes'
@@ -18,7 +18,7 @@ import { coverageOfControlsAsAt } from '../../derive/coverageOfControls'
  * it can — so that is what the tests below check hardest.
  */
 
-const AT: ViewState = { ...DEFAULT_VIEW, destination: 'prove', period: '2026-06' }
+const AT: ViewState = { ...DEFAULT_VIEW, destination: 'quality', do: 'prove', askedPeriod: '2026-06' }
 
 function Harness({ start, also }: { start: ViewState; also?: 'nav' }) {
   const [view, setView] = useState(start)
@@ -26,7 +26,7 @@ function Harness({ start, also }: { start: ViewState; also?: 'nav' }) {
   return (
     <SessionProvider storage={null}>
       <ProveView view={view} onChange={setView} />
-      {also === 'nav' && <SideNav view={view} onChange={setView} />}
+      {also === 'nav' && <BlockActions blockId="quality" view={view} onChange={setView} />}
     </SessionProvider>
   )
 }
@@ -57,7 +57,15 @@ describe('showing the origin', () => {
     const panel = screen.getByTestId('prove-origin')
     expect(within(panel).getByTestId('prove-chain')).toBeInTheDocument()
     expect(within(panel).getByTestId('prove-artefact').textContent).toContain('WHERE THIS FIGURE COMES FROM')
-    expect(within(panel).getByRole('link', { name: /Export/ })).toHaveAttribute('download')
+    /*
+      Three ways to take the same chain away, for three different readers: the
+      filed text for whoever opens it in two years with nothing installed, the
+      columns for whoever is checking it this afternoon, and the workbook for
+      whoever forwards it.
+    */
+    expect(within(panel).getByRole('link', { name: 'Export it' })).toHaveAttribute('download')
+    expect(within(panel).getByTestId('export-csv')).toHaveAttribute('download')
+    expect(within(panel).getByTestId('export-xlsx')).toHaveAttribute('download')
   })
 })
 
@@ -85,14 +93,20 @@ describe('assembling an evidence pack', () => {
 })
 
 describe('coverage', () => {
-  test('is plan 5’s figure, and the nav carries the same one', () => {
+  /*
+    The figure used to sit beside Prove in the nav. The nav group is gone, so
+    it sits beside the action it is a count of — still drawn by a component
+    that has never heard of this screen, which is the whole point of checking
+    it in two places.
+  */
+  test('is plan 5’s figure, and the action beside it carries the same one', () => {
     renderProve({ ...AT, path: 'coverage' }, 'nav')
     const uncovered = coverageOfControlsAsAt('2026-06').uncovered
 
     expect(screen.getByTestId('prove-uncovered')).toHaveTextContent(String(uncovered))
-
-    const nav = screen.getAllByRole('button', { name: /^Prove/ }).at(-1)!
-    expect(Number(nav.textContent!.replace('Prove', '').trim())).toBe(uncovered)
+    expect(
+      Number(screen.getByTestId('action-count-assemble-the-evidence-pack').textContent!.replace(/\D/g, '')),
+    ).toBe(uncovered)
   })
 
   test('lists what nothing is watching, with what each would take', () => {
@@ -107,7 +121,7 @@ describe('coverage', () => {
 describe('reproduce and compare', () => {
   test('sets a past period beside what was reported, and explains every difference', async () => {
     const user = userEvent.setup()
-    renderProve({ ...AT, path: 'reproduce', period: '2023-01' })
+    renderProve({ ...AT, path: 'reproduce', askedPeriod: '2023-01' })
 
     await user.click(screen.getAllByRole('button', { name: /IFRS 9/ })[0]!)
     const panel = screen.getByTestId('prove-reproduce')

@@ -8,6 +8,87 @@ import {
   type ProposalAction,
 } from '../model/proposals'
 import { periodLabel, type Period } from '../model/periods'
+import { useEstate } from './SessionContext'
+
+/** How many comparable decisions a card prints before it starts counting them. */
+const CITED = 3
+
+const DECIDED: Record<ProposalAction, string> = {
+  accept: 'was taken as proposed',
+  adjust: 'was taken on different terms',
+  reject: 'was declined',
+}
+
+/**
+ * WHAT THE BANK HAS ALREADY DECIDED ABOUT A QUESTION OF THIS SHAPE.
+ *
+ * The compounding half of the argument, and it belongs on the card rather than
+ * on a screen of its own: it is worth nothing filed somewhere a person would
+ * have to go and look, and worth the whole of the weeks it saves sitting where
+ * they are about to act. Approving stops being an investigation into what has
+ * been done before and becomes a decision taken against it.
+ *
+ * **It says plainly when there is none.** A first decision of its kind has no
+ * precedent, and an environment that reached for the nearest thing that looked
+ * like one would be worse than an environment with none — the invented
+ * precedent is the one that gets cited afterwards. So the empty state is not an
+ * absence to hide: it is where the argument is actually made, because it says
+ * what this decision becomes.
+ */
+function Precedents({ proposal, period }: { proposal: Proposal; period: Period }) {
+  const cited = useEstate().precedentsFor(proposal, period)
+
+  if (cited.length === 0) {
+    return (
+      <p className="proposal__precedent proposal__precedent--none" data-testid="proposal-no-precedent">
+        <strong>No comparable decision stands behind this one. </strong>
+        {/*
+          THE CLASS SET APART, BECAUSE IT WOULD NOT SURVIVE BEING RUN INTO THE
+          SENTENCE.
+
+          This read "Nothing in this record settles {question} yet". Two of the
+          three classes are clauses rather than nouns, so the month's checks
+          printed *nothing in this record settles what to do about a check that
+          failed yet* — a sentence a reader has to take two runs at, on the one
+          line whose whole job is to be plain. Set apart between dashes, all
+          three read as what they are: a kind of question.
+        */}
+        Nothing of this kind — {proposal.settles.question} — has been decided in this record before, so this would be
+        the first, and it becomes the precedent the next one is decided against. That is where the return on any of this
+        actually is: the investigation is what takes the weeks, and it only has to happen once.
+      </p>
+    )
+  }
+
+  return (
+    <div className="proposal__precedent" data-testid="proposal-precedent">
+      <p className="proposal__precedent-head">
+        <strong>
+          {cited.length} comparable earlier {cited.length === 1 ? 'decision' : 'decisions'} on{' '}
+          {proposal.settles.question} ·{' '}
+        </strong>
+        Settling this is a decision taken against {cited.length === 1 ? 'it' : 'them'} rather than an investigation into
+        what was done before.
+      </p>
+      <ul className="proposal__precedent-list">
+        {cited.slice(0, CITED).map((entry) => (
+          <li key={entry.proposalId}>
+            <span className="proposal__precedent-what">{entry.proposed}</span>
+            <span className="proposal__precedent-who">
+              {/* What was decided, by which desk, and on what grounds — the three things §7 asks of a precedent. */}
+              It {DECIDED[entry.action]} at {entry.desk}’s desk, as at {periodLabel(entry.period)}. {entry.grounds}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {cited.length > CITED && (
+        <p className="proposal__precedent-more">
+          And {cited.length - CITED} more in the trail, all of them settling {proposal.settles.question}.
+        </p>
+      )}
+    </div>
+  )
+}
 
 /**
  * ONE PROPOSAL, ITS BASIS, ITS UNCERTAINTY, AND THE THREE THINGS A PERSON CAN
@@ -107,6 +188,25 @@ export function ProposalCard({
           {proposal.openQuestion}
         </p>
       )}
+
+      {/*
+        WHAT WOULD HAVE CHANGED MY MIND, AFTER THE UNCERTAINTY AND BEFORE THE
+        BUTTONS.
+
+        The order on this card is the order of the argument, and this is the
+        line that turns reading into checking: the open question says where the
+        agent does not know, and this says which single fact the answer rests
+        on — so a person who wants to test the proposal knows where to go rather
+        than only how much to doubt. It comes off the proposal, computed in the
+        derivation that reached it; a sentence composed here would read
+        plausibly for months after the reasoning under it had moved.
+      */}
+      <p className="proposal__counterfactual" data-testid="proposal-counterfactual">
+        <strong>What would change this · </strong>
+        {proposal.wouldChange.hinges} {proposal.wouldChange.otherwise}
+      </p>
+
+      <Precedents proposal={proposal} period={period} />
 
       {decision !== null ? (
         <p className="proposal__decision" data-testid="proposal-decision">

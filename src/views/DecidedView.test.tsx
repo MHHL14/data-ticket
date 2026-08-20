@@ -18,7 +18,7 @@ import { DEFAULT_VIEW, type ViewState } from '../routes'
  * empty panels.
  */
 
-const AT: ViewState = { ...DEFAULT_VIEW, destination: 'decided', period: '2026-06' }
+const AT: ViewState = { ...DEFAULT_VIEW, destination: 'decided', askedPeriod: '2026-06' }
 
 /**
  * The closing screen beside a screen a decision can be taken on, because what
@@ -30,8 +30,8 @@ function Harness({ start, act }: { start: ViewState; act?: 'run' | 'explore' }) 
 
   return (
     <SessionProvider storage={null}>
-      {act === 'run' && <RunView view={{ ...view, destination: 'run', path: 'deviation' }} onChange={setView} />}
-      {act === 'explore' && <ExploreView view={{ ...view, destination: 'explore' }} onChange={setView} />}
+      {act === 'run' && <RunView view={{ ...view, destination: 'quality', do: 'run', path: 'deviation' }} onChange={setView} />}
+      {act === 'explore' && <ExploreView view={{ ...view, destination: 'requirements', do: 'explore' }} onChange={setView} />}
       <DecidedView view={view} onChange={setView} />
     </SessionProvider>
   )

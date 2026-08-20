@@ -3,28 +3,29 @@ import userEvent from '@testing-library/user-event'
 import { CapabilityDrawer } from './CapabilityDrawer'
 import { registerById } from '../model/registers'
 import { capabilityById } from '../model/capabilities'
+import { WRITE_BACK, rungByNumber } from '../model/agentLadder'
 import { investmentFor } from '../derive/investment'
 
 describe('CapabilityDrawer', () => {
   test('says what it does in one sentence', () => {
-    render(<CapabilityDrawer capabilityId="cross-report-conflict-detection" onClose={() => {}} onOpen={() => {}} />)
-    expect(screen.getByTestId('purpose')).toHaveTextContent(capabilityById('cross-report-conflict-detection').purpose)
+    render(<CapabilityDrawer capabilityId="frim-bldm-proposal" onClose={() => {}} onOpen={() => {}} />)
+    expect(screen.getByTestId('purpose')).toHaveTextContent(capabilityById('frim-bldm-proposal').purpose)
   })
 
   test('shows effort and benefit relative to the others, not as a bare letter', () => {
-    render(<CapabilityDrawer capabilityId="cross-report-conflict-detection" onClose={() => {}} onOpen={() => {}} />)
+    render(<CapabilityDrawer capabilityId="frim-bldm-proposal" onClose={() => {}} onOpen={() => {}} />)
     expect(screen.getByTestId('build-bar')).toHaveAttribute('aria-valuenow')
     expect(screen.getByTestId('materiality-bar')).toHaveAttribute('aria-valuenow')
   })
 
   test('the count is presented as counted and the sizes as estimated', () => {
-    render(<CapabilityDrawer capabilityId="cross-report-conflict-detection" onClose={() => {}} onOpen={() => {}} />)
+    render(<CapabilityDrawer capabilityId="frim-bldm-proposal" onClose={() => {}} onOpen={() => {}} />)
     expect(screen.getByTestId('places')).toHaveTextContent(/counted/i)
     expect(screen.getByTestId('estimates')).toHaveTextContent(/estimate/i)
   })
 
   test('lists what it reads, with the registers that do not exist marked', () => {
-    render(<CapabilityDrawer capabilityId="cross-report-conflict-detection" onClose={() => {}} onOpen={() => {}} />)
+    render(<CapabilityDrawer capabilityId="frim-bldm-proposal" onClose={() => {}} onOpen={() => {}} />)
     expect(screen.getAllByText('to build').length).toBeGreaterThan(0)
   })
 
@@ -36,7 +37,7 @@ describe('CapabilityDrawer', () => {
   test('a dependency is reachable', async () => {
     const user = userEvent.setup()
     const onOpen = vi.fn()
-    render(<CapabilityDrawer capabilityId="cross-report-conflict-detection" onClose={() => {}} onOpen={onOpen} />)
+    render(<CapabilityDrawer capabilityId="frim-bldm-proposal" onClose={() => {}} onOpen={onOpen} />)
     await user.click(screen.getByRole('button', { name: capabilityById('structured-lexicon-index').name }))
     expect(onOpen).toHaveBeenCalledWith('structured-lexicon-index')
   })
@@ -62,7 +63,7 @@ describe('CapabilityDrawer', () => {
    * drawn against has to travel with the value.
    */
   test('every bar carries the scale it is drawn against, not only its value', () => {
-    render(<CapabilityDrawer capabilityId="cross-report-conflict-detection" onClose={() => {}} onOpen={() => {}} />)
+    render(<CapabilityDrawer capabilityId="frim-bldm-proposal" onClose={() => {}} onOpen={() => {}} />)
 
     for (const testId of ['places-bar', 'build-bar', 'materiality-bar']) {
       const bar = screen.getByTestId(testId)
@@ -106,6 +107,56 @@ describe('CapabilityDrawer', () => {
       what it is, which is a change to how it reads and not to what it reaches.
     */
     expect(screen.getByText(registerById('bldm').name)).toBeInTheDocument()
+  })
+
+  /**
+   * The risk axis, up close. The drawer already says what a capability costs
+   * and what it would return; how deep it reaches is the third question and
+   * the one a room asks first out loud. It is rendered with its risk sentence,
+   * because a rung number on its own reads as a rank.
+   */
+  test('says how deep it reaches, and what the risk of reaching that far is', () => {
+    render(<CapabilityDrawer capabilityId="frim-bldm-proposal" onClose={() => {}} onOpen={() => {}} />)
+    const section = screen.getByTestId('rung')
+    const entry = rungByNumber(capabilityById('frim-bldm-proposal').rung)
+
+    expect(section).toHaveTextContent(entry.name)
+    expect(section).toHaveTextContent(entry.risk)
+  })
+
+  /**
+   * And the answer to the question nobody has to ask, on every capability
+   * rather than only on the list: nothing here writes back to a register on
+   * its own authority.
+   */
+  test('every capability states that nothing in the design reaches the top rung', () => {
+    render(<CapabilityDrawer capabilityId="provenance-log" onClose={() => {}} onOpen={() => {}} />)
+
+    expect(screen.getByTestId('rung')).toHaveTextContent(/nothing in this design/i)
+    expect(screen.getByTestId('rung')).toHaveTextContent(new RegExp(rungByNumber(WRITE_BACK).name, 'i'))
+  })
+
+  /**
+   * The fold that carries the argument, read the way the room will read it.
+   *
+   * Conflict detection was a separate entry. It is the same comparison the
+   * proposal already makes, run against a different set — and if the drawer
+   * showed two sentences stitched end to end, a programme could still decide
+   * to fund the proposing half and defer the flagging half, which is exactly
+   * the outcome the fold exists to make impossible. So: one purpose covering
+   * both, one human decision covering both, and no second capability offered
+   * anywhere on the panel for somebody to point at.
+   */
+  test('the FRIM & BLDM agent reads as one capability that proposes and compares', () => {
+    render(<CapabilityDrawer capabilityId="frim-bldm-proposal" onClose={() => {}} onOpen={() => {}} />)
+
+    const purpose = screen.getByTestId('purpose')
+    expect(purpose).toHaveTextContent(/proposes/i)
+    expect(purpose).toHaveTextContent(/resembles/i)
+    expect(screen.getByTestId('human-decision')).toHaveTextContent(/two readings|two consumers|reading/i)
+
+    expect(screen.queryByText(/conflict detection/i)).not.toBeInTheDocument()
+    expect(screen.queryByTestId('composed-of')).not.toBeInTheDocument()
   })
 
   /**

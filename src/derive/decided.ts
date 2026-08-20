@@ -6,6 +6,8 @@ import { capabilityById } from '../model/capabilities'
 import { entityById } from '../model/entities'
 import { ruleById } from '../model/dqRules'
 import { termById } from '../model/terms'
+import { useCasesForAttribute } from '../model/requirements'
+import { useCaseById } from '../model/useCases'
 import { demandById } from '../model/session'
 import { periodLabel, type Period } from '../model/periods'
 import { touchpointsFor, triggersFor } from '../model/touchpoints'
@@ -136,6 +138,8 @@ export interface Handover {
   status: 'requested'
   says: string
   raisedAt: Period
+  /** What cannot move until this does — the consumers reading the broken element. */
+  blocking: string
 }
 
 export function handovers(session: Session): Handover[] {
@@ -146,6 +150,7 @@ export function handovers(session: Session): Handover[] {
     const rule = ruleById(decision.effect.ruleId)
     const entity = entityById(decision.effect.entityId)
     const element = attributeById(rule.attributeId).name
+    const reading = useCasesForAttribute(rule.attributeId, decision.effect.period)
 
     return [
       {
@@ -164,6 +169,17 @@ export function handovers(session: Session): Handover[] {
             ? 'Deciding to correct something is not correcting it. The break comes off the queue of things nobody has taken a view on and goes onto the desk of the people who hold the records, which is where it will sit for as long as it sits.'
             : 'A re-delivery runs on the supplier’s timetable and not on the reporting one. This is the wait that shows up as a late close two months later, attributed to whoever was closest at the time.',
         raisedAt: decision.period,
+        /*
+          Read from the requirement register rather than from the decision,
+          because what waits on a break is whoever asks for the element — and
+          that is a fact about the estate, not about the person who decided.
+        */
+        blocking:
+          reading.length === 0
+            ? `Nothing asks for ${element} as at ${periodLabel(decision.effect.period)}, so nothing downstream is waiting on this — which is worth saying, because it is the reason a break like this can sit unnoticed.`
+            : `${reading.length} ${reading.length === 1 ? 'consumer reads' : 'consumers read'} ${element} — ${reading
+                .map((useCaseId) => useCaseById(useCaseId).name)
+                .join(' · ')}. Every one of them is reporting on the records as they stand until this comes back.`,
       },
     ]
   })

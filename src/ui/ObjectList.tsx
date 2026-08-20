@@ -1,5 +1,5 @@
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
-import { ExportCsv } from './ExportCsv'
+import { Export } from './Export'
 
 /**
  * The shape every block's list has, with none of the content any block's list
@@ -68,12 +68,39 @@ export interface ObjectListProps<Row> {
    * tab is open decides what the caption underneath is counting.
    */
   tabs?: ReactNode
+  /**
+   * THE MONTH, WHERE THIS SCREEN'S QUESTION HAS ONE IN IT.
+   *
+   * A node rather than a period, for the reason `tabs` is a node: this file
+   * must not learn which screen it is drawing, and the control is labelled
+   * with that screen's own question — *Rebuilds in*, *Checks run in* — which
+   * only the screen knows how to say.
+   *
+   * It sits directly under the tabs and above the caption, because the caption
+   * is counted at whatever this control says: a reader meets the question and
+   * then the figure it produced, in that order. Absent on every screen whose
+   * figures are a state rather than a month's events, which is most of them —
+   * those name the close they were counted at in the caption instead.
+   */
+  ask?: ReactNode
   /** The counted sentences. Two is the ceiling the requirements screen paid to learn. */
   captions?: ListCaption[]
   /** The quiet line under them: what is being hidden, or what the sort is not. */
   note?: ReactNode
   /** Rendered in a disclosure, closed, between the header and the table. */
   findings?: ListFinding[]
+  /**
+   * Whatever a screen has to say *after* its table, in its own markup.
+   *
+   * A node rather than a shape, for the same reason `captions` is one: this
+   * file must not learn which block it is drawing. It exists because the
+   * investment list has a second reading of the same rows — the agent ladder,
+   * which orders them by how deep they reach rather than by how many places
+   * need them — and a second reading belongs under the table it is a second
+   * reading of. Put above, it pushes the ranking off a 1440×860 laptop, which
+   * is the mistake this screen's header has already paid for once.
+   */
+  after?: ReactNode
   /**
    * Named, because a screen may carry more than one table and an unnamed one
    * is indistinguishable from its neighbour to anything not looking at pixels.
@@ -147,9 +174,11 @@ function leadControl(row: Element): HTMLElement | null {
 export function ObjectList<Row>({
   title,
   tabs,
+  ask,
   captions,
   note,
   findings,
+  after,
   tableLabel,
   wide,
   columns,
@@ -284,6 +313,7 @@ export function ObjectList<Row>({
         <h1 className="list__title">{title}</h1>
         <hr className="list__rule" />
         {tabs}
+        {ask}
         {captions?.map((caption, index) => (
           <p className="list__caption" data-testid={caption.id} key={caption.id ?? index}>
             {caption.body}
@@ -306,7 +336,7 @@ export function ObjectList<Row>({
           file of headers reads as broken.
         */}
         {rows.length > 0 && (
-          <ExportCsv table={table} what={tableLabel} period={period} query={query} rows={rows.length} />
+          <Export table={table} what={tableLabel} period={period} query={query} rows={rows.length} />
         )}
       </header>
 
@@ -383,6 +413,8 @@ export function ObjectList<Row>({
           </tbody>
         </table>
       )}
+
+      {after}
     </section>
   )
 }

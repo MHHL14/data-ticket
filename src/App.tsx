@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { parseHash, toHash, type ViewState } from './routes'
+import { parseHash, periodAsked, toHash, type ViewState } from './routes'
 import { PasswordGate } from './gate/PasswordGate'
 import { Shell } from './ui/Shell'
 import { SessionProvider } from './ui/SessionContext'
@@ -34,7 +34,11 @@ import { parseLineageNodeId, type LineageNodeKind } from './model/nodeIds'
 import { entities } from './model/entities'
 import { capabilities } from './model/capabilities'
 import { blockById } from './model/blocks'
-import { isClosing, isUnderneath, isWayIn } from './model/destinations'
+import { isClosing, isHome, isUnderneath } from './model/destinations'
+import { HomeView } from './views/HomeView'
+import { BlockActions, CloseAction } from './ui/BlockActions'
+import { Action as ActionShell } from './ui/Action'
+import { actionFor, type Action as ActionRecord, type ActionRun } from './model/actions'
 
 /**
  * State flows one way. The view state lives here, in one place; every change
@@ -215,8 +219,35 @@ export function App() {
    * A selection only means something in a block that has rows to select, so
    * the drawer belongs to the built block alone.
    */
-  const where = isWayIn(view.destination)
-    ? ({ kind: 'way-in', id: view.destination } as const)
+  /**
+   * THE MONTH THE DRAWERS ARE READ AT.
+   *
+   * A drawer is opened over a screen, so it answers at the month that screen
+   * is asking at — which on the four screens that ask one is what the visitor
+   * chose there, and everywhere else is the latest close. It goes through
+   * `periodAsked` rather than being decided here, because `askedPeriod` is
+   * only ever written on a screen that asks: one function turns "no month in
+   * the question" into "the latest close", and there is nowhere else it can be
+   * turned into something different.
+   *
+   * The drawers name the month in their own sentences. They used to write "at
+   * this period", which read fine under a switch a reader could see and reads
+   * as a riddle without one.
+   */
+  const shownPeriod = periodAsked(view)
+
+  /**
+   * WHERE THE WAY-IN BRANCH WENT.
+   *
+   * A fifth kind stood here and rendered the four trigger screens. There is no
+   * such destination any more: `parseHash` rewrites the four old addresses
+   * into the block that owns the work with its action open, so nothing can
+   * reach a way-in destination and a branch drawing one would be a screen
+   * nobody can get to — which is exactly what misleads the next person to read
+   * this file. The four screens are rendered below, inside the block.
+   */
+  const where = isHome(view.destination)
+    ? ({ kind: 'home', id: view.destination } as const)
     : isClosing(view.destination)
       ? ({ kind: 'closing', id: view.destination } as const)
       : isUnderneath(view.destination)
@@ -224,11 +255,47 @@ export function App() {
         : ({ kind: 'block', id: view.destination } as const)
   const built = where.kind === 'block' && blockById(where.id).built
   /*
+    The action open inside this block, where one is. It decides the screen, so
+    the block's own list and its drawers stand down while it is open — a row
+    selected in the estate means nothing inside an action, and a drawer beside
+    one would be two answers to two different questions on one screen.
+  */
+  const openAction = where.kind === 'block' ? view.do : undefined
+  /*
+    THE DECLARATION BEHIND THE OPEN ACTION, WHERE THERE IS ONE.
+
+    An action declared in `model/actions.ts` is drawn by the shell and nothing
+    else; the four that predate the shell keep their own screen underneath.
+    Resolved here rather than inside the shell so that this file goes on being
+    the one place where a destination decides a screen.
+
+    ALL FIFTEEN ARE DECLARED NOW, SO THE FOUR OLDER SCREENS ARE REACHED BY
+    NAMING ONE OF THEIR OWN PATHS.
+
+    Each of the four turns out to hold rather more than the one action that
+    replaced it: the intake's eleven steps and its two other ways a change
+    arrives, Run's report and supplier readings, Prove's coverage list and its
+    reproduce-and-compare, and the search screen's way *out* of an answer that
+    came back short. None of those is a longer version of the action beside it —
+    they are different questions about the same estate — and each is offered
+    from the action's own "where this goes on to" rather than from a nav group.
+
+    So a `flow=` or a `path=` in the address is what says "not the shell". Both
+    are checked against the trigger they are named beside before they get this
+    far, so an address cannot invent one.
+  */
+  const declared: (ActionRecord & { runs: ActionRun }) | null = (() => {
+    if (where.kind !== 'block' || openAction === undefined) return null
+    if (view.flow !== undefined || view.path !== undefined) return null
+    const action = actionFor(where.id, openAction)
+    return action !== null && action.runs !== undefined ? (action as ActionRecord & { runs: ActionRun }) : null
+  })()
+  /*
     Which block decides which kind of selection means anything. Two blocks have
     rows now and they hold different objects, so an id is resolved against the
     block it was selected in and nowhere else.
   */
-  const selectable = built && !view.about
+  const selectable = built && !view.about && openAction === undefined
   const selected = selectable && where.id === 'requirements' ? selectedAttributeId(view) : null
   const selectedSource = selectable && where.id === 'sourcing' ? selectedSourceId(view) : null
   const selectedEntity = selectable && where.id === 'sourcing' ? selectedEntityId(view) : null
@@ -350,21 +417,13 @@ export function App() {
             )}
             {view.about ? (
               <ProvenancePanel view={view} onChange={change} />
-            ) : where.kind === 'way-in' ? (
+            ) : where.kind === 'home' ? (
               /*
-                The ways in. Neither of them is a block and neither renders as
-                one: Explore answers a question over all four rather than
-                listing any one of them, and Change adds to all four at once.
+                The front door. Not a block and not a view of one: four tiles
+                over all four, each carrying that block's figures, what in it
+                needs attention, and what a visitor can do about it.
               */
-              where.id === 'explore' ? (
-                <ExploreView view={view} onChange={change} />
-              ) : where.id === 'change' ? (
-                <ChangeView view={view} onChange={change} />
-              ) : where.id === 'run' ? (
-                <RunView view={view} onChange={change} />
-              ) : (
-                <ProveView view={view} onChange={change} />
-              )
+              <HomeView view={view} onChange={change} />
             ) : where.kind === 'closing' ? (
               /*
                 Where the visitor comes out. Not a way in and not a part of the
@@ -386,19 +445,75 @@ export function App() {
               ) : (
                 <InitiativeView view={view} onChange={change} />
               )
-            ) : where.id === 'requirements' ? (
-              <RequirementsView view={view} onChange={change} />
-            ) : where.id === 'sourcing' ? (
-              <SourcingView view={view} onChange={change} />
-            ) : where.id === 'integration' ? (
-              <IntegrationView view={view} onChange={change} />
+            ) : openAction !== undefined ? (
+              /*
+                AN ACTION, OPEN INSIDE THE BLOCK THAT OWNS IT.
+
+                These four screens were the "ways in" — a navigation group of
+                their own, so a visitor picked a way in and then a block, which
+                is one choice too many and made one of the four blocks the
+                front door. Each of them turns out to be one block's action of
+                one trigger; they are addressed through that block now, and
+                `#/run` redirects here rather than dying. See `routes.ts`.
+
+                The eleven actions with no screen behind them are named on the
+                block and marked as not built rather than drawn as buttons that
+                do nothing; the shell that will run them arrives next.
+              */
+              <>
+                <CloseAction blockId={where.id} view={view} onChange={change} />
+                {declared !== null ? (
+                  /*
+                    A DECLARED ACTION, RUN BY THE ONE SHELL.
+                    Its sub-questions, its named agents, its result blocks and
+                    its decisions all come out of `model/actions.ts`. Nothing
+                    here knows which action it is — see `ui/Action.tsx`.
+                  */
+                  /*
+                    KEYED ON THE ACTION, BECAUSE WHAT SOMEBODY SUPPLIED BELONGS
+                    TO THE QUESTION THEY SUPPLIED IT TO.
+
+                    Found in a browser: two actions in two blocks are the same
+                    component in the same position, so React kept the first
+                    one's state when the second opened — and *Run the checks*
+                    arrived reading the close of June 2024 because the Prove
+                    action before it had been asked about June 2024, under an
+                    address carrying no month at all. A screen showing a month
+                    its own URL does not name is the ambient period switch back
+                    in its worst form: invisible, and wrong.
+                  */
+                  <ActionShell key={declared.id} action={declared} view={view} onChange={change} />
+                ) : openAction === 'explore' ? (
+                  <ExploreView view={view} onChange={change} />
+                ) : openAction === 'change' ? (
+                  <ChangeView view={view} onChange={change} />
+                ) : openAction === 'run' ? (
+                  <RunView view={view} onChange={change} />
+                ) : (
+                  <ProveView view={view} onChange={change} />
+                )}
+              </>
             ) : (
               /*
-                And the fourth. The placeholder that stood here is gone with it:
-                every destination in the environment now has a screen behind it,
-                so there is nothing left for a screen that says there is not.
+                The block itself, and underneath it the things a person can
+                come here to do. Rendered here rather than inside each of the
+                four views, because "every block carries its actions" is a
+                property of a block screen rather than of any one of them — and
+                four copies of it is how two of them come to disagree about
+                what this environment can do.
               */
-              <QualityView view={view} onChange={change} />
+              <>
+                {where.id === 'requirements' ? (
+                  <RequirementsView view={view} onChange={change} />
+                ) : where.id === 'sourcing' ? (
+                  <SourcingView view={view} onChange={change} />
+                ) : where.id === 'integration' ? (
+                  <IntegrationView view={view} onChange={change} />
+                ) : (
+                  <QualityView view={view} onChange={change} />
+                )}
+                <BlockActions blockId={where.id} view={view} onChange={change} />
+              </>
             )}
           </div>
 
@@ -406,7 +521,7 @@ export function App() {
             <AttributeDrawer
               key={attributeDrawerId}
               attributeId={attributeDrawerId}
-              period={view.period}
+              period={shownPeriod}
               onClose={() => change({ ...view, selected: null })}
               /*
                 The walk this whole layer exists for: an answer on a screen, and
@@ -438,7 +553,7 @@ export function App() {
               */
               key={sourceDrawerId}
               sourceId={sourceDrawerId}
-              period={view.period}
+              period={shownPeriod}
               onClose={() => change({ ...view, selected: null })}
               onOpenCapability={(capabilityId) =>
                 change({ ...view, destination: 'to-be-built', selected: capabilityId })
@@ -450,7 +565,7 @@ export function App() {
             <EntityDrawer
               key={entityDrawerId}
               entityId={entityDrawerId}
-              period={view.period}
+              period={shownPeriod}
               onClose={() => change({ ...view, selected: null })}
               onOpenCapability={(capabilityId) =>
                 change({ ...view, destination: 'to-be-built', selected: capabilityId })
@@ -462,7 +577,7 @@ export function App() {
             <DataProductDrawer
               key={productDrawerId}
               dataProductId={productDrawerId}
-              period={view.period}
+              period={shownPeriod}
               onClose={() => change({ ...view, selected: null })}
               /*
                 The chain is walkable in both directions: a step opens from the
@@ -481,7 +596,7 @@ export function App() {
             <TransformationDrawer
               key={stepDrawerId}
               transformationId={stepDrawerId}
-              period={view.period}
+              period={shownPeriod}
               onClose={() => change({ ...view, selected: null })}
               onOpenProduct={(dataProductId) => change({ ...view, selected: dataProductId })}
               onOpenCapability={(capabilityId) =>
@@ -494,7 +609,7 @@ export function App() {
             <RuleDrawer
               key={ruleDrawerId}
               ruleId={ruleDrawerId}
-              period={view.period}
+              period={shownPeriod}
               onClose={() => change({ ...view, selected: null })}
               onOpenCapability={(capabilityId) =>
                 change({ ...view, destination: 'to-be-built', selected: capabilityId })
@@ -506,7 +621,7 @@ export function App() {
             <ControlDrawer
               key={controlDrawerId}
               controlId={controlDrawerId}
-              period={view.period}
+              period={shownPeriod}
               onClose={() => change({ ...view, selected: null })}
               onOpenCapability={(capabilityId) =>
                 change({ ...view, destination: 'to-be-built', selected: capabilityId })

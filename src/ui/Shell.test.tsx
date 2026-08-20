@@ -4,10 +4,23 @@ import { Shell } from './Shell'
 import { DEFAULT_VIEW } from '../routes'
 
 describe('Shell', () => {
-  test('names the product and the period', () => {
+  /*
+    THE PERIOD SWITCH IS NOT IN THE CHROME, AND THAT IS THE POINT.
+
+    Three tests here pinned it: that the bar named it, that changing it
+    reported a new view, and that it offered all fifty-four months. Everything
+    they asserted was true and the control was the problem — sitting above
+    every screen it made all of them read as the state of one month, when the
+    estate is not period-bound at all. The month lives inside the five
+    questions that have one now; `ui/period.test.tsx` pins that it is gone from
+    here, that those five ask it in their own words, and that a link carrying
+    an old `period=` still resolves.
+  */
+  test('names the product and carries no period', () => {
     render(<Shell view={DEFAULT_VIEW} onChange={() => {}}><p>body</p></Shell>)
     expect(screen.getByText('Finance & Risk Data Ecosystem')).toBeInTheDocument()
-    expect(screen.getByLabelText('Reporting period')).toHaveValue('2026-06')
+    expect(screen.queryByLabelText('Reporting period')).toBeNull()
+    expect(screen.queryByRole('combobox')).toBeNull()
   })
 
   test('lists the four blocks', () => {
@@ -42,9 +55,20 @@ describe('Shell', () => {
     expect(screen.getByRole('button', { name: /Sourcing/ })).toHaveTextContent('6')
   })
 
+  /*
+    The default view is the dashboard rather than the requirements block now,
+    so the rule is checked against a block a visitor is actually in. The rule
+    itself is unchanged: the nav marks where you are, and it must never mark
+    somewhere you are not.
+  */
   test('marks the current block', () => {
-    render(<Shell view={DEFAULT_VIEW} onChange={() => {}}><p>body</p></Shell>)
+    render(<Shell view={{ ...DEFAULT_VIEW, destination: 'requirements' }} onChange={() => {}}><p>body</p></Shell>)
     expect(screen.getByRole('button', { name: /Requirements & Definitions/ })).toHaveAttribute('aria-current', 'page')
+  })
+
+  test('marks the front door when that is where the visitor is', () => {
+    render(<Shell view={DEFAULT_VIEW} onChange={() => {}}><p>body</p></Shell>)
+    expect(screen.getByRole('button', { name: /^Home/ })).toHaveAttribute('aria-current', 'page')
   })
 
   test('changing block clears the selection', async () => {
@@ -54,22 +78,6 @@ describe('Shell', () => {
 
     await user.click(screen.getByRole('button', { name: /Sourcing/ }))
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ destination: 'sourcing', selected: null }))
-  })
-
-  test('reports a period change', async () => {
-    const user = userEvent.setup()
-    const onChange = vi.fn()
-    render(<Shell view={DEFAULT_VIEW} onChange={onChange}><p>body</p></Shell>)
-
-    await user.selectOptions(screen.getByLabelText('Reporting period'), '2024-06')
-    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ period: '2024-06' }))
-  })
-
-  test('offers all fifty-four periods, newest first', () => {
-    render(<Shell view={DEFAULT_VIEW} onChange={() => {}}><p>body</p></Shell>)
-    const options = screen.getAllByRole('option')
-    expect(options).toHaveLength(54)
-    expect(options[0]).toHaveTextContent('Jun 2026')
   })
 
   test('renders its children', () => {

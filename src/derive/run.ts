@@ -1,5 +1,7 @@
 import type { DataProductKind } from '../model/dataProducts'
-import type { Proposal } from '../model/proposals'
+import type { Counterfactual, Proposal } from '../model/proposals'
+import { DESKS, SETTLES } from '../model/proposals'
+import { lineageNodeId } from '../model/nodeIds'
 import type { RebuildStatus, WaitedFor } from '../model/rebuilds'
 import { dataProducts, dataProductById } from '../model/dataProducts'
 import { deliveryFor } from '../model/deliveries'
@@ -116,7 +118,7 @@ export function productRunFor(productId: string, period: Period): ProductRun {
 
   const because = [
     rebuild === null
-      ? 'Nothing was scheduled for it in this period.'
+      ? `Nothing was scheduled for it in ${periodLabel(period)}.`
       : rebuild.status === 'not-run'
         ? 'It did not run at all this month, and nothing downstream noticed.'
         : rebuild.status === 'failed'
@@ -190,7 +192,14 @@ export function periodRun(period: Period): PeriodRun {
     missedTheClose.length === 0
       ? 'and every one of them published before the books closed'
       : `and ${missedTheClose.length} of them did not publish before the books closed`,
-    `${quality.checked} checks ran and ${deviations.length} deviated.`,
+    /*
+      Grouped, like every other four-figure number in the environment. It read
+      "1068 checks ran" beside "8,594,466 records" on the same screen, which is
+      one convention printed two ways — a small thing to read past and exactly
+      the kind of small thing that makes a reader wonder which of the two counts
+      was typed by hand.
+    */
+    `${quality.checked.toLocaleString('en-GB')} checks ran and ${deviations.length.toLocaleString('en-GB')} deviated.`,
   ].join(', ')
 
   return {
@@ -376,6 +385,41 @@ function standingFor(deviation: Deviation): number {
 /** After this many months a deviation is not a break somebody is fixing. */
 const LIVED_WITH_AFTER = 12
 
+/**
+ * WHAT THIS BREAK'S PROPOSAL TURNED ON.
+ *
+ * How long it has been failing, and nothing else. Under a year it is an
+ * incident and correcting it at the source is the ordinary, cheapest answer;
+ * past a year the same correction proposes what has already not happened a
+ * dozen times, and the honest proposal is to record the decision the bank has
+ * evidently already taken.
+ *
+ * Built from the same figure the confidence is built from, which is the whole
+ * argument for it living here: a sentence written on a screen would go on
+ * saying *first month* long after the record had moved on.
+ */
+function counterfactualFor(deviation: Deviation, months: number): Counterfactual {
+  const rule = ruleById(deviation.ruleId)
+  const entity = entityById(deviation.entityId)
+
+  if (months >= LIVED_WITH_AFTER) {
+    return {
+      hinges: `“${rule.checks}” has failed at ${entity.name} in every month since ${periodLabel(deviation.deviatingSince)} — ${months} of them.`,
+      otherwise: `Had it started failing this month, this would have been a correction to make at the source and the cheapest answer on offer. After ${months} months it is a state somebody has been living with, and what is actually being proposed is that the bank writes down the decision it has already taken.`,
+      turnsOn: lineageNodeId('rule', rule.id),
+    }
+  }
+
+  return {
+    hinges:
+      months === 0
+        ? `“${rule.checks}” failed at ${entity.name} for the first time in ${periodLabel(deviation.period)}.`
+        : `“${rule.checks}” has failed at ${entity.name} for ${months} ${months === 1 ? 'month' : 'months'}, since ${periodLabel(deviation.deviatingSince)}.`,
+    otherwise: `Had it been failing unbroken since before ${periodLabel(deviation.period)} by a year or more, this would have come back as a decision to record rather than a correction to make — because correcting a break that has survived twelve closes proposes what has already not happened twelve times.`,
+    turnsOn: lineageNodeId('rule', rule.id),
+  }
+}
+
 function proposalFor(deviation: Deviation): Proposal {
   const rule = ruleById(deviation.ruleId)
   const attribute = attributeById(deviation.attributeId)
@@ -387,7 +431,7 @@ function proposalFor(deviation: Deviation): Proposal {
     id: deviationId(deviation),
     proposes: `Correct the ${deviation.recordsDeviating.toLocaleString('en-GB')} records of ${attribute.name} failing this check at ${entity.name}, and restate ${periodLabel(deviation.period)}.`,
     basis: [
-      { what: 'The check', detail: `${rule.checks} — a ${rule.category} check, in force at this period.` },
+      { what: 'The check', detail: `${rule.checks} — a ${rule.category} check, in force as at ${periodLabel(deviation.period)}.` },
       {
         what: 'What it found',
         detail: `${deviation.recordsDeviating.toLocaleString('en-GB')} of ${deviation.recordsChecked.toLocaleString('en-GB')} records read, ${(share * 100).toFixed(1)}% of the book. ${deviation.note}`,
@@ -397,13 +441,13 @@ function proposalFor(deviation: Deviation): Proposal {
         detail:
           months === 0
             ? `${periodLabel(deviation.period)} — the first month it has failed at this book.`
-            : `${periodLabel(deviation.deviatingSince)} — ${months} unbroken ${months === 1 ? 'month' : 'months'} as at this period.`,
+            : `${periodLabel(deviation.deviatingSince)} — ${months} unbroken ${months === 1 ? 'month' : 'months'} as at ${periodLabel(deviation.period)}.`,
       },
       {
         what: 'Who is downstream',
         detail:
           deviation.consumers.length === 0 && deviation.takingAnExtract.length === 0
-            ? 'Nothing built carries this datum to anybody, and no consumer asks for it as at this period.'
+            ? `Nothing built carries this datum to anybody, and no consumer asks for it as at ${periodLabel(deviation.period)}.`
             : `${deviation.consumers.length} ${deviation.consumers.length === 1 ? 'consumer receives' : 'consumers receive'} it through a data set somebody built, and ${deviation.takingAnExtract.length} more asked for it and take an extract nothing here models — those are the ones nobody thinks to tell.`,
       },
     ],
@@ -425,6 +469,8 @@ function proposalFor(deviation: Deviation): Proposal {
             },
     openQuestion:
       'Whether the records are wrong or the check is. Nothing in this estate records what the delivering entity meant by these values, so a check that has failed every month may be reading a book that is perfectly correct under a definition nobody wrote down here.',
+    wouldChange: counterfactualFor(deviation, months),
+    settles: { question: SETTLES.deviation, desk: DESKS.data },
     effect: {
       kind: 'decide-deviation',
       ruleId: deviation.ruleId,

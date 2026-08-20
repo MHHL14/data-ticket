@@ -28,7 +28,7 @@ export const touchpoints: Touchpoint[] = [
     need: 'Turning a described data need, a selected article and an inherited report into a list of data requirements — which today is a person reading documents and asking around for six weeks, and is where the whole lead time of a new report begins.',
   },
   {
-    capabilityId: 'cross-report-conflict-detection',
+    capabilityId: 'frim-bldm-proposal',
     blockId: 'requirements',
     triggerId: 'change',
     place: 'new-use-case:conflict',
@@ -63,7 +63,7 @@ export const touchpoints: Touchpoint[] = [
     need: 'Which of a new report’s requirements are critical, and what control regime and quality checks follow from that — decided today, per report, by whoever is asked.',
   },
   {
-    capabilityId: 'transformation-proposal',
+    capabilityId: 'pdm-functional-mapping',
     blockId: 'integration',
     triggerId: 'change',
     place: 'new-use-case:build',
