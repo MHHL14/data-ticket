@@ -264,6 +264,47 @@ describe('ObjectList', () => {
   })
 
   /**
+   * EVERY ROW IS IN THE DOCUMENT, AND THAT IS A DECISION RATHER THAN AN
+   * ACCIDENT.
+   *
+   * The obvious answer to a long table is to virtualise it — draw the twenty
+   * rows in view and swap them as the reader scrolls. The measurement did not
+   * ask for it: the longest table here is two hundred and four rows inside a
+   * two-thousand-node document, which renders cold in a sixth of a second and
+   * redraws on a period change in eleven milliseconds. Buying nothing at that
+   * size would still have cost something, and the cost is what this test pins.
+   *
+   * A windowed table is a table a screen reader cannot count and a browser
+   * cannot search. `⌘F` for an attribute name that is nine hundred rows down
+   * finds nothing, because it is not there; a screen reader announcing "row 3
+   * of 20" is announcing a number about the window rather than about the
+   * estate. For an audience whose first instinct with any table is to search
+   * it, that is not a fair trade for milliseconds nobody was waiting on.
+   *
+   * So the property is written down rather than left implicit. If a later
+   * change does virtualise this table, this test fails, and whoever makes it
+   * pass has to keep every row reachable — which is exactly the conversation
+   * that should happen at that moment rather than after the demo.
+   */
+  test('puts every row in the document, however many there are', () => {
+    const many: Thing[] = Array.from({ length: 1000 }, (_, index) => ({
+      id: `thing-${index}`,
+      name: `Thing number ${index}`,
+    }))
+
+    renderList({ rows: many })
+    const table = screen.getByRole('table', { name: 'Things in the estate' })
+
+    /* Reachable to assistive technology: every row is in the accessibility tree. */
+    expect(within(table).getAllByRole('row').slice(1)).toHaveLength(many.length)
+
+    /* And to find-in-page: the last row's text is really in the document, not virtualised away. */
+    expect(screen.getByText('Thing number 999')).toBeInTheDocument()
+    expect(screen.getByText('Thing number 0')).toBeInTheDocument()
+    expect(table.querySelectorAll('tbody tr')).toHaveLength(many.length)
+  })
+
+  /**
    * Eight columns in the width the list keeps with a drawer open squeeze
    * rather than scroll unless the table is given a floor, and a wrapped
    * initiative name makes a row four inches tall in a list whose whole job is

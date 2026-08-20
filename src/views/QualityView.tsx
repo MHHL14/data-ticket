@@ -335,7 +335,17 @@ function RulesTab({ view, onChange, tabs, query }: TabProps) {
 
 function PeriodTab({ view, onChange, tabs, query }: TabProps) {
   const estate = useEstate()
-  const all = estate.openDeviations(view.period).sort((left, right) => right.recordsDeviating - left.recordsDeviating)
+  /*
+    Sorted into a copy, not where it stands. The estate hands the same array to
+    every reader of the same period — see `derive/periodCache.ts` — so a sort in
+    place here would reorder what the Run screen and the closing screen see, and
+    the deviation somebody was looking at would be a different one by the time
+    they clicked through to it. The estate freezes what it hands out, which is
+    how this was caught rather than shipped.
+  */
+  const all = [...estate.openDeviations(view.period)].sort(
+    (left, right) => right.recordsDeviating - left.recordsDeviating,
+  )
   const rows = query
     ? all.filter(
         (deviation) =>
