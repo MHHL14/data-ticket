@@ -49,6 +49,7 @@ import {
   coverageOfControlsAsAt,
   duplicatedControlsAsAt,
   monthsWithNoEvidence,
+  saysWhyNoControl,
   uncoveredAsAt,
 } from './coverageOfControls'
 import { dqCheckProposals, dqDrafts, draftChecks } from './dqRequirements'
@@ -382,6 +383,12 @@ const PASSED_THROUGH = {
     have two values.
   */
   uncoveredAsAt,
+  /*
+    Why nothing stands over an element, in words rather than as the model key
+    the screens were printing. One sentence per reason, asked for rather than
+    written a second time.
+  */
+  saysWhyNoControl,
   /*
     The checks that follow from a definition and a criticality. Neither the
     drafting nor which of them are still wanted moves with a decision — a

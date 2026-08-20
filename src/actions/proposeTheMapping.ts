@@ -96,7 +96,21 @@ export const proposeTheMapping: ActionRun = {
               id: 'nowhere',
               says: `Nothing publishes ${attribute.name.toLowerCase()} as at ${periodLabel(period)}.`,
               proposal: proposed,
-              notes: [{ tone: 'warn', says: 'There is nothing to map it into yet.', detail: build.absence }],
+              /*
+                WHY NOTHING PUBLISHES IT, SAID ONCE.
+
+                The note and the last line of the card's basis were the same
+                paragraph two inches apart — and the note's heading, *there is
+                nothing to map it into yet*, is contradicted by the card
+                directly under it naming the product it should land in. Where
+                there is a proposal the basis carries the reason and travels
+                with it into the export; where there is none, the note is the
+                only place it can be said.
+              */
+              notes:
+                proposed === null
+                  ? [{ tone: 'warn' as const, says: 'There is nothing to map it into yet.', detail: build.absence }]
+                  : [],
             },
           ]
         : [

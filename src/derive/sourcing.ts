@@ -521,8 +521,27 @@ export interface AmendmentDraft {
   /** The register the amendment would name, or null where none has been settled. */
   sourceId: string | null
   changes: { kind: AmendmentChange; what: string }[]
+  /**
+   * WHICH OF THE THREE ARTEFACTS WOULD HAVE TO CHANGE. DISTINCT, AND THAT IS
+   * THE POINT OF IT.
+   *
+   * Two changes are not two artefacts: naming one register on the authorised
+   * source list and taking a withdrawn one off it are two edits to one
+   * document. The screen said *2 of the three artefacts would have to change*
+   * over exactly that case, which is a count of the wrong thing in front of a
+   * reader who can see the list underneath it.
+   */
+  touches: DriftSide[]
   /** Whether the agreement is in force at all as at the month the amendment would run from. */
   inForce: boolean
+}
+
+/** Which document each kind of change is a change to. */
+const ARTEFACT_OF: Record<AmendmentChange, DriftSide> = {
+  'into-scope': 'data-sharing-agreement',
+  'into-feed': 'standard-feed-definition',
+  'onto-authorised-list': 'source-registrations',
+  'off-authorised-list': 'source-registrations',
 }
 
 /**
@@ -550,7 +569,7 @@ export function amendmentFor(
   const changes: AmendmentDraft['changes'] = []
 
   if (!agreementInForceAsAt(agreement, from)) {
-    return { entityId, attributeId, sourceId, changes, inForce: false }
+    return { entityId, attributeId, sourceId, changes, touches: [], inForce: false }
   }
 
   if (!scopeAsAt(agreement, from).includes(attributeId)) {
@@ -595,7 +614,14 @@ export function amendmentFor(
     })
   }
 
-  return { entityId, attributeId, sourceId, changes, inForce: true }
+  return {
+    entityId,
+    attributeId,
+    sourceId,
+    changes,
+    touches: [...new Set(changes.map((change) => ARTEFACT_OF[change.kind]))],
+    inForce: true,
+  }
 }
 
 function amendmentCounterfactual(draft: AmendmentDraft, period: Period): Counterfactual {
@@ -658,9 +684,16 @@ export function agreementAmendmentProposal(
         what: 'Where the agreement is held',
         detail: `${agreementFor(entityId).heldAs} Every change above is a change to prose, made by hand, in a document — which is why the three drift in the first place.`,
       },
+      /*
+        What each of the three says *today*, rather than the list of changes
+        again — that list is the proposal itself, and printing it twice on one
+        card told a reader nothing the line above it had not already told them.
+        This is the half they cannot see anywhere else: three documents, side by
+        side, which is the comparison nobody makes.
+      */
       {
         what: 'What the three artefacts say today',
-        detail: draft.changes.map((change) => change.what).join('; ') + '.',
+        detail: `The delivery agreement ${scopeAsAt(agreementFor(entityId), from).includes(attributeId) ? 'names it in scope' : 'does not name it in scope'}; the feed definition ${agreementFor(entityId).feedAttributeIds.includes(attributeId) ? 'carries it' : 'does not carry it'}; the authorised source list names ${agreementFor(entityId).authorisedSourceIds.length} ${agreementFor(entityId).authorisedSourceIds.length === 1 ? 'register' : 'registers'}${settled === null ? '' : `, ${agreementFor(entityId).authorisedSourceIds.includes(settled) ? `${sourceById(settled).name} among them` : `and ${sourceById(settled).name} is not one of them`}`}.`,
       },
       {
         what: 'The register it would name',

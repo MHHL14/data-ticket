@@ -144,12 +144,21 @@ export const proposeTheGoldenSource: ActionRun = {
     const namesThisRegister = (sourceId: string): boolean =>
       proposed !== null && proposed.effect.kind === 'settle-source' && proposed.effect.sourceId === sourceId
 
-    const claims: ResultRow[] = golden.candidates.map((claim) => ({
+    const claims: ResultRow[] = golden.candidates.map((claim, at) => ({
       id: `claim:${claim.source.id}`,
       says: `${claim.source.name} — ${claim.claim} Registered as the record for it since ${recordDateLabel(claim.from)}.`,
       proposal: namesThisRegister(claim.source.id) ? proposed : null,
+      /*
+        THE CONTEST IS ONE FACT, SO IT IS STATED ONCE.
+
+        It was attached to every claim row, so a contest between two registers
+        printed the same paragraph and the same two-row table twice on one
+        screen — which reads as two findings rather than as one said twice. It
+        belongs on the first claim, where the proposal is, because that is where
+        somebody is about to act on it.
+      */
       notes:
-        golden.status === 'contested'
+        golden.status === 'contested' && at === 0
           ? [
               {
                 tone: 'conflict',
@@ -255,7 +264,7 @@ export const proposeTheGoldenSource: ActionRun = {
           ? `${entity.name} has no delivery agreement in force as at ${periodLabel(from)}, so there is nothing to amend from that month. An entity that was not delivering did not fail to deliver this.`
           : draft.changes.length === 0
             ? `The delivery agreement of ${entity.name} already provides for ${attribute.name.toLowerCase()} from ${periodLabel(from)} — named in scope, carried by the feed definition, and taken from a register the authorised source list names. There is nothing here to amend, which is the answer this question is least often given.`
-            : `${draft.changes.length} of the three artefacts that describe the delivery of ${entity.name} would have to change for ${attribute.name.toLowerCase()} to be provided for from ${periodLabel(from)}. All three are prose, kept by three people, which is why a change made in one of them is what makes the three diverge.`,
+            : `${draft.changes.length} ${draft.changes.length === 1 ? 'change' : 'changes'} to ${draft.touches.length} of the three artefacts that describe the delivery of ${entity.name} — ${draft.touches.map(ARTEFACT).join(' and ')} — would make ${attribute.name.toLowerCase()} provided for from ${periodLabel(from)}. All three are prose, kept by three people, which is why a change made in one of them is what makes the three diverge.`,
         proposal: amendment,
         notes,
       }

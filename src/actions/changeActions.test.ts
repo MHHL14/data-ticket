@@ -531,6 +531,135 @@ describe('propose DQ requirements', () => {
 
 /* ============================================ the four, as a family */
 
+/**
+ * WHAT THE BROWSER SAW THAT THE TESTS DID NOT.
+ *
+ * Every one of these was found by running the three actions at 1440×860 and
+ * reading what came back, and none of them could have been found by asserting
+ * on a field: they are all one fact said twice, or a fact said in the model's
+ * words rather than in anybody's.
+ */
+describe('what a reader is actually shown', () => {
+  const RUNS: [string, Record<string, string | string[]>][] = [
+    ['propose-the-golden-source', { attribute: 'days-past-due', entities: ['mainbank'], from: '2026-06' }],
+    ['propose-the-golden-source', { attribute: 'collateral-value', entities: ['mainbank'], from: '2026-06' }],
+    ['propose-the-mapping', { attribute: 'suspense-amount' }],
+    ['propose-the-mapping', { attribute: 'collateral-value' }],
+    ['propose-dq-requirements', { attribute: 'pd-ifrs9-lifetime' }],
+    ['propose-dq-requirements', { attribute: 'default-status' }],
+  ]
+
+  /**
+   * A paragraph under the row and the same paragraph in the card two inches
+   * below it does not read as a layout repeating itself — it reads as two
+   * different reasons that happen to be identical. The card is where the
+   * reasoning belongs, because it travels with the proposal into the export;
+   * the note is for rows that have no card to carry it.
+   */
+  test('no row says the same thing twice, once as a note and once as its own basis', () => {
+    const repeated: string[] = []
+
+    for (const [id, answers] of RUNS) {
+      const { action, outcome } = work(id, answers)
+      for (const agent of action.runs.agents) {
+        for (const row of outcome[agent.capabilityId]?.rows ?? []) {
+          if (row.proposal === null) continue
+          const basis = row.proposal.basis.map((line) => line.detail.trim())
+          for (const note of row.notes) {
+            if (note.detail !== undefined && basis.includes(note.detail.trim())) repeated.push(`${id} · ${row.id}`)
+          }
+        }
+      }
+    }
+
+    expect(repeated).toEqual([])
+  })
+
+  /** And one finding is stated once, not once per row it happens to be about. */
+  test('the contest between two registers is stated once, not under every claimant', () => {
+    const { outcome } = work('propose-the-golden-source', {
+      attribute: 'days-past-due',
+      entities: ['mainbank'],
+      from: '2026-06',
+    })
+
+    const conflicts = outcome['golden-source']!.rows.flatMap((row) =>
+      row.notes.filter((note) => note.tone === 'conflict'),
+    )
+    expect(conflicts).toHaveLength(1)
+  })
+
+  /**
+   * *No control framework claims it — nothing-checks-it* went out in front of a
+   * reader: a model key, hyphens and all, inside an otherwise plain paragraph.
+   * The sentence for each reason already existed in `coverageOfControls`.
+   */
+  test('no model identifier is printed where a sentence was meant', () => {
+    const said: string[] = []
+
+    for (const [id, answers] of RUNS) {
+      const { action, outcome } = work(id, answers)
+      for (const agent of action.runs.agents) {
+        for (const row of outcome[agent.capabilityId]?.rows ?? []) {
+          said.push(row.says, ...row.notes.flatMap((note) => [note.says, note.detail ?? '']))
+          if (row.proposal !== null) {
+            said.push(
+              row.proposal.proposes,
+              row.proposal.confidence.because,
+              row.proposal.openQuestion ?? '',
+              ...row.proposal.basis.map((line) => line.detail),
+            )
+          }
+        }
+      }
+    }
+
+    /*
+      The keys themselves, read off the record rather than typed out here, so a
+      fourth reason cannot be added without this test knowing about it. Not a
+      regular expression over hyphens: this estate is full of hyphenated
+      English — point-in-time, unlikely-to-pay — and a rule that caught those
+      would be a rule somebody turns off.
+    */
+    const keys = new Set(estateWith(EMPTY_SESSION).uncoveredAsAt(AT).map((element) => element.reason))
+    expect(keys.size).toBeGreaterThan(0)
+
+    for (const sentence of said) {
+      for (const key of keys) expect(sentence, `${key} reached a reader`).not.toContain(key)
+    }
+  })
+
+  /**
+   * A change to a document is not a document. Naming one register on the
+   * authorised source list and taking a withdrawn one off it are two edits to
+   * one artefact, and the row counted them as two of the three.
+   */
+  test('the amendment counts artefacts rather than edits', () => {
+    const { outcome } = work('propose-the-golden-source', {
+      attribute: 'collateral-value',
+      entities: ['mainbank'],
+      from: '2026-06',
+    })
+
+    const row = outcome['sourcing-agreement-consistency']!.rows.find((candidate) => candidate.proposal !== null)!
+    expect(row.says).toContain('2 changes to 1 of the three artefacts')
+    expect(row.says).toContain('the authorised source list')
+  })
+
+  /**
+   * And a wording nobody has approved is not a reading in force. The headline
+   * said it was, two lines above a card saying — correctly — that nobody had
+   * agreed it.
+   */
+  test('a wording nobody has agreed is not described as in force', () => {
+    const { outcome } = work('propose-dq-requirements', { attribute: 'pd-ifrs9-lifetime' })
+    const headline = outcome['control-quality-requirements']!.headline ?? ''
+
+    expect(headline).toContain('nobody has agreed')
+    expect(headline).not.toContain('in force')
+  })
+})
+
 describe('the four Change actions', () => {
   const CHANGE = ['derive-data-requirements', 'propose-the-golden-source', 'propose-the-mapping', 'propose-dq-requirements']
 

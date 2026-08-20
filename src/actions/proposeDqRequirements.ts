@@ -94,15 +94,32 @@ export const proposeDqRequirements: ActionRun = {
      */
     const proposals = estate.dqCheckProposals(attributeId, period)
 
-    const proposed: ResultRow[] = drafts.map((draft) => ({
-      id: `draft:${draft.category}`,
-      says: `${draft.category} — ${draft.checks}`,
-      proposal:
+    const proposed: ResultRow[] = drafts.map((draft) => {
+      const proposal =
         proposals.find(
-          (proposal) => proposal.effect.kind === 'settle-check' && proposal.effect.category === draft.category,
-        ) ?? null,
-      notes: [{ tone: 'plain', says: 'Why this one, and not one somebody thought of.', detail: draft.because }],
-    }))
+          (candidate) => candidate.effect.kind === 'settle-check' && candidate.effect.category === draft.category,
+        ) ?? null
+
+      return {
+        id: `draft:${draft.category}`,
+        says: `${draft.category} — ${draft.checks}`,
+        proposal,
+        /*
+          WHY THIS CHECK IS ON THE LIST, SAID ONCE.
+
+          It was a note under the row and the first line of the card's basis,
+          which put the same paragraph on the screen twice, two inches apart —
+          and read cold that does not look like a layout repeating itself, it
+          looks like two different reasons that happen to be identical. The
+          basis is where it belongs, because it travels with the proposal into
+          the export; the note stays only where there is no card to carry it.
+        */
+        notes:
+          proposal === null
+            ? [{ tone: 'plain' as const, says: 'Why this one, and not one somebody thought of.', detail: draft.because }]
+            : [],
+      }
+    })
 
     /* ------------------------------------------------- the coverage agent */
 
@@ -138,7 +155,7 @@ export const proposeDqRequirements: ActionRun = {
             ? `No control framework claims ${attribute.name.toLowerCase()}.`
             : `${controls.map((control) => regimeLabel(control.regime)).join(' · ')} ${controls.length === 1 ? 'claims' : 'claim'} it, so it carries ${controls.length === 1 ? 'that regime' : 'those regimes'} and the attestation cycle behind ${controls.length === 1 ? 'it' : 'them'}.`,
         proposal: null,
-        notes: coverageNote(attribute.cde, controls.length, existing.length, why),
+        notes: coverageNote(attribute.cde, controls.length, existing.length, why === null ? null : estate.saysWhyNoControl(why)),
       },
     ]
 
@@ -148,10 +165,25 @@ export const proposeDqRequirements: ActionRun = {
           drafts.length === 0
             ? 'nothing left to draft'
             : `${drafts.length} ${drafts.length === 1 ? 'check' : 'checks'} drafted from the definition${attribute.cde ? ' and the critical status' : ''}`,
+        /*
+          AND THE WORDING IS ONLY "IN FORCE" WHERE SOMEBODY APPROVED IT.
+
+          This said "against the reading of X in force at June 2026" for every
+          datum with a term, including the ones whose term has sat in the
+          approval queue for three years — with the card two lines below saying,
+          correctly, that nobody has agreed the wording. One screen, two answers
+          to whether the bank is bound by a definition.
+        */
         headline:
           drafts.length === 0
             ? undefined
-            : `${drafts.length} drafted, ${existing.length} already written${term === null ? ', and no lexicon term to validate against' : `, against the reading of ${term.name.toLowerCase()} in force at ${periodLabel(period)}`}.`,
+            : `${drafts.length} drafted, ${existing.length} already written${
+                term === null
+                  ? ', and no lexicon term to validate against'
+                  : estate.approvedAsAt(term, period)
+                    ? `, against the reading of ${term.name.toLowerCase()} in force at ${periodLabel(period)}`
+                    : `, against a wording of ${term.name.toLowerCase()} that nobody has agreed as at ${periodLabel(period)}`
+              }.`,
         rows: proposed,
       },
       'coverage-analysis': {
@@ -168,12 +200,21 @@ export const proposeDqRequirements: ActionRun = {
   exportAs: 'proposed-dq-requirements',
 }
 
-/** What the absence of a control means here, which is not the same thing in every case. */
+/**
+ * What the absence of a control means here, which is not the same thing in
+ * every case.
+ *
+ * Handed the reason as the sentence rather than as the identifier. It used to
+ * take `NoControlReason` and print it, so a reader was shown
+ * `nothing-checks-it` — a model key, hyphens and all — inside an otherwise
+ * plain-English paragraph. The sentence for each reason already existed in
+ * `derive/coverageOfControls.ts`; this asks for it.
+ */
 function coverageNote(
   cde: boolean,
   controls: number,
   checks: number,
-  why: ReturnType<typeof whyNoControlAsAt>,
+  why: string | null,
 ): ResultNote[] {
   if (cde && controls === 0) {
     return [

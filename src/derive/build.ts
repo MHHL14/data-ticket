@@ -391,7 +391,7 @@ export function mappingProposal(attributeId: string, period: Period): Proposal |
         detail: `${built.product.name}, rebuilt every month, fed by ${built.sourceIds.length} ${built.sourceIds.length === 1 ? 'register' : 'registers'} and carrying ${built.product.attributeIds.length} attributes.`,
       },
       {
-        what: `${dark.length} of ${built.chain.steps.length} steps exist only as code`,
+        what: `${dark.length} of ${built.chain.steps.length} steps ${dark.length === 1 ? 'exists' : 'exist'} only as code`,
         detail: `${dark.map((step) => `${step.name} has run since ${step.since === 'in-force-at-open' ? 'before this record opens' : periodLabel(step.since)}`).join('; ')}. The chain runs; nobody can say what it does to the numbers passing through it.`,
       },
       {

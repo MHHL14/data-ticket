@@ -1,6 +1,7 @@
 import type { Attribute } from '../model/types'
 import { attributeById, findAttribute } from '../model/attributes'
 import { controlsForAttribute, regimeLabel, whyNoControlAsAt } from '../model/controls'
+import { saysWhyNoControl } from './coverageOfControls'
 import { rulesForAttributeAsAt } from '../model/dqRules'
 import { approvedAsAt, termById, type TermOverlay } from '../model/terms'
 import { lineageNodeId } from '../model/nodeIds'
@@ -63,7 +64,15 @@ export function draftChecks(attribute: Attribute, alreadyChecked: readonly strin
     drafted.push({
       category: 'validity',
       checks: `Every value falls inside what “${term.name}” admits, on the wording in force at the reporting date.`,
-      because: `The lexicon settles ${term.name.toLowerCase()}, so a value outside that reading is wrong against a definition somebody signed rather than against a convention somebody assumed.`,
+      /*
+        "A definition somebody signed" is what this used to say, and on a datum
+        whose term has sat in the approval queue for three years it was flatly
+        untrue — printed two lines above a card saying nobody had agreed the
+        wording. Whether anybody has signed it is the proposal's business, where
+        it decides the confidence; what is true either way is that the lexicon
+        states a reading and a convention states nothing.
+      */
+      because: `The lexicon holds a wording for ${term.name.toLowerCase()}, so a value outside that reading is wrong against a stated definition rather than against a convention somebody assumed.`,
     })
   }
 
@@ -267,7 +276,7 @@ function standingOver(attributeId: string, period: Period): string {
 
   const frameworks =
     controls.length === 0
-      ? `No control framework claims it${why === null ? '' : ` — ${why}`}.`
+      ? `No control framework claims it.${why === null ? '' : ` ${saysWhyNoControl(why)}`}`
       : `${controls.map((control) => regimeLabel(control.regime)).join(' · ')} ${controls.length === 1 ? 'claims' : 'claim'} it, so this check would inherit that regime and the attestation cycle behind it.`
 
   return `${checks} ${frameworks}`
