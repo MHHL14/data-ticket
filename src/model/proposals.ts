@@ -3,6 +3,7 @@ import { terms, termById, approvedAsAt, existsAsAt, type TermOverlay } from './t
 import { attributes } from './attributes'
 import { useCasesForAttribute } from './requirements'
 import { periodLabel, recordDateLabel, recordIndex, periodIndex, type Period } from './periods'
+import { lineageNodeId } from './nodeIds'
 
 /**
  * ONE ACTION MODEL, AND WHY IT IS ONE.
@@ -141,6 +142,42 @@ export interface ProposalBasis {
   detail: string
 }
 
+/**
+ * WHAT WOULD HAVE CHANGED MY MIND.
+ *
+ * The third of the four things that make a proposal trustworthy, and the one
+ * almost nothing has. *I am seventy per cent sure* tells a reader nothing they
+ * can do anything with; **the one fact this answer turned on, and what the
+ * answer would have been without it** tells them where to go and look. That is
+ * the difference between deciding whether to believe a proposal and deciding
+ * where to check it — and in a bank it is the difference between a proposal
+ * somebody can act on and one they cannot.
+ *
+ * **It is a property of how the proposal was reached, so it is produced where
+ * the proposal is produced.** Written per screen it would be a sentence
+ * somebody composed about an answer they did not compute, and it would go on
+ * reading plausibly for months after the derivation underneath it had changed.
+ * There are three places in this environment that make a proposal — the lexicon
+ * queue, the intake and the month's checks — and the counterfactual is built in
+ * each of them, out of the same branch that decided the proposal.
+ *
+ * **A counterfactual nobody can check is a sentence rather than a property**,
+ * which is why `turnsOn` is here beside the prose. It is a node id in the same
+ * grammar the chain is addressed by — `term:days-past-due`,
+ * `attribute:collateral-value` — so a reader can go straight to the thing, and
+ * a test can resolve it rather than take the wording on trust. See
+ * `derive/counterfactual.test.ts`, which also flips each of the three and
+ * insists the proposal comes back different.
+ */
+export interface Counterfactual {
+  /** The one thing in the estate this answer turned on, in words. */
+  hinges: string
+  /** What would have been proposed instead, had that thing been otherwise. */
+  otherwise: string
+  /** That thing as a node id, so it resolves rather than merely reads well. */
+  turnsOn: string
+}
+
 export interface Proposal {
   /** Stable across renders and across a reload, because a decision names it. */
   id: string
@@ -154,6 +191,12 @@ export interface Proposal {
    * and reads as one.
    */
   openQuestion: string | null
+  /**
+   * The fact this answer turned on, and what it would have been without it.
+   * Required, because a proposal that cannot say what would change its mind has
+   * not been reasoned to — it has been asserted.
+   */
+  wouldChange: Counterfactual
   effect: ProposalEffect
   /** What the three actions are called on this kind of proposal. Absent means the ordinary three. */
   wording?: ActionWording
@@ -302,6 +345,45 @@ function openQuestionOf(term: Term): string | null {
   return 'Whether another domain already defines this concept under a different name. The models of Credits, Consumer and Markets cannot be read from here, so this proposal cannot rule out that the bank is about to hold the same definition twice.'
 }
 
+/**
+ * WHAT THIS APPROVAL TURNED ON.
+ *
+ * The same branch that decided the confidence, said the other way round — which
+ * is the point of building it here rather than writing it on a screen. What
+ * decides whether approving a term is settling a wording already in use or
+ * adding an entry nothing reads is the demand standing on it, and that demand
+ * reaches the term through the attributes carrying it. So a term the estate
+ * leans on turns on the attribute the consumers actually ask for, and one
+ * nothing reads turns on the term itself and the grounds it rests on.
+ */
+function counterfactualFor(term: Term, period: Period): Counterfactual {
+  const consumers = consumersOf(term.id, period)
+  const carried = attributesOf(term.id)
+  const attribute = carried.length === 0 ? null : attributes.find((candidate) => candidate.id === carried[0]) ?? null
+
+  if (consumers.length === 0 || attribute === null) {
+    return {
+      hinges: `Nothing in the estate reads ${term.name} as at ${periodLabel(period)}. It rests on ${term.basis} and on no demand at all.`,
+      otherwise: `Had even one report been asking for ${term.name}, this would have come back as a wording already in use and worth settling. As it stands, approving it adds an entry to the lexicon that nothing yet reads — which is a decision about the future rather than about the estate.`,
+      turnsOn: lineageNodeId('term', term.id),
+    }
+  }
+
+  if (consumers.length >= 3) {
+    return {
+      hinges: `${consumers.length} consumers already read ${attribute.name} under this wording, approved or not.`,
+      otherwise: `Had no consumer been asking for ${attribute.name} as at ${periodLabel(period)}, this would have come back as a wording to leave in the queue rather than one to settle — nothing would be being read differently while it waited, so waiting would cost nothing.`,
+      turnsOn: lineageNodeId('attribute', attribute.id),
+    }
+  }
+
+  return {
+    hinges: `${consumers.length} ${consumers.length === 1 ? 'consumer asks' : 'consumers ask'} for ${attribute.name} as at ${periodLabel(period)} — enough for the wording to matter, not enough to say the bank has settled on it.`,
+    otherwise: `Had three or more been reading it, this would have come back as a wording in use whatever anybody decides, and approving would be a description of the estate rather than a choice about it.`,
+    turnsOn: lineageNodeId('attribute', attribute.id),
+  }
+}
+
 function proposalFor(term: Term, period: Period): Proposal {
   const consumers = consumersOf(term.id, period)
   const waiting = periodIndex(period) - recordIndex(term.requestedAt)
@@ -325,6 +407,7 @@ function proposalFor(term: Term, period: Period): Proposal {
     ],
     confidence: confidenceOf(term.id, period),
     openQuestion: openQuestionOf(term),
+    wouldChange: counterfactualFor(term, period),
     effect: { kind: 'approve-term', termId: term.id },
   }
 }

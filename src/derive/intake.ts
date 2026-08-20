@@ -1,5 +1,6 @@
 import type { AvailabilityDegree, DefinitionDifference } from '../model/types'
-import type { Confidence, Proposal } from '../model/proposals'
+import type { Confidence, Counterfactual, Proposal } from '../model/proposals'
+import { lineageNodeId } from '../model/nodeIds'
 import type { RaisedDemand, RequirementOrigin, RequirementPile } from '../model/demand'
 import { ORIGIN_LABELS, PILE_LABELS, PILE_ORDER, ordinalWord } from '../model/demand'
 import type { Citation } from '../model/policyLibrary'
@@ -62,6 +63,8 @@ export interface DerivedRequirement {
   because: string
   openQuestion: string | null
   confidence: Confidence
+  /** The one thing this row turned on, and what it would have been without it. */
+  wouldChange: Counterfactual
 }
 
 export function requirementId(demandId: string, attributeId: string): string {
@@ -206,6 +209,58 @@ function openQuestionOf(pile: RequirementPile, citable: boolean): string | null 
     return 'Whether another domain already defines this concept under a different name. The models of the other domains cannot be read from here, so this row cannot rule out that the bank is about to hold the same definition twice.'
   }
   return null
+}
+
+/**
+ * WHAT THIS ROW TURNED ON.
+ *
+ * The pile decides everything a reader cares about on a derived requirement:
+ * whether it is a reading to apply, a derivation to write down, or a meaning
+ * nobody has agreed — and with that, whose desk it lands on and how long it
+ * takes. So the counterfactual is the pile said the other way round, built from
+ * the same branch rather than written beside it.
+ *
+ * The one that matters is the third. *Had that approval been in place, this
+ * would have been a reading to apply rather than a meaning to agree* points at
+ * a term a visitor can settle two clicks away, in another action — and settling
+ * it changes this row. That is the difference between a counterfactual and a
+ * caveat.
+ */
+function counterfactualFor(
+  attribute: { id: string; name: string; derived: boolean; orphan: boolean },
+  term: { id: string; name: string } | null,
+  pile: RequirementPile,
+  period: Period,
+): Counterfactual {
+  if (term === null) {
+    return {
+      hinges: `No lexicon term names ${attribute.name}. It is data in the store and nothing settles what it means.`,
+      otherwise: `Had a term named ${attribute.name}, this would have come back with a wording to check the values against instead of a definition to write from nothing — and the quality agent would have a validity rule to propose rather than only the shape of the data over time.`,
+      turnsOn: lineageNodeId('attribute', attribute.id),
+    }
+  }
+
+  if (pile === 'new-term') {
+    return {
+      hinges: `${term.name} is in the lexicon as a request and nobody had approved it as at ${periodLabel(period)}.`,
+      otherwise: `Had that approval been in place, this row would have come back as a reading to apply rather than a meaning to agree. It would sit on nobody's desk, and everything downstream of it could be settled this afternoon instead of after the lexicon queue has been through.`,
+      turnsOn: lineageNodeId('term', term.id),
+    }
+  }
+
+  if (pile === 'needs-derivation') {
+    return {
+      hinges: `${attribute.name} is computed rather than delivered, and ${term.name} settles what it means without settling how it is worked out.`,
+      otherwise: `Had it arrived from a register as it stands, this would have been a sourcing question with a delivery agreement behind it. Because it is derived, the calculation has to be written down before anybody can check a figure against anything — and a change at the source moves the inputs without moving the derivation.`,
+      turnsOn: lineageNodeId('attribute', attribute.id),
+    }
+  }
+
+  return {
+    hinges: `${term.name} was approved into the lexicon and its wording is in force as at ${periodLabel(period)}.`,
+    otherwise: `Had that approval not been there, this would have come back as a new term to agree — on the lexicon owner's desk, ahead of anything downstream of it, and carrying the open question of whether another domain already defines the same concept under another name.`,
+    turnsOn: lineageNodeId('term', term.id),
+  }
 }
 
 interface Candidate {
@@ -415,6 +470,7 @@ export function deriveRequirements(demand: RaisedDemand, period: Period, overlay
         because: candidate.because,
         openQuestion: openQuestionOf(pile, citable),
         confidence: confidenceOf({ attributeId: attribute.id, from: candidate.from, citable, period }),
+        wouldChange: counterfactualFor(attribute, term, pile, period),
       }
     })
     .sort((left, right) => PILE_ORDER[left.pile] - PILE_ORDER[right.pile] || left.attributeName.localeCompare(right.attributeName))
@@ -451,6 +507,7 @@ export function proposalFor(row: DerivedRequirement, period: Period): Proposal {
     ],
     confidence: row.confidence,
     openQuestion: row.openQuestion,
+    wouldChange: row.wouldChange,
     effect: { kind: 'take-requirement', demandId: row.demandId, attributeId: row.attributeId },
   }
 }

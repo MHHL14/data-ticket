@@ -164,7 +164,16 @@ export function Action({
    */
   function file(): string {
     const rows: string[][] = [
-      ['Agent', 'What it read', 'Row', 'What the agent says', 'Confidence', 'Where it is unsure', 'Your decision'],
+      [
+        'Agent',
+        'What it read',
+        'Row',
+        'What the agent says',
+        'Confidence',
+        'Where it is unsure',
+        'What would have changed its mind',
+        'Your decision',
+      ],
     ]
 
     for (const agent of declaration.agents) {
@@ -172,7 +181,7 @@ export function Action({
       const answer = outcome[agent.capabilityId]
 
       if (answer === undefined || answer.rows.length === 0) {
-        rows.push([name, agent.reads, '', agent.emptyBecause, '', '', ''])
+        rows.push([name, agent.reads, '', agent.emptyBecause, '', '', '', ''])
         continue
       }
 
@@ -185,6 +194,9 @@ export function Action({
           [row.says, ...row.notes.map((note) => note.says)].join(' — '),
           row.proposal?.confidence.level ?? '',
           row.proposal?.openQuestion ?? '',
+          row.proposal === null
+            ? ''
+            : `${row.proposal.wouldChange.hinges} ${row.proposal.wouldChange.otherwise}`,
           decision === null
             ? ''
             : [decision.action, decision.adjustment, decision.reason].filter((part) => part !== undefined).join(' — '),

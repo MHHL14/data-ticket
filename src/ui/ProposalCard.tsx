@@ -108,6 +108,23 @@ export function ProposalCard({
         </p>
       )}
 
+      {/*
+        WHAT WOULD HAVE CHANGED MY MIND, AFTER THE UNCERTAINTY AND BEFORE THE
+        BUTTONS.
+
+        The order on this card is the order of the argument, and this is the
+        line that turns reading into checking: the open question says where the
+        agent does not know, and this says which single fact the answer rests
+        on — so a person who wants to test the proposal knows where to go rather
+        than only how much to doubt. It comes off the proposal, computed in the
+        derivation that reached it; a sentence composed here would read
+        plausibly for months after the reasoning under it had moved.
+      */}
+      <p className="proposal__counterfactual" data-testid="proposal-counterfactual">
+        <strong>What would change this · </strong>
+        {proposal.wouldChange.hinges} {proposal.wouldChange.otherwise}
+      </p>
+
       {decision !== null ? (
         <p className="proposal__decision" data-testid="proposal-decision">
           <strong>{wording.decided[decision.action]}</strong> in {periodLabel(decision.period)}

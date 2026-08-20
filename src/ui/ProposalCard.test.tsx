@@ -45,6 +45,23 @@ describe('ProposalCard', () => {
     expect(screen.getByTestId('proposal-open-question')).toHaveTextContent(proposal.openQuestion!)
   })
 
+  /**
+   * WHERE TO GO AND LOOK, RATHER THAN HOW MUCH TO DOUBT.
+   *
+   * The open question says where the agent does not know; this says which one
+   * fact the answer rests on and what it would have been without it. A card
+   * that carried the first and not the second leaves a reader with a number to
+   * weigh instead of a place to check, which is exactly the difference between
+   * a proposal somebody can act on in a bank and one they cannot.
+   */
+  test('prints what would have changed its mind, and names the thing it turns on', () => {
+    renderCard()
+
+    const said = screen.getByTestId('proposal-counterfactual')
+    expect(said).toHaveTextContent(proposal.wouldChange.hinges)
+    expect(said).toHaveTextContent(proposal.wouldChange.otherwise)
+  })
+
   test('accepting records the decision with no further asking', async () => {
     const user = userEvent.setup()
     const onDecide = renderCard()

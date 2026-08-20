@@ -1,5 +1,6 @@
 import type { DataProductKind } from '../model/dataProducts'
-import type { Proposal } from '../model/proposals'
+import type { Counterfactual, Proposal } from '../model/proposals'
+import { lineageNodeId } from '../model/nodeIds'
 import type { RebuildStatus, WaitedFor } from '../model/rebuilds'
 import { dataProducts, dataProductById } from '../model/dataProducts'
 import { deliveryFor } from '../model/deliveries'
@@ -376,6 +377,41 @@ function standingFor(deviation: Deviation): number {
 /** After this many months a deviation is not a break somebody is fixing. */
 const LIVED_WITH_AFTER = 12
 
+/**
+ * WHAT THIS BREAK'S PROPOSAL TURNED ON.
+ *
+ * How long it has been failing, and nothing else. Under a year it is an
+ * incident and correcting it at the source is the ordinary, cheapest answer;
+ * past a year the same correction proposes what has already not happened a
+ * dozen times, and the honest proposal is to record the decision the bank has
+ * evidently already taken.
+ *
+ * Built from the same figure the confidence is built from, which is the whole
+ * argument for it living here: a sentence written on a screen would go on
+ * saying *first month* long after the record had moved on.
+ */
+function counterfactualFor(deviation: Deviation, months: number): Counterfactual {
+  const rule = ruleById(deviation.ruleId)
+  const entity = entityById(deviation.entityId)
+
+  if (months >= LIVED_WITH_AFTER) {
+    return {
+      hinges: `“${rule.checks}” has failed at ${entity.name} in every month since ${periodLabel(deviation.deviatingSince)} — ${months} of them.`,
+      otherwise: `Had it started failing this month, this would have been a correction to make at the source and the cheapest answer on offer. After ${months} months it is a state somebody has been living with, and what is actually being proposed is that the bank writes down the decision it has already taken.`,
+      turnsOn: lineageNodeId('rule', rule.id),
+    }
+  }
+
+  return {
+    hinges:
+      months === 0
+        ? `“${rule.checks}” failed at ${entity.name} for the first time in ${periodLabel(deviation.period)}.`
+        : `“${rule.checks}” has failed at ${entity.name} for ${months} ${months === 1 ? 'month' : 'months'}, since ${periodLabel(deviation.deviatingSince)}.`,
+    otherwise: `Had it been failing unbroken since before ${periodLabel(deviation.period)} by a year or more, this would have come back as a decision to record rather than a correction to make — because correcting a break that has survived twelve closes proposes what has already not happened twelve times.`,
+    turnsOn: lineageNodeId('rule', rule.id),
+  }
+}
+
 function proposalFor(deviation: Deviation): Proposal {
   const rule = ruleById(deviation.ruleId)
   const attribute = attributeById(deviation.attributeId)
@@ -425,6 +461,7 @@ function proposalFor(deviation: Deviation): Proposal {
             },
     openQuestion:
       'Whether the records are wrong or the check is. Nothing in this estate records what the delivering entity meant by these values, so a check that has failed every month may be reading a book that is perfectly correct under a definition nobody wrote down here.',
+    wouldChange: counterfactualFor(deviation, months),
     effect: {
       kind: 'decide-deviation',
       ruleId: deviation.ruleId,

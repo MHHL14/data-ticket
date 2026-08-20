@@ -35,6 +35,11 @@ function madeUpProposal(id: string) {
     basis: [{ what: 'Where it came from', detail: 'A row invented by this test and nothing else.' }],
     confidence: { level: 'medium' as const, because: 'Half the estate leans on it and half does not.' },
     openQuestion: null,
+    wouldChange: {
+      hinges: 'Half the estate leans on it and the other half has never heard of it.',
+      otherwise: 'Had nothing been leaning on it, this test would have proposed something else entirely.',
+      turnsOn: 'term:default-status',
+    },
     effect: { kind: 'approve-term' as const, termId: 'default-status' },
   }
 }

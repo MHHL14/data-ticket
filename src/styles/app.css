@@ -2680,6 +2680,7 @@
 
 .proposal__confidence,
 .proposal__open,
+.proposal__counterfactual,
 .proposal__as-at {
   max-width: 86ch;
   font-size: var(--fs-body-sm);
@@ -2693,6 +2694,14 @@
   background: var(--yellow-vlight);
   border: var(--border-default) dashed var(--yellow-light);
   padding: var(--space-xs);
+}
+
+/* What the answer turned on, in a solid rule rather than a dashed one: unlike
+   the open question it is not a gap in the estate, it is a fact the estate
+   holds — so it reads as a place to go rather than as something missing. */
+.proposal__counterfactual {
+  border-left: var(--border-accent) solid var(--surface-border);
+  padding-left: var(--space-xs);
 }
 
 .proposal__as-at {
