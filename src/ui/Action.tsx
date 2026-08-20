@@ -83,16 +83,24 @@ export function Action({
   /**
    * THE MONTH THE WHOLE QUESTION IS ASKED AT.
    *
-   * Where a declaration asks for one — Run and Prove do, Explore and Change do
-   * not — it is the person's answer that decides it, and it decides it for
-   * everything: the period the agents are run at, the period a decision is
-   * recorded at, and the month the exported file is named for. A shell that
-   * ran the agents at the month somebody picked and named the file after the
-   * latest close would be one quantity expressed twice, which is the thing this
-   * environment exists to argue against.
+   * Where a declaration asks for one, it is the person's answer that decides
+   * it, and it decides it for everything: the period the agents are run at, the
+   * period a decision is recorded at, and the month the exported file is named
+   * for. A shell that ran the agents at the month somebody picked and named the
+   * file after the latest close would be one quantity expressed twice, which is
+   * the thing this environment exists to argue against.
    *
    * This is a rule about a *kind of field*, not about any action: nothing here
    * knows which declaration asked. See `FieldKind` for why the kind carries it.
+   *
+   * The comment here used to say that Run and Prove ask a month and Explore and
+   * Change do not, which is the spec's rule and not what the declarations do:
+   * *Propose the golden source* asks one, because an amendment runs from a
+   * month and the record has to be read at the month the amendment would start.
+   * The rule the spec was reaching for holds — no screen carries an ambient
+   * month — and a Change action that genuinely has a month in its question may
+   * ask for it. What it may not do is ask for it silently, so that field says
+   * in its own words that it decides both.
    */
   const asksAMonth = declaration.asks.flatMap((ask) => ask.fields).find((field) => field.kind === 'period')
   const answered = asksAMonth === undefined ? undefined : answers[asksAMonth.id]
@@ -271,6 +279,19 @@ export function Action({
     (total, agent) => total + (outcome[agent.capabilityId]?.rows.length ?? 0),
     0,
   )
+  /**
+   * Whether anything this answer came back with is the visitor's to settle.
+   *
+   * Nine of the fifteen return nothing but readings — a seven-degree answer, a
+   * step in a chain, a draft amendment the estate holds no proposal for — and
+   * on those there is no row to accept, adjust or reject. What that changes is
+   * one sentence, below: an environment that says *take a row above* where
+   * there is no takeable row has told somebody to do something it has given
+   * them no way to do.
+   */
+  const decidable = declaration.agents.some((agent) =>
+    (outcome[agent.capabilityId]?.rows ?? []).some((row) => row.proposal !== null),
+  )
 
   return (
     <section className="action" data-testid={`action-${action.id}`}>
@@ -381,12 +402,31 @@ export function Action({
                   {capability.name}
                   {capability.status === 'to-build' && <ToBuild />}
                   <span className="action__block-reads">
-                    Read {agent.reads} — {capability.reads.map((id) => registerById(id).name).join(' · ')}.{' '}
                     {/*
-                      Said as a sentence rather than as a count with a nought in
-                      it. "of which 0 do not exist today" is a double negative
-                      over an empty set, and a reader has to stop and work out
-                      that it means everything is there.
+                      EACH REGISTER SAYS FOR ITSELF WHETHER IT IS THERE.
+
+                      The list was seven names and the sentence under it said
+                      "1 of those does not exist today", which is a count a
+                      reader cannot check against the thing it is counting —
+                      seven names, one of them missing, and nothing to say
+                      which. On the screen whose entire claim is that the
+                      working is shown, an unattributable count is the worst
+                      possible shape for it. The mark is words rather than
+                      colour, on the rule `TO BUILD` follows everywhere else.
+                    */}
+                    Read {agent.reads} —{' '}
+                    {capability.reads
+                      .map((id) => {
+                        const register = registerById(id)
+                        return register.status === 'to-build' ? `${register.name} (to build)` : register.name
+                      })
+                      .join(' · ')}
+                    .{' '}
+                    {/*
+                      And then said as a sentence rather than as a count with a
+                      nought in it. "of which 0 do not exist today" is a double
+                      negative over an empty set, and a reader has to stop and
+                      work out that it means everything is there.
                     */}
                     {missingRegisters(capability.reads) === 0
                       ? 'All of those exist today.'
@@ -419,21 +459,58 @@ export function Action({
         </section>
       )}
 
-      {/* --------------------------------------- 7 · what it did to the environment */}
+      {/* --------------------------------------- 7 · what your decisions have moved */}
       {decided !== null && (
         <section className="action__changed" data-testid="action-stage-changed">
-          <h2 className="action__section-title">What this did to the environment</h2>
+          {/*
+            NAMED FOR WHAT IT COUNTS, WHICH IS THE SESSION AND NOT THIS ANSWER.
+
+            It read "What this did to the environment", and `whatYouDecided`
+            counts every decision taken anywhere in the session — so an action
+            that decided nothing still printed a table of movement under a
+            heading claiming it had caused it. Read cold on the build chain,
+            which has no decision on it at all, it says the chain moved a figure
+            it never touched. The panel is worth keeping and its heading was the
+            part that was wrong: the whole argument here is that one quantity is
+            expressed once, and a heading that mis-attributes it is that
+            argument being lost on its own screen.
+          */}
+          <h2 className="action__section-title">What your decisions have moved</h2>
           <p className="action__lead">
             Counted twice over the same period — once from the record as it shipped, once through what you decided —
             rather than remembered. A figure that moved on one screen and not on the one beside it would be the single
-            contradiction this environment cannot survive.
+            contradiction this environment cannot survive. It counts every decision you have taken in this session,
+            whichever action you took it in, because the estate does not have one arithmetic per screen.
           </p>
 
           {decided.moved.length === 0 ? (
+            /*
+              AND IT MAY NOT ASK FOR A DECISION THIS ANSWER HAS NOWHERE TO PUT.
+
+              This said "take a row above and this fills in" on every action.
+              Nine of the fifteen return rows that report rather than propose —
+              a seven-degree answer, a step in a chain, a draft amendment the
+              estate holds no proposal for — and on those there is no row above
+              to take. An environment that tells somebody to do a thing it has
+              not given them any way to do reads as broken the first time and as
+              careless the second, and it is the one instruction on the screen
+              that a reader will actually try to follow.
+            */
             <p className="action__empty" data-testid="nothing-moved">
-              <strong>Nothing has moved yet. </strong>
-              The agents have answered and you have settled none of it, so every figure in the estate is where it was.
-              Take a row above and this fills in.
+              {decidable ? (
+                <>
+                  <strong>Nothing has moved yet. </strong>
+                  The agents have answered and you have settled none of it, so every figure in the estate is where it
+                  was. Take a row above and this fills in.
+                </>
+              ) : (
+                <>
+                  <strong>There is nothing here to settle. </strong>
+                  Every row this answer came back with is a reading of the record rather than a proposal, so none of
+                  them carries a decision and this answer moves no figure. It fills in from decisions taken anywhere
+                  else in this session.
+                </>
+              )}
             </p>
           ) : (
             <table className="minitable" aria-label="The figures your decisions moved">

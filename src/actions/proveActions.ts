@@ -585,8 +585,15 @@ export const showTheBuildChain: ActionRun = {
           {
             tone: 'warn' as const,
             says: 'It reads an extract that nothing here models.',
+            /*
+              This read "downstream of every break above". There are no breaks
+              above: this is the chain, and the breaks are in the month's
+              checks two actions away. The sentence was written for the screen
+              that lists them and carried over unread, which left a reader
+              looking up the page for something that was never on it.
+            */
             detail:
-              'Which means it is downstream of every break above without appearing anywhere as downstream of them — and it is the consumer nobody thinks to tell when one of them is repaired.',
+              'Which means it sits downstream of anything that goes wrong with this element without appearing anywhere as downstream of it — and it is the consumer nobody thinks to tell when one of them is repaired.',
           },
         ],
       })),
@@ -615,14 +622,38 @@ export const showTheBuildChain: ActionRun = {
               ],
       },
       'lineage-qa': {
+        /* Only the halves there is something to report, under the rule above. */
         found:
           unreadable.length === 0
             ? 'nothing in the way of reading it'
-            : `${build.chain.undocumented.length} undocumented ${build.chain.undocumented.length === 1 ? 'step' : 'steps'} and ${extract.length} ${extract.length === 1 ? 'consumer' : 'consumers'} on an extract`,
+            : [
+                build.chain.undocumented.length === 0
+                  ? null
+                  : `${build.chain.undocumented.length} undocumented ${build.chain.undocumented.length === 1 ? 'step' : 'steps'}`,
+                extract.length === 0
+                  ? null
+                  : `${extract.length} ${extract.length === 1 ? 'consumer' : 'consumers'} on an extract`,
+              ]
+                .filter((part): part is string => part !== null)
+                .join(' and '),
+        /*
+          THREE CASES, BECAUSE TWO OF THEM ARE NOT THE SAME FAILURE.
+
+          This had two: everything readable, or "N of M steps exist only as code
+          — the chain runs; it cannot be explained". But the block also reports
+          the consumers on an unmodelled extract, and those fire the second
+          branch on their own — so a chain whose every step is documented was
+          headed "0 of 3 steps exist only as code. The chain runs; it cannot be
+          explained", which is a nought and a contradiction in one sentence
+          over an element whose chain reads perfectly well. Days past due, the
+          first element anybody picks, is exactly that case.
+        */
         headline:
           unreadable.length === 0
             ? `The chain behind ${attribute.name.toLowerCase()} can be read end to end as at ${periodLabel(at)}, which is the exception here rather than the rule.`
-            : `${build.chain.undocumented.length} of ${build.chain.steps.length} steps behind ${attribute.name.toLowerCase()} exist only as code as at ${periodLabel(at)}. The chain runs; it cannot be explained.`,
+            : build.chain.undocumented.length === 0
+              ? `Every step behind ${attribute.name.toLowerCase()} was written down as at ${periodLabel(at)}. What cannot be read is the far end: ${extract.length} ${extract.length === 1 ? 'consumer takes' : 'consumers take'} it through an extract nothing here models.`
+              : `${build.chain.undocumented.length} of ${build.chain.steps.length} steps behind ${attribute.name.toLowerCase()} exist only as code as at ${periodLabel(at)}. The chain runs; it cannot be explained.`,
         rows:
           unreadable.length > 0
             ? unreadable

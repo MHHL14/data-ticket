@@ -268,3 +268,45 @@ describe('a month with nothing in it', () => {
     }
   })
 })
+
+/* ---------------------------------------------- two rows that read as one row */
+
+/**
+ * TWO RULES OVER ONE ELEMENT AT ONE BOOK.
+ *
+ * The anomaly block said *"Days past due at AAHG has failed every month since
+ * Oct 2025"* — and said it twice, because a completeness rule and a validity
+ * rule can both stand over the same element at the same book and both can have
+ * been failing for years. Two rows, identical words, identical note. Read cold
+ * that is not a list with a repeat in it; it is a screen a reader stops
+ * trusting to count.
+ */
+describe('the breaks that have stopped being incidents', () => {
+  const { outcome } = work('run-the-checks', { period: AT })
+  const rows = outcome['anomaly-detection']!.rows
+
+  test('no two of them say the same sentence', () => {
+    const said = rows.map((row) => row.says)
+    expect(new Set(said).size).toBe(said.length)
+  })
+
+  test('each quotes the check that has been failing, not only the element and the book', () => {
+    expect(rows.length).toBeGreaterThan(1)
+    for (const row of rows) expect(row.says).toMatch(/ — “.+” has failed every month since /)
+  })
+})
+
+/* ------------------------------------------------- a figure printed two ways */
+
+/**
+ * "1068 checks ran" stood beside "8,594,466 records" on one screen. One
+ * convention printed two ways is small to read past and exactly the kind of
+ * small thing that makes a reader wonder which of the two was typed by hand.
+ */
+test('four-figure counts are grouped wherever they are printed', () => {
+  const { outcome } = work('run-the-checks', { period: AT })
+  const headline = outcome['dq-execution']!.headline!
+
+  expect(headline).toMatch(/\d,\d{3} checks ran/)
+  expect(headline).not.toMatch(/(^|\s)\d{4} checks ran/)
+})

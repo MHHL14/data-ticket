@@ -42,9 +42,20 @@ function Precedents({ proposal, period }: { proposal: Proposal; period: Period }
     return (
       <p className="proposal__precedent proposal__precedent--none" data-testid="proposal-no-precedent">
         <strong>No comparable decision stands behind this one. </strong>
-        Nothing in this record settles {proposal.settles.question} yet, so this would be the first — and it becomes the
-        precedent the next one is decided against. That is where the return on any of this actually is: the
-        investigation is what takes the weeks, and it only has to happen once.
+        {/*
+          THE CLASS SET APART, BECAUSE IT WOULD NOT SURVIVE BEING RUN INTO THE
+          SENTENCE.
+
+          This read "Nothing in this record settles {question} yet". Two of the
+          three classes are clauses rather than nouns, so the month's checks
+          printed *nothing in this record settles what to do about a check that
+          failed yet* — a sentence a reader has to take two runs at, on the one
+          line whose whole job is to be plain. Set apart between dashes, all
+          three read as what they are: a kind of question.
+        */}
+        Nothing of this kind — {proposal.settles.question} — has been decided in this record before, so this would be
+        the first, and it becomes the precedent the next one is decided against. That is where the return on any of this
+        actually is: the investigation is what takes the weeks, and it only has to happen once.
       </p>
     )
   }

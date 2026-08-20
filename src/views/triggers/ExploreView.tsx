@@ -143,8 +143,19 @@ export function ExploreView({ view, onChange }: { view: ViewState; onChange: (ne
 
   return (
     <>
+      {/*
+        NAMED FOR WHAT IT DOES, BECAUSE "EXPLORE" NAMES A GROUP THAT IS GONE.
+
+        This screen was the Explore way in, and it kept the heading after the
+        ways in became actions inside the blocks. A visitor now arrives here
+        from *Search the repository* → **Raise a request for it**, and lands on
+        a page headed with the name of a navigation group they have never seen
+        and cannot get back to. The heading says what the screen is: one
+        question over the whole estate, and the way out of an answer that came
+        back short.
+      */}
       <ObjectList
-        title="Explore"
+        title="Ask the whole estate, and raise a request where the answer is not enough"
         captions={[
           {
             id: 'caption-reach',

@@ -158,7 +158,8 @@ export const searchTheRepository: ActionRun = {
         found:
           answer.hits.length === 0
             ? 'nothing under that name'
-            : `${answer.hits.length} ${answer.hits.length === 1 ? 'thing' : 'things'}, best of them ${estate.availabilityLabel(answer.degree).toLowerCase()}`,
+            : /* Under the rule in `derive/lookup.ts`: no superlative over a set of one. */
+              `${answer.hits.length} ${answer.hits.length === 1 ? 'thing' : 'things'}, ${answer.hits.length === 1 ? 'and the answer is' : 'best of them'} ${estate.availabilityLabel(answer.degree).toLowerCase()}`,
         headline: answer.says === '' ? undefined : answer.says,
         rows: hits,
       },

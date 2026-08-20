@@ -2920,26 +2920,6 @@
   padding: 0 var(--space-md);
 }
 
-/* The three doors. Side by side at laptop width so none of them is below the
-   fold: a way in you have to scroll to is not one. */
-.change__doors {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(30ch, 1fr));
-  gap: var(--space-md);
-  padding: var(--space-md);
-}
-
-.change__door {
-  border-top: var(--accent-bar-w) solid var(--green-dark);
-  background: var(--surface-card);
-  padding: var(--space-sm);
-}
-
-.change__door-title {
-  font-size: var(--fs-subheading);
-  color: var(--text-heading);
-}
-
 /* The eleven, as a rail. Numbered, because "step 5 of 11" is a fact about how
    much is left and a row of unnumbered labels is not. */
 .change__steps {
@@ -3003,8 +2983,7 @@
   margin-top: var(--space-lg);
 }
 
-.change__panel-title,
-.change__door-title {
+.change__panel-title {
   font-size: var(--fs-subheading);
   color: var(--text-heading);
 }

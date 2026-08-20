@@ -419,7 +419,19 @@ export const runTheChecks: ActionRun = {
 
     const lived: ResultRow[] = standing.map((deviation) => ({
       id: `standing:${deviation.ruleId}:${deviation.entityId}`,
-      says: `${attributeById(deviation.attributeId).name} at ${entityById(deviation.entityId).name} has failed every month since ${periodLabel(deviation.deviatingSince)}.`,
+      /*
+        THE CHECK IS QUOTED BECAUSE TWO ROWS OTHERWISE READ AS ONE.
+
+        This said only the element and the book, and the month's list printed
+        *Days past due at AAHG has failed every month since Oct 2025* twice —
+        because two rules can stand over the same element at the same book and
+        both can have been failing for years. Read cold that is not a list with
+        a repeat in it; it is a screen a reader stops trusting to count. The
+        category alone was not enough either: two of the pairs are both
+        consistency rules, and what separates them is what each one actually
+        checks — so that is what the row says.
+      */
+      says: `${attributeById(deviation.attributeId).name} at ${entityById(deviation.entityId).name} — “${ruleById(deviation.ruleId).checks}” has failed every month since ${periodLabel(deviation.deviatingSince)}.`,
       proposal: null,
       notes: [
         {
@@ -437,7 +449,8 @@ export const runTheChecks: ActionRun = {
           proposals.length === 0
             ? `nothing deviating at ${periodLabel(at)}`
             : `${proposals.length} ${proposals.length === 1 ? 'break' : 'breaks'}, on ${deviations.reduce((total, deviation) => total + deviation.recordsDeviating, 0).toLocaleString('en-GB')} records`,
-        headline: `${quality.checked} ${quality.checked === 1 ? 'check ran' : 'checks ran'} in ${periodLabel(at)} and ${quality.deviated} of them deviated${quality.notRun === 0 ? '' : `, with ${quality.notRun} that could not run at all`}.`,
+        /* Grouped, under the rule in `derive/run.ts`: one convention, printed once. */
+        headline: `${quality.checked.toLocaleString('en-GB')} ${quality.checked === 1 ? 'check ran' : 'checks ran'} in ${periodLabel(at)} and ${quality.deviated.toLocaleString('en-GB')} of them deviated${quality.notRun === 0 ? '' : `, with ${quality.notRun} that could not run at all`}.`,
         rows:
           breaks.length > 0
             ? breaks
@@ -450,7 +463,7 @@ export const runTheChecks: ActionRun = {
                     {
                       tone: 'plain',
                       says: 'Which is an answer rather than an empty screen.',
-                      detail: `${quality.checked} ${quality.checked === 1 ? 'run' : 'runs'} in force at that close, and nothing to decide about any of them${quality.notRun === 0 ? '' : `. ${quality.notRun} could not run at all, which is a different thing from passing`}.`,
+                      detail: `${quality.checked.toLocaleString('en-GB')} ${quality.checked === 1 ? 'run' : 'runs'} in force at that close, and nothing to decide about any of them${quality.notRun === 0 ? '' : `. ${quality.notRun} could not run at all, which is a different thing from passing`}.`,
                     },
                   ],
                 },

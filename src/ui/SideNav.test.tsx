@@ -54,4 +54,44 @@ describe('SideNav', () => {
     await user.click(screen.getByRole('button', { name: /To be built/ }))
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ destination: 'to-be-built', selected: null }))
   })
+
+  /**
+   * SIX BARE NUMBERS OVER SIX DIFFERENT POPULATIONS.
+   *
+   * 558, 6, 14, 179, 25, 4 — and nothing beside them saying what any of them
+   * counts. Read against the dashboard, whose sourcing tile is headed *13
+   * registers of record*, the 6 here looks like the same quantity counted a
+   * second way, which is the one thing this environment cannot be caught doing.
+   * It stays a bare number on the screen, because the nav was cut back to
+   * labels and figures on purpose; what it now carries is the noun, for
+   * anybody hovering and for everybody listening.
+   */
+  test('every counted entry names the population it counts', () => {
+    render(<SideNav view={DEFAULT_VIEW} onChange={() => {}} />)
+
+    const named: [RegExp, string][] = [
+      [/Requirements & Definitions/, 'requirements raised'],
+      [/Sourcing/, 'entities delivering'],
+      [/Integration & Products/, 'data products and consumer data sets'],
+      [/Quality, Controls & Lineage/, 'quality rules in force'],
+      [/To be built/, 'capabilities still to build'],
+      [/Initiatives/, 'initiatives'],
+      [/What you decided/, 'decisions you have taken'],
+    ]
+
+    for (const [label, counts] of named) {
+      const entry = screen.getByRole('button', { name: label })
+      expect(entry).toHaveAccessibleName(new RegExp(`\\d+ ${counts}$`))
+      expect(entry).toHaveAttribute('title', expect.stringContaining(counts))
+    }
+  })
+
+  /** And the two that count nothing name nothing, rather than naming a nought. */
+  test('the entries with nothing to count carry no name for it', () => {
+    render(<SideNav view={DEFAULT_VIEW} onChange={() => {}} />)
+
+    for (const label of [/Architecture/, /^Home$/]) {
+      expect(screen.getByRole('button', { name: label })).not.toHaveAttribute('title')
+    }
+  })
 })

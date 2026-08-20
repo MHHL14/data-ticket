@@ -17,7 +17,16 @@ import { useCases } from '../../model/useCases'
  * something nobody had established.
  */
 
+/**
+ * Each of the two entered by naming its flow, because that is the only way an
+ * address reaches either: the chooser that used to stand under `ChangeView` was
+ * unreachable and has gone, and the two onward links under *Derive data
+ * requirements* write `flow=delta` and `flow=source` directly.
+ */
 const AT: ViewState = { ...DEFAULT_VIEW, destination: 'requirements', do: 'change', askedPeriod: '2026-06' }
+
+const DELTA: ViewState = { ...AT, flow: 'delta', step: 1 }
+const SOURCE: ViewState = { ...AT, flow: 'source', step: 1 }
 
 /**
  * The app's loop in miniature, including the part that matters for a way
@@ -47,8 +56,7 @@ function renderChange(start: ViewState = AT) {
 describe('a change to a report that exists', () => {
   test('offers every consumer, the visitor’s own included once they have one', async () => {
     const user = userEvent.setup()
-    renderChange()
-    await user.click(screen.getByRole('button', { name: 'Open a report and change it' }))
+    renderChange(DELTA)
 
     const reports = screen.getByTestId('delta-reports')
     for (const useCase of useCases) {
@@ -63,8 +71,7 @@ describe('a change to a report that exists', () => {
    */
   test('leads with what does not have to be redone, and that set is most of the report', async () => {
     const user = userEvent.setup()
-    renderChange()
-    await user.click(screen.getByRole('button', { name: 'Open a report and change it' }))
+    renderChange(DELTA)
     await user.click(within(screen.getByTestId('delta-reports')).getByRole('button', { name: /Credit risk MI/ }))
 
     const total = requirementsForUseCase('credit-risk-mi', '2026-06').length
@@ -92,8 +99,7 @@ describe('a change to a report that exists', () => {
 
   test('says what is downstream once something is actually being added', async () => {
     const user = userEvent.setup()
-    renderChange()
-    await user.click(screen.getByRole('button', { name: 'Open a report and change it' }))
+    renderChange(DELTA)
     await user.click(within(screen.getByTestId('delta-reports')).getByRole('button', { name: /Credit risk MI/ }))
 
     expect(screen.getByTestId('delta-downstream')).toHaveTextContent('Nothing downstream moves')
@@ -106,8 +112,7 @@ describe('a change to a report that exists', () => {
 
   test('says who else still asks for something being dropped', async () => {
     const user = userEvent.setup()
-    renderChange()
-    await user.click(screen.getByRole('button', { name: 'Open a report and change it' }))
+    renderChange(DELTA)
     await user.click(within(screen.getByTestId('delta-reports')).getByRole('button', { name: /Credit risk MI/ }))
     await user.click(within(screen.getByTestId('delta-droppable')).getAllByRole('button')[0]!)
 
@@ -118,8 +123,7 @@ describe('a change to a report that exists', () => {
 describe('a change at the source', () => {
   test('offers both a register and an entity to start from', async () => {
     const user = userEvent.setup()
-    renderChange()
-    await user.click(screen.getByRole('button', { name: 'Trace an impact' }))
+    renderChange(SOURCE)
 
     expect(within(screen.getByTestId('impact-sources')).getAllByRole('button').length).toBeGreaterThan(0)
     expect(within(screen.getByTestId('impact-entities')).getByRole('button', { name: 'Mainbank' })).toBeInTheDocument()
@@ -134,8 +138,7 @@ describe('a change at the source', () => {
    */
   test('draws the blast radius before it offers a repair', async () => {
     const user = userEvent.setup()
-    renderChange()
-    await user.click(screen.getByRole('button', { name: 'Trace an impact' }))
+    renderChange(SOURCE)
     await user.click(within(screen.getByTestId('impact-entities')).getByRole('button', { name: 'Mainbank' }))
 
     const impact = screen.getByTestId('impact')
@@ -147,8 +150,7 @@ describe('a change at the source', () => {
 
   test('names the regulatory reports among what it reaches', async () => {
     const user = userEvent.setup()
-    renderChange()
-    await user.click(screen.getByRole('button', { name: 'Trace an impact' }))
+    renderChange(SOURCE)
     await user.click(within(screen.getByTestId('impact-entities')).getByRole('button', { name: 'Mainbank' }))
 
     const impact = screen.getByTestId('impact')
@@ -159,8 +161,7 @@ describe('a change at the source', () => {
   /** Every repair names a desk, and none of them is a control the visitor can press. */
   test('puts every repair on a named desk and offers no button to settle it', async () => {
     const user = userEvent.setup()
-    renderChange()
-    await user.click(screen.getByRole('button', { name: 'Trace an impact' }))
+    renderChange(SOURCE)
     await user.click(within(screen.getByTestId('impact-entities')).getByRole('button', { name: 'Mainbank' }))
 
     const repairs = screen.getByTestId('impact-repairs')
@@ -170,8 +171,7 @@ describe('a change at the source', () => {
 
   test('carries the anchor across to the drawing rather than describing it', async () => {
     const user = userEvent.setup()
-    renderChange()
-    await user.click(screen.getByRole('button', { name: 'Trace an impact' }))
+    renderChange(SOURCE)
     await user.click(within(screen.getByTestId('impact-entities')).getByRole('button', { name: 'Mainbank' }))
     await user.click(screen.getByRole('button', { name: 'See it drawn' }))
 

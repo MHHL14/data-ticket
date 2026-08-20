@@ -1,6 +1,7 @@
 import type { AvailabilityDegree, BlockId, Requirement, Term, TriggerId, UseCase } from '../model/types'
 import { approvedAsAt, definitionAt, type TermOverlay } from '../model/terms'
 import { decisionFor, demandById, isEmptySession, type Session } from '../model/session'
+import type { ClosingId, UnderneathId } from '../model/destinations'
 import { demandAsUseCase, isDemandId, type RaisedDemand } from '../model/demand'
 import { useCaseById, useCases } from '../model/useCases'
 import {
@@ -15,7 +16,7 @@ import { againstTheMedian, monthsIn, queueAgeing, type QueueAgeing, type Raised 
 import { periodIndex, periodLabel, type Period } from '../model/periods'
 
 import { availabilityBasis, availabilityFor, availabilityLabel, portfolioAvailability, MEANINGFUL_PRESENCE } from './availability'
-import { blockCount, requirementTotal, termTotal, termTotalAsAt, underneathCount, wayInCount } from './counts'
+import { blockCount, countsWhat, requirementTotal, termTotal, termTotalAsAt, underneathCount, wayInCount } from './counts'
 import { attributes } from '../model/attributes'
 import { conflictCount, conflictForTerm, conflicts } from './conflicts'
 import { coverageForAttribute, overallCoverage } from './coverage'
@@ -260,6 +261,16 @@ const PASSED_THROUGH = {
     first entries to move out of this object.
   */
   underneathCount,
+  /*
+    Not a figure but the noun over one: what the count beside a nav entry is a
+    count of. It cannot move with a decision — a visitor's approval changes how
+    many requirements there are, never that they are requirements — so it is
+    passed straight through. It comes through here rather than being imported
+    by the nav because nothing under `views/`, `ui/` or `App.tsx` reads
+    `derive/` except through this file, and a label kept beside the arithmetic
+    is exactly what stops the noun and the number drifting apart.
+  */
+  countsWhat,
   termTotal,
   sortByDemand,
   /*
@@ -443,6 +454,8 @@ interface SessionAware {
    * to from here and answer exactly what the record does.
    */
   blockCount: (blockId: BlockId, period: Period) => number | null
+  /** What that figure is a count of, in words. Null where nothing is counted. */
+  countsWhat: (id: BlockId | UnderneathId | ClosingId) => string | null
   /** The lexicon in force at the period, this visitor's own approvals included. */
   termTotalAsAt: (period: Period) => number
   /**

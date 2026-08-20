@@ -25,6 +25,16 @@ import { ProposalCard } from './ProposalCard'
  * Offering three buttons anyway would be the environment asking for a decision
  * it has nowhere to record, which reads as busywork the first time and as
  * dishonesty the second.
+ *
+ * **And a row whose line is the proposal's line prints it once.** Where the
+ * only thing an agent has to say about a row *is* what it proposes — the
+ * approval queue is the whole of it: fourteen rows each reading *approve this
+ * term into the lexicon* — the sentence came out twice, once as the row and
+ * again at the top of the card two lines below. Read cold that does not look
+ * like a layout that repeats itself; it looks like two proposals about the same
+ * term. Decided here rather than in the declaration because it is a fact about
+ * how the two are drawn together, and a declaration that had to remember not to
+ * repeat itself would be fifteen chances to forget.
  */
 export function SuggestionRow({
   row,
@@ -38,9 +48,12 @@ export function SuggestionRow({
   decision: Decision | null
   onDecide: (action: ProposalAction, detail: DecisionDetail) => void
 }) {
+  /* The card two lines below says it already; see the note at the top. */
+  const alreadySaid = row.proposal !== null && row.proposal.proposes.trim() === row.says.trim()
+
   return (
     <section className="suggestion" data-testid={`suggestion-${row.id}`}>
-      <p className="suggestion__says">{row.says}</p>
+      {!alreadySaid && <p className="suggestion__says">{row.says}</p>}
 
       {row.notes.map((note, index) => (
         <Note note={note} key={`${row.id}-note-${index}`} />

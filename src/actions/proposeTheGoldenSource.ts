@@ -64,7 +64,26 @@ export const proposeTheGoldenSource: ActionRun = {
       why: 'A delivery agreement is per entity and dated. What comes back is an amendment to particular agreements from a particular period, not a statement about the estate in general.',
       fields: [
         { id: 'entities', label: 'Entities', kind: 'multi', options: entityOptions },
-        { id: 'from', label: 'From', kind: 'period', initial: LAST_PERIOD },
+        {
+          id: 'from',
+          label: 'From',
+          kind: 'period',
+          initial: LAST_PERIOD,
+          /*
+            SAID OUT LOUD, BECAUSE THIS BOX DOES TWO THINGS.
+
+            It is the month the amendment would take effect from, and it is also
+            the month the record is read at — the shell runs every agent at the
+            month a declaration asks for, which is what stops one action showing
+            a June answer under a March filename. That is right, and it is not
+            what a box labelled "From" looks like it does: set it to a month
+            before a registration was withdrawn and the agent proposes sourcing
+            against the withdrawn register, correctly and without appearing to.
+            A reader who was not told has no way to work that out from the
+            answer, so they are told before they set it.
+          */
+          help: 'Both the month the amendment would run from and the month the record is read at, which are the same question: what was registered then is what an agreement starting then would have to name.',
+        },
       ],
     },
   ],
@@ -206,8 +225,19 @@ export const proposeTheGoldenSource: ActionRun = {
           golden.status === 'none'
             ? `Nothing is registered as the record for ${attribute.name.toLowerCase()} as at ${periodLabel(period)}.`
             : golden.status === 'contested'
-              ? `Two authoritative claims on one datum. That is a contest, not a choice.`
-              : `${golden.source!.name} is the register of record, and ${golden.alsoHeldIn.length} other ${golden.alsoHeldIn.length === 1 ? 'store holds' : 'stores hold'} it without being the record of anything.`,
+              ? `Two authoritative claims on one datum as at ${periodLabel(period)}. That is a contest, not a choice.`
+              : /*
+                  The nought said in words, under the rule the register list
+                  follows: "and 0 other stores hold it without being the record
+                  of anything" is a nought inside a negative clause, and a
+                  reader has to unpick two of them to arrive at "it is only in
+                  one place", which is the plainest thing on the screen.
+                */
+                `${golden.source!.name} is the register of record as at ${periodLabel(period)}${
+                  golden.alsoHeldIn.length === 0
+                    ? ', and it is the only place in the estate that holds it.'
+                    : `, and ${golden.alsoHeldIn.length} other ${golden.alsoHeldIn.length === 1 ? 'store holds' : 'stores hold'} it without being the record of anything.`
+                }`,
         rows: [...nothing, ...claims, ...alsoHeld],
       },
       'sourcing-agreement-consistency': {

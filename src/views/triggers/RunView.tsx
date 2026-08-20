@@ -79,8 +79,8 @@ export function RunView({ view, onChange }: { view: ViewState; onChange: (next: 
         <p className="change__headline">
           <span data-testid="run-found">{month.deviations.length}</span> deviations found this month, of which{' '}
           <strong data-testid="run-waiting">{waiting.length}</strong> are still waiting on somebody to decide what
-          happens next. That second figure is the one you can move from here, and it is the figure in the nav beside
-          this screen.
+          happens next. That second figure is the one you can move from here, and it is the figure printed beside{' '}
+          <em>Run the checks</em> on the quality block.
         </p>
       </header>
 

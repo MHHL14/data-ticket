@@ -319,3 +319,57 @@ describe('an answer that comes back empty', () => {
     expect(said(outcome).trim()).not.toBe('')
   })
 })
+
+/* ------------------------------------------- a nought said as a contradiction */
+
+/**
+ * WHAT A CHAIN WITH NOTHING WRONG WITH IT SAID ABOUT ITSELF.
+ *
+ * The lineage block reports two different failures — steps nobody wrote down,
+ * and consumers reading an extract nothing models — and either of them on its
+ * own filled the block. So an element whose every step is documented, but whose
+ * far end is a set of extracts, was headed *0 of 3 steps behind days past due
+ * exist only as code. The chain runs; it cannot be explained.* A nought and a
+ * contradiction in one sentence, over the first element anybody picks.
+ */
+describe('the build chain, where nothing is undocumented', () => {
+  const withNoUndocumented = attributes
+    .map((attribute) => ({ attribute, run: work('show-the-build-chain', { attribute: attribute.id, period: AT }) }))
+    .find(({ run }) => {
+      const answer = run.outcome['lineage-qa']
+      return (
+        answer !== undefined &&
+        answer.rows.length > 0 &&
+        !answer.rows.some((row) => row.id.startsWith('undocumented:'))
+      )
+    })
+
+  test('there is such an element, so the case is a real one rather than a hypothetical', () => {
+    expect(withNoUndocumented).toBeDefined()
+  })
+
+  test('says what cannot be read rather than counting nought of something', () => {
+    const answer = withNoUndocumented!.run.outcome['lineage-qa']!
+
+    expect(answer.headline).not.toMatch(/\b0 of \d+ steps/)
+    expect(answer.headline).not.toContain('it cannot be explained')
+    expect(answer.headline).toContain('Every step behind')
+    expect(answer.found).not.toMatch(/^0 undocumented/)
+  })
+})
+
+/* -------------------------------------- a sentence pointing at another screen */
+
+/**
+ * The extract note said the consumer was "downstream of every break above".
+ * There are no breaks above: this is the chain, and the breaks are in the
+ * month's checks two actions away. It was written for the screen that lists
+ * them and carried over unread, which left a reader looking up the page for
+ * something that was never on it.
+ */
+test('the build chain points at nothing it does not itself show', () => {
+  for (const attribute of attributes.slice(0, 40)) {
+    const { outcome } = work('show-the-build-chain', { attribute: attribute.id, period: AT })
+    expect(said(outcome)).not.toContain('break above')
+  }
+})

@@ -192,7 +192,14 @@ export function periodRun(period: Period): PeriodRun {
     missedTheClose.length === 0
       ? 'and every one of them published before the books closed'
       : `and ${missedTheClose.length} of them did not publish before the books closed`,
-    `${quality.checked} checks ran and ${deviations.length} deviated.`,
+    /*
+      Grouped, like every other four-figure number in the environment. It read
+      "1068 checks ran" beside "8,594,466 records" on the same screen, which is
+      one convention printed two ways — a small thing to read past and exactly
+      the kind of small thing that makes a reader wonder which of the two counts
+      was typed by hand.
+    */
+    `${quality.checked.toLocaleString('en-GB')} checks ran and ${deviations.length.toLocaleString('en-GB')} deviated.`,
   ].join(', ')
 
   return {

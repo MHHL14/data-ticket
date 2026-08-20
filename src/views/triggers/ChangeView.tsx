@@ -2,14 +2,11 @@ import type { ViewState } from '../../routes'
 import { NewUseCaseFlow } from './NewUseCaseFlow'
 import { DeltaFlow } from './DeltaFlow'
 import { SourceChangeFlow } from './SourceChangeFlow'
-import { Queue } from '../../ui/Queue'
-import { useSession } from '../../ui/SessionContext'
-import { CURRENT_PERIOD, periodLabel } from '../../model/periods'
 
 export { touchpoints } from './changeTouchpoints'
 
 /**
- * THREE WAYS SOMETHING NEW ARRIVES.
+ * THREE WAYS SOMETHING NEW ARRIVES, AND NOTHING ELSE.
  *
  * They are not three screens that happen to sit together. They are the same
  * chain entered at three different points, and the difference between them is
@@ -27,129 +24,39 @@ export { touchpoints } from './changeTouchpoints'
  * and repairs forwards, and it is the one that proves the estate is not a
  * straight line.
  *
- * The queue sits under all three, because it is the same queue: whatever way
- * something arrived, it ends up on somebody's desk, and that is the honest
- * answer to how much of this is really automated.
+ * WHERE THE CHOOSER WENT, AND WHY IT HAD TO.
+ *
+ * This file used to draw a screen of its own underneath the three: a heading
+ * reading *Change*, three doors, the reports raised so far, and the queue. It
+ * was written when Change was a way in — a destination you picked before you
+ * picked a block — and it has been unreachable since the triggers became
+ * actions inside the blocks. `App.tsx` draws this component only where the
+ * address carries a `flow=`, and every value a `flow=` can take returns above,
+ * so no address anywhere resolved to that screen. It shipped in the bundle and
+ * nobody could open it.
+ *
+ * Unreachable code that ships is worse than absent code, because the next
+ * person to read this file has no way to tell the difference between a screen
+ * nobody uses and a screen nobody can get to. The three doors are the three
+ * onward links under *Derive data requirements*; the queue is the second agent
+ * of *Check the approval queue*, where it is counted against its own median;
+ * and the reports raised so far are in the consumer list, which is the claim
+ * that mattered — a report a visitor raised is indistinguishable from the ten
+ * that shipped.
+ *
+ * What is left is what the address actually reaches: the switch between the
+ * three flows.
  */
 
 export function ChangeView({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
-  const { estate } = useSession()
-
-  if (view.flow === 'new') return <NewUseCaseFlow view={view} onChange={onChange} />
-
   if (view.flow === 'delta') return <DeltaFlow view={view} onChange={onChange} />
   if (view.flow === 'source') return <SourceChangeFlow view={view} onChange={onChange} />
 
-  /**
-   * EVERYTHING WAITING ON SOMEBODY, WHICHEVER DOOR IT CAME THROUGH.
-   *
-   * The approvals raised out of the intake, and the requests raised out of
-   * Explore, in one list. They are one queue because they are one queue: a
-   * negative search answer that somebody turned into a request is on a desk in
-   * exactly the sense a definition approval is, and it waits the same way.
-   *
-   * Splitting them would also have put this screen at odds with the figure
-   * beside it in the nav, which counts both — and a nav figure the screen
-   * behind it cannot account for is the contradiction that costs every other
-   * number on the page its credibility.
-   */
-  const waiting = estate.waitingOn(CURRENT_PERIOD)
-
-  return (
-    <section className="change" data-testid="change-view">
-      <header className="change__head">
-        <h1 className="list__title">Change</h1>
-        <hr className="list__rule" />
-        <p className="list__caption">
-          Three ways something new arrives, and they are the same chain entered at three points. The first is the only
-          place in this environment where you stop looking at it and start using it: raise a report of your own, and
-          watch every figure recompute around it.
-        </p>
-      </header>
-
-      <div className="change__doors" data-testid="change-doors">
-        <Door
-          title="A report somebody wants"
-          detail="The chain forwards from nothing. Eleven steps: what you want and what it rests on, the scope, what the agent makes of it, and then the answers — conflicts, availability, gaps, criticality, build, and whose desk each part of it lands on."
-          action="Raise a reporting demand"
-          onOpen={() => onChange({ ...view, flow: 'new', step: 1, demand: undefined })}
-        />
-        <Door
-          title="A change to a report that exists"
-          detail="The same chain from most of the way along it, and the point is what does not have to be redone. This is the path that carries the volume in real life, and the one that deserves the shortest lead time."
-          action="Open a report and change it"
-          onOpen={() => onChange({ ...view, flow: 'delta', step: 1, demand: undefined })}
-        />
-        <Door
-          title="A change at the source"
-          detail="The chain backwards. A supplier changes what it sends, or an entity falls away: impact first — which attributes, which products, which reports, and which of those are regulatory — and only then repair forwards."
-          action="Trace an impact"
-          onOpen={() => onChange({ ...view, flow: 'source', step: 1, demand: undefined })}
-        />
-      </div>
-
-      {estate.demands.length > 0 && (
-        <section className="change__panel" data-testid="raised-demands">
-          <h2 className="change__panel-title">What you have raised</h2>
-          <ul className="change__breaks">
-            {estate.demands.map((demand) => (
-              <li key={demand.id}>
-                <button
-                  className="table__name"
-                  type="button"
-                  onClick={() => onChange({ ...view, flow: 'new', demand: demand.id, step: 11 })}
-                >
-                  {demand.name}
-                </button>
-                <span className="change__basis-where">
-                  {estate.takenFor(demand.id).length} requirements taken, serving from{' '}
-                  {periodLabel(demand.scope.fromPeriod)}. It is in the consumer list as at {periodLabel(CURRENT_PERIOD)}.
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <section className="change__panel">
-        <h2 className="change__panel-title">Waiting on somebody</h2>
-        <p className="change__lead">
-          Whatever way something arrived, it ends on a desk. This is where the lead time lives, and it is the only
-          honest answer to how much of this is really automated: the agents prepare, and not one of them decides.
-        </p>
-        <Queue
-          entries={waiting}
-          period={CURRENT_PERIOD}
-          empty={
-            <>
-              Nothing is waiting on anybody, because you have not raised anything yet. Take the first door and this
-              fills up — with requests that stay requested, which is the point.
-            </>
-          }
-        />
-      </section>
-    </section>
-  )
-}
-
-function Door({
-  title,
-  detail,
-  action,
-  onOpen,
-}: {
-  title: string
-  detail: string
-  action: string
-  onOpen: () => void
-}) {
-  return (
-    <section className="change__door">
-      <h2 className="change__door-title">{title}</h2>
-      <p className="change__lead">{detail}</p>
-      <button className="button" type="button" onClick={onOpen}>
-        {action}
-      </button>
-    </section>
-  )
+  /*
+    And the intake for everything else. `flow` is typed to three values and
+    `App.tsx` draws this only where one of them is set, so this is the first
+    rather than a fallback — but it is written as the last branch so that a
+    fourth flow added to the type has to come here and say which it is.
+  */
+  return <NewUseCaseFlow view={view} onChange={onChange} />
 }

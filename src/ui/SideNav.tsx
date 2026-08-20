@@ -1,5 +1,6 @@
 import type { ViewState } from '../routes'
-import type { Landing } from '../model/destinations'
+import type { ClosingId, Landing, UnderneathId } from '../model/destinations'
+import type { BlockId } from '../model/types'
 import { blocks } from '../model/blocks'
 import { closing, home, underneath } from '../model/destinations'
 import { useEstate } from './SessionContext'
@@ -40,11 +41,28 @@ import { CURRENT_PERIOD } from '../model/periods'
 export function SideNav({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
   const estate = useEstate()
   function entry(destination: Landing, label: string, count: number | null) {
+    /*
+      WHAT THE FIGURE COUNTS, FOR ANYBODY WHO CANNOT SEE THE SCREEN BEHIND IT.
+
+      Six bare numbers stood here, each over a different population, and the
+      only way to learn which was to open the screen and count the rows. That is
+      fine for a reader who does; it is not fine for one who hears "Sourcing, 6"
+      and has no way to reach the noun. The name comes from `countsWhat`, beside
+      the arithmetic that produced the figure, so the two cannot drift apart —
+      and it is read through the session layer like every other figure here,
+      because a screen reaching into `derive/` is how one number on one screen
+      comes to stop moving when a decision lands.
+    */
+    const counts = count === null ? null : estate.countsWhat(destination as BlockId | UnderneathId | ClosingId)
+    const named = counts === null ? undefined : `${label} — ${count} ${counts}`
+
     return (
       <li key={destination}>
         <button
           className="shell__block"
           type="button"
+          aria-label={named}
+          title={named}
           aria-current={view.destination === destination ? 'page' : undefined}
           /*
             A destination change drops the selection, the open action and

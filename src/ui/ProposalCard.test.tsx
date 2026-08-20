@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ProposalCard } from './ProposalCard'
-import { decide, termApprovalProposals, type Proposal } from '../model/proposals'
+import { SETTLES, decide, termApprovalProposals, type Proposal } from '../model/proposals'
 import { EMPTY_SESSION, serialiseSession, withDecision } from '../model/session'
 import { SessionProvider } from './SessionContext'
 import { periodLabel } from '../model/periods'
@@ -77,6 +77,34 @@ describe('ProposalCard', () => {
 
     expect(screen.getByTestId('proposal-no-precedent')).toHaveTextContent(proposal.settles.question)
     expect(screen.queryByTestId('proposal-precedent')).not.toBeInTheDocument()
+  })
+
+  /**
+   * AND IT READS AS ENGLISH FOR EVERY CLASS OF QUESTION.
+   *
+   * The class was run into the sentence — *nothing in this record settles
+   * {question} yet* — and two of the three classes are clauses rather than
+   * nouns, so the month's checks printed *nothing in this record settles what
+   * to do about a check that failed yet*, which a reader has to take two runs
+   * at. Checked against every class the environment has, because the one that
+   * broke was the one nobody had read on this card.
+   */
+  test('and the empty state reads as a sentence whichever class of question it names', () => {
+    for (const question of Object.values(SETTLES)) {
+      const { unmount } = render(
+        <ProposalCard
+          proposal={{ ...proposal, settles: { ...proposal.settles, question } }}
+          decision={null}
+          period={AT_2026}
+          onDecide={() => {}}
+        />,
+      )
+
+      const said = screen.getByTestId('proposal-no-precedent').textContent ?? ''
+      expect(said).toContain(`Nothing of this kind — ${question} — has been decided in this record before`)
+      expect(said).not.toContain(`settles ${question} yet`)
+      unmount()
+    }
   })
 
   /**

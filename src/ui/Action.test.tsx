@@ -5,6 +5,8 @@ import { SessionProvider } from './SessionContext'
 import { DEFAULT_VIEW, type ViewState } from '../routes'
 import type { Action as ActionRecord, ActionOutcome, ActionRun } from '../model/actions'
 import { ACTIONS } from '../model/actions'
+import { capabilityById } from '../model/capabilities'
+import { registerById } from '../model/registers'
 
 /**
  * THE ANATOMY OF AN ACTION, BUILT ONCE.
@@ -498,5 +500,134 @@ describe('every declaration the environment ships', () => {
         expect(agent.emptyBecause.trim()).not.toBe('')
       }
     }
+  })
+})
+
+/* ------------------------------------ what the answer does and does not ask for */
+
+/**
+ * A declaration whose only agent says exactly what it proposes, which is the
+ * shape the approval queue has: fourteen rows each reading *approve this term
+ * into the lexicon*, and a card two lines under each one saying the same
+ * sentence again.
+ */
+const SAYS_ITS_OWN_PROPOSAL: Declared = {
+  id: 'made-up-echo',
+  block: 'requirements',
+  trigger: 'run',
+  question: 'A question whose answer is only ever a proposal',
+  button: 'Do the echoing piece of work',
+  returns: 'one row that is its own proposal',
+  answeredBy: null,
+  runs: {
+    asks: [
+      {
+        id: 'what',
+        asks: 'Which term',
+        why: 'The one thing this action needs.',
+        fields: [{ id: 'term', label: 'The term', kind: 'text', required: true }],
+      },
+    ],
+    agents: [
+      {
+        capabilityId: 'frim-bldm-proposal',
+        reads: 'the lexicon and the approvals recorded against it',
+        doing: 'reading what is on a desk',
+        title: 'What is on a desk',
+        lead: 'One row, which is its own proposal.',
+        emptyBecause: 'Nothing is waiting.',
+      },
+    ],
+    run: (): ActionOutcome => {
+      const proposal = madeUpProposal('made-up:echo')
+      return {
+        'frim-bldm-proposal': {
+          found: 'one term on a desk',
+          rows: [{ id: 'echo', says: proposal.proposes, proposal, notes: [] }],
+        },
+      }
+    },
+    exportAs: 'an-echoing-piece-of-work',
+  },
+}
+
+describe('what the answer says it moved', () => {
+  /**
+   * Nine of the fifteen return readings rather than proposals. Telling their
+   * reader to "take a row above" is an instruction the screen has given them no
+   * way to follow, and it is the one instruction on the page somebody will
+   * actually try.
+   */
+  test('an answer with nothing to settle says so rather than asking for a decision', async () => {
+    const user = show(FIVE_SUB_QUESTIONS)
+    await user.type(screen.getByLabelText('What is it called'), 'A report')
+    await user.selectOptions(screen.getByLabelText('Entities'), 'x')
+    await user.click(screen.getByRole('button', { name: FIVE_SUB_QUESTIONS.button }))
+
+    const moved = await screen.findByTestId('nothing-moved')
+    expect(moved).toHaveTextContent('There is nothing here to settle')
+    expect(moved).not.toHaveTextContent('Take a row above')
+    expect(screen.queryAllByTestId(/^proposal-/)).toHaveLength(0)
+  })
+
+  test('and an answer that does carry one still asks for it', async () => {
+    const user = show(ONE_SUB_QUESTION)
+    await user.type(screen.getByLabelText('The datum'), 'collateral value')
+    await user.click(screen.getByRole('button', { name: ONE_SUB_QUESTION.button }))
+
+    expect(await screen.findByTestId('nothing-moved')).toHaveTextContent('Take a row above')
+  })
+
+  /**
+   * The panel counts every decision the session holds, not the ones taken on
+   * this answer — so the heading may not claim this answer caused them.
+   */
+  test('the panel is named for the decisions rather than for the answer', async () => {
+    const user = show(ONE_SUB_QUESTION)
+    await user.type(screen.getByLabelText('The datum'), 'collateral value')
+    await user.click(screen.getByRole('button', { name: ONE_SUB_QUESTION.button }))
+
+    const changed = await screen.findByTestId('action-stage-changed')
+    expect(changed).toHaveTextContent('What your decisions have moved')
+    expect(changed).not.toHaveTextContent('What this did to the environment')
+  })
+})
+
+describe('a row that is its own proposal', () => {
+  test('prints the sentence once rather than twice', async () => {
+    const user = show(SAYS_ITS_OWN_PROPOSAL)
+    await user.type(screen.getByLabelText('The term'), 'default status')
+    await user.click(screen.getByRole('button', { name: SAYS_ITS_OWN_PROPOSAL.button }))
+
+    const row = await screen.findByTestId('suggestion-echo')
+    const said = within(row).getAllByText('Take made-up:echo into this answer.')
+    expect(said).toHaveLength(1)
+  })
+})
+
+/* ------------------------------------------- which registers are not there yet */
+
+describe('what an agent read', () => {
+  /**
+   * The block used to list every register the capability reads and then say
+   * "1 of those does not exist today" — a count a reader cannot check against
+   * the names beside it. On the screen whose whole claim is that the working is
+   * shown, an unattributable count is the worst possible shape for one.
+   */
+  test('marks the registers that do not exist yet, by name', async () => {
+    const user = show(SAYS_ITS_OWN_PROPOSAL)
+    await user.type(screen.getByLabelText('The term'), 'default status')
+    await user.click(screen.getByRole('button', { name: SAYS_ITS_OWN_PROPOSAL.button }))
+
+    const block = await screen.findByTestId('result-block-frim-bldm-proposal')
+    const reads = capabilityById('frim-bldm-proposal').reads.map((id) => registerById(id))
+    const missing = reads.filter((register) => register.status === 'to-build')
+
+    expect(missing.length).toBeGreaterThan(0)
+    for (const register of missing) expect(block).toHaveTextContent(`${register.name} (to build)`)
+    for (const register of reads.filter((candidate) => candidate.status === 'exists')) {
+      expect(block).not.toHaveTextContent(`${register.name} (to build)`)
+    }
+    expect(block).toHaveTextContent(`${missing.length} of those do${missing.length === 1 ? 'es' : ''} not exist today.`)
   })
 })

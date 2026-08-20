@@ -296,9 +296,16 @@ function degreeOf(matched: Hit[], near: NearMiss[]): AvailabilityDegree {
 
 function sentence(query: string, matched: Hit[], near: NearMiss[], degree: AvailabilityDegree): string {
   if (matched.length > 0) {
-    return `${availabilityLabel(degree)} — ${matched.length} ${
-      matched.length === 1 ? 'attribute in the estate carries' : 'attributes in the estate carry'
-    } “${query}”, and this is the answer for the best of them.`
+    /*
+      "The best of them" needs more than one of them. One attribute matched and
+      the sentence still read "1 attribute in the estate carries collateral, and
+      this is the answer for the best of them" — a superlative over a set of
+      one, which is the kind of small wrongness that makes a reader stop
+      trusting the sentence rather than the number.
+    */
+    return matched.length === 1
+      ? `${availabilityLabel(degree)} — one attribute in the estate carries “${query}”, and this is the answer for it.`
+      : `${availabilityLabel(degree)} — ${matched.length} attributes in the estate carry “${query}”, and this is the answer for the best of them.`
   }
 
   if (near.length > 0) {
