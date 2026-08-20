@@ -1,6 +1,6 @@
 import type { AvailabilityDegree, BlockId, Requirement, Term, TriggerId, UseCase } from '../model/types'
 import { approvedAsAt, definitionAt, type TermOverlay } from '../model/terms'
-import { decisionFor, demandById, type Session } from '../model/session'
+import { decisionFor, demandById, isEmptySession, type Session } from '../model/session'
 import { demandAsUseCase, isDemandId, type RaisedDemand } from '../model/demand'
 import { useCaseById, useCases } from '../model/useCases'
 import {
@@ -10,7 +10,7 @@ import {
 } from '../model/requirements'
 import type { Decision } from '../model/proposals'
 import { proposalById, termApprovalProposals, termsAwaitingApproval } from '../model/proposals'
-import { periodIndex, type Period } from '../model/periods'
+import { periodIndex, periodLabel, type Period } from '../model/periods'
 
 import { availabilityBasis, availabilityFor, availabilityLabel, portfolioAvailability, MEANINGFUL_PRESENCE } from './availability'
 import { blockCount, requirementTotal, termTotal, termTotalAsAt, underneathCount, wayInCount } from './counts'
@@ -89,6 +89,7 @@ import {
   requirementProposals,
 } from './intake'
 import { changeImpact, deltaFor, impactOrigins, isRegulatory } from './change'
+import { acts, handovers, takingOn } from './decided'
 import {
   deviationId,
   deviationProposalById,
@@ -545,6 +546,41 @@ interface SessionAware {
    * wordings this visitor has settled.
    */
   reproduce: (useCaseId: string, period: Period) => ReturnType<typeof reproduce>
+
+  /* -------------------------------------------------- and where they came out */
+
+  /** Everything on a desk, whichever door it came through. */
+  waitingOn: (period: Period) => Waiting[]
+  /** The closing screen: what this visitor decided, what it did, and what it would cost. */
+  whatYouDecided: (period: Period) => WhatYouDecided
+}
+
+/** One entry of the single queue. Shaped as the queue component reads it. */
+export interface Waiting {
+  id: string
+  what: string
+  waitingOn: string
+  status: 'requested' | 'in-progress' | 'approved'
+  says: string
+  raisedAt: Period
+}
+
+/** One figure a decision moved, counted twice over the same period rather than remembered. */
+export interface Moved {
+  what: string
+  from: number
+  to: number
+  because: string
+}
+
+export interface WhatYouDecided {
+  acts: ReturnType<typeof acts>
+  moved: Moved[]
+  /** What is now on somebody's desk because of it, as ids and roles. */
+  waiting: { id: string; waitingOn: string }[]
+  takingOn: ReturnType<typeof takingOn>
+  /** Whether the visitor has done anything at all. Absence is a state, not a blank screen. */
+  empty: boolean
 }
 
 export type Estate = typeof PASSED_THROUGH & SessionAware
@@ -811,6 +847,109 @@ export function estateWith(session: Session): Estate {
         const decision = decisionFor(session, deviationId(deviation))
         return decision === null ? [] : [{ deviation, decision }]
       }),
+
+    /* ------------------------------------------- what is waiting, and on whom */
+
+    /**
+     * EVERYTHING ON A DESK, WHICHEVER DOOR IT CAME THROUGH.
+     *
+     * One queue and not three. A search that came back short and was raised, an
+     * approval the intake put on the lexicon owner, and a break somebody sent
+     * back to be corrected are all the same thing — a piece of work handed to a
+     * person, sitting until that person gets to it — and that is where the whole
+     * lead time of this estate lives.
+     *
+     * Composed here rather than on each screen, because the figure in the nav
+     * beside Change counts the first two and a screen composing its own list
+     * would eventually disagree with it.
+     */
+    waitingOn: (period) => [
+      ...session.requests.map((request) => ({
+        id: `request:${request.id}`,
+        what: `“${request.wording}” — raised out of a search that came back short`,
+        waitingOn: request.waitingOn,
+        status: 'requested' as const,
+        says: `Raised as at ${periodLabel(request.period)}, carrying ${request.carried.length} things the search already knew so that none of them is typed twice.`,
+        raisedAt: request.period,
+      })),
+      ...session.demands.flatMap((raised) =>
+        demandApprovals(raised, period, takenBy(session, raised.id), overlay),
+      ),
+      ...handovers(session),
+    ],
+
+    whatYouDecided: (period) => {
+      /*
+        Each figure counted twice over the same period: once from the record as
+        it shipped, once through this visitor's decisions. Two readings of one
+        function rather than a stored before and a computed after, because a
+        stored before would be the one number on this screen that could go stale.
+      */
+      const raisedRequirements = demandRequirements(session, period).length
+      const conflicts = session.demands.reduce(
+        (total, raised) => total + demandConflicts(raised, period, takenBy(session, raised.id), overlay).length,
+        0,
+      )
+      const undecided = openDeviations(period).filter(
+        (deviation) => decisionFor(session, deviationId(deviation)) === null,
+      ).length
+
+      const moved: Moved[] = [
+        {
+          what: 'Terms in force in the lexicon',
+          from: termTotalAsAt(period),
+          to: termTotalAsAt(period, overlay),
+          because: 'A wording you settled is a wording the bank is bound by, from the period you settled it in.',
+        },
+        {
+          what: 'Terms still waiting on somebody',
+          from: termsAwaitingApproval(period).length,
+          to: termsAwaitingApproval(period, overlay).length,
+          because: 'Every one of these is an attribute the store may already be full of that nobody is bound by the meaning of.',
+        },
+        {
+          what: 'Requirements raised across the estate',
+          from: requirementTotal(period),
+          to: requirementTotal(period) + raisedRequirements,
+          because: 'A row you took into a report you raised is demand, counted exactly like the demand that shipped.',
+        },
+        {
+          what: 'Consumers of this estate',
+          from: useCases.length,
+          to: useCases.length + session.demands.length,
+          because: 'A report you raised appears in the list, in the shared-attribute analysis, in Run and in Prove. Nothing anywhere can tell it from the ten that shipped except the flag that says so.',
+        },
+        {
+          what: 'Readings of one term that no longer reconcile',
+          from: 0,
+          to: conflicts,
+          because: 'A report that applies its own reading of a term already in force stops reconciling with everything applying the others — which is the finding this environment exists to make arrive before production does.',
+        },
+        {
+          what: 'Breaks of the month waiting on a decision',
+          from: openDeviations(period).length,
+          to: undecided,
+          because: 'None of the three actions makes a check stop failing. What changes is that the break is no longer sitting on a desk with nobody’s view on it.',
+        },
+      ].filter((row) => row.from !== row.to)
+
+      return {
+        acts: acts(session),
+        moved,
+        waiting: [
+          ...session.requests.map((request) => ({ id: request.id, waitingOn: request.waitingOn })),
+          ...session.demands.flatMap((raised) =>
+            demandApprovals(raised, period, takenBy(session, raised.id), overlay).map((approval) => ({
+              id: approval.id,
+              waitingOn: approval.waitingOn,
+            })),
+          ),
+          ...handovers(session).map((handover) => ({ id: handover.id, waitingOn: handover.waitingOn })),
+        ],
+        takingOn: takingOn(session),
+        empty: isEmptySession(session),
+      }
+    },
 
     termTotalAsAt: (period) => termTotalAsAt(period, overlay),
     /*

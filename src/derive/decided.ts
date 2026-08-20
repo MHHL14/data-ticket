@@ -1,0 +1,221 @@
+import type { Capability, TriggerId } from '../model/types'
+import type { Decision, ProposalAction } from '../model/proposals'
+import type { Session } from '../model/session'
+import { attributeById } from '../model/attributes'
+import { capabilityById } from '../model/capabilities'
+import { entityById } from '../model/entities'
+import { ruleById } from '../model/dqRules'
+import { termById } from '../model/terms'
+import { demandById } from '../model/session'
+import { periodLabel, type Period } from '../model/periods'
+import { touchpointsFor, triggersFor } from '../model/touchpoints'
+import { capabilities } from '../model/capabilities'
+
+/**
+ * WHAT THIS VISITOR DECIDED, WHAT IT DID, AND WHAT THEY WOULD BE TAKING ON.
+ *
+ * The closing screen, and it is deliberately about the person rather than about
+ * the demonstration. Somebody who has clicked through a shared link for twenty
+ * minutes has taken half a dozen decisions; the strongest possible ending is
+ * their own list of them, the figures those decisions moved, what is now sitting
+ * on somebody else's desk because of them, and what would have to be built for
+ * any of it to be real work rather than clicking.
+ *
+ * **Three sections and an order.** What you decided is first, because it is
+ * theirs. What it did to the environment is second, because that is the claim
+ * this whole thing makes. What you would be taking on is last, because it is the
+ * ask — and an ask made before the evidence is a pitch.
+ *
+ * **Nothing here is stored.** Every line is read off the session and the model
+ * at the moment it is shown, exactly like every other figure, which is what
+ * makes *reset environment* leave nothing behind.
+ */
+
+/** One thing the visitor did, in their own terms. */
+export interface Act {
+  id: string
+  /** What was decided about, in one line. */
+  what: string
+  action: ProposalAction
+  /** What they did, in the verbs the subject calls for. */
+  said: string
+  /** What they typed, where the action asked for something. Empty otherwise. */
+  detail: string
+  period: Period
+  /** Which way in it was taken from. A property of what was decided, not of where the pixels were. */
+  where: TriggerId
+}
+
+/**
+ * Which trigger a decision belongs to, read from what it settles.
+ *
+ * From the effect rather than from a field on the decision, because the same
+ * proposal is offered in more than one place — a term approval sits in Explore's
+ * queue and inside the intake — and recording where somebody happened to be
+ * standing would make the closing screen a history of their clicking rather than
+ * of their deciding.
+ */
+const WHERE: Record<Decision['effect']['kind'], TriggerId> = {
+  'approve-term': 'explore',
+  'take-requirement': 'change',
+  'decide-deviation': 'run',
+}
+
+const TERM_SAID: Record<ProposalAction, string> = {
+  accept: 'approved the wording as it was proposed',
+  adjust: 'approved it on your own wording',
+  reject: 'declined it',
+}
+
+const REQUIREMENT_SAID: Record<ProposalAction, string> = {
+  accept: 'took the row into your report',
+  adjust: 'took it on different terms',
+  reject: 'left it out',
+}
+
+const DEVIATION_SAID: Record<ProposalAction, string> = {
+  accept: 'sent it back to be corrected',
+  adjust: 're-requested the delivery',
+  reject: 'accepted it, with a reason',
+}
+
+/** Everything the visitor did, oldest first, described from what it settles. */
+export function acts(session: Session): Act[] {
+  return session.decisions.map((decision) => {
+    const detail = decision.adjustment ?? decision.reason ?? ''
+    const base = { id: decision.proposalId, action: decision.action, detail, period: decision.period }
+
+    if (decision.effect.kind === 'approve-term') {
+      return {
+        ...base,
+        what: `What ${termById(decision.effect.termId).name} means`,
+        said: TERM_SAID[decision.action],
+        where: WHERE['approve-term'],
+      }
+    }
+
+    if (decision.effect.kind === 'take-requirement') {
+      const demand = demandById(session, decision.effect.demandId)
+      return {
+        ...base,
+        what: `${attributeById(decision.effect.attributeId).name}, for ${demand?.name ?? 'a report you raised'}`,
+        said: REQUIREMENT_SAID[decision.action],
+        where: WHERE['take-requirement'],
+      }
+    }
+
+    const rule = ruleById(decision.effect.ruleId)
+    return {
+      ...base,
+      what: `The break on ${attributeById(rule.attributeId).name} at ${entityById(decision.effect.entityId).name} in ${periodLabel(decision.effect.period)}`,
+      said: DEVIATION_SAID[decision.action],
+      where: WHERE['decide-deviation'],
+    }
+  })
+}
+
+/**
+ * WHAT A DECISION ON A BREAK HANDS TO SOMEBODY ELSE.
+ *
+ * Two of the three actions are handovers and the third is not, and the
+ * difference is the whole lead-time argument in miniature. Correcting means
+ * somebody at the delivering entity has to change records and the month has to
+ * be restated. Re-requesting means the same book has to be sent again. Both
+ * leave the estate waiting.
+ *
+ * Accepting it with a reason does not: it is settled, on the record, by the
+ * person who took it. Putting that on a desk too would be the environment
+ * refusing to hear an answer it did not like — and it would make the queue
+ * grow by one for every decision, which would say that deciding never resolves
+ * anything.
+ */
+export interface Handover {
+  id: string
+  what: string
+  waitingOn: string
+  status: 'requested'
+  says: string
+  raisedAt: Period
+}
+
+export function handovers(session: Session): Handover[] {
+  return session.decisions.flatMap((decision) => {
+    if (decision.effect.kind !== 'decide-deviation') return []
+    if (decision.action === 'reject') return []
+
+    const rule = ruleById(decision.effect.ruleId)
+    const entity = entityById(decision.effect.entityId)
+    const element = attributeById(rule.attributeId).name
+
+    return [
+      {
+        id: `handover:${decision.proposalId}`,
+        what:
+          decision.action === 'accept'
+            ? `Correct the ${element} records at ${entity.name} and restate ${periodLabel(decision.effect.period)}`
+            : `Send ${periodLabel(decision.effect.period)} again from ${entity.name}${decision.adjustment === undefined ? '' : ` — ${decision.adjustment}`}`,
+        waitingOn:
+          decision.action === 'accept'
+            ? `the data owner at ${entity.name} — the records are theirs and so is the restatement`
+            : `${entity.name}'s delivery manager — a re-delivery is a run of their month, not of ours`,
+        status: 'requested' as const,
+        says:
+          decision.action === 'accept'
+            ? 'Deciding to correct something is not correcting it. The break comes off the queue of things nobody has taken a view on and goes onto the desk of the people who hold the records, which is where it will sit for as long as it sits.'
+            : 'A re-delivery runs on the supplier’s timetable and not on the reporting one. This is the wait that shows up as a late close two months later, attributed to whoever was closest at the time.',
+        raisedAt: decision.period,
+      },
+    ]
+  })
+}
+
+/**
+ * WHAT WOULD HAVE TO EXIST FOR ANY OF IT TO BE REAL WORK.
+ *
+ * Scoped to the ways in the visitor actually used, which is the honest
+ * approximation and is said as one: a person who never opened Prove is not
+ * being asked to fund the snapshot store on the strength of what they saw. What
+ * they *did* walk declared, at each place, the thing it could not answer without
+ * — and that declaration is the ask.
+ *
+ * Ranked by how many places in the environment need each one, because that
+ * figure is the only part of the investment case nobody in the room can argue
+ * away: it is arrived at by adding up sentences the screens wrote about
+ * themselves, in places the visitor clicked on the way here.
+ */
+export interface TakingOn {
+  capability: Capability
+  /** How many places in the whole environment need it. */
+  places: number
+  /** How many of those places are on the ways in this visitor used. */
+  placesHere: number
+  /** Whether any initiative has been made responsible for it. */
+  owned: boolean
+}
+
+export function takingOn(session: Session, alsoVisited: readonly TriggerId[] = []): TakingOn[] {
+  const used = new Set<TriggerId>([...acts(session).map((act) => act.where), ...alsoVisited])
+  if (session.requests.length > 0) used.add('explore')
+  if (session.demands.length > 0) used.add('change')
+
+  return capabilities
+    .filter((capability) => capability.status === 'to-build')
+    .map((capability) => ({
+      capability,
+      places: touchpointsFor(capability.id).length,
+      placesHere: touchpointsFor(capability.id).filter((touchpoint) => used.has(touchpoint.triggerId)).length,
+      owned: capability.initiativeIds.length > 0,
+    }))
+    .filter((row) => row.placesHere > 0)
+    .sort((left, right) => right.places - left.places || left.capability.name.localeCompare(right.capability.name))
+}
+
+/** The triggers a capability breaks on, for a screen naming one. */
+export function triggersBrokenBy(capabilityId: string): TriggerId[] {
+  return triggersFor(capabilityId)
+}
+
+/** A capability by id, so a screen holding one does not reach past this file for the rest. */
+export function capabilityFor(capabilityId: string): Capability {
+  return capabilityById(capabilityId)
+}

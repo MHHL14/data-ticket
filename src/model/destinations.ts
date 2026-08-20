@@ -86,8 +86,38 @@ export function isWayIn(value: string): value is TriggerId {
   return waysIn.some((candidate) => candidate.id === value)
 }
 
-/** What a hash route may name: a way in, one of the four blocks, or one of the three underneath them. */
-export type Destination = BlockId | UnderneathId | TriggerId
+/**
+ * WHERE THE VISITOR COMES OUT.
+ *
+ * Not a way in, not a part of the estate, and not a view of the environment: it
+ * is a view of *them* — what they decided, what it did, and what they would be
+ * taking on. On a link shared around a management team that is the strongest
+ * possible ending, because it is about their own choices rather than about the
+ * demonstration.
+ *
+ * It is its own kind for the reason `UnderneathId` is: widening one of the
+ * existing groups to swallow it would put a screen with no population to count
+ * into a list whose entries all carry counts of a population, and every later
+ * reader of the word would have to know which of two things it meant here.
+ */
+export const CLOSING_ID = 'decided'
+
+export type ClosingId = typeof CLOSING_ID
+
+export const closing = {
+  id: CLOSING_ID,
+  label: 'What you decided',
+  question: 'and what would you be taking on',
+  holds:
+    'every decision this visitor took, the figures each one moved, what is now on somebody else’s desk because of it, and what would have to be built for any of it to be real work rather than clicking',
+} as const
+
+export function isClosing(value: string): value is ClosingId {
+  return value === CLOSING_ID
+}
+
+/** What a hash route may name: a way in, a block, one of the three underneath, or the closing screen. */
+export type Destination = BlockId | UnderneathId | TriggerId | ClosingId
 
 export interface Underneath {
   id: UnderneathId
@@ -130,10 +160,11 @@ export function isUnderneath(value: string): value is UnderneathId {
 }
 
 export function isDestination(value: string): value is Destination {
-  return isWayIn(value) || isUnderneath(value) || blocks.some((block) => block.id === value)
+  return isWayIn(value) || isUnderneath(value) || isClosing(value) || blocks.some((block) => block.id === value)
 }
 
 export function destinationLabel(destination: Destination): string {
   if (isWayIn(destination)) return wayInById(destination).label
+  if (isClosing(destination)) return closing.label
   return isUnderneath(destination) ? underneathById(destination).label : blockById(destination).label
 }

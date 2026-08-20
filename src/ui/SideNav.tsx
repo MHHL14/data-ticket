@@ -1,7 +1,7 @@
 import type { ViewState } from '../routes'
 import type { Destination } from '../model/destinations'
 import { blocks } from '../model/blocks'
-import { underneath, waysIn } from '../model/destinations'
+import { closing, underneath, waysIn } from '../model/destinations'
 import { useEstate } from './SessionContext'
 
 /**
@@ -83,6 +83,21 @@ export function SideNav({ view, onChange }: { view: ViewState; onChange: (next: 
         <p className="shell__group">Underneath</p>
         <ul className="shell__blocks">
           {underneath.map((place) => entry(place.id, place.label, estate.underneathCount(place.id)))}
+        </ul>
+
+        {/*
+          And where the visitor comes out. A group of one, set apart from the
+          other three for the reason they are set apart from each other: it is
+          not a way into the estate and not a part or a view of it — it is a
+          view of the person. Run it in with the blocks and it reads as a fifth
+          place in the ecosystem, which is exactly what it is not.
+
+          Its figure is the visitor's own decisions, which is the only count in
+          this nav that starts at nought for everybody and is theirs alone.
+        */}
+        <p className="shell__group">Where you came out</p>
+        <ul className="shell__blocks">
+          {entry(closing.id, closing.label, estate.session.decisions.length)}
         </ul>
       </div>
 

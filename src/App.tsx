@@ -11,6 +11,7 @@ import { ToBeBuiltView } from './views/ToBeBuiltView'
 import { ArchitectureView } from './views/ArchitectureView'
 import { InitiativeView } from './views/InitiativeView'
 import { ProvenancePanel } from './views/ProvenancePanel'
+import { DecidedView } from './views/DecidedView'
 import { ExploreView } from './views/triggers/ExploreView'
 import { ChangeView } from './views/triggers/ChangeView'
 import { RunView } from './views/triggers/RunView'
@@ -33,7 +34,7 @@ import { parseLineageNodeId, type LineageNodeKind } from './model/nodeIds'
 import { entities } from './model/entities'
 import { capabilities } from './model/capabilities'
 import { blockById } from './model/blocks'
-import { isUnderneath, isWayIn } from './model/destinations'
+import { isClosing, isUnderneath, isWayIn } from './model/destinations'
 
 /**
  * State flows one way. The view state lives here, in one place; every change
@@ -216,9 +217,11 @@ export function App() {
    */
   const where = isWayIn(view.destination)
     ? ({ kind: 'way-in', id: view.destination } as const)
-    : isUnderneath(view.destination)
-      ? ({ kind: 'underneath', id: view.destination } as const)
-      : ({ kind: 'block', id: view.destination } as const)
+    : isClosing(view.destination)
+      ? ({ kind: 'closing', id: view.destination } as const)
+      : isUnderneath(view.destination)
+        ? ({ kind: 'underneath', id: view.destination } as const)
+        : ({ kind: 'block', id: view.destination } as const)
   const built = where.kind === 'block' && blockById(where.id).built
   /*
     Which block decides which kind of selection means anything. Two blocks have
@@ -333,6 +336,13 @@ export function App() {
               ) : (
                 <ProveView view={view} onChange={change} />
               )
+            ) : where.kind === 'closing' ? (
+              /*
+                Where the visitor comes out. Not a way in and not a part of the
+                estate: a view of what they decided, what it did, and what they
+                would be taking on.
+              */
+              <DecidedView view={view} onChange={change} />
             ) : where.kind === 'underneath' ? (
               /*
                 All three underneath have their own screen now, and each renders

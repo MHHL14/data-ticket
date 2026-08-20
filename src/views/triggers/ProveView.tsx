@@ -5,6 +5,7 @@ import { attributes } from '../../model/attributes'
 import { controlsAsAt } from '../../model/controls'
 import { lineageNodeId } from '../../model/nodeIds'
 import { periodLabel, periods, periodIndex } from '../../model/periods'
+import { Queue } from '../../ui/Queue'
 import { useSession } from '../../ui/SessionContext'
 import { capabilityAt } from '../../ui/ObjectDrawer'
 
@@ -242,6 +243,31 @@ function Pack({ view, onChange }: { view: ViewState; onChange: (next: ViewState)
               Requires · {capabilityAt(touchpoints, 'prove-view:pack-store').name}
               <span className="tag tag--build">to build</span>
             </p>
+          </section>
+
+          {/*
+            A pack is not evidence until somebody signs it, and nothing here can
+            sign on their behalf. So the path ends where every other path in this
+            environment ends: on a named desk, with the wait stated rather than
+            skipped.
+          */}
+          <section className="change__panel" data-testid="prove-queue">
+            <h2 className="change__panel-title">And then it waits</h2>
+            <Queue
+              entries={[
+                {
+                  id: `signature:${assembly.controlId}:${assembly.period}`,
+                  what: `Sign the evidence pack behind ${assembly.controlName} for ${periodLabel(assembly.period)}`,
+                  waitingOn: assembly.signedOffBy,
+                  status: assembly.assembled === null ? ('requested' as const) : ('approved' as const),
+                  says:
+                    assembly.assembled === null
+                      ? `Assembling it is ${assembly.cost === null ? 'not possible — nothing ran under it this month' : `${assembly.cost.gatherDays} working days of gathering`}, and then it sits for ${assembly.cost?.signOffDays ?? 0} more waiting for a signature. The agent assembles and never signs.`
+                      : `Signed on working day ${assembly.assembled.signedOffOnDay} after the close, ${assembly.assembled.signedOffOnDay - assembly.assembled.assembledOnDay} days after the pack was complete.`,
+                },
+              ]}
+              empty="Nothing to sign."
+            />
           </section>
 
           <section className="change__panel">

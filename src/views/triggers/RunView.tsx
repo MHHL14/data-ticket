@@ -6,6 +6,7 @@ import { entities, deliversIn } from '../../model/entities'
 import { periodLabel } from '../../model/periods'
 import { BOOKS_CLOSE_DAY } from '../../model/rebuilds'
 import { ProposalCard } from '../../ui/ProposalCard'
+import { Queue } from '../../ui/Queue'
 import { useSession } from '../../ui/SessionContext'
 import { capabilityAt } from '../../ui/ObjectDrawer'
 
@@ -140,6 +141,27 @@ export function RunView({ view, onChange }: { view: ViewState; onChange: (next: 
               Requires · {capabilityAt(touchpoints, 'run-view:decision').name}
               <span className="tag tag--build">to build</span>
             </p>
+          </div>
+
+          {/*
+            The other half of the decision, and the screen is worth less without
+            it. Correcting a break is not correcting it: the work moves from a
+            queue nobody has looked at onto a named desk, and it sits there for
+            as long as it sits. Accepting it with a reason is the one of the
+            three that ends here, which is why this list is shorter than the
+            decisions above it.
+          */}
+          <div className="change__panel" data-testid="run-handed-on">
+            <h2 className="change__panel-title">And what that handed to somebody else</h2>
+            <Queue
+              entries={estate.waitingOn(view.period).filter((entry) => entry.id.startsWith('handover:'))}
+              empty={
+                <>
+                  Nothing has been handed on. Either nothing has been decided here yet, or what was decided was accepted
+                  with a reason — which is the one of the three actions that is settled by the person taking it.
+                </>
+              }
+            />
           </div>
 
           <div className="change__panel">

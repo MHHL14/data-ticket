@@ -53,16 +53,7 @@ export function ChangeView({ view, onChange }: { view: ViewState; onChange: (nex
    * behind it cannot account for is the contradiction that costs every other
    * number on the page its credibility.
    */
-  const waiting = [
-    ...estate.session.requests.map((request) => ({
-      id: `request:${request.id}`,
-      what: `“${request.wording}” — raised out of a search that came back short`,
-      waitingOn: request.waitingOn,
-      status: 'requested' as const,
-      says: `Raised as at ${periodLabel(request.period)}, carrying ${request.carried.length} things the search already knew so that none of them is typed twice.`,
-    })),
-    ...estate.demands.flatMap((demand) => estate.demandApprovals(demand.id, view.period)),
-  ]
+  const waiting = estate.waitingOn(view.period)
 
   return (
     <section className="change" data-testid="change-view">

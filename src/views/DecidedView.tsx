@@ -1,0 +1,185 @@
+import type { ViewState } from '../routes'
+import { waysIn, wayInById } from '../model/destinations'
+import { periodLabel } from '../model/periods'
+import { Queue } from '../ui/Queue'
+import { useSession } from '../ui/SessionContext'
+
+/**
+ * WHAT YOU DECIDED, WHAT IT DID, AND WHAT YOU WOULD BE TAKING ON.
+ *
+ * The last screen, and it is about the visitor rather than about the
+ * environment. Somebody who opened a link somebody else sent them and clicked
+ * for twenty minutes has taken half a dozen decisions; the strongest possible
+ * ending is their own list of them, the figures each one moved, what is now
+ * sitting on somebody else's desk because of it, and what would have to exist
+ * for any of it to be real work rather than clicking.
+ *
+ * **The order is the argument.** What you decided first, because it is theirs.
+ * What it did second, because that is the claim. What is now waiting third,
+ * because that is the half that keeps the claim honest — deciding to correct
+ * something is not correcting it. And what you would be taking on last, because
+ * an ask made before the evidence is a pitch.
+ *
+ * **Before any decision it says so plainly.** A management team member who has
+ * read rather than clicked is not shown four empty panels; they are told they
+ * have decided nothing yet, and given the four doors.
+ */
+export function DecidedView({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
+  const { estate } = useSession()
+
+  const summary = estate.whatYouDecided(view.period)
+  const waiting = estate.waitingOn(view.period)
+
+  if (summary.empty) {
+    return (
+      <section className="change" data-testid="decided-view">
+        <header className="change__head">
+          <h1 className="list__title">What you decided</h1>
+          <hr className="list__rule" />
+        </header>
+
+        <div className="change__panel" data-testid="decided-empty">
+          <p className="change__headline">You have not decided anything yet, so there is nothing here about you.</p>
+          <p className="change__lead">
+            That is a state and not a blank screen. Everything in this environment is counted at the moment it is shown,
+            including this: the list below fills up as you settle a definition, take a row into a report of your own, or
+            decide what happens to a break in the month. Nothing is stored anywhere but in this browser, and{' '}
+            <em>Reset</em> at the top of the screen empties it again.
+          </p>
+          <p className="change__lead">Four ways in, and each of them ends in something you can decide.</p>
+          <div className="change__chips">
+            {waysIn.map((way) => (
+              <button
+                className="button button--quiet"
+                type="button"
+                key={way.id}
+                onClick={() => onChange({ ...view, destination: way.id, selected: null, path: undefined })}
+              >
+                {way.label} — {way.question}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  return (
+    <section className="change" data-testid="decided-view">
+      <header className="change__head">
+        <h1 className="list__title">What you decided</h1>
+        <hr className="list__rule" />
+        <p className="list__caption">
+          {summary.acts.length} {summary.acts.length === 1 ? 'decision' : 'decisions'}, {summary.moved.length}{' '}
+          {summary.moved.length === 1 ? 'figure' : 'figures'} moved because of them, and {waiting.length}{' '}
+          {waiting.length === 1 ? 'thing' : 'things'} now waiting on somebody who is not you. Read as at{' '}
+          {periodLabel(view.period)}, like everything else here.
+        </p>
+      </header>
+
+      <div className="change__body">
+        <section className="change__panel">
+          <h2 className="change__panel-title">What you decided</h2>
+          <ul className="change__breaks" data-testid="decided-acts">
+            {summary.acts.map((act) => (
+              <li key={act.id}>
+                <strong>{act.what}</strong> — you {act.said}, as at {periodLabel(act.period)}.
+                {act.detail !== '' && <span className="change__basis-where">“{act.detail}”</span>}
+                <span className="change__basis-where">
+                  Taken through {wayInById(act.where).label}, which is where that kind of thing is settled.
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="change__panel">
+          <h2 className="change__panel-title">What it did to the environment</h2>
+          {summary.moved.length === 0 ? (
+            <p className="change__note" data-testid="decided-moved">
+              Nothing counted moved. That is what a rejection is: a decision that nothing changes, recorded so that the
+              next person to ask does not have to decide it again.
+            </p>
+          ) : (
+            <table className="minitable" data-testid="decided-moved">
+              <thead>
+                <tr>
+                  <th>Figure</th>
+                  <th className="table__num">Before you</th>
+                  <th className="table__num">Now</th>
+                  <th>Why it moved</th>
+                </tr>
+              </thead>
+              <tbody>
+                {summary.moved.map((row) => (
+                  <tr key={row.what} data-testid={`moved-${row.what.replace(/\s+/g, '-').toLowerCase()}`}>
+                    <td>{row.what}</td>
+                    <td className="table__num">{row.from}</td>
+                    <td className="table__num">
+                      <strong>{row.to}</strong>
+                    </td>
+                    <td>
+                      <span className="table__sub">{row.because}</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+
+        <section className="change__panel" data-testid="decided-waiting">
+          <h2 className="change__panel-title">And what is now waiting on somebody else</h2>
+          <p className="change__lead">
+            This is the half that keeps the rest of the screen honest. Deciding to correct a break is not correcting it;
+            raising a request is not being answered; agreeing a definition is asking somebody to agree it. Every agent
+            in this environment prepares, and not one of them decides — so what a decision does is move work from a
+            queue nobody has looked at onto a named desk, where it sits for as long as it sits. That is the lead time,
+            and it is the only honest answer to how much of this is really automated.
+          </p>
+          <Queue
+            entries={waiting}
+            empty={
+              <>
+                Nothing is waiting on anybody. Everything you decided was settled by you — a break accepted with a
+                reason is closed by the person who accepted it, which is the one of the three actions that does not
+                hand the work on.
+              </>
+            }
+          />
+        </section>
+
+        <section className="change__panel" data-testid="decided-taking-on">
+          <h2 className="change__panel-title">And what you would be taking on</h2>
+          <p className="change__lead">
+            Every one of those decisions was taken in a place that had already said what it could not answer on its
+            own. This is that list, for the ways in you actually used — ranked by how many places in the whole
+            environment need each one, which is the only part of an investment case nobody in the room can argue away:
+            it is arrived at by adding up sentences the screens wrote about themselves, in places you clicked on the
+            way here.
+          </p>
+          <ul className="change__breaks">
+            {summary.takingOn.map((row) => (
+              <li key={row.capability.id} data-testid={`taking-${row.capability.id}`}>
+                <button
+                  className="table__name"
+                  type="button"
+                  onClick={() => onChange({ ...view, destination: 'to-be-built', selected: row.capability.id })}
+                >
+                  {row.capability.name}
+                </button>
+                <span className="tag tag--build">to build</span>
+                {!row.owned && <span className="tag tag--bad">nobody owns it</span>}
+                <span className="change__basis-where">
+                  {row.capability.purpose} Needed in {row.places}{' '}
+                  {row.places === 1 ? 'place' : 'places'} across the environment, {row.placesHere} of them on the ways in
+                  you used. Build {row.capability.build}, materiality {row.capability.materiality}.
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+    </section>
+  )
+}

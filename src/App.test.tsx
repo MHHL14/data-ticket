@@ -356,6 +356,42 @@ describe('App', () => {
   })
 
   /**
+   * ALL FOUR WAYS IN, EACH REACHING ITS OWN TRIGGER.
+   *
+   * The nav offers four occasions to arrive and each carries a count, which is
+   * an invitation to click. A way in the nav can reach and the app cannot
+   * render is a stack trace in front of the people this is being shown to; a
+   * way in that renders somebody else's screen is the nav disagreeing with the
+   * screen, which costs every other figure on the page its credibility.
+   */
+  test.each([
+    ['Explore', 'Explore'],
+    ['Change', 'Change'],
+    ['Run', /^Run · /],
+    ['Prove', /^Prove · /],
+  ])('the %s way in reaches its own screen and lands in the URL', async (label, heading) => {
+    const user = await enter()
+    await user.click(screen.getByRole('button', { name: new RegExp(`^${label}`) }))
+
+    expect(screen.getByRole('heading', { level: 1, name: heading })).toBeInTheDocument()
+    expect(window.location.hash).toContain(label.toLowerCase())
+  })
+
+  /**
+   * And where the visitor comes out. Before any decision it has to say so
+   * plainly rather than render four empty panels — a management team member who
+   * read rather than clicked is owed a sentence, not a blank.
+   */
+  test('the closing screen is reachable, and is empty but explained', async () => {
+    const user = await enter()
+    await user.click(screen.getByRole('button', { name: /^What you decided/ }))
+
+    expect(screen.getByRole('heading', { level: 1, name: 'What you decided' })).toBeInTheDocument()
+    expect(window.location.hash).toContain('decided')
+    expect(screen.getByTestId('decided-empty')).toHaveTextContent(/have not decided anything yet/i)
+  })
+
+  /**
    * A selection is an attribute on one side of that boundary and a capability
    * on the other. Carrying one across would open a drawer about something the
    * screen underneath has never heard of.
