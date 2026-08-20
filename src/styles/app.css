@@ -2704,6 +2704,43 @@
   padding-left: var(--space-xs);
 }
 
+/* What the record already decided about a question of this shape. Set on the
+   pale card surface rather than ruled, because it is neither a gap nor the
+   proposal itself — it is the ground the proposal is being taken against. */
+.proposal__precedent {
+  max-width: 86ch;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin-top: var(--space-xs);
+  background: var(--surface-card);
+  border: var(--border-default) solid var(--surface-border-light);
+  padding: var(--space-xs);
+}
+
+.proposal__precedent-list {
+  list-style: none;
+  margin: var(--space-xs) 0 0;
+  padding: 0;
+}
+
+.proposal__precedent-list li + li {
+  margin-top: var(--space-xs);
+}
+
+.proposal__precedent-what {
+  display: block;
+}
+
+.proposal__precedent-who,
+.proposal__precedent-more {
+  display: block;
+  color: var(--text-muted);
+}
+
+.proposal__precedent-more {
+  margin-top: var(--space-xs);
+}
+
 .proposal__as-at {
   color: var(--text-muted);
 }

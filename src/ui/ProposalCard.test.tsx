@@ -2,6 +2,8 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ProposalCard } from './ProposalCard'
 import { decide, termApprovalProposals, type Proposal } from '../model/proposals'
+import { EMPTY_SESSION, serialiseSession, withDecision } from '../model/session'
+import { SessionProvider } from './SessionContext'
 import { periodLabel } from '../model/periods'
 
 /**
@@ -60,6 +62,53 @@ describe('ProposalCard', () => {
     const said = screen.getByTestId('proposal-counterfactual')
     expect(said).toHaveTextContent(proposal.wouldChange.hinges)
     expect(said).toHaveTextContent(proposal.wouldChange.otherwise)
+  })
+
+  /**
+   * THE FIRST DECISION OF ITS KIND SAYS SO, AND SAYS WHAT IT BECOMES.
+   *
+   * An environment that reached for the nearest thing that looked like a
+   * precedent would be worse than one with none, because the invented one is
+   * the one that gets cited afterwards. So the empty state is where the
+   * argument is actually made rather than something to hide.
+   */
+  test('says plainly that nothing comparable has been decided, where nothing has', () => {
+    renderCard()
+
+    expect(screen.getByTestId('proposal-no-precedent')).toHaveTextContent(proposal.settles.question)
+    expect(screen.queryByTestId('proposal-precedent')).not.toBeInTheDocument()
+  })
+
+  /**
+   * And where something has, it is on the card rather than filed somewhere a
+   * person would have to go and look — which is the whole of the difference
+   * between approving as an investigation and approving as a decision.
+   */
+  test('cites a comparable earlier decision with what was decided, by which desk, and on what grounds', () => {
+    const queue = termApprovalProposals(AT_2026)
+    const reason = 'Credits may already hold this concept under another name.'
+    const earlier = decide(queue[1]!, 'reject', { reason }, AT_2026)
+
+    /*
+      Loaded from a stored file rather than pushed into state, because that is
+      the journey a colleague's session actually makes: somebody exports, sends
+      it on, and the precedent has to be there when the next person opens the
+      card.
+    */
+    const stored = serialiseSession(withDecision(EMPTY_SESSION, earlier))
+    const storage = { getItem: () => stored, setItem: () => {}, removeItem: () => {} }
+
+    render(
+      <SessionProvider storage={storage}>
+        <ProposalCard proposal={queue[0]!} decision={null} period={AT_2026} onDecide={vi.fn()} />
+      </SessionProvider>,
+    )
+
+    const cited = screen.getByTestId('proposal-precedent')
+    expect(cited).toHaveTextContent(queue[1]!.proposes)
+    expect(cited).toHaveTextContent(reason)
+    expect(cited).toHaveTextContent(queue[1]!.settles.desk)
+    expect(cited).toHaveTextContent('was declined')
   })
 
   test('accepting records the decision with no further asking', async () => {

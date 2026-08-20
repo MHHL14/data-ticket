@@ -8,8 +8,9 @@ import {
   unrequestedAttributeCount,
   useCasesForAttribute,
 } from '../model/requirements'
-import type { Decision } from '../model/proposals'
+import type { Decision, Proposal } from '../model/proposals'
 import { proposalById, termApprovalProposals, termsAwaitingApproval } from '../model/proposals'
+import { precedentsFor, type Precedent } from './precedent'
 import { periodIndex, periodLabel, type Period } from '../model/periods'
 
 import { availabilityBasis, availabilityFor, availabilityLabel, portfolioAvailability, MEANINGFUL_PRESENCE } from './availability'
@@ -494,6 +495,16 @@ interface SessionAware {
   decidedProposals: (period: Period) => { proposal: NonNullable<ReturnType<typeof proposalById>>; decision: Decision }[]
   /** What this visitor already decided about a proposal, or null. */
   decisionFor: (proposalId: string) => ReturnType<typeof decisionFor>
+  /**
+   * THE COMPARABLE EARLIER DECISIONS STANDING BEHIND ONE PROPOSAL.
+   *
+   * The compounding half of this environment's argument, and it has to be read
+   * through here for the reason everything else does: a card citing two earlier
+   * decisions while the trail two clicks away lists three would be the single
+   * contradiction this place cannot survive — and the card is where somebody is
+   * about to act on it.
+   */
+  precedentsFor: (proposal: Proposal, period: Period) => Precedent[]
   /** The session itself, for the screens whose subject is what the visitor did. */
   session: Session
 
@@ -1191,6 +1202,7 @@ export function estateWith(session: Session): Estate {
         return proposal === null ? [] : [{ proposal, decision }]
       }),
     decisionFor: (proposalId) => decisionFor(session, proposalId),
+    precedentsFor: (proposal, period) => precedentsFor(session, proposal, period),
   }
 
   return estate

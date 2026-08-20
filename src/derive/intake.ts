@@ -1,5 +1,6 @@
 import type { AvailabilityDegree, DefinitionDifference } from '../model/types'
 import type { Confidence, Counterfactual, Proposal } from '../model/proposals'
+import { DESKS, SETTLES } from '../model/proposals'
 import { lineageNodeId } from '../model/nodeIds'
 import type { RaisedDemand, RequirementOrigin, RequirementPile } from '../model/demand'
 import { ORIGIN_LABELS, PILE_LABELS, PILE_ORDER, ordinalWord } from '../model/demand'
@@ -507,6 +508,17 @@ export function proposalFor(row: DerivedRequirement, period: Period): Proposal {
     ],
     confidence: row.confidence,
     openQuestion: row.openQuestion,
+    /*
+      A row whose term nobody has agreed settles the same question the lexicon
+      queue settles — *what does this datum mean* — and it is deliberately not
+      keyed on the kind of effect. Two acts on two screens answering one
+      question have to end up in one drawer, or the record is as un-citable as
+      the one this environment is arguing about.
+    */
+    settles:
+      row.pile === 'new-term'
+        ? { question: SETTLES.meaning, desk: DESKS.lexicon }
+        : { question: SETTLES.demand, desk: DESKS.report },
     wouldChange: row.wouldChange,
     effect: { kind: 'take-requirement', demandId: row.demandId, attributeId: row.attributeId },
   }

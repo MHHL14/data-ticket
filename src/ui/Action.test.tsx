@@ -40,6 +40,7 @@ function madeUpProposal(id: string) {
       otherwise: 'Had nothing been leaning on it, this test would have proposed something else entirely.',
       turnsOn: 'term:default-status',
     },
+    settles: { question: 'a question this environment has never been asked', desk: 'somebody made up' },
     effect: { kind: 'approve-term' as const, termId: 'default-status' },
   }
 }

@@ -178,6 +178,47 @@ export interface Counterfactual {
   turnsOn: string
 }
 
+/**
+ * WHAT CLASS OF QUESTION A PROPOSAL SETTLES, AND WHOSE DESK IT IS ON.
+ *
+ * The two fields that make a decision citable afterwards. Without the first,
+ * the decision record is a list in date order and nothing in it can be found
+ * when it would be useful; without the second, a citation cannot say who took
+ * the decision, which is half of what makes a precedent worth anything.
+ *
+ * **The class is the question, not the object.** Approving a term into the
+ * lexicon and taking a requirement whose term nobody has agreed are two
+ * different acts on two different screens, and they settle exactly the same
+ * question — *what does this datum mean*. Keying comparability on the kind of
+ * effect would have put them in different drawers, which is the precise failure
+ * that makes today's decisions un-citable: they are recorded by the system that
+ * happened to record them rather than by what they answered.
+ */
+export interface Settles {
+  /** The class of question, in words. What makes one decision comparable to another. */
+  question: string
+  /** The desk the decision belongs to. A role, never a person. */
+  desk: string
+}
+
+/**
+ * The classes of question this environment records decisions about, written
+ * once. Two proposals are comparable when they carry the same one — so a
+ * literal typed into a second file is two drawers where there should be one.
+ */
+export const SETTLES = {
+  meaning: 'what a datum means',
+  demand: 'what a report is entitled to ask for',
+  deviation: 'what to do about a check that failed',
+} as const
+
+/** The desks a decision in this environment lands on. Roles, never people. */
+export const DESKS = {
+  lexicon: 'the lexicon owner',
+  report: 'the owner of the report',
+  data: 'the data owner',
+} as const
+
 export interface Proposal {
   /** Stable across renders and across a reload, because a decision names it. */
   id: string
@@ -197,6 +238,13 @@ export interface Proposal {
    * not been reasoned to — it has been asserted.
    */
   wouldChange: Counterfactual
+  /**
+   * The class of question this settles and the desk it is on, so that the
+   * decision taken on it can be cited by the next proposal asking the same
+   * thing. Required, because a decision nobody can find later is a decision
+   * that has to be taken again from nothing.
+   */
+  settles: Settles
   effect: ProposalEffect
   /** What the three actions are called on this kind of proposal. Absent means the ordinary three. */
   wording?: ActionWording
@@ -222,6 +270,24 @@ export interface Decision {
   /** Present only on a rejection: why. */
   reason?: string
   effect: ProposalEffect
+  /**
+   * WHAT WAS PROPOSED, AS IT STOOD WHEN SOMEBODY DECIDED IT.
+   *
+   * The one thing on a decision that is not derivable, beside the decision
+   * itself. Everything else here is re-counted from the estate whenever it is
+   * shown — but a proposal is a function of the estate *at the period it was
+   * made*, and by the time a later proposal wants to cite this one the estate
+   * has moved, the term may have been approved, and the proposal may no longer
+   * be made at all. Re-deriving it would be citing what the environment would
+   * say today, not what was on the table when the decision was taken.
+   *
+   * Optional so that a session written before precedent existed still reads:
+   * an older file holds decisions that are simply not citable, which is exactly
+   * what it means.
+   */
+  proposed?: string
+  /** The class of question it settled, and the desk it was on. See `Settles`. */
+  settles?: Settles
 }
 
 export interface DecisionDetail {
@@ -248,7 +314,20 @@ export function decide(
   detail: DecisionDetail,
   period: Period,
 ): Decision {
-  const base = { proposalId: proposal.id, action, period, effect: proposal.effect }
+  /*
+    What was proposed and what class of question it settled travel with the
+    decision, because a later proposal citing this one has to be able to say
+    what was decided — and by then the estate has moved past the proposal that
+    was on the table.
+  */
+  const base = {
+    proposalId: proposal.id,
+    action,
+    period,
+    effect: proposal.effect,
+    proposed: proposal.proposes,
+    settles: proposal.settles,
+  }
 
   if (action === 'adjust') {
     const adjustment = (detail.adjustment ?? '').trim()
@@ -408,6 +487,7 @@ function proposalFor(term: Term, period: Period): Proposal {
     confidence: confidenceOf(term.id, period),
     openQuestion: openQuestionOf(term),
     wouldChange: counterfactualFor(term, period),
+    settles: { question: SETTLES.meaning, desk: DESKS.lexicon },
     effect: { kind: 'approve-term', termId: term.id },
   }
 }

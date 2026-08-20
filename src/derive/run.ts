@@ -1,5 +1,6 @@
 import type { DataProductKind } from '../model/dataProducts'
 import type { Counterfactual, Proposal } from '../model/proposals'
+import { DESKS, SETTLES } from '../model/proposals'
 import { lineageNodeId } from '../model/nodeIds'
 import type { RebuildStatus, WaitedFor } from '../model/rebuilds'
 import { dataProducts, dataProductById } from '../model/dataProducts'
@@ -462,6 +463,7 @@ function proposalFor(deviation: Deviation): Proposal {
     openQuestion:
       'Whether the records are wrong or the check is. Nothing in this estate records what the delivering entity meant by these values, so a check that has failed every month may be reading a book that is perfectly correct under a definition nobody wrote down here.',
     wouldChange: counterfactualFor(deviation, months),
+    settles: { question: SETTLES.deviation, desk: DESKS.data },
     effect: {
       kind: 'decide-deviation',
       ruleId: deviation.ruleId,
