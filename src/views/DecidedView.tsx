@@ -3,6 +3,7 @@ import { waysIn, wayInById } from '../model/destinations'
 import { periodLabel } from '../model/periods'
 import { Queue } from '../ui/Queue'
 import { useSession } from '../ui/SessionContext'
+import { ToBuild } from '../ui/ObjectDrawer'
 
 /**
  * WHAT YOU DECIDED, WHAT IT DID, AND WHAT YOU WOULD BE TAKING ON.
@@ -104,10 +105,10 @@ export function DecidedView({ view, onChange }: { view: ViewState; onChange: (ne
             <table className="minitable" data-testid="decided-moved">
               <thead>
                 <tr>
-                  <th>Figure</th>
-                  <th className="table__num">Before you</th>
-                  <th className="table__num">Now</th>
-                  <th>Why it moved</th>
+                  <th scope="col">Figure</th>
+                  <th scope="col" className="table__num">Before you</th>
+                  <th scope="col" className="table__num">Now</th>
+                  <th scope="col">Why it moved</th>
                 </tr>
               </thead>
               <tbody>
@@ -168,7 +169,7 @@ export function DecidedView({ view, onChange }: { view: ViewState; onChange: (ne
                 >
                   {row.capability.name}
                 </button>
-                <span className="tag tag--build">to build</span>
+                <ToBuild />
                 {!row.owned && <span className="tag tag--bad">nobody owns it</span>}
                 <span className="change__basis-where">
                   {row.capability.purpose} Needed in {row.places}{' '}

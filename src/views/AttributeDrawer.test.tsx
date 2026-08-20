@@ -203,7 +203,8 @@ describe('AttributeDrawer', () => {
     const sourcing = screen.getByTestId('produced-by-sourcing')
     const named = within(sourcing)
       .getAllByRole('listitem')
-      .map((item) => item.textContent?.replace('to build', ''))
+      /* Stripped of the whole marker, which now carries a sentence as well as its two words. */
+      .map((item) => item.textContent?.replace(/to build — this does not exist today/, ''))
 
     expect(named).toEqual(capabilityById('availability-readiness').reads.map((id) => registerById(id).name))
   })
@@ -331,5 +332,36 @@ describe('AttributeDrawer', () => {
   test('without somewhere to send them, no such control is drawn', () => {
     render(<AttributeDrawer attributeId="collateral-value" period="2026-06" onClose={() => {}} />)
     expect(screen.queryByRole('button', { name: /Follow the chain end to end/ })).not.toBeInTheDocument()
+  })
+
+  /**
+   * A PERCENTAGE WITHOUT A DENOMINATOR IS NOT A FIGURE, IT IS A MOOD.
+   *
+   * Read by somebody who was in none of the conversations that built this, the
+   * coverage column is a number between 60 and 99 with a per-cent sign and no
+   * statement of what it is a share of. Records? Months? Entities? Attributes?
+   * Each of those would be a different claim, and two of them would make the
+   * seven-degree answer above the table read as nonsense.
+   *
+   * It is one sentence, and it goes where the table is rather than where the
+   * column is: the landing screen was deliberately cut back to a table rather
+   * than an essay, and this is the screen a reader who cares about the number
+   * has already clicked into.
+   */
+  test('says what the coverage percentages are a share of', () => {
+    render(<AttributeDrawer attributeId="days-past-due" period="2026-06" onClose={() => {}} />)
+
+    const says = screen.getByTestId('coverage-denominator')
+    expect(says).toHaveTextContent(/share of/i)
+    /* Named: what arrives populated, out of what was in scope for that entity. */
+    expect(says).toHaveTextContent(/populated/i)
+    expect(says).toHaveTextContent(/in scope/i)
+  })
+
+  test('says it beside the table rather than only when there is a table', () => {
+    render(<AttributeDrawer attributeId="days-past-due" period="2026-06" onClose={() => {}} />)
+
+    const table = screen.getByTestId('coverage-denominator').parentElement!
+    expect(within(table).getByRole('table')).toBeInTheDocument()
   })
 })

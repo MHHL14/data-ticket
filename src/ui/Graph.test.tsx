@@ -78,6 +78,37 @@ describe('Graph', () => {
     expect(items[3]!).toHaveTextContent('The step reads it.')
   })
 
+  /**
+   * EVERY EDGE, NOT JUST THE ONE THAT GOT HERE FIRST.
+   *
+   * The list carried one relation per node — the first edge reaching it — which
+   * is right for a chain that is a line and wrong for a chain that is a chain.
+   * Every real lineage walk in this environment fans in: five delivering
+   * entities into one register, four registers into one product. A reader
+   * looking at the drawing sees five lines arriving; a reader hearing the list
+   * heard one, and had no way to know the other four existed.
+   *
+   * That is the failure the automated pass structurally cannot find. axe checks
+   * that a list is a list. Whether the list says the same thing as the picture
+   * beside it is a question about meaning, and it has to be asked here.
+   */
+  test('the list carries every edge the picture draws, not only the first into each node', () => {
+    const nodes: GraphNode[] = [
+      { id: 'x', label: 'One register', lane: 'sourcing' },
+      { id: 'y', label: 'Another register', lane: 'sourcing' },
+      { id: 'z', label: 'The product both feed', lane: 'integration' },
+    ]
+    const edges: GraphEdge[] = [
+      { from: 'x', to: 'z', says: 'The first register feeds it.' },
+      { from: 'y', to: 'z', says: 'The second register feeds it.' },
+    ]
+
+    render(<Graph label="A chain that fans in" nodes={nodes} edges={edges} />)
+    const list = screen.getByRole('list', { name: /the same chain as a list/i })
+
+    for (const edge of edges) expect(list).toHaveTextContent(edge.says)
+  })
+
   test('a break is marked on the node and named in the list', () => {
     draw()
     const broken = screen.getAllByTestId('graph-node').find((node) => node.className.includes('graph__node--broken'))
@@ -116,6 +147,43 @@ describe('Graph', () => {
   test('without a handler nothing is a control at all', () => {
     draw()
     expect(screen.queryAllByRole('button')).toHaveLength(0)
+  })
+
+  /**
+   * THE CHAIN AS A FILE, BECAUSE IT IS AN ARTEFACT SOMEBODY SENDS ON.
+   *
+   * "Where did this figure come from" is the question an examiner asks and the
+   * question a colleague forwards. The answer is a chain of a dozen steps
+   * across four blocks, and a reader who can see it and not take it away is
+   * back to screenshotting a browser window — which is exactly the state this
+   * environment exists to replace.
+   *
+   * It carries every node and every edge, in the order the walk found them,
+   * because that is what the picture carries and what the list beside it
+   * carries. A file that summarised would be a third rendering of one chain,
+   * disagreeing with the other two the first time any of them changed.
+   */
+  test('the chain exports, carrying every node and every edge in walk order', async () => {
+    const user = userEvent.setup()
+    draw({ exportAs: { what: 'The chain for AnaCredit', period: '2026-06' } })
+
+    const link = screen.getByTestId('export-csv')
+    expect(link).toHaveAttribute('download', 'the-chain-for-anacredit-as-at-2026-06.csv')
+
+    await user.hover(link)
+    const file = decodeURIComponent((link.getAttribute('href') ?? '').replace(/^data:text\/csv;charset=utf-8,/, ''))
+
+    for (const node of NODES) expect(file).toContain(node.label)
+    for (const edge of EDGES) expect(file).toContain(edge.says)
+    /* And the break, which is the finding somebody is forwarding it for. */
+    expect(file).toContain('Nobody wrote down what it does.')
+    /* In walk order, so the file reads as a chain rather than as a set. */
+    expect(file.indexOf('AnaCredit')).toBeLessThan(file.indexOf('the arrears and past-due register'))
+  })
+
+  test('a drawing nobody asked to be exportable offers no file', () => {
+    draw()
+    expect(screen.queryByTestId('export-csv')).not.toBeInTheDocument()
   })
 
   test('the selected node is marked rather than merely tinted', () => {

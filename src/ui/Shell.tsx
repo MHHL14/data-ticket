@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { ViewState } from '../routes'
 import { TopBar } from './TopBar'
 import { SideNav } from './SideNav'
+import { FirstVisit } from './FirstVisit'
 
 /**
  * The frame every screen sits in: the bar across the top, the four blocks
@@ -29,7 +30,17 @@ export function Shell({
     <div className="shell">
       <TopBar view={view} onChange={onChange} />
       <SideNav view={view} onChange={onChange} />
-      <main className="shell__main">{children}</main>
+      {/*
+        The one-time explanation sits inside the scrolling area, above whatever
+        the destination renders, rather than over it. That placement is the
+        design: it is in the reading order where a reader meets it, it pushes
+        the estate down rather than covering it, and it scrolls away like
+        anything else on the page. See `FirstVisit` for why it is not a dialog.
+      */}
+      <main className="shell__main">
+        <FirstVisit view={view} onChange={onChange} />
+        {children}
+      </main>
     </div>
   )
 }

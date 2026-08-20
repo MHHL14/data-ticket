@@ -33,6 +33,7 @@ function renderList(overrides: Partial<Parameters<typeof ObjectList<Thing>>[0]> 
       ]}
       rows={things}
       rowKey={(thing) => thing.id}
+      period="2026-06"
       renderRow={(thing) => (
         <>
           <td>{thing.name}</td>
@@ -185,6 +186,7 @@ describe('ObjectList', () => {
         columns={[{ key: 'name', header: 'Name' }]}
         rows={[]}
         rowKey={(thing) => thing.id}
+        period="2026-06"
         renderRow={(thing) => <td>{thing.name}</td>}
         query="  something  "
         empty={empty}
@@ -213,6 +215,7 @@ describe('ObjectList', () => {
         columns={[{ key: 'name', header: 'Name' }]}
         rows={things}
         rowKey={(thing) => thing.id}
+        period="2026-06"
         renderRow={(thing) => <td>{thing.name}</td>}
       />,
     )
@@ -257,10 +260,95 @@ describe('ObjectList', () => {
         columns={[{ key: 'name', header: 'Name' }]}
         rows={things}
         rowKey={(thing) => thing.id}
+        period="2026-06"
         renderRow={(thing) => <td>{thing.name}</td>}
       />,
     )
     expect(container.querySelector('.list__filtered')).toBeNull()
+  })
+
+  /**
+   * EVERY ROW IS IN THE DOCUMENT, AND THAT IS A DECISION RATHER THAN AN
+   * ACCIDENT.
+   *
+   * The obvious answer to a long table is to virtualise it — draw the twenty
+   * rows in view and swap them as the reader scrolls. The measurement did not
+   * ask for it: the longest table here is two hundred and four rows inside a
+   * two-thousand-node document, which renders cold in a sixth of a second and
+   * redraws on a period change in eleven milliseconds. Buying nothing at that
+   * size would still have cost something, and the cost is what this test pins.
+   *
+   * A windowed table is a table a screen reader cannot count and a browser
+   * cannot search. `⌘F` for an attribute name that is nine hundred rows down
+   * finds nothing, because it is not there; a screen reader announcing "row 3
+   * of 20" is announcing a number about the window rather than about the
+   * estate. For an audience whose first instinct with any table is to search
+   * it, that is not a fair trade for milliseconds nobody was waiting on.
+   *
+   * So the property is written down rather than left implicit. If a later
+   * change does virtualise this table, this test fails, and whoever makes it
+   * pass has to keep every row reachable — which is exactly the conversation
+   * that should happen at that moment rather than after the demo.
+   */
+  test('puts every row in the document, however many there are', () => {
+    const many: Thing[] = Array.from({ length: 1000 }, (_, index) => ({
+      id: `thing-${index}`,
+      name: `Thing number ${index}`,
+    }))
+
+    renderList({ rows: many })
+    const table = screen.getByRole('table', { name: 'Things in the estate' })
+
+    /* Reachable to assistive technology: every row is in the accessibility tree. */
+    expect(within(table).getAllByRole('row').slice(1)).toHaveLength(many.length)
+
+    /* And to find-in-page: the last row's text is really in the document, not virtualised away. */
+    expect(screen.getByText('Thing number 999')).toBeInTheDocument()
+    expect(screen.getByText('Thing number 0')).toBeInTheDocument()
+    expect(table.querySelectorAll('tbody tr')).toHaveLength(many.length)
+  })
+
+  /**
+   * THE WAY OUT INTO SOMEBODY'S OWN WEEK.
+   *
+   * These are people who live in spreadsheets, and export is not a courtesy —
+   * it is the difference between a finding that lasted as long as the meeting
+   * and one that becomes a column in the model somebody was already building.
+   *
+   * The half that matters is that it carries **what is on screen**, filter and
+   * all. An export that quietly returns the unfiltered set hands somebody two
+   * hundred rows when they had narrowed to twelve, and nobody notices until a
+   * number in a board pack is wrong.
+   */
+  test('offers the table as a file, named for what it is and as at when', () => {
+    renderList()
+    const link = screen.getByTestId('export-csv')
+
+    expect(link).toHaveAttribute('download', 'things-in-the-estate-as-at-2026-06.csv')
+    expect(link).toHaveAccessibleName(/3 rows.*2026-06.*CSV/i)
+  })
+
+  test('the file is the rows on screen, so a filter cannot be exported past', async () => {
+    const user = userEvent.setup()
+    renderList({ rows: [things[1]!], query: 'second' })
+
+    const link = screen.getByTestId('export-csv')
+    expect(link).toHaveAttribute('download', 'things-in-the-estate-matching-second-as-at-2026-06.csv')
+    expect(link).toHaveAccessibleName(/1 row matching “second”/)
+
+    await user.hover(link)
+    const file = decodeURIComponent((link.getAttribute('href') ?? '').replace(/^data:text\/csv;charset=utf-8,/, ''))
+
+    expect(file).toContain('Name,Id')
+    expect(file).toContain('Second thing')
+    expect(file).not.toContain('First thing')
+    expect(file).not.toContain('Third thing')
+  })
+
+  /** Nothing to take away is not a file of headers. */
+  test('offers nothing over an empty table', () => {
+    renderList({ rows: [] })
+    expect(screen.queryByTestId('export-csv')).not.toBeInTheDocument()
   })
 
   /**
@@ -280,6 +368,7 @@ describe('ObjectList', () => {
         columns={[{ key: 'name', header: 'Name' }]}
         rows={things}
         rowKey={(thing) => thing.id}
+        period="2026-06"
         renderRow={(thing) => <td>{thing.name}</td>}
       />,
     )

@@ -300,6 +300,35 @@ export function App() {
    */
   const unknownSelection = selectable && view.selected !== null && !drawerOpen ? view.selected : null
 
+  /**
+   * ESCAPE CLOSES THE DRAWER.
+   *
+   * Bound here rather than inside each of the eight drawers, because there are
+   * eight of them and a key that closed seven would be worse than a key that
+   * closed none: the reader would learn it worked and then meet the one where
+   * it does not.
+   *
+   * Unconditional while a drawer is open, including from inside a text field.
+   * The alternative — escape belongs to the field the cursor is in — sounds
+   * more correct and is wrong here: nothing in this environment is a
+   * half-finished form somebody would lose, and a reader pressing escape in a
+   * drawer means close the drawer whatever their cursor happens to be sitting
+   * in. Where focus was inside the drawer, the list puts it back on the row it
+   * was opened from; see `ObjectList`.
+   */
+  useEffect(() => {
+    if (!drawerOpen) return
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      change({ ...view, selected: null })
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  })
+
   return (
     <PasswordGate>
       {/*

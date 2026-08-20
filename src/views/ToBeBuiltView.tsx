@@ -207,7 +207,9 @@ export function ToBeBuiltView({ view, onChange }: { view: ViewState; onChange: (
       ]}
       rows={rows}
       rowKey={(summary) => summary.capabilityId}
+      period={view.period}
       selected={view.selected}
+      onSelect={(summary) => onChange({ ...view, selected: summary.capabilityId })}
       renderRow={(summary) => {
         const capability = capabilityById(summary.capabilityId)
 

@@ -1,3 +1,38 @@
+/* ================================================================== FOCUS
+   A VISIBLE RING ON EVERYTHING, INCLUDING THE THINGS NOBODY REMEMBERED.
+
+   Every control in this environment already carried its own :focus-visible
+   rule, which is exactly the arrangement that fails: the ring is present on
+   every control somebody thought about and absent on the next one added. A
+   reader driving this from the keyboard does not lose a ring, they lose their
+   place — and there is no recovering it except by tabbing from the top again.
+
+   So the floor is set once, here, for anything focusable, and the bespoke
+   rules below override it wherever a surface needs a different colour. A class
+   selector plus a pseudo-class beats a bare pseudo-class, so every existing
+   rule keeps winning without being touched: the dark bar keeps its yellow,
+   because a dark-green ring on dark green is a ring nobody can see.
+
+   `--focus-ring` rather than a literal, because a focus ring is part of the
+   design system and not a decision each rule gets to take again.
+   ============================================================================ */
+:focus-visible {
+  outline: var(--focus-ring-w) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* A list beside a drawer is one tab stop, with the arrows walking it — see
+   ui/ObjectList.tsx. The stop is the row's own name button, so the ring lands
+   on the control rather than on the row; the row it sits in is tinted as well,
+   because a two-word ring nine columns from the right edge is easy to lose on
+   a wide table. Tinted-and-focused and tinted-and-selected are the same colour
+   on purpose: on a list where the selection follows the arrows they are almost
+   always the same row, and two tints competing for the same row would be a
+   distinction with nothing behind it. */
+.table tbody tr:focus-within {
+  background: var(--green-vlight);
+}
+
 /* ================================================================== SHELL
    The frame every screen sits in. Two rows and two columns: a dark green bar
    across the full width, the four blocks down a fixed left column, and the
@@ -127,6 +162,9 @@
   gap: var(--space-xs);
   border-left: var(--border-default) solid var(--border-on-dark);
   padding-left: var(--space-md);
+  /* So the import message can take the slack in the bar rather than being
+     truncated inside a group that refuses to grow. */
+  min-width: 0;
 }
 
 .shell__session-count {
@@ -135,6 +173,35 @@
   letter-spacing: var(--ls-normal);
   color: var(--yellow);
   white-space: nowrap;
+}
+
+/* What the last import did. It sits in the bar rather than in a toast, because
+   a toast that has already faded is the same as no message at all — and the
+   thing it is reporting on is the one control here that can lose an
+   afternoon's work. It stays until the next import replaces it.
+
+   Both tones are on the dark bar, so both are checked against it in
+   styles/contrast.test.ts: the ordinary one is the bar's muted tint, the wrong
+   one is the yellow the bar already uses for anything a reader must not miss.
+   Not red — there is no red in this palette, and inventing one for a message
+   about a file would be a colour nobody could learn. */
+.shell__session-said {
+  font-size: var(--fs-label-sm);
+  color: var(--text-on-dark-muted);
+  /* Takes what is left in the bar. It shrinks before it clips, and it clips
+     with an ellipsis rather than vanishing — but the sentence is written short
+     enough to fit at 1280, because a message that has to be widened to be read
+     is a message half the room will not read. */
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell__session-said--wrong {
+  color: var(--yellow);
+  font-weight: var(--fw-bold);
 }
 
 .shell__session-link {
@@ -411,8 +478,8 @@
   font: inherit;
   font-size: var(--fs-body-sm);
   font-weight: var(--fw-bold);
-  background: var(--green);
-  border: var(--border-default) solid var(--green);
+  background: var(--button-fill);
+  border: var(--border-default) solid var(--button-fill);
   border-radius: var(--radius-card);
   color: var(--white);
   padding: var(--space-xs) var(--space-md);
@@ -551,6 +618,21 @@
   margin-top: var(--space-2xs);
 }
 
+/* The way out into a spreadsheet. Quiet and in the header rather than a button
+   over the table: it is a thing you do to what you are already looking at, and
+   it should be findable without competing with the figures it sits under. Set
+   as a link because it fetches a file, and underlined because a link that is
+   only a colour is a link half the room cannot see. */
+.list__export {
+  display: inline-block;
+  margin-top: var(--space-xs);
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 /* ================================================================= FINDINGS
    The four figures that used to be four paragraphs above the table. One
    closed line by default, because the table is what this screen is for and
@@ -619,6 +701,93 @@
 
 .list__empty .button {
   margin-top: var(--space-md);
+}
+
+/* ============================================================== FIRST VISIT
+   The one-time explanation. A tinted block in the flow of the page, on the
+   same green tint as every other aside in this environment, with a square
+   border and one accent bar — not a card floating over the estate, not a
+   scrim, not a corner toast. It occupies room and then gives it back.
+
+   Every colour pairing below is one the contrast test already computes:
+   heading, body and muted text on the green tint behind a block.
+   ============================================================================ */
+.firstvisit {
+  max-width: 78ch;
+  background: var(--green-vlight);
+  border: var(--border-default) solid var(--green-light);
+  border-left: var(--accent-bar-w) solid var(--green);
+  padding: var(--space-sm) var(--space-md);
+  margin: var(--space-md) var(--space-md) 0;
+}
+
+.firstvisit__title {
+  font-size: var(--fs-heading);
+  color: var(--text-heading);
+}
+
+.firstvisit__lead {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin-top: var(--space-2xs);
+}
+
+.firstvisit__synthetic {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin-top: var(--space-xs);
+}
+
+/* Three across on a laptop, stacked below it. Never a scroller: three is a
+   number you read, and a row that scrolls is a menu with a fourth item
+   hidden in it. */
+.firstvisit__starts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(22ch, 1fr));
+  gap: var(--card-gap);
+  list-style: none;
+  margin-top: var(--space-sm);
+  padding: 0;
+}
+
+.firstvisit__start {
+  display: block;
+  width: 100%;
+  height: 100%;
+  text-align: left;
+  cursor: pointer;
+  background: var(--surface-white);
+  border: var(--border-default) solid var(--green-light);
+  border-radius: var(--radius-card);
+  padding: var(--space-xs) var(--space-sm);
+  font-family: inherit;
+}
+
+.firstvisit__start:hover {
+  border-color: var(--green);
+}
+
+.firstvisit__start:focus-visible {
+  outline: var(--border-strong) solid var(--green-dark);
+  outline-offset: 2px;
+}
+
+.firstvisit__start-label {
+  display: block;
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-heading);
+}
+
+.firstvisit__start-says {
+  display: block;
+  font-size: var(--fs-label);
+  color: var(--text-muted);
+  margin-top: var(--space-2xs);
+}
+
+.firstvisit__dismiss {
+  margin-top: var(--space-sm);
 }
 
 /* =============================================================== PLACEHOLDER
@@ -980,8 +1149,8 @@
   font-size: var(--fs-body-sm);
   font-weight: var(--fw-bold);
   color: var(--white);
-  background: var(--green);
-  border: var(--border-default) solid var(--green);
+  background: var(--button-fill);
+  border: var(--border-default) solid var(--button-fill);
   border-radius: var(--radius-card);
   padding: var(--space-xs) var(--space-md);
   cursor: pointer;
@@ -1162,6 +1331,17 @@
    arrived. The cells are square-ish and small enough that four and a half
    years fit inside a 340px drawer without scrolling anything.
    ============================================================================ */
+/* A list, drawn as a strip. It is a <ul> of years each holding a <ul> of
+   months — see views/EntityDrawer.tsx for why: fifty-four empty spans with
+   their answer in a tooltip is a picture of an answer, not an answer. The
+   list markers are removed here rather than the list being avoided there. */
+.strip,
+.strip__months {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
 .strip {
   display: flex;
   flex-direction: column;
@@ -1197,20 +1377,40 @@
 
 /* Met what was agreed, arrived short of it, arrived late. Three tones, and no
    gradient of completeness behind them: a shade a reader has to decode against
-   a legend is a figure pretending to be a picture. */
+   a legend is a figure pretending to be a picture.
+
+   THREE FILLS ALONE WERE NOT THREE STATES. A reader who cannot separate the
+   green from the yellow, a printer with no colour in it and a projector at the
+   far end of a room all reduce this strip to one tone with three shades — and
+   the whole finding it exists to make is that one of the three keeps landing
+   in the same month every year. So each state also has a shape: solid, hollow,
+   and hatched. That is the argument the chain drawing already makes about its
+   dashed edges, applied to the one figure here that had not had it made about
+   it. */
 .strip__cell--met {
   background: var(--green);
   border-color: var(--green-mid);
 }
 
+/* Hollow: the fill is pale and the border carries it, so a short month reads
+   as an outline rather than as a lighter version of a full one. */
 .strip__cell--short {
   background: var(--green-lighter);
-  border-color: var(--green-light);
+  border-color: var(--green-mid);
+  border-width: var(--border-strong);
 }
 
+/* Hatched, which survives greyscale where a yellow does not. */
 .strip__cell--late {
-  background: var(--yellow);
-  border-color: var(--olive-green);
+  background:
+    repeating-linear-gradient(
+      45deg,
+      var(--yellow) 0,
+      var(--yellow) 2px,
+      var(--dark-grey) 2px,
+      var(--dark-grey) 3px
+    );
+  border-color: var(--dark-grey);
 }
 
 .strip__legend {
@@ -1233,14 +1433,24 @@
   border-color: var(--green-mid);
 }
 
+/* The legend carries the same three shapes, or it is a legend for a different
+   picture. */
 .strip__key--short {
   background: var(--green-lighter);
-  border-color: var(--green-light);
+  border-color: var(--green-mid);
+  border-width: var(--border-strong);
 }
 
 .strip__key--late {
-  background: var(--yellow);
-  border-color: var(--olive-green);
+  background:
+    repeating-linear-gradient(
+      45deg,
+      var(--yellow) 0,
+      var(--yellow) 2px,
+      var(--dark-grey) 2px,
+      var(--dark-grey) 3px
+    );
+  border-color: var(--dark-grey);
 }
 
 /* ====================================================================== BARS
@@ -3082,4 +3292,125 @@
   max-height: 32em;
   overflow: auto;
   white-space: pre-wrap;
+}
+
+/* ============================================================== ASSUMPTIONS
+   The six boxes on the provenance page a reader who disagrees can type into.
+
+   Same square card as the tiers directly above it and the same left accent
+   bar, because it is the third thing in one reading and a different shape here
+   would read as a different kind of claim. The bar is yellow rather than green
+   — the environment's own marker for something a person has to look at — since
+   this is the one block on the page that is not a statement but an invitation.
+   ------------------------------------------------------------------------- */
+.assume {
+  background: var(--surface-card);
+  border: var(--border-default) solid var(--surface-border);
+  border-left: var(--accent-bar-w) solid var(--yellow);
+  max-width: 72ch;
+  margin: var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+}
+
+.assume__title {
+  font-size: var(--fs-subheading);
+  color: var(--text-heading);
+}
+
+.assume__lead {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin-top: var(--space-xs);
+}
+
+.assume__list {
+  list-style: none;
+  margin: var(--space-sm) 0 0;
+  padding: 0;
+}
+
+/*
+  A grid rather than a flex row, so that the six labels, the six boxes and the
+  six markers each line up in their own column. Read down, a stranger sees a
+  column of names, a column of numbers and a column of words — which is the
+  shape a spreadsheet reader is already fluent in.
+*/
+.assume__row {
+  display: grid;
+  grid-template-columns: 12ch auto 1fr;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-2xs) 0;
+}
+
+.assume__row + .assume__row {
+  border-top: var(--border-default) solid var(--surface-border-light);
+}
+
+.assume__label {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  font-weight: var(--fw-bold);
+}
+
+.assume__field {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2xs);
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+}
+
+.assume__input {
+  width: 6ch;
+  padding: var(--space-2xs);
+  border: var(--border-default) solid var(--surface-border);
+  background: var(--surface-white);
+  color: var(--text-body);
+  font-family: var(--font-base);
+  font-size: var(--fs-body-sm);
+  text-align: right;
+}
+
+.assume__input:focus-visible {
+  outline: var(--focus-ring-w) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.assume__moved {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2xs);
+}
+
+/*
+  The untouched state is muted and the adjusted one is not, so that a reader
+  scanning the column finds the ones they moved without reading any of them.
+  It is never colour alone: the adjusted row carries the words "you set this".
+*/
+.assume__moved--none {
+  color: var(--text-muted);
+}
+
+.assume__recount {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  border-top: var(--border-default) solid var(--surface-border);
+  margin-top: var(--space-sm);
+  padding-top: var(--space-xs);
+}
+
+.assume__adjusted {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  background: var(--status-amber-bg);
+  border: var(--border-default) solid var(--yellow-light);
+  margin-top: var(--space-xs);
+  padding: var(--space-xs);
+}
+
+.assume__adjusted .button {
+  margin-top: var(--space-xs);
 }

@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import type { BlockId } from '../model/types'
 import { blocks } from '../model/blocks'
+import { toCsv } from './csv'
+import { ExportCsv } from './ExportCsv'
 
 /**
  * A CANVAS FOR ONE CHAIN, IN FOUR LANES.
@@ -85,6 +87,47 @@ function position(node: GraphNode, row: number): { x: number; y: number } {
   return { x: laneIndex(node.lane) * (LANE_WIDTH + LANE_GAP), y: HEADER_HEIGHT + row * ROW_HEIGHT }
 }
 
+/**
+ * THE CHAIN AS A FILE.
+ *
+ * *Where did this figure come from* is the question an examiner asks and the
+ * question a colleague forwards, and its answer is a dozen steps across four
+ * blocks. A reader who can see that and not take it away is back to
+ * screenshotting a browser window, which is the state this environment exists
+ * to replace.
+ *
+ * Built from the same nodes and edges the picture and the list are built from,
+ * in the same walk order, so the three cannot disagree. Every edge into a node
+ * is carried, not the first — for the reason the list carries every edge: real
+ * chains here fan in, and a file naming one of five arrivals would be a
+ * different chain from the one drawn beside it.
+ */
+function chainCsv(nodes: GraphNode[], edges: GraphEdge[]): string {
+  const rowOf = new Map(nodes.map((node, row) => [node.id, row]))
+
+  const rows: string[][] = [['Step', 'Block', 'Name', 'What it is', 'Reached by', 'Not in the estate', 'Broken']]
+
+  nodes.forEach((node, row) => {
+    const via = edges.filter(
+      (edge) =>
+        (edge.to === node.id && (rowOf.get(edge.from) ?? Number.POSITIVE_INFINITY) < row) ||
+        (edge.from === node.id && (rowOf.get(edge.to) ?? Number.POSITIVE_INFINITY) < row),
+    )
+
+    rows.push([
+      String(row + 1),
+      blocks[laneIndex(node.lane)]!.label,
+      node.label,
+      node.sub ?? '',
+      via.map((edge) => edge.says).join('\n'),
+      via.some((edge) => edge.missing === true) ? 'yes' : '',
+      node.broken === true ? (node.breakSays ?? 'yes') : '',
+    ])
+  })
+
+  return toCsv(rows)
+}
+
 export function Graph({
   label,
   nodes,
@@ -92,6 +135,7 @@ export function Graph({
   selected,
   onSelect,
   caption,
+  exportAs,
 }: {
   /** What the drawing is called to anything not looking at pixels. */
   label: string
@@ -102,6 +146,12 @@ export function Graph({
   /** Opens the node's own drawer. Only ever called for a node marked openable. */
   onSelect?: (nodeId: string) => void
   caption?: ReactNode
+  /**
+   * What the file would be called, where the drawing is one somebody would send
+   * on. Absent means no export, which is right for a drawing that is an
+   * illustration rather than an answer.
+   */
+  exportAs?: { what: string; period: string }
 }) {
   const rowOf = new Map(nodes.map((node, row) => [node.id, row]))
   const width = blocks.length * (LANE_WIDTH + LANE_GAP) - LANE_GAP
@@ -194,6 +244,22 @@ export function Graph({
       {caption !== undefined && <p className="graph__caption">{caption}</p>}
 
       {/*
+        The chain as a file. Through the same control every table uses, so it
+        builds when the pointer arrives rather than on every redraw, and so a
+        click that never hovered first still downloads something — which is the
+        bug this had of its own before the two were one component.
+      */}
+      {exportAs !== undefined && nodes.length > 0 && (
+        <ExportCsv
+          build={() => chainCsv(nodes, edges)}
+          what={exportAs.what}
+          period={exportAs.period}
+          rows={nodes.length}
+          label="Export this chain"
+        />
+      )}
+
+      {/*
         THE SAME CHAIN, AS TEXT. Not a fallback and not a summary: the same
         nodes, in the same order, each carrying the lane it sits in, the
         relation that reached it and whatever is broken about it. This is what
@@ -204,14 +270,24 @@ export function Graph({
       <ol className="graph__list" aria-label={`${label} — the same chain as a list`}>
         {nodes.map((node, row) => {
           /*
-            The relation that got here: the first edge touching this node whose
-            other end is already behind us in the reading order. Not "the edge
-            pointing at it" — a walk upstream traverses every edge backwards,
-            so the origin has edges pointing at it and was reached by none of
-            them, and taking the direction on trust would give the first box a
-            relation it did not arrive through.
+            THE RELATIONS THAT GOT HERE — ALL OF THEM.
+
+            Every edge touching this node whose other end is already behind us
+            in the reading order. Not "the edge pointing at it": a walk upstream
+            traverses every edge backwards, so the origin has edges aimed at it
+            and arrived through none of them, and taking the direction on trust
+            would give the first box a relation it did not arrive through.
+
+            And not *the first* such edge, which is what this was. Every real
+            chain in this estate fans in — five entities into one register, four
+            registers into one product — so the drawing showed five lines
+            arriving while the list named one, and a reader who could only use
+            the list had no way to know the other four were there. A list that
+            carries less than the picture beside it is not an alternative to the
+            picture; it is a summary of it, which is the thing this file's own
+            header says it must not be.
           */
-          const via = edges.find(
+          const via = edges.filter(
             (edge) =>
               (edge.to === node.id && (rowOf.get(edge.from) ?? Number.POSITIVE_INFINITY) < row) ||
               (edge.from === node.id && (rowOf.get(edge.to) ?? Number.POSITIVE_INFINITY) < row),
@@ -222,12 +298,12 @@ export function Graph({
               <span className="graph__list-lane">{blocks[laneIndex(node.lane)]!.label}</span>
               <span className="graph__list-label">{node.label}</span>
               {node.sub !== undefined && <span className="graph__list-sub">{node.sub}</span>}
-              {via !== undefined && (
-                <span className="graph__list-via">
-                  {via.missing ? 'Nothing in the estate records this step · ' : ''}
-                  {via.says}
+              {via.map((edge, index) => (
+                <span className="graph__list-via" key={`${edge.from}->${edge.to}:${index}`}>
+                  {edge.missing ? 'Nothing in the estate records this step · ' : ''}
+                  {edge.says}
                 </span>
-              )}
+              ))}
               {node.broken === true && node.breakSays !== undefined && (
                 <span className="graph__list-break" data-testid="graph-break">
                   {node.breakSays}

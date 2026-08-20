@@ -171,7 +171,8 @@ describe('ObjectDrawer', () => {
 
     const named = within(screen.getByTestId('produced-by-meaning'))
       .getAllByRole('listitem')
-      .map((item) => item.textContent?.replace('to build', ''))
+      /* Stripped of the whole marker, which now carries a sentence as well as its two words. */
+      .map((item) => item.textContent?.replace(/to build — this does not exist today/, ''))
 
     expect(named).toEqual(capabilityById('frim-bldm-proposal').reads.map((id) => registerById(id).name))
   })
@@ -196,6 +197,58 @@ describe('ObjectDrawer', () => {
       'to build',
     )
     expect(within(footer).getByText(registerById('lexicon').name).closest('li')).not.toHaveTextContent('to build')
+  })
+
+  /**
+   * A MARKER A SCREEN READER CANNOT TELL FROM A NAME IS NOT A MARKER.
+   *
+   * The tag read "to build" and nothing else, sitting immediately after the
+   * name of the thing it qualifies. Read aloud, the line came out as "the
+   * structured lexicon index to build" — which is a plausible name for a
+   * register, and gives a listener no way to know they have just been told the
+   * most important thing on the screen: that this does not exist.
+   *
+   * Nothing automated finds this. The markup is valid, the text is real, the
+   * contrast is fine; it is simply ambiguous, and only reading it aloud
+   * discovers that. The tag now says what it means in words that cannot be
+   * heard as part of a name, without changing what is drawn.
+   */
+  test('the to-build marker says what it means rather than trailing a name', () => {
+    renderDrawer({
+      answers: {
+        meaning: { place: 'test-drawer:meaning', body: <p>What it is.</p> },
+        sourcing: { body: <p>Where it came from.</p> },
+        build: { body: <p>How it was made.</p> },
+        assurance: { body: <p>Whether it can be proved.</p> },
+      },
+    })
+
+    const marked = within(screen.getByTestId('produced-by-meaning'))
+      .getByText(registerById('structured-lexicon-index').name)
+      .closest('li')!
+
+    expect(marked).toHaveTextContent(/to build/)
+    expect(marked).toHaveTextContent(/does not exist/i)
+  })
+
+  /**
+   * And the marker that means nothing is hidden rather than merely quiet. A
+   * decorative shape that a screen reader announces is noise in exactly the
+   * place the environment is trying hardest to be precise.
+   */
+  test('a decorative mark is not announced at all', () => {
+    const { container } = renderDrawer({
+      answers: {
+        meaning: { place: 'test-drawer:meaning', body: <p>What it is.</p> },
+        sourcing: { body: <p>Where it came from.</p> },
+        build: { body: <p>How it was made.</p> },
+        assurance: { body: <p>Whether it can be proved.</p> },
+      },
+    })
+
+    for (const decorative of container.querySelectorAll('.arch__cap-mark, .strip__key, svg.graph__edges')) {
+      expect(decorative.getAttribute('aria-hidden')).toBe('true')
+    }
   })
 
   test('a section resting on nothing that has to be built carries no footer', () => {

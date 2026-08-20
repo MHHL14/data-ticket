@@ -9,7 +9,7 @@ import { BOOKS_CLOSE_DAY } from '../../model/rebuilds'
 import { ProposalCard } from '../../ui/ProposalCard'
 import { Queue } from '../../ui/Queue'
 import { useSession } from '../../ui/SessionContext'
-import { capabilityAt } from '../../ui/ObjectDrawer'
+import { capabilityAt, ToBuild} from '../../ui/ObjectDrawer'
 
 export { touchpoints } from './runTouchpoints'
 
@@ -140,7 +140,7 @@ export function RunView({ view, onChange }: { view: ViewState; onChange: (next: 
 
             <p className="callout__requires">
               Requires · {capabilityAt(touchpoints, 'run-view:decision').name}
-              <span className="tag tag--build">to build</span>
+              <ToBuild />
             </p>
           </div>
 
@@ -174,7 +174,7 @@ export function RunView({ view, onChange }: { view: ViewState; onChange: (next: 
             </p>
             <p className="callout__requires">
               Requires · {capabilityAt(touchpoints, 'run-view:deviation').name}
-              <span className="tag tag--build">to build</span>
+              <ToBuild />
             </p>
           </div>
         </section>
@@ -207,11 +207,11 @@ function FromThePeriod({ view, onOpen }: { view: ViewState; onOpen: (deviation: 
         <table className="minitable">
           <thead>
             <tr>
-              <th>Entity</th>
-              <th className="table__num">Landed on day</th>
-              <th className="table__num">Agreed by day</th>
-              <th className="table__num">Completeness</th>
-              <th>Against the agreement</th>
+              <th scope="col">Entity</th>
+              <th scope="col" className="table__num">Landed on day</th>
+              <th scope="col" className="table__num">Agreed by day</th>
+              <th scope="col" className="table__num">Completeness</th>
+              <th scope="col">Against the agreement</th>
             </tr>
           </thead>
           <tbody>
@@ -236,7 +236,7 @@ function FromThePeriod({ view, onOpen }: { view: ViewState; onOpen: (deviation: 
         </table>
         <p className="callout__requires">
           Requires · {capabilityAt(touchpoints, 'run-view:arrivals').name}
-          <span className="tag tag--build">to build</span>
+          <ToBuild />
         </p>
       </section>
 
@@ -250,10 +250,10 @@ function FromThePeriod({ view, onOpen }: { view: ViewState; onOpen: (deviation: 
         <table className="minitable">
           <thead>
             <tr>
-              <th>Product</th>
-              <th className="table__num">Ran on day</th>
-              <th>Outcome</th>
-              <th>What held it up</th>
+              <th scope="col">Product</th>
+              <th scope="col" className="table__num">Ran on day</th>
+              <th scope="col">Outcome</th>
+              <th scope="col">What held it up</th>
             </tr>
           </thead>
           <tbody>
@@ -380,7 +380,7 @@ function FromAReport({
         </ul>
         <p className="callout__requires">
           Requires · {capabilityAt(touchpoints, 'run-view:report').name}
-          <span className="tag tag--build">to build</span>
+          <ToBuild />
         </p>
       </section>
 
@@ -389,9 +389,9 @@ function FromAReport({
         <table className="minitable">
           <thead>
             <tr>
-              <th>Run</th>
-              <th className="table__num">Ran on day</th>
-              <th>Outcome</th>
+              <th scope="col">Run</th>
+              <th scope="col" className="table__num">Ran on day</th>
+              <th scope="col">Outcome</th>
             </tr>
           </thead>
           <tbody>

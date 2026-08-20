@@ -17,6 +17,7 @@ import { blockCount, requirementTotal, termTotal, termTotalAsAt, underneathCount
 import { attributes } from '../model/attributes'
 import { conflictCount, conflictForTerm, conflicts } from './conflicts'
 import { coverageForAttribute, overallCoverage } from './coverage'
+import { entities } from '../model/entities'
 import { sortByDemand } from './attributeOrder'
 import {
   attributesInNoProduct,
@@ -108,6 +109,7 @@ import {
   packAssembly,
   reproduce,
 } from './prove'
+import { byIdAndPeriod, byPeriod } from './periodCache'
 
 /**
  * THE ESTATE AS THIS VISITOR HAS LEFT IT.
@@ -272,9 +274,14 @@ const PASSED_THROUGH = {
     it. They are session-aware below.
   */
 
-  /* What arrived, and how completely. History, and a decision cannot rewrite it. */
-  coverageForAttribute,
-  overallCoverage,
+  /*
+    What arrived, and how completely. History, and a decision cannot rewrite it.
+
+    The two coverage readers left this object for the memo below — not because a
+    decision reaches them, which it does not, but because the requirements table
+    asks both of them once per row over two hundred rows. See `periodCache.ts`
+    for why a memo is allowed here at all and what it is not allowed to be.
+  */
   timelinessFor,
   timelinessHistory,
   latenessPatterns,
@@ -311,10 +318,14 @@ const PASSED_THROUGH = {
   leadTimeFor,
   runsAfterTheClose,
 
-  /* What ran, what it found, and what stands over it. */
+  /*
+    What ran, what it found, and what stands over it. `openDeviations` left this
+    object for the memo below: it is read three times over on the Run screen and
+    twice more by the closing screen, and it is the second heaviest derivation
+    in the environment at the size the estate has grown to.
+  */
   assuranceOf,
   deviationsForAttribute,
-  openDeviations,
   qualityAsAt,
   qualityForEntity,
   standingDeviations,
@@ -335,9 +346,11 @@ const PASSED_THROUGH = {
     deviation. Approving a term that nobody deviates from yet creates no
     conflict — the demand side of a conflict is a requirement, which arrives
     with the Change trigger and not with this decision.
+
+    `conflicts` and `conflictCount` are in the memo below rather than here: the
+    requirements screen counts the same conflict set twice in one render, once
+    for the marker on each row and once for the figure under the table.
   */
-  conflicts,
-  conflictCount,
   conflictForTerm,
 
   /*
@@ -374,8 +387,11 @@ const PASSED_THROUGH = {
   deviationId,
   parseDeviationId,
 
-  /* The chain, drawn from relations the models already express. */
-  brokenChains,
+  /*
+    The chain, drawn from relations the models already express. `brokenChains`
+    is in the memo below: at 1.5 ms it is the single heaviest derivation here,
+    and the lineage screen reads it on every render.
+  */
   lineageNodeId,
   parseLineageNodeId,
   walk,
@@ -425,6 +441,35 @@ interface SessionAware {
   availabilityBasis: (attributeId: string, period: Period) => ReturnType<typeof availabilityBasis>
   availabilityFor: (attributeId: string, period: Period) => ReturnType<typeof availabilityFor>
   portfolioAvailability: (useCaseId: string, period: Period) => ReturnType<typeof portfolioAvailability>
+
+  /* ------------------------- counted once per reading, never once per row */
+
+  /**
+   * The seven figures the tables ask for over and over inside one render.
+   *
+   * They are exactly the ones in `periodCache.ts` — a memo scoped to this
+   * estate, thrown away with it the moment a decision rebuilds it. Nothing
+   * about the answers changes; what changes is that two hundred rows asking the
+   * same question of the same period get one answer computed once instead of
+   * two hundred identical ones.
+   */
+  coverageForAttribute: (attributeId: string, period: Period) => ReturnType<typeof coverageForAttribute>
+  overallCoverage: (attributeId: string, period: Period) => number
+  /**
+   * THE ASSUMPTIONS THIS VISITOR HAS SET, AND WHAT THE RECORD SAYS.
+   *
+   * Both, in one reading, because the screen offering the adjustment has to
+   * show it *as* an adjustment: a control that silently replaced 98% with 60%
+   * would have turned a labelled assumption into an unannounced one, which is
+   * the exact failure the three provenance tiers exist to prevent. What comes
+   * back is the record's figure and the one in force, per entity, so that the
+   * page can print both without doing the arithmetic itself.
+   */
+  assumptions: () => Assumption[]
+  conflicts: (period: Period) => ReturnType<typeof conflicts>
+  conflictCount: (period: Period) => number
+  openDeviations: (period: Period) => ReturnType<typeof openDeviations>
+  brokenChains: (period: Period) => ReturnType<typeof brokenChains>
   /** Two consumers reconciled, on the wording that holds — adjustments included. */
   reconciliationsFor: (termId: string, period: Period) => ReturnType<typeof reconciliationsFor>
   approvedAsAt: (term: Term, period: Period) => boolean
@@ -555,6 +600,25 @@ interface SessionAware {
   whatYouDecided: (period: Period) => WhatYouDecided
 }
 
+/**
+ * One adjustable assumption, as the provenance page reads it.
+ *
+ * `record` is what the environment shipped and `inForce` is what is being
+ * counted with; `adjusted` says whether a person put them apart. Three fields
+ * rather than two, because "adjusted to the same number" and "never touched"
+ * are different statements about the visitor and only one of them may follow
+ * the record if the record ever moves.
+ */
+export interface Assumption {
+  entityId: string
+  entityName: string
+  /** What the record assumes this entity delivers, as a share of its book. */
+  record: number
+  /** What is being counted with — the record's figure, or the visitor's. */
+  inForce: number
+  adjusted: boolean
+}
+
 /** One entry of the single queue. Shaped as the queue component reads it. */
 export interface Waiting {
   id: string
@@ -589,9 +653,16 @@ export type Estate = typeof PASSED_THROUGH & SessionAware
  * The estate, read through one visitor's decisions.
  *
  * Cheap to build — it binds functions, it computes nothing — so a screen may
- * call it per render. What it must not do is cache a figure: every number in
- * this environment is counted at the moment it is shown, and a session layer
- * that memoised results would be the first place that stopped being true.
+ * call it per render. What it must not do is hold a figure past the reading it
+ * was counted in: every number in this environment is counted at the moment it
+ * is shown, and a session layer that remembered results across a decision would
+ * be the first place that stopped being true.
+ *
+ * **A memo inside one reading is a different thing, and there is one.** Seven
+ * figures the tables ask for once per row are counted once per period per
+ * estate instead — see `periodCache.ts`, which sets out exactly what that is
+ * allowed to be and why it cannot outlive a decision. The estate object is
+ * rebuilt whenever the session changes, so the memo dies with it.
  */
 /** Seven degrees, all at nought. One object, so a caller cannot forget one of them. */
 const EMPTY_DEGREES: Record<AvailabilityDegree, number> = {
@@ -607,8 +678,49 @@ const EMPTY_DEGREES: Record<AvailabilityDegree, number> = {
 export function estateWith(session: Session): Estate {
   const overlay = overlayOf(session)
 
+  /**
+   * WHAT THIS VISITOR BELIEVES, THREADED THE SAME WAY THE OVERLAY IS.
+   *
+   * An adjusted assumption is a second overlay and not a second mechanism: it
+   * arrives as an argument to the pure derivations below, it is rebuilt with
+   * this estate, and the memo underneath it dies with the estate — so a figure
+   * counted before the adjustment cannot outlive it. That is the whole reason
+   * this belongs in the session layer rather than in a store of its own.
+   */
+  const assumed = session.assumedCoverage
+
   /** One of the visitor's reports, or null where the id names one of the ten. */
   const demand = (id: string): RaisedDemand | null => demandById(session, id)
+
+  /**
+   * THE FIGURES A TABLE ASKS FOR ONCE PER ROW, COUNTED ONCE PER PERIOD.
+   *
+   * Built here rather than at module level, which is the whole of the argument:
+   * these live on this estate, this estate is rebuilt whenever the session
+   * changes, so no entry can answer past a decision. `periodCache.test.ts`
+   * checks each of them against the uncached function across a sample of
+   * periods, because a memo that disagrees with the thing it memoises is the
+   * one bug this environment could not survive.
+   */
+  const cachedCoverageForAttribute = byIdAndPeriod((attributeId: string, period: Period) =>
+    coverageForAttribute(attributeId, period, assumed),
+  )
+  const cachedOverallCoverage = byIdAndPeriod((attributeId: string, period: Period) =>
+    overallCoverage(attributeId, period, assumed),
+  )
+  const cachedConflicts = byPeriod(conflicts)
+  const cachedConflictCount = byPeriod(conflictCount)
+  const cachedOpenDeviations = byPeriod(openDeviations)
+  const cachedBrokenChains = byPeriod(brokenChains)
+  const cachedAvailabilityFor = byIdAndPeriod((attributeId: string, period: Period) =>
+    availabilityFor(attributeId, period, overlay, assumed),
+  )
+  const cachedUseCasesForAttribute = byIdAndPeriod((attributeId: string, period: Period) => [
+    ...useCasesForAttribute(attributeId, period),
+    ...demandRequirements(session, period)
+      .filter((requirement) => requirement.attributeId === attributeId)
+      .map((requirement) => requirement.useCaseId),
+  ])
 
   /**
    * EVERYTHING ON A DESK, WHICHEVER DOOR IT CAME THROUGH.
@@ -655,6 +767,32 @@ export function estateWith(session: Session): Estate {
     ...PASSED_THROUGH,
     session,
 
+    /* ------------------------- counted once per reading, never once per row */
+
+    coverageForAttribute: cachedCoverageForAttribute,
+    overallCoverage: cachedOverallCoverage,
+    /*
+      Both figures per entity, because the page offering the adjustment has to
+      print the record beside the one in force. Not memoised and not needing to
+      be: it is six entities read straight off the record, and it is asked once
+      per rendering of one screen.
+    */
+    assumptions: () =>
+      entities.map((entity) => {
+        const believed = assumed[entity.id]
+        return {
+          entityId: entity.id,
+          entityName: entity.name,
+          record: entity.targetCoverage,
+          inForce: believed ?? entity.targetCoverage,
+          adjusted: believed !== undefined,
+        }
+      }),
+    conflicts: cachedConflicts,
+    conflictCount: cachedConflictCount,
+    openDeviations: cachedOpenDeviations,
+    brokenChains: cachedBrokenChains,
+
     /* ------------------------------------- the estate, plus what was raised */
 
     /**
@@ -681,12 +819,16 @@ export function estateWith(session: Session): Estate {
       const raised = demand(id)
       return raised === null ? useCaseById(id) : demandConsumer(session, raised, period)
     },
-    useCasesForAttribute: (attributeId, period) => [
-      ...useCasesForAttribute(attributeId, period),
-      ...demandRequirements(session, period)
-        .filter((requirement) => requirement.attributeId === attributeId)
-        .map((requirement) => requirement.useCaseId),
-    ],
+    /*
+      Memoised for the reason the coverage readers are: the requirements table
+      asks it once per row, the lineage screen asks it once per attribute to
+      build its anchor list, and both then ask it again on the next render. The
+      visitor's own reports are folded in inside the memo rather than outside
+      it, so the answer that is cached is the whole answer — an eleventh
+      consumer added on top of a cached ten would be the one place a raised
+      report could go missing.
+    */
+    useCasesForAttribute: cachedUseCasesForAttribute,
     requirementsForUseCase: (useCaseId, period) =>
       isDemandId(useCaseId)
         ? demandRequirements(session, period).filter((requirement) => requirement.useCaseId === useCaseId)
@@ -734,7 +876,7 @@ export function estateWith(session: Session): Estate {
       forDemand(
         id,
         period,
-        (found) => demandAvailability(found, period, takenBy(session, id), overlay),
+        (found) => demandAvailability(found, period, takenBy(session, id), overlay, assumed),
         { rows: [], counts: EMPTY_DEGREES, summary: { usable: 0, decision: 0, agreement: 0 }, says: '' },
       ),
     demandGaps: (id, period) =>
@@ -871,9 +1013,9 @@ export function estateWith(session: Session): Estate {
           )
     },
     undecidedDeviations: (period) =>
-      openDeviations(period).filter((deviation) => decisionFor(session, deviationId(deviation)) === null),
+      cachedOpenDeviations(period).filter((deviation) => decisionFor(session, deviationId(deviation)) === null),
     decidedDeviations: (period) =>
-      openDeviations(period).flatMap((deviation) => {
+      cachedOpenDeviations(period).flatMap((deviation) => {
         const decision = decisionFor(session, deviationId(deviation))
         return decision === null ? [] : [{ deviation, decision }]
       }),
@@ -894,7 +1036,7 @@ export function estateWith(session: Session): Estate {
         (total, raised) => total + demandConflicts(raised, period, takenBy(session, raised.id), overlay).length,
         0,
       )
-      const undecided = openDeviations(period).filter(
+      const undecided = cachedOpenDeviations(period).filter(
         (deviation) => decisionFor(session, deviationId(deviation)) === null,
       ).length
 
@@ -931,7 +1073,7 @@ export function estateWith(session: Session): Estate {
         },
         {
           what: 'Breaks of the month waiting on a decision',
-          from: openDeviations(period).length,
+          from: cachedOpenDeviations(period).length,
           to: undecided,
           because: 'None of the three actions makes a check stop failing. What changes is that the break is no longer sitting on a desk with nobody’s view on it.',
         },
@@ -963,7 +1105,7 @@ export function estateWith(session: Session): Estate {
       id === 'change'
         ? waitingOn(period).length
         : id === 'run'
-          ? openDeviations(period).filter((deviation) => decisionFor(session, deviationId(deviation)) === null).length
+          ? cachedOpenDeviations(period).filter((deviation) => decisionFor(session, deviationId(deviation)) === null).length
           : /*
               Prove counts the critical elements nothing is watching, which is
               the population its coverage path lists — and it is plan 5's own
@@ -972,9 +1114,9 @@ export function estateWith(session: Session): Estate {
             id === 'prove'
             ? coverageOfControlsAsAt(period).uncovered
             : wayInCount(id, period, overlay),
-    lookUp: (query, period) => lookUp(query, period, overlay),
-    availabilityBasis: (attributeId, period) => availabilityBasis(attributeId, period, overlay),
-    availabilityFor: (attributeId, period) => availabilityFor(attributeId, period, overlay),
+    lookUp: (query, period) => lookUp(query, period, overlay, assumed),
+    availabilityBasis: (attributeId, period) => availabilityBasis(attributeId, period, overlay, assumed),
+    availabilityFor: cachedAvailabilityFor,
     /*
       A visitor's report answers the seven degrees over its own demand, which
       the record's function cannot do because the record does not hold its
@@ -983,12 +1125,12 @@ export function estateWith(session: Session): Estate {
       given would be the one screen where its use case is visibly not real.
     */
     portfolioAvailability: (useCaseId, period) => {
-      if (!isDemandId(useCaseId)) return portfolioAvailability(useCaseId, period, overlay)
+      if (!isDemandId(useCaseId)) return portfolioAvailability(useCaseId, period, overlay, assumed)
 
       const counts: Record<AvailabilityDegree, number> = { ...EMPTY_DEGREES }
       for (const requirement of demandRequirements(session, period)) {
         if (requirement.useCaseId !== useCaseId) continue
-        counts[availabilityFor(requirement.attributeId, period, overlay)] += 1
+        counts[cachedAvailabilityFor(requirement.attributeId, period)] += 1
       }
       return counts
     },

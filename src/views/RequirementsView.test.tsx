@@ -138,14 +138,19 @@ describe('RequirementsView', () => {
   })
 
   /**
-   * The caption said 179 unique attributes above a table of 204 rows. The
-   * 25-row gap is real and it is a finding: those attributes sit in the
-   * estate and no consumer asks for them. Nothing on this screen may be
-   * left unexplained, so both figures appear and the sentence between them
-   * accounts for the difference. This is the one sentence besides the
-   * headline that earns a place above the table, and this is why.
+   * The caption said 167 distinct attributes above a table of 204 rows. The
+   * 37-row gap is real and it is a finding: those attributes sit in the estate
+   * and no consumer asks for them. Nothing on this screen may be left
+   * unexplained, so all three figures are counted and the difference is
+   * accounted for.
+   *
+   * It is no longer the second paragraph above the table. A reconciliation is
+   * something a reader checks *after* being given a claim, and putting it
+   * second meant the first two things a stranger read were both arithmetic. It
+   * is a row in the disclosure with the other counted figures now — the same
+   * three numbers, one click down, still on the screen and still checkable.
    */
-  test('the caption accounts for every row in the table', () => {
+  test('every row in the table is accounted for, in the figures behind it', () => {
     render(<RequirementsView view={DEFAULT_VIEW} onChange={() => {}} />)
     const table = estateTable()
     const rows = within(table).getAllByRole('row').slice(1)
@@ -154,6 +159,8 @@ describe('RequirementsView', () => {
     expect(screen.getByTestId('caption-total')).toHaveTextContent(String(rows.length))
     expect(screen.getByTestId('caption-total')).toHaveTextContent(String(requestedAttributeCount(DEFAULT_VIEW.period)))
     expect(screen.getByTestId('caption-total')).toHaveTextContent(String(unrequestedAttributeCount(DEFAULT_VIEW.period)))
+    /* And it is behind the disclosure rather than above the table. */
+    expect(screen.getByTestId('caption-total').closest('details')).not.toBeNull()
   })
 
   /**
@@ -190,13 +197,27 @@ describe('RequirementsView', () => {
    * anything said about the estate.
    */
   test('the screen leads with the table rather than with an essay', () => {
-    render(<RequirementsView view={DEFAULT_VIEW} onChange={() => {}} />)
-    const above = ['caption-demand', 'caption-total']
-      .map((id) => screen.getByTestId(id).textContent ?? '')
+    const { container } = render(<RequirementsView view={DEFAULT_VIEW} onChange={() => {}} />)
+    /*
+      Counted from the DOM rather than from a list of ids, which is the
+      difference between pinning the ceiling and pinning today's captions: a
+      third caption added later has to fall over here rather than be added to
+      an array alongside the assertion that there are only two.
+    */
+    const above = [...container.querySelectorAll('.list__caption')]
+    const sentences = above
+      .map((caption) => caption.textContent ?? '')
       .join(' ')
-    const sentences = above.split('.').filter((part) => part.trim() !== '')
+      .split('.')
+      .filter((part) => part.trim() !== '')
 
-    expect(sentences).toHaveLength(2)
+    /*
+      One. It was two, and the second was the reconciliation between the 167 in
+      the first and the 204 rows below — true, counted, and the second thing a
+      stranger with no guide had to read. It is a row in the disclosure now.
+    */
+    expect(above).toHaveLength(1)
+    expect(sentences).toHaveLength(1)
   })
 
   /**

@@ -3,6 +3,8 @@ import { deliveryFor } from '../model/deliveries'
 import { attributeById } from '../model/attributes'
 import { isSourced } from '../model/sources'
 import { createRng } from '../model/rng'
+import type { AssumedCoverage } from '../model/session'
+import type { DeliveringEntity } from '../model/types'
 import type { Period } from '../model/periods'
 
 /**
@@ -67,7 +69,39 @@ export interface CoverageRow {
   onboarding: boolean
 }
 
-export function coverageForAttribute(attributeId: string, period: Period): CoverageRow[] {
+/**
+ * WHAT AN ADJUSTED ASSUMPTION DOES TO A DELIVERY.
+ *
+ * The coverage each entity delivers is one of the estate's stated assumptions,
+ * and it is adjustable: somebody who thinks a figure is wrong sets it to what
+ * they believe and everything counted from it recounts. What arrives here is
+ * the level they set — the share of the book they believe that entity
+ * delivers — and what comes out is a factor applied to every month of that
+ * entity's history.
+ *
+ * A factor, not a replacement, and the difference is the whole of the design.
+ * The record's series carries an onboarding ramp, symmetric noise and ten late
+ * deliveries, and every one of those is a finding somewhere else in this
+ * environment. Overwriting the series with a flat number would silently repair
+ * all of them — the reader who set one figure would find, three screens away,
+ * that an entity had stopped being late. Scaling moves the level and leaves the
+ * shape exactly where it was.
+ *
+ * An entity whose record target is nought cannot be scaled, and answers 1: the
+ * adjustment has nothing to act on, and dividing by it would produce an
+ * infinity that would arrive on screen as a percentage.
+ */
+function assumedFactor(entity: DeliveringEntity, assumed: AssumedCoverage | undefined): number {
+  const believed = assumed?.[entity.id]
+  if (believed === undefined || entity.targetCoverage <= 0) return 1
+  return believed / entity.targetCoverage
+}
+
+export function coverageForAttribute(
+  attributeId: string,
+  period: Period,
+  assumed?: AssumedCoverage,
+): CoverageRow[] {
   const attribute = attributeById(attributeId)
   const derivedPenalty = attribute.derived ? DERIVED_PENALTY : 1
   const sourced = isSourced(attributeId)
@@ -76,6 +110,7 @@ export function coverageForAttribute(attributeId: string, period: Period): Cover
     .filter((entity) => deliversIn(entity, period))
     .map((entity) => {
       const delivery = deliveryFor(entity.id, period)
+      const believed = assumedFactor(entity, assumed)
       /**
        * An attribute with no source registered is at zero everywhere, and the
        * entity rows still appear. They have to: the entity is delivering, it
@@ -83,7 +118,17 @@ export function coverageForAttribute(attributeId: string, period: Period): Cover
        * rows would say the opposite — that nobody was delivering at all.
        */
       const fraction = sourced
-        ? (delivery?.completeness ?? 0) * coverageFactor(attributeId, entity.id) * derivedPenalty
+        ? /*
+            Clamped, because the number came from a person. A visitor who sets
+            an entity that signed for a third of its book to nine tenths has
+            tripled every month of its history, and a cell reading 214% would
+            be this environment's arithmetic visibly failing on the one screen
+            arguing that it holds.
+          */
+          Math.min(
+            1,
+            (delivery?.completeness ?? 0) * believed * coverageFactor(attributeId, entity.id) * derivedPenalty,
+          )
         : 0
 
       return {
@@ -96,8 +141,8 @@ export function coverageForAttribute(attributeId: string, period: Period): Cover
     })
 }
 
-export function overallCoverage(attributeId: string, period: Period): number {
-  const rows = coverageForAttribute(attributeId, period)
+export function overallCoverage(attributeId: string, period: Period, assumed?: AssumedCoverage): number {
+  const rows = coverageForAttribute(attributeId, period, assumed)
   if (rows.length === 0) return 0
   return rows.reduce((total, row) => total + row.fraction, 0) / rows.length
 }

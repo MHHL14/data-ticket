@@ -1,5 +1,6 @@
 import type { AvailabilityDegree } from '../model/types'
 import type { TermOverlay } from '../model/terms'
+import type { AssumedCoverage } from '../model/session'
 import { termById } from '../model/terms'
 import { attributes } from '../model/attributes'
 import { entities } from '../model/entities'
@@ -106,7 +107,7 @@ function contains(haystack: string, needle: string): boolean {
   return haystack.toLowerCase().includes(needle)
 }
 
-export function lookUp(query: string, period: Period, overlay?: TermOverlay): Lookup {
+export function lookUp(query: string, period: Period, overlay?: TermOverlay, assumed?: AssumedCoverage): Lookup {
   const asked = query.trim().toLowerCase()
   if (asked === '') {
     return { query, hits: [], near: [], degree: 'have-nothing', says: '' }
@@ -125,7 +126,7 @@ export function lookUp(query: string, period: Period, overlay?: TermOverlay): Lo
       id: attribute.id,
       name: attribute.name,
       matchedOn: byName ? 'the attribute name' : `the lexicon term behind it — ${term!.name}`,
-      degree: availabilityBasis(attribute.id, period, overlay).degree,
+      degree: availabilityBasis(attribute.id, period, overlay, assumed).degree,
       askedForBy: useCasesForAttribute(attribute.id, period),
     })
   }
@@ -167,7 +168,10 @@ export function lookUp(query: string, period: Period, overlay?: TermOverlay): Lo
   }
 
   const matched = hits.filter((hit) => hit.kind === 'attribute')
-  const near = matched.length > 0 ? nearOnWhatWeHave(matched, period, overlay) : nearOnAnotherName(asked, period, overlay)
+  const near =
+    matched.length > 0
+      ? nearOnWhatWeHave(matched, period, overlay, assumed)
+      : nearOnAnotherName(asked, period, overlay, assumed)
   const degree = degreeOf(matched, near)
 
   return { query, hits, near, degree, says: sentence(query, matched, near, degree) }
@@ -178,11 +182,16 @@ export function lookUp(query: string, period: Period, overlay?: TermOverlay): Lo
  * thing in front of the visitor falls short of the thing they asked for, and
  * each is counted from a different part of the estate.
  */
-function nearOnWhatWeHave(matched: Hit[], period: Period, overlay?: TermOverlay): NearMiss[] {
+function nearOnWhatWeHave(
+  matched: Hit[],
+  period: Period,
+  overlay?: TermOverlay,
+  assumed?: AssumedCoverage,
+): NearMiss[] {
   const found: NearMiss[] = []
 
   for (const hit of matched) {
-    const basis = availabilityBasis(hit.id, period, overlay)
+    const basis = availabilityBasis(hit.id, period, overlay, assumed)
 
     if (basis.reason === 'awaiting-approval') {
       found.push({
@@ -230,7 +239,12 @@ function nearOnWhatWeHave(matched: Hit[], period: Period, overlay?: TermOverlay)
  * making exactly the judgement the design reserves for a person — the
  * cross-domain check is a decision point, not a conclusion.
  */
-function nearOnAnotherName(asked: string, period: Period, overlay?: TermOverlay): NearMiss[] {
+function nearOnAnotherName(
+  asked: string,
+  period: Period,
+  overlay?: TermOverlay,
+  assumed?: AssumedCoverage,
+): NearMiss[] {
   const tokens = words(asked)
   if (tokens.length === 0) return []
 
@@ -249,7 +263,7 @@ function nearOnAnotherName(asked: string, period: Period, overlay?: TermOverlay)
       id: row.attribute.id,
       name: row.attribute.name,
       matchedOn: `${row.score} of the ${tokens.length} words asked for`,
-      degree: availabilityBasis(row.attribute.id, period, overlay).degree,
+      degree: availabilityBasis(row.attribute.id, period, overlay, assumed).degree,
       askedForBy: useCasesForAttribute(row.attribute.id, period),
     }
 

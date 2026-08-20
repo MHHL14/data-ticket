@@ -29,6 +29,19 @@ export function BuildChain({
   /** Opens one step, where the drawer has somewhere to send a reader. */
   onOpenStep?: (transformationId: string) => void
 }) {
+  /*
+    NOTHING RATHER THAN AN EMPTY LIST.
+
+    A chain with no steps rendered `<ol class="chain"></ol>`, which draws as a
+    blank strip under a heading — the exact shape of a screen that has broken
+    rather than a screen with nothing to say. Whatever the reason for the
+    absence is, it belongs in the sentence above this, where a reader can read
+    it; it does not belong in an empty box. The audit in
+    `fourQuestions.test.tsx` found this at the opening month of the record,
+    which is the first place anybody puts the period switch.
+  */
+  if (chain.steps.length === 0) return null
+
   return (
     <ol className="chain" data-testid="chain">
       {chain.steps.map((step) => (
@@ -65,7 +78,24 @@ export function BuildChain({
  * does rather than in a footnote further down.
  */
 export function chainSummary(chain: Chain): string {
-  if (chain.steps.length === 0) return 'Nothing in this environment builds it, so there is no chain to walk.'
+  /*
+    AN ABSENCE WITH A REASON, NOT A SHRUG.
+
+    This said "nothing in this environment builds it, so there is no chain to
+    walk", which states an absence and explains none of it. Read at the opening
+    of the record it is also actively misleading: the reason there is no chain
+    is usually that the thing did not exist yet, which is a fact about the
+    calendar rather than a gap in the estate — and the caller that knows which
+    of the two it is says so before reaching this line.
+
+    What is left for this sentence is the genuine gap: the object stands, and
+    nothing here models the steps that make it. So it says what would close it,
+    because "we do not have this" is only half an answer without "and here is
+    what it would take" — which is the rule the whole environment is built on.
+  */
+  if (chain.steps.length === 0) {
+    return 'Nothing in this environment models the steps that build it. Closing that would mean registering each transformation between its inputs and the published product, in the order they run — which is what makes a chain walkable at all.'
+  }
 
   const steps = `${chain.steps.length} ${chain.steps.length === 1 ? 'step' : 'steps'}`
   if (chain.documented) return `${steps}, in the order they run, and every one of them has a description behind it.`

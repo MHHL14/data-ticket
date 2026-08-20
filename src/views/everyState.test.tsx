@@ -1,0 +1,218 @@
+import { render, screen, cleanup } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { App } from '../App'
+import { clearUnlock } from '../gate/PasswordGate'
+import { readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+
+/** Every screen and every piece of shell, tests excluded. */
+function sourceFiles(): string[] {
+  const root = join(process.cwd(), 'src')
+  const found = [join(root, 'App.tsx')]
+
+  for (const directory of ['views', 'ui', 'gate']) {
+    for (const name of readdirSync(join(root, directory), { recursive: true, encoding: 'utf8' })) {
+      if (!/\.tsx?$/.test(name) || /\.test\.tsx?$/.test(name)) continue
+      found.push(join(root, directory, name))
+    }
+  }
+
+  return found
+}
+
+/**
+ * EMPTY, NO RESULT, UNKNOWN, FAILED — AND NOWHERE A BLANK PANEL.
+ *
+ * The drawers are audited object by object in `fourQuestions.test.tsx`. This is
+ * the same rule asked of the screens: every route a visitor can reach, in the
+ * ordinary state and in the awkward ones, with nothing drawn that has nothing
+ * in it.
+ *
+ * **There is no loading state, and that is a fact rather than an omission.**
+ * Nothing in this environment is fetched. Every figure is counted from a
+ * deterministic generator at the moment it is shown, so there is no moment
+ * between asking and knowing for a spinner to occupy — and a spinner that
+ * never spins is a lie about how the thing works. The one asynchronous
+ * boundary in the whole product is reading a session file the visitor chose,
+ * which is why the failure of *that* is tested below and nothing else's is.
+ */
+
+const CONTAINERS = 'ol, ul, table tbody, dl'
+
+async function open(hash: string) {
+  const user = userEvent.setup()
+  window.location.hash = hash
+  const { container } = render(<App />)
+  await user.type(screen.getByLabelText('Password'), 'abn')
+  await user.click(screen.getByRole('button', { name: 'Enter' }))
+  return { user, container }
+}
+
+/** Every list, table body and definition list on the screen that has nothing in it. */
+function hollow(container: HTMLElement): string[] {
+  return [...container.querySelectorAll(CONTAINERS)]
+    .filter((element) => element.children.length === 0)
+    .map((element) => `<${element.tagName.toLowerCase()} class="${element.className}">`)
+}
+
+/** Every route a visitor can reach without deciding anything. */
+const ROUTES: readonly [name: string, hash: string][] = [
+  ['requirements', '#/requirements'],
+  ['sourcing — registers', '#/sourcing'],
+  ['sourcing — delivering entities', '#/sourcing?tab=entities'],
+  ['integration — products', '#/integration'],
+  ['integration — the monthly rebuild', '#/integration?tab=rebuild'],
+  ['quality — rules', '#/quality'],
+  ['quality — this period', '#/quality?tab=period'],
+  ['quality — coverage', '#/quality?tab=coverage'],
+  ['quality — lineage', '#/quality?tab=lineage&node=attribute:gross-carrying-amount'],
+  ['explore', '#/explore'],
+  ['change', '#/change'],
+  ['run', '#/run'],
+  ['prove', '#/prove'],
+  ['to be built', '#/to-be-built'],
+  ['architecture', '#/architecture'],
+  ['initiatives', '#/initiatives'],
+  ['what you decided', '#/decided'],
+  ['where these numbers come from', '#/requirements?about=1'],
+]
+
+/**
+ * The far edge of the record: the month it opens. Most of the estate is thin
+ * there — four entities have not onboarded, most rules are not in force,
+ * almost nothing has been assured — so it is where a screen with nothing to
+ * draw draws nothing.
+ */
+const THE_RECORD_OPENS = 'period=2022-01'
+
+describe('nowhere a blank panel', () => {
+  beforeEach(() => {
+    clearUnlock()
+    window.location.hash = ''
+    window.localStorage.clear()
+  })
+
+  test.each(ROUTES)('%s draws nothing empty', async (_name, hash) => {
+    const { container } = await open(hash)
+    expect(hollow(container)).toEqual([])
+  })
+
+  test.each(ROUTES)('%s draws nothing empty at the opening of the record', async (_name, hash) => {
+    const { container } = await open(hash + (hash.includes('?') ? '&' : '?') + THE_RECORD_OPENS)
+    expect(hollow(container)).toEqual([])
+  })
+
+  /**
+   * NO RESULT IS NOT THE SAME CLAIM AS EMPTY.
+   *
+   * "There is nothing here" and "nothing here matches what you typed" are
+   * different statements about the estate, and a screen that gives the first
+   * when it means the second is making a claim the estate contradicts. Every
+   * screen with a search box has to be able to tell them apart.
+   */
+  test.each([
+    ['requirements', '#/requirements'],
+    ['sourcing', '#/sourcing'],
+    ['integration', '#/integration'],
+    ['quality', '#/quality'],
+  ])('%s says what it did not find rather than what it does not have', async (_name, hash) => {
+    const { container } = await open(`${hash}?q=zzzzznothingmatchesthis`)
+
+    const empty = screen.getByTestId('empty')
+    expect(empty.textContent?.trim().length ?? 0).toBeGreaterThan(20)
+    expect(empty).toHaveTextContent(/zzzzznothingmatchesthis/)
+    expect(hollow(container)).toEqual([])
+  })
+
+  /**
+   * UNKNOWN. An address outlives the thing it pointed at, which is what
+   * addresses do — they are typed, truncated, forwarded and hand-edited. The
+   * screen says so rather than opening the wrong drawer or none at all.
+   */
+  test('an id the block does not hold says so above the full list', async () => {
+    await open('#/requirements?sel=nothing-carries-this-id')
+
+    const notice = screen.getByTestId('unknown-selection')
+    expect(notice).toHaveTextContent('nothing-carries-this-id')
+    expect(notice).toHaveTextContent(/nothing has gone wrong/i)
+    expect(screen.getByRole('table', { name: 'Attributes in the estate' })).toBeInTheDocument()
+  })
+
+  test('a destination that does not exist lands somewhere real rather than blank', async () => {
+    await open('#/no-such-place')
+    expect(screen.getByRole('heading', { name: 'Requirements & Definitions', level: 1 })).toBeInTheDocument()
+  })
+
+  /**
+   * FAILED — the one failure a visitor can actually cause.
+   *
+   * Reading a session file is the only asynchronous thing in the product, and
+   * a file that is not a session is the only way a visitor can hand it
+   * something it cannot use. It used to say nothing at all: the environment
+   * silently kept the session it had, and the visitor was left unable to tell
+   * whether the import had failed, whether the file was empty, or whether they
+   * had clicked the wrong thing. Three different situations, one identical
+   * absence of feedback.
+   */
+  describe('a session file that cannot be read', () => {
+    async function importFile(contents: string) {
+      const { user } = await open('#/requirements')
+      const file = new File([contents], 'not-a-session.json', { type: 'application/json' })
+      await user.upload(screen.getByLabelText('Import'), file)
+      return user
+    }
+
+    test('says so, and says what the file would have to be', async () => {
+      await importFile('this is not json at all')
+
+      const said = await screen.findByTestId('import-said')
+      expect(said).toHaveTextContent(/not-a-session\.json/)
+      expect(said).toHaveTextContent(/could not be read/i)
+      /* And why, so nobody tries the same file twice. */
+      expect(said).toHaveTextContent(/not JSON/i)
+    })
+
+    test('leaves the session it had rather than quietly emptying it', async () => {
+      await importFile('{"version":99,"decisions":[],"requests":[]}')
+
+      expect(await screen.findByTestId('import-said')).toBeInTheDocument()
+      expect(screen.getByTestId('session-count')).toHaveTextContent('Nothing decided yet')
+    })
+
+    test('and a file that can be read says what came in', async () => {
+      await importFile('{"version":1,"decisions":[],"requests":[],"demands":[]}')
+
+      const said = await screen.findByTestId('import-said')
+      expect(said).toHaveTextContent(/read/i)
+      expect(said).not.toHaveTextContent(/could not be read/i)
+    })
+  })
+
+  /**
+   * And the claim the top of this file makes, kept honest rather than asserted.
+   *
+   * There is no loading state because nothing waits: no request goes out, no
+   * module is loaded on demand, nothing is scheduled for later. A screen that
+   * one day did wait and did not say so would be a blank panel with a good
+   * excuse — so the property is scanned for rather than remembered, and the one
+   * place that legitimately waits is named.
+   */
+  test('nothing waits on anything, which is why there is no loading state', () => {
+    cleanup()
+    const waiting: string[] = []
+
+    for (const file of sourceFiles()) {
+      const source = readFileSync(file, 'utf8')
+      const where = file.replace(join(process.cwd(), 'src'), '')
+
+      for (const pattern of [/\bfetch\s*\(/, /XMLHttpRequest/, /\bimport\s*\(/, /setTimeout|setInterval/]) {
+        if (!pattern.test(source)) continue
+        /* The visitor chose a file and it has to be read. It is the only one. */
+        if (where === '/ui/SessionBar.tsx') continue
+        waiting.push(`${where} — ${pattern.source}`)
+      }
+    }
+
+    expect(waiting).toEqual([])
+  })
+})

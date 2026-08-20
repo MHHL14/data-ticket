@@ -13,6 +13,7 @@ import type { Conflict } from '../derive/conflicts'
 import { ObjectList } from '../ui/ObjectList'
 import type { Estate } from '../derive/withSession'
 import { useEstate } from '../ui/SessionContext'
+import { ToBuild } from '../ui/ObjectDrawer'
 
 /**
  * A table, not an article. The people this is built for spend their working
@@ -156,6 +157,32 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
    * quietly dropped from this list takes a failing test with it.
    */
   const findings = [
+    /**
+     * THE RECONCILIATION, MOVED OUT OF THE READER'S WAY.
+     *
+     * This was the second paragraph above the table, and it earned that place
+     * honestly: without it the header claims 167 attributes over a table of
+     * 204 rows, two totals for one word and nothing accounting for the gap.
+     *
+     * What it could not survive was being read by somebody who had never seen
+     * this environment. The first two things they met were both arithmetic
+     * about a noun — *attribute* — that neither sentence defines, and the
+     * second was arithmetic reconciling the first. A reconciliation answers a
+     * question a reader has not asked yet. So it is here, with the other
+     * counted figures, one click from the caption it reconciles: the same
+     * three numbers, still on the screen, still checkable, no longer standing
+     * between a stranger and the estate.
+     */
+    {
+      id: 'caption-total',
+      what: `In the estate, and asked for by nobody as at ${periodLabel(view.period)}`,
+      figure: `${estate.unrequestedAttributeCount(view.period)} of ${
+        estate.requestedAttributeCount(view.period) + estate.unrequestedAttributeCount(view.period)
+      }`,
+      note: `That is the whole of the difference between the ${estate.requestedAttributeCount(
+        view.period,
+      )} attributes the caption above counts and the rows in this table. They are sourced, stored and rebuilt every month like the rest.`,
+    },
     {
       id: 'caption-unrequested',
       what: `Asked for by nobody, in any of the ${periods.length} months`,
@@ -210,7 +237,7 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
     <ObjectList
       title="Requirements & Definitions"
       /*
-        TWO SENTENCES, AND THEN THE TABLE.
+        ONE SENTENCE, AND THEN THE TABLE.
 
         This grew to four paragraphs. Every sentence in them was true and
         every figure was counted, and that is exactly why it was hard to cut —
@@ -221,11 +248,15 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
         the rest moved into the disclosure below, where a reader meets it
         after the table has already said what it is.
 
-        The first sentence is the one the screen exists to make. The second
-        earns its place by reconciling it with the row count underneath —
-        without it the screen shows 167 in the caption and 204 rows below,
-        two totals for "attributes" and nothing explaining the gap, which was
-        a finding here once already.
+        Then two became one, and this is the landing screen, so it is worth
+        saying which one went and why. The second reconciled the 167 above with
+        the 204 rows below — true, counted, and the second consecutive sentence
+        of arithmetic that a stranger with no guide had to get through before
+        seeing any of the estate. A reconciliation answers a question nobody
+        has asked yet. It is a row in the disclosure now, three lines down and
+        still carrying all three figures.
+
+        What is left is the one sentence the screen exists to make.
       */
       captions={[
         {
@@ -247,32 +278,6 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
             </>
           ),
         },
-        {
-          /*
-            "The table below holds all 204" was also a promise the empty state
-            could not keep: search for something absent and the sentence
-            stayed, above no table at all. It is a statement about the estate
-            now, which is true in both states and reconciles the caption above
-            with the rows below in either.
-
-            Two figures, not one, since demand became period-aware. "Not asked
-            for as at March 2022" and "never asked for by anybody" are
-            different claims, and printing only the first would have this
-            screen say that 188 attributes were built for nobody in January
-            2022, when what had actually happened is that the record had only
-            just opened. That is the same error as ramping an entity that
-            never onboarded — so the second figure is counted too, one line
-            down.
-          */
-          id: 'caption-total',
-          body: (
-            <>
-              The estate holds {estate.requestedAttributeCount(view.period) + estate.unrequestedAttributeCount(view.period)}{' '}
-              attributes in all — the {estate.requestedAttributeCount(view.period)} asked for by at least one consumer as at{' '}
-              {periodLabel(view.period)}, and {estate.unrequestedAttributeCount(view.period)} nobody had asked for.
-            </>
-          ),
-        },
       ]}
       note={
         query !== '' && rows.length > 0 ? (
@@ -287,13 +292,22 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
       columns={[
         { key: 'attribute', header: 'Attribute' },
         { key: 'term-status', header: 'Term status' },
-        { key: 'requested-by', className: 'table__num', header: 'Requested by' },
+        /*
+          The header carries the unit, because the cell is a bare number and a
+          bare number in a column called "Requested by" is nine of something a
+          stranger has to guess at — nine people, nine requests, nine teams.
+          It is nine consumers, and the column says so rather than leaving it
+          to the drawer to explain one click later.
+        */
+        { key: 'requested-by', className: 'table__num', header: 'Consumers asking' },
         { key: 'coverage', className: 'table__num', header: 'Coverage' },
         { key: 'availability', header: 'Availability' },
       ]}
       rows={rows}
       rowKey={(attribute) => attribute.id}
+      period={view.period}
       selected={view.selected}
+      onSelect={(attribute) => onChange({ ...view, selected: attribute.id })}
       query={view.query}
       renderRow={(attribute) => {
         const status = termStatusFor(attribute, conflicted, view.period, estate.approvedAsAt)
@@ -429,7 +443,7 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
                 nothing.
               </p>
               <p className="callout__requires">
-                Requires · the intake flow<span className="tag tag--build">to build</span>
+                Requires · the intake flow<ToBuild />
               </p>
             </div>
           ) : (

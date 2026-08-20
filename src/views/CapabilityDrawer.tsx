@@ -5,6 +5,7 @@ import { registerById } from '../model/registers'
 import { initiativeById } from '../model/initiatives'
 import { touchpointsFor } from '../model/touchpoints'
 import { useEstate } from '../ui/SessionContext'
+import { ToBuild } from '../ui/ObjectDrawer'
 
 /**
  * One capability up close, and the one place in the environment where the
@@ -57,10 +58,6 @@ const TRIGGER_LABELS: Record<TriggerId, string> = {
   change: 'Changing something',
   run: 'Running the month',
   prove: 'Proving it',
-}
-
-function ToBuild() {
-  return <span className="tag tag--build">to build</span>
 }
 
 /**

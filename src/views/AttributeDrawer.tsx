@@ -323,7 +323,29 @@ export function AttributeDrawer({
               {coverage.length === 0 ? (
                 <p className="drawer__meta">No entity delivers anything at this period.</p>
               ) : (
-                <table className="minitable">
+                <>
+                  {/*
+                    WHAT THE PER-CENT SIGN IS OVER.
+
+                    Read by somebody who was in none of the conversations that
+                    built this, the column was a number between 60 and 99 with
+                    a per-cent sign and no statement of what it was a share of.
+                    Records, months, entities and attributes would each have
+                    been a different claim, and two of them would have made the
+                    seven-degree answer directly above the table read as
+                    nonsense.
+
+                    It sits here rather than on the column header two screens
+                    up, because the landing screen was deliberately cut back to
+                    a table rather than an essay — and this is where a reader
+                    who cares about the number has already clicked to.
+                  */}
+                  <p className="drawer__meta" data-testid="coverage-denominator">
+                    Coverage is the share of the records in scope for that entity in which this attribute actually
+                    arrives populated — not the share of entities, and not the share of months.
+                  </p>
+
+                  <table className="minitable">
                   <thead>
                     <tr>
                       <th scope="col">Entity</th>
@@ -351,9 +373,10 @@ export function AttributeDrawer({
                           </td>
                         </tr>
                       )
-                    })}
-                  </tbody>
-                </table>
+                      })}
+                    </tbody>
+                  </table>
+                </>
               )}
             </>
           ),

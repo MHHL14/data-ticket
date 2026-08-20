@@ -12,6 +12,55 @@ function section(name: string) {
 }
 
 describe('DataProductDrawer', () => {
+  /**
+   * A SECTION THAT SHRUGS IS NOT AN ANSWER, AND AN EMPTY LIST IS NOT EITHER.
+   *
+   * Found by auditing all four questions across every object in the estate at
+   * both ends of the record — see `fourQuestions.test.tsx`. At the opening
+   * month two products have no chain, and the section said "nothing in this
+   * environment builds it, so there is no chain to walk" and then rendered an
+   * empty ordered list underneath it.
+   *
+   * Both halves are wrong in the same way. The sentence states an absence
+   * without saying *why* there is one, which reads as a gap in the environment
+   * rather than a fact about the month — and the fact is not a gap at all: the
+   * product did not exist yet. And an empty `<ol>` is precisely the blank panel
+   * this whole task exists to remove; a reader sees a heading, a shrug, and
+   * white space.
+   *
+   * A visitor moving the period switch to the far left is the first thing
+   * anybody does with it, so this is not a corner.
+   */
+  test('a product that did not exist yet says so, rather than shrugging at an empty chain', () => {
+    render(<DataProductDrawer dataProductId="forbearance-and-workout" period="2022-01" onClose={() => {}} />)
+    const built = section('How it gets built')
+
+    expect(built).toHaveTextContent(/did not exist/i)
+    expect(built).toHaveTextContent(/Jul 2022/)
+    expect(built).not.toHaveTextContent(/no chain to walk/i)
+    /* And no empty list where the chain would have been. */
+    expect(within(built).queryByTestId('chain')).not.toBeInTheDocument()
+  })
+
+  /**
+   * And the other kind of empty: the product stands, and nothing in this
+   * environment models the steps between its inputs and it. That is a real gap
+   * rather than a fact about the calendar, so it says what it would take.
+   */
+  test('a product that stands with nothing modelling its build says what would be needed', () => {
+    render(<DataProductDrawer dataProductId="lifetime-loss-parameters" period="2026-06" onClose={() => {}} />)
+    const built = section('How it gets built')
+
+    if (chainTo('lifetime-loss-parameters', '2026-06').steps.length > 0) {
+      expect(within(built).getByTestId('chain')).toBeInTheDocument()
+      return
+    }
+
+    expect(built).toHaveTextContent(/nothing in this environment models/i)
+    expect(built).toHaveTextContent(/would/i)
+    expect(within(built).queryByTestId('chain')).not.toBeInTheDocument()
+  })
+
   test('asks the same four questions in the same order as every other object', () => {
     render(<DataProductDrawer dataProductId="ledger-position" period="2026-06" onClose={() => {}} />)
     const asked = screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)

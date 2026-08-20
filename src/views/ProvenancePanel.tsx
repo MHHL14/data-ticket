@@ -13,7 +13,7 @@ import { attributes } from '../model/attributes'
 import { entities } from '../model/entities'
 import { periods, periodLabel } from '../model/periods'
 import { PROVENANCE_CLAIMS, PROVENANCE_LABELS, PROVENANCE_TIERS } from '../model/provenance'
-import { useEstate } from '../ui/SessionContext'
+import { useEstate, useSession } from '../ui/SessionContext'
 
 /**
  * The page that exists so that it can be found.
@@ -98,6 +98,8 @@ export function ProvenancePanel({ view, onChange }: { view: ViewState; onChange:
         })}
       </div>
 
+      <Assumptions period={view.period} />
+
       <div className="placeholder">
         <p className="placeholder__line placeholder__line--plain">
           <strong>One verifiable anchor does more than a hundred plausible figures.</strong> That is the whole reason
@@ -122,6 +124,135 @@ export function ProvenancePanel({ view, onChange }: { view: ViewState; onChange:
     </section>
   )
 }
+
+/**
+ * THE PLACE AN OBJECTION BECOMES A CONTRIBUTION.
+ *
+ * Everything above this argues that the assumptions are labelled. That is the
+ * defensible version of the claim and it is also the one that ends the
+ * conversation: a reader who thinks the coverage figure for an entity is wrong
+ * has been told, politely, that it is an assumption — which answers a question
+ * they were not asking.
+ *
+ * So they can set it. Six boxes, the record's own figure in each, and every
+ * figure counted from them recounts on the way to the next paint. What that
+ * buys is not accuracy — nothing here is real — but the difference between a
+ * room watching a demonstration and a room using one.
+ *
+ * **The record stays on screen beside whatever they type.** A control that
+ * replaced 98% with 60% and said nothing would have turned a labelled
+ * assumption into an unannounced one, which is precisely the failure the three
+ * tiers above exist to prevent, arriving through the control built to prevent
+ * it.
+ */
+function Assumptions({ period }: { period: string }) {
+  const { estate, adjustAssumption, resetAssumptions } = useSession()
+  const assumptions = estate.assumptions()
+  const adjusted = assumptions.filter((assumption) => assumption.adjusted)
+
+  /*
+    The recount is AnaCredit's own portfolio, which is the page's argument in
+    one figure: the anchor a reader can verify, answered over the assumptions
+    they can change. Any figure would have demonstrated that the environment
+    recounts; this one demonstrates what the recount is for.
+  */
+  const answered = estate.portfolioAvailability(ANCHOR, period)
+  const asked = Object.values(answered).reduce((total, count) => total + count, 0)
+
+  return (
+    <section className="assume" aria-labelledby="assume-title">
+      <h2 className="assume__title" id="assume-title">
+        If you think one of these is wrong, set it to what you believe
+      </h2>
+      <p className="assume__lead">
+        The share of its book each entity delivers is an assumption — the bottom tier above, invented on purpose. These
+        are the {assumptions.length} of them. Change one and every figure counted from it recounts: the coverage tables,
+        the seven-degree answers resting on them, and the portfolio pictures resting on those. Nothing is sent anywhere
+        and nothing about the record changes; it lives in this browser until you reset it.
+      </p>
+
+      <ul className="assume__list">
+        {assumptions.map((assumption) => (
+          <li className="assume__row" key={assumption.entityId} data-testid={`assumption-${assumption.entityId}`}>
+            <label className="assume__label" htmlFor={`assume-${assumption.entityId}`}>
+              {assumption.entityName}
+            </label>
+            <span className="assume__field">
+              <input
+                className="assume__input"
+                id={`assume-${assumption.entityId}`}
+                type="number"
+                min={0}
+                max={100}
+                step={1}
+                value={Math.round(assumption.inForce * 100)}
+                onChange={(event) => adjustAssumption(assumption.entityId, share(event.target.value))}
+              />
+              <span aria-hidden="true">%</span>
+            </span>
+            {/*
+              The marker is a word and not a colour, under the same rule every
+              other status in this environment obeys: a reader who cannot tell
+              the tint apart still has to be able to tell an adjusted figure
+              from an untouched one.
+            */}
+            {assumption.adjusted ? (
+              <span className="assume__moved">
+                <span className="tag tag--build">you set this</span> the record assumed{' '}
+                {Math.round(assumption.record * 100)}%
+              </span>
+            ) : (
+              <span className="assume__moved assume__moved--none">assumed by the record</span>
+            )}
+          </li>
+        ))}
+      </ul>
+
+      <p className="assume__recount" data-testid="assumptions-recount">
+        Counted over the {assumptions.length} figures as they stand right now,{' '}
+        <strong>
+          {answered['have-it']} of the {asked} attributes {useCaseById(ANCHOR).name} asks for as at{' '}
+          {periodLabel(period)}
+        </strong>{' '}
+        are answered <em>we have it</em> outright. That figure is not stored anywhere. It is counted from the boxes
+        above, every time this page is drawn.
+      </p>
+
+      {adjusted.length > 0 && (
+        <p className="assume__adjusted" data-testid="assumptions-adjusted">
+          <strong>
+            {adjusted.length} of {assumptions.length}
+          </strong>{' '}
+          moved from what the record assumed — {adjusted.map((assumption) => assumption.entityName).join(', ')}. Every
+          figure on every screen is now counted over those, and says so wherever this page is reached from.{' '}
+          <button className="button button--quiet" type="button" onClick={resetAssumptions}>
+            Back to the assumed figures
+          </button>
+        </p>
+      )}
+    </section>
+  )
+}
+
+/**
+ * What a person typed, as a share of a book.
+ *
+ * Clamped here as well as in the derivation, and the repetition is deliberate:
+ * the derivation clamps so that no arithmetic can produce a cell above 100%,
+ * and this clamps so that the box a person is looking at never shows them a
+ * number the environment is not counting with. An empty box reads as nought
+ * rather than as NaN — somebody clearing a field to type into it passes
+ * through empty on every keystroke, and a NaN there would blank the six
+ * figures below it mid-type.
+ */
+function share(typed: string): number {
+  const asked = Number(typed)
+  if (!Number.isFinite(asked)) return 0
+  return Math.min(100, Math.max(0, Math.round(asked))) / 100
+}
+
+/** The one consumer whose demand a reader can check against a public source. */
+const ANCHOR = 'anacredit'
 
 const TIER_NOTES: Record<string, string> = {
   established: `The template and the number of attributes it asks for are published by the supervisor, so this consumer’s demand — ${useCaseById(

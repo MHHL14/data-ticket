@@ -95,3 +95,47 @@ describe('what the existing drawing does and does not depict', () => {
     }
   })
 })
+
+/**
+ * AN ACRONYM A STRANGER CANNOT LOOK UP.
+ *
+ * A register's name is rendered on its own in several places — the reads-from
+ * list in a drawer is the clearest — with no room for the sentence in `holds`
+ * to travel beside it. Three of these were bare acronyms, so somebody outside
+ * this department read "BLDM" and "PDM" in a list and had nothing to go on.
+ *
+ * `the store (DDS)` had the answer already, and `bands.ts` states the same
+ * rule for the systems on the drawing: the functional name leads and the
+ * internal one follows it in brackets. This asserts it for the registers too,
+ * so that the next name added has to make the same choice rather than inherit
+ * whichever convention its neighbour happened to use.
+ */
+describe('names a stranger can read', () => {
+  /** The internal names this environment is allowed to use at all. */
+  const INTERNAL = ['BLDM', 'PDM', 'DDS', 'DUR', 'FRIM', 'GRID', 'FRDD']
+
+  test('no register is named by an internal acronym alone', () => {
+    const bare = registers.filter((register) =>
+      INTERNAL.some((acronym) => new RegExp(`^${acronym}$`).test(register.name.trim())),
+    )
+
+    expect(bare.map((register) => register.name)).toEqual([])
+  })
+
+  test('where an internal acronym is used, a functional name comes first', () => {
+    for (const register of registers) {
+      const acronym = INTERNAL.find((candidate) => new RegExp(`\\b${candidate}\\b`).test(register.name))
+      if (acronym === undefined) continue
+
+      const before = register.name.slice(0, register.name.indexOf(acronym)).trim()
+      expect(before.length, `“${register.name}” leads with ${acronym} rather than with what it is`).toBeGreaterThan(3)
+    }
+  })
+
+  /** And the sentence underneath still has to say what it holds. */
+  test('every register says what it holds, acronym or not', () => {
+    for (const register of registers) {
+      expect(register.holds.length, `${register.name} says nothing about what it holds`).toBeGreaterThan(20)
+    }
+  })
+})

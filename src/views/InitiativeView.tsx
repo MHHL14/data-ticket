@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import type { BlockId } from '../model/types'
 import type { ViewState } from '../routes'
 import { blockById, blocks } from '../model/blocks'
@@ -5,6 +6,7 @@ import { capabilities, capabilityById, ownedCapabilities, unownedCapabilities } 
 import { initiativeById, initiatives } from '../model/initiatives'
 import { touchpointCount } from '../model/touchpoints'
 import { useEstate } from '../ui/SessionContext'
+import { ExportCsv } from '../ui/ExportCsv'
 
 /**
  * The same work, read along the project organisation instead of along the
@@ -104,6 +106,9 @@ export function InitiativeView({ view, onChange }: { view: ViewState; onChange: 
     onChange({ ...view, selected: capabilityId })
   }
 
+  /* The table as it is drawn, which is what the export reads. See `ui/csv.ts`. */
+  const table = useRef<HTMLTableElement>(null)
+
   return (
     <section className="list">
       <header className="list__head">
@@ -133,9 +138,25 @@ export function InitiativeView({ view, onChange }: { view: ViewState; onChange: 
           Nothing below is a warning. Every figure is counted from the model, and the three sections under the table are
           questions for the people in the room rather than answers this environment is entitled to give.
         </p>
+
+        {/*
+          This screen writes its own table rather than going through ObjectList,
+          because it is a picture of the project organisation rather than a list
+          of the estate — so it has to be given the export by hand, and it is the
+          screen most likely to be forwarded to somebody who owns one of the four
+          rows. A table that could not be taken away here would be the one gap in
+          "every table exports", which is why a test names this route with the
+          rest of them rather than trusting the shared shape.
+        */}
+        <ExportCsv
+          table={table}
+          what="Initiatives and what each one carries"
+          period={view.period}
+          rows={initiatives.length}
+        />
       </header>
 
-      <table className="table table--wide" aria-label="Initiatives and what each one carries">
+      <table className="table table--wide" aria-label="Initiatives and what each one carries" ref={table}>
         <thead>
           <tr>
             <th scope="col">Initiative</th>

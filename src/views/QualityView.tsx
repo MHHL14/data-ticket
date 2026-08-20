@@ -280,7 +280,9 @@ function RulesTab({ view, onChange, tabs, query }: TabProps) {
       ]}
       rows={rows}
       rowKey={(rule) => rule.id}
+      period={view.period}
       selected={view.selected}
+      onSelect={(rule: DQRule) => onChange({ ...view, selected: rule.id })}
       query={view.query}
       renderRow={(rule: DQRule) => {
         const attribute = attributeById(rule.attributeId)
@@ -335,7 +337,17 @@ function RulesTab({ view, onChange, tabs, query }: TabProps) {
 
 function PeriodTab({ view, onChange, tabs, query }: TabProps) {
   const estate = useEstate()
-  const all = estate.openDeviations(view.period).sort((left, right) => right.recordsDeviating - left.recordsDeviating)
+  /*
+    Sorted into a copy, not where it stands. The estate hands the same array to
+    every reader of the same period — see `derive/periodCache.ts` — so a sort in
+    place here would reorder what the Run screen and the closing screen see, and
+    the deviation somebody was looking at would be a different one by the time
+    they clicked through to it. The estate freezes what it hands out, which is
+    how this was caught rather than shipped.
+  */
+  const all = [...estate.openDeviations(view.period)].sort(
+    (left, right) => right.recordsDeviating - left.recordsDeviating,
+  )
   const rows = query
     ? all.filter(
         (deviation) =>
@@ -427,7 +439,9 @@ function PeriodTab({ view, onChange, tabs, query }: TabProps) {
       ]}
       rows={rows}
       rowKey={(deviation) => `${deviation.ruleId}:${deviation.entityId}`}
+      period={view.period}
       selected={view.selected}
+      onSelect={(deviation: Deviation) => onChange({ ...view, selected: deviation.ruleId })}
       query={view.query}
       renderRow={(deviation: Deviation) => (
         <>
@@ -581,6 +595,7 @@ function CoverageTab({ view, onChange, tabs, query }: TabProps) {
       ]}
       rows={rows}
       rowKey={(row) => row.attributeId}
+      period={view.period}
       selected={view.selected}
       query={view.query}
       renderRow={(row: PriorityRow) => {

@@ -1,6 +1,7 @@
 import type { AvailabilityDegree } from '../model/types'
 import { attributeById } from '../model/attributes'
 import { termById, approvedAsAt, existsAsAt, type TermOverlay } from '../model/terms'
+import type { AssumedCoverage } from '../model/session'
 import { requirementsForUseCase } from '../model/requirements'
 import { isSourced } from '../model/sources'
 import { conflictForTerm } from './conflicts'
@@ -173,9 +174,23 @@ export interface AvailabilityBasis {
  * over a coverage table reading 90-odd per cent, which is what this did at
  * January 2022, states the opposite of what the table below it shows.
  */
-export function availabilityBasis(attributeId: string, period: Period, overlay?: TermOverlay): AvailabilityBasis {
+/**
+ * The two overlays this answer rests on, and they are different kinds of
+ * thing. `overlay` is what the visitor *settled* — a wording approved, a
+ * definition adjusted — and it decides the meaning half of the answer.
+ * `assumed` is what the visitor *believes* about a figure the environment
+ * openly labels as an assumption, and it decides the supply half. Both arrive
+ * as arguments rather than as module state, so calling this twice with the
+ * same four values answers the same twice.
+ */
+export function availabilityBasis(
+  attributeId: string,
+  period: Period,
+  overlay?: TermOverlay,
+  assumed?: AssumedCoverage,
+): AvailabilityBasis {
   const attribute = attributeById(attributeId)
-  const rows = coverageForAttribute(attributeId, period)
+  const rows = coverageForAttribute(attributeId, period, assumed)
   const onboarding = rows.filter((row) => row.onboarding)
   const steadyState = rows.filter((row) => !row.onboarding)
   const judged = steadyState.length > 0 ? steadyState : rows
@@ -251,14 +266,20 @@ export function availabilityBasis(attributeId: string, period: Period, overlay?:
   return basis(weakest.fraction >= FULL_PRESENCE ? 'have-it' : 'have-it-partially', 'weakest-entity')
 }
 
-export function availabilityFor(attributeId: string, period: Period, overlay?: TermOverlay): AvailabilityDegree {
-  return availabilityBasis(attributeId, period, overlay).degree
+export function availabilityFor(
+  attributeId: string,
+  period: Period,
+  overlay?: TermOverlay,
+  assumed?: AssumedCoverage,
+): AvailabilityDegree {
+  return availabilityBasis(attributeId, period, overlay, assumed).degree
 }
 
 export function portfolioAvailability(
   useCaseId: string,
   period: Period,
   overlay?: TermOverlay,
+  assumed?: AssumedCoverage,
 ): Record<AvailabilityDegree, number> {
   const counts: Record<AvailabilityDegree, number> = {
     'have-it': 0,
@@ -271,7 +292,7 @@ export function portfolioAvailability(
   }
 
   for (const requirement of requirementsForUseCase(useCaseId, period)) {
-    counts[availabilityFor(requirement.attributeId, period, overlay)] += 1
+    counts[availabilityFor(requirement.attributeId, period, overlay, assumed)] += 1
   }
 
   return counts

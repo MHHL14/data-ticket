@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { periods, periodLabel, type Period } from '../model/periods'
 import type { ViewState } from '../routes'
 import { SessionBar } from './SessionBar'
@@ -40,6 +41,42 @@ import { SessionBar } from './SessionBar'
 const NEWEST_FIRST: readonly Period[] = [...periods].reverse()
 
 export function TopBar({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
+  const search = useRef<HTMLInputElement>(null)
+
+  /**
+   * THE ONE SHORTCUT PEOPLE TRY WITHOUT BEING TOLD.
+   *
+   * Both modifiers, not one. `⌘K` is what a Mac reaches for and `ctrl+K` is
+   * what everything else does, and the audience for this is on both — a
+   * shortcut that works on the presenter's laptop and not on the reviewer's is
+   * worse than none, because the second person now knows something did not
+   * work and does not know what else did not.
+   *
+   * It selects what is already in the box as well as focusing it, so a second
+   * press starts a new search instead of appending to the last one. A search
+   * field that has to be cleared by hand is a search field people stop using.
+   *
+   * Listened for on the window rather than on the field, which is the whole
+   * point: it has to work from two hundred rows down a table.
+   */
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== 'k' && event.key !== 'K') return
+      if (!event.metaKey && !event.ctrlKey) return
+      if (event.altKey) return
+
+      const box = search.current
+      if (box === null) return
+
+      event.preventDefault()
+      box.focus()
+      box.select()
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
   return (
     <header className="shell__top">
       <span className="shell__product">Finance &amp; Risk Data Ecosystem</span>
@@ -59,6 +96,7 @@ export function TopBar({ view, onChange }: { view: ViewState; onChange: (next: V
         <input
           className="shell__search"
           id="shell-search"
+          ref={search}
           type="search"
           placeholder="Search attributes, terms and consumers"
           value={view.query}

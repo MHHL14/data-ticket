@@ -1,7 +1,16 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { estateWith, overlayOf } from './withSession'
-import { EMPTY_SESSION, parseSession, withDecision, withDemand } from '../model/session'
+import {
+  EMPTY_SESSION,
+  parseSession,
+  withAssumedCoverage,
+  withDecision,
+  withDemand,
+  withoutAssumptions,
+} from '../model/session'
+import { entities, entityById } from '../model/entities'
+import { attributes } from '../model/attributes'
 import { decide, proposalById, termsAwaitingApproval } from '../model/proposals'
 import { requirementId } from './intake'
 import type { RaisedDemand } from '../model/demand'
@@ -432,5 +441,178 @@ describe('every screen reads the session layer', () => {
     }
 
     expect(offenders).toEqual([])
+  })
+})
+
+/**
+ * AN OBJECTION TURNED INTO A CONTRIBUTION.
+ *
+ * Somebody in the room says the coverage figure for an entity is wrong. The
+ * valuable version of that conversation is not the one where they are told the
+ * figure is an assumption; it is the one where they set it to what they
+ * believe and watch the environment recount in front of them.
+ *
+ * So these pin the three things that make it worth having: that an adjustment
+ * reaches every figure counted from it, that it shows itself *as* an
+ * adjustment rather than silently replacing the record, and that reset puts it
+ * back. An adjustment that only moved the screen it was made on would be a
+ * slider, not a contribution.
+ */
+describe('an assumption the visitor adjusted', () => {
+  /** The entity with the deepest history, so every period has something to move. */
+  const ENTITY = 'mainbank'
+  const RECORD = entityById(ENTITY).targetCoverage
+
+  function believing(coverage: number) {
+    return estateWith(withAssumedCoverage(EMPTY_SESSION, ENTITY, coverage))
+  }
+
+  test('moves the coverage row for the entity it was set on', () => {
+    const before = estateWith(EMPTY_SESSION).coverageForAttribute('days-past-due', AT_2026)
+    const after = believing(RECORD / 2).coverageForAttribute('days-past-due', AT_2026)
+
+    const was = before.find((row) => row.entityId === ENTITY)!
+    const now = after.find((row) => row.entityId === ENTITY)!
+
+    expect(now.fraction).toBeLessThan(was.fraction)
+    expect(now.fraction).toBeCloseTo(was.fraction / 2, 6)
+  })
+
+  /**
+   * The shape of the history is not the level of it. The record's series
+   * carries an onboarding ramp, symmetric noise and ten late deliveries, and
+   * every one of those is a finding somewhere else in this environment.
+   * Overwriting the series with a flat number would silently repair all of
+   * them, and the reader who moved one figure would find three screens away
+   * that an entity had stopped being late.
+   */
+  test('moves the level and leaves the other entities exactly where they were', () => {
+    const before = estateWith(EMPTY_SESSION).coverageForAttribute('days-past-due', AT_2026)
+    const after = believing(RECORD / 2).coverageForAttribute('days-past-due', AT_2026)
+
+    for (const was of before.filter((row) => row.entityId !== ENTITY)) {
+      const now = after.find((row) => row.entityId === was.entityId)!
+      expect(now.fraction).toBe(was.fraction)
+    }
+  })
+
+  test('reaches the figure counted above the rows', () => {
+    const before = estateWith(EMPTY_SESSION).overallCoverage('days-past-due', AT_2026)
+    const after = believing(RECORD / 2).overallCoverage('days-past-due', AT_2026)
+    expect(after).toBeLessThan(before)
+  })
+
+  /**
+   * The whole point. A coverage figure decides a seven-degree answer, and a
+   * seven-degree answer decides a portfolio picture — so an adjustment that
+   * stopped at the coverage table would have moved the evidence and left the
+   * conclusion standing.
+   */
+  test('reaches the seven-degree answer and the portfolio picture resting on it', () => {
+    const before = estateWith(EMPTY_SESSION)
+    const after = believing(0)
+
+    /*
+      Asked of the whole attribute set rather than a hand-picked few. Most
+      degrees do not move, and that is correct — an attribute already answering
+      *partially* cannot fall further on one entity's figure alone — so naming
+      three would have pinned whichever three happened to sit on a boundary.
+      What the claim is about is that the answer layer reads the adjustment at
+      all.
+    */
+    const moved = attributes.filter(
+      (attribute) => after.availabilityFor(attribute.id, AT_2026) !== before.availabilityFor(attribute.id, AT_2026),
+    )
+    expect(moved.length).toBeGreaterThan(0)
+
+    /* And the picture the room is actually looking at when somebody objects. */
+    expect(after.portfolioAvailability('anacredit', AT_2026)).not.toEqual(
+      before.portfolioAvailability('anacredit', AT_2026),
+    )
+  })
+
+  /**
+   * A number that came from a person. An entity that signed for a third of its
+   * book set to nine tenths has tripled every month of its history, and a cell
+   * reading 214% would be this environment's arithmetic visibly failing on the
+   * one screen arguing that it holds.
+   */
+  test('cannot be pushed above a whole book', () => {
+    const rows = estateWith(withAssumedCoverage(EMPTY_SESSION, 'clearing', 1)).coverageForAttribute(
+      'days-past-due',
+      AT_2026,
+    )
+
+    for (const row of rows) expect(row.fraction).toBeLessThanOrEqual(1)
+  })
+
+  /**
+   * VISIBLE AS AN ADJUSTMENT, NOT AS A NEW RECORD.
+   *
+   * A control that silently replaced 98% with 60% would have turned a labelled
+   * assumption into an unannounced one, which is the exact failure the three
+   * provenance tiers exist to prevent.
+   */
+  test('reports itself beside what the record says, per entity', () => {
+    const assumptions = believing(0.6).assumptions()
+
+    expect(assumptions).toHaveLength(entities.length)
+    for (const assumption of assumptions) {
+      expect(assumption.record).toBe(entityById(assumption.entityId).targetCoverage)
+      expect(assumption.entityName).toBe(entityById(assumption.entityId).name)
+    }
+
+    const adjusted = assumptions.find((assumption) => assumption.entityId === ENTITY)!
+    expect(adjusted).toEqual({ entityId: ENTITY, entityName: 'Mainbank', record: RECORD, inForce: 0.6, adjusted: true })
+  })
+
+  /**
+   * Three fields rather than two: "adjusted to the same number" and "never
+   * touched" are different statements about the visitor, and only the second
+   * may quietly follow the record if the record ever moves.
+   */
+  test('an untouched assumption says so, and is in force at the record’s own figure', () => {
+    for (const assumption of estateWith(EMPTY_SESSION).assumptions()) {
+      expect(assumption.adjusted).toBe(false)
+      expect(assumption.inForce).toBe(assumption.record)
+    }
+
+    const agreed = estateWith(withAssumedCoverage(EMPTY_SESSION, ENTITY, RECORD)).assumptions()
+    expect(agreed.find((assumption) => assumption.entityId === ENTITY)!.adjusted).toBe(true)
+  })
+
+  test('reset puts every figure back where the record had it', () => {
+    const record = estateWith(EMPTY_SESSION)
+    const adjusted = withAssumedCoverage(EMPTY_SESSION, ENTITY, 0.1)
+    const back = estateWith(withoutAssumptions(adjusted))
+
+    expect(back.coverageForAttribute('days-past-due', AT_2026)).toEqual(
+      record.coverageForAttribute('days-past-due', AT_2026),
+    )
+    expect(back.availabilityFor('days-past-due', AT_2026)).toBe(record.availabilityFor('days-past-due', AT_2026))
+    expect(back.assumptions()).toEqual(record.assumptions())
+  })
+
+  /**
+   * The memo lives on the estate and the estate is rebuilt whenever the
+   * session changes, so no cached figure may answer past an adjustment. This
+   * is the same argument `periodCache.ts` makes about a decision, asked of the
+   * other kind of overlay.
+   */
+  test('no memoised figure answers past it', () => {
+    const before = estateWith(EMPTY_SESSION)
+    before.coverageForAttribute('days-past-due', AT_2026)
+    before.availabilityFor('days-past-due', AT_2026)
+
+    const after = believing(0)
+    expect(after.coverageForAttribute('days-past-due', AT_2026)).not.toEqual(
+      before.coverageForAttribute('days-past-due', AT_2026),
+    )
+  })
+
+  /** The record is untouched by it, exactly as it is by a decision. */
+  test('leaves the record where it was', () => {
+    believing(0.1).coverageForAttribute('days-past-due', AT_2026)
+    expect(entityById(ENTITY).targetCoverage).toBe(RECORD)
   })
 })

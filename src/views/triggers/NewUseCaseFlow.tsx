@@ -19,7 +19,7 @@ import { periodLabel, periodIndex, periods, type Period } from '../../model/peri
 import { ProposalCard } from '../../ui/ProposalCard'
 import { Queue } from '../../ui/Queue'
 import { useSession } from '../../ui/SessionContext'
-import { capabilityAt } from '../../ui/ObjectDrawer'
+import { capabilityAt, ToBuild} from '../../ui/ObjectDrawer'
 import { ordinalWord } from '../../model/demand'
 import { registerById } from '../../model/registers'
 import { touchpoints } from './changeTouchpoints'
@@ -1421,7 +1421,7 @@ function Panel({
       {capability !== null && (
         <p className="callout__requires">
           Requires · {capability.name}
-          {capability.status === 'to-build' && <span className="tag tag--build">to build</span>}
+          {capability.status === 'to-build' && <ToBuild />}
           <span className="change__reads">
             Reads {capability.reads.map((id) => registerById(id).name).join(' · ')} — of which{' '}
             {capability.reads.filter((id) => registerById(id).status === 'to-build').length} do not exist today.

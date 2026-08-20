@@ -12,6 +12,7 @@ import {
   crossesDomains,
   domainsDrawnFrom,
   drawsFromAsAt,
+  existsAsAt,
   findDataProduct,
 } from '../model/dataProducts'
 import { chainTo } from '../model/transformations'
@@ -275,12 +276,40 @@ export function DataProductDrawer({
         build: {
           body: (
             <>
-              <p className="drawer__answer">
-                As at {periodLabel(period)}: {chainSummary(chain)}
-              </p>
+              {/*
+                THREE ANSWERS, NOT ONE SENTENCE WITH TWO MEANINGS.
+
+                This printed the chain summary whatever the month, and at the
+                opening of the record that produced "nothing in this environment
+                builds it" above an empty list — for a product that had not been
+                stood up yet. The absence was real and the explanation was
+                wrong: the reason there is no chain in January 2022 is the
+                calendar, not a gap in the estate, and a reader who takes the
+                second for the first has been told the environment is missing
+                something it is not.
+
+                So the three cases are told apart here, where the answer is
+                known: it did not exist yet · it exists and nothing models its
+                build · it exists and here is the chain. The audit in
+                fourQuestions.test.tsx is what found the first two collapsed
+                into one.
+              */}
+              {!existsAsAt(product, period) ? (
+                <p className="drawer__answer" data-testid="not-yet-built">
+                  It did not exist as at {periodLabel(period)}. It was stood up in{' '}
+                  {recordDateLabel(product.since)}, and the chain that builds it starts there — so there is nothing
+                  missing here, and nothing to walk until that month.
+                </p>
+              ) : (
+                <p className="drawer__answer">
+                  As at {periodLabel(period)}: {chainSummary(chain)}
+                </p>
+              )}
 
               {/* One component, shared with the attribute drawer, so the two
-                  cannot show a reader two versions of one chain. */}
+                  cannot show a reader two versions of one chain. It draws
+                  nothing at all where there are no steps, rather than an empty
+                  list under a heading. */}
               <BuildChain chain={chain} onOpenStep={onOpenStep} />
 
               {feeds.length > 0 && (

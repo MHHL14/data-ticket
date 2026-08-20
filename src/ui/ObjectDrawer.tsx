@@ -83,8 +83,35 @@ export interface DrawerAnswer {
   place?: string
 }
 
-function ToBuild() {
-  return <span className="tag tag--build">to build</span>
+/**
+ * THE MOST IMPORTANT MARKER IN THE ENVIRONMENT, AND THE ONE EASIEST TO MISHEAR.
+ *
+ * It sits immediately after the name of the thing it qualifies, and it used to
+ * say only "to build". On screen that is unambiguous: a pill in its own
+ * treatment, separated from the name by an inch of white. Read aloud it is not
+ * — the line came out as "the structured lexicon index to build", which is a
+ * perfectly plausible name for a register, and a listener had no way to know
+ * they had just been told the single most important thing on the screen.
+ *
+ * Nothing automated finds that. The markup is valid, the text is real, the
+ * contrast is fine. It is simply ambiguous, and the only way to discover it is
+ * to read the page aloud.
+ *
+ * So the marker says what it means, in words that cannot be heard as part of a
+ * name, and nothing about the drawing changes: the sentence is placed
+ * off-screen, next to the two words that are drawn.
+ *
+ * Exported and used everywhere rather than redefined per view. It was written
+ * out four times and inlined three more, which is seven places for the wording
+ * to drift — and a marker that says a different thing in the drawer than it
+ * says on the architecture drawing is a marker nobody can learn.
+ */
+export function ToBuild() {
+  return (
+    <span className="tag tag--build">
+      to build<span className="shell__sr-only"> — this does not exist today</span>
+    </span>
+  )
 }
 
 /**

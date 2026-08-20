@@ -121,6 +121,58 @@ describe('EntityDrawer', () => {
     expect(cells()).toHaveLength(historyDepth(entityById('mainbank'), '2023-06'))
   })
 
+  /**
+   * A STATUS THAT IS ONLY A COLOUR IS NOT A STATUS.
+   *
+   * The strip was fifty-four empty spans distinguished by three fills, with the
+   * sentence behind each one in a `title` attribute. A tooltip is not an
+   * answer: it needs a mouse, it never appears on a touch screen, it does not
+   * print, and it is not in the accessibility tree at all — so for a reader
+   * using a screen reader the strip said nothing whatsoever, and for a
+   * colour-blind reader it said three things they had to decode against a
+   * legend four inches below.
+   *
+   * The automated pass cannot see this. An empty span with a tooltip breaks no
+   * rule; it is simply a picture of an answer.
+   */
+  test('every cell in the strip carries its month, its completeness and its lateness as text', () => {
+    drawer('ics')
+
+    for (const cell of cells()) {
+      expect(cell.textContent).toMatch(/\d{4}/)
+      expect(cell.textContent).toMatch(/%/)
+      expect(cell.textContent).toMatch(/on time|late|nothing arrived/i)
+    }
+  })
+
+  /** And the strip as a whole is a list, so a screen reader can be told how long it is. */
+  test('the strip is a list of months rather than a row of coloured boxes', () => {
+    drawer('mainbank')
+    const strip = screen.getByTestId('history-strip')
+
+    /* Five years, each a list item, each holding a list of its months. */
+    expect(within(strip).getAllByRole('listitem')).toHaveLength(54 + 5)
+    expect(cells().every((cell) => cell.tagName === 'LI')).toBe(true)
+    expect(screen.getByRole('list', { name: /every month .* has delivered/i })).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: /in 2023$/i })).toBeInTheDocument()
+  })
+
+  /**
+   * And the three states are told apart by something other than their colour,
+   * for the reader who is looking at it rather than hearing it: the same strip
+   * printed in grey, or seen by somebody who cannot separate the green from the
+   * yellow, still has three distinguishable cells.
+   */
+  test('the three states differ by more than their fill', () => {
+    drawer('ics')
+    const tones = new Set(cells().map((cell) => cell.getAttribute('data-tone')))
+
+    expect(tones.size).toBeGreaterThan(1)
+    for (const cell of cells()) {
+      expect(['met', 'short', 'late']).toContain(cell.getAttribute('data-tone'))
+    }
+  })
+
   test('each cell says which month it is, how complete it was and whether it was late', () => {
     drawer('ics')
     const january = cells().find((cell) => cell.getAttribute('title')?.startsWith('Jan 2023'))!

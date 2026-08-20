@@ -15,6 +15,7 @@ import { blockById, blocks } from '../model/blocks'
 import { capabilities, capabilitiesToBuild } from '../model/capabilities'
 import { initiatives } from '../model/initiatives'
 import { useEstate } from '../ui/SessionContext'
+import { ToBuild } from '../ui/ObjectDrawer'
 
 /**
  * The bank's own architecture drawing, with this programme laid over it.
@@ -98,10 +99,6 @@ function directionOf(capability: Capability, registerId: string): Direction | nu
 /** The people, taken from the initiatives rather than listed again. One owner cell carries two names. */
 function people(): string[] {
   return [...new Set(initiatives.flatMap((initiative) => initiative.owner.split(' / ')))].sort()
-}
-
-function ToBuild() {
-  return <span className="tag tag--build">to build</span>
 }
 
 /**

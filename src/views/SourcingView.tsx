@@ -244,7 +244,9 @@ function SourcesTab({ view, onChange, tabs, query }: TabProps) {
       ]}
       rows={rows}
       rowKey={(source) => source.id}
+      period={view.period}
       selected={view.selected}
+      onSelect={(source) => onChange({ ...view, selected: source.id })}
       query={view.query}
       renderRow={(source) => {
         /*
@@ -407,7 +409,8 @@ function EntitiesTab({ view, onChange, tabs, query }: TabProps) {
       columns={[
         { key: 'entity', header: 'Entity' },
         { key: 'since', header: 'Delivering since' },
-        { key: 'scope', className: 'table__num', header: 'In scope' },
+        /* Named rather than 'In scope': sixteen of something is not a figure. */
+        { key: 'scope', className: 'table__num', header: 'Attributes in scope' },
         { key: 'completeness', className: 'table__num', header: 'Completeness' },
         { key: 'late', className: 'table__num', header: 'Days late' },
         { key: 'history', className: 'table__num', header: 'History' },
@@ -415,7 +418,9 @@ function EntitiesTab({ view, onChange, tabs, query }: TabProps) {
       ]}
       rows={rows}
       rowKey={(entity) => entity.id}
+      period={view.period}
       selected={view.selected}
+      onSelect={(entity) => onChange({ ...view, selected: entity.id })}
       query={view.query}
       renderRow={(entity: DeliveringEntity) => {
         const agreement = agreementFor(entity.id)
