@@ -437,8 +437,9 @@ export function RequirementsView({ view, onChange }: { view: ViewState; onChange
                 is an answer rather than a dead end — the same answer as today, minus the six weeks of waiting for
                 someone to look. What this box does not reach: the registers a datum originates in and the entities
                 that deliver it, which have their own screen in Sourcing; the data products, the steps between them and
-                the monthly rebuild, which have their own screen in Integration &amp; Products; and quality rules,
-                which live in the one block that still has no screen behind it.
+                the monthly rebuild, which have their own screen in Integration &amp; Products; and the quality rules,
+                the controls over them and the chain back to a source, which have their own screen in Quality, Controls
+                &amp; Lineage — every block in this environment has one now.
               </p>
             </>
           )}

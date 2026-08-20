@@ -9,6 +9,7 @@ import { chainTo } from '../model/transformations'
 import { goldenSourceAsAt } from '../derive/sourcing'
 import { productsFedBy, stepsReading } from '../derive/build'
 import { DrawerHead, ObjectDrawer } from '../ui/ObjectDrawer'
+import { Assurance } from './Assurance'
 
 /**
  * One register of record, answering the four questions every object in this
@@ -99,7 +100,6 @@ export function SourceDrawer({
 
   const registrations = registrationsForSource(source.id, period)
   const attributesHere = registrations.map((registration) => attributeById(registration.attributeId))
-  const criticalHere = attributesHere.filter((attribute) => attribute.cde)
 
   /*
     The contest, read per attribute rather than recorded against the register.
@@ -275,19 +275,26 @@ export function SourceDrawer({
           place: 'source-drawer:assurance',
           body: (
             <div data-testid="assurance">
-              <p className="drawer__answer">
-                {criticalHere.length === 0
-                  ? `None of the ${attributesHere.length} attributes this register carries is a critical data element as at ${periodLabel(period)}, so no control regime applies to any of them.`
-                  : `${criticalHere.length} of the ${attributesHere.length} attributes this register carries ${
-                      criticalHere.length === 1 ? 'is a critical data element' : 'are critical data elements'
-                    }, so a control regime applies to ${criticalHere.length === 1 ? 'it' : 'them'}.`}
-              </p>
-              <p className="drawer__meta">
-                Which of them carry a rule is a different question, and <strong>no quality rule is modelled</strong> in
-                this environment yet — rules, their runs and the controls over them belong to Quality, Controls &amp;
-                Lineage. Nor is the lineage from this register to a report: whether that chain is documented at all is
-                exactly what nobody can answer today, and it is the question an examiner asks first.
-              </p>
+              {/*
+                WHAT THIS SECTION USED TO SAY, AND WHY IT NO LONGER SAYS IT.
+
+                It said that no quality rule was modelled in this environment
+                and that rules, runs and controls belonged to a block with no
+                screen. That was true for four plans. It is not true now, and a
+                screen saying it would be the one thing this environment cannot
+                survive: a claim about the estate that the estate contradicts,
+                one click away from the block that contradicts it.
+
+                The replacement is not a rewording either. It is the same
+                component the attribute and product drawers use, over the same
+                arithmetic, so the three cannot come apart — which is the whole
+                reason the four-way check on this plan was worth doing.
+              */}
+              <Assurance
+                attributeIds={attributesHere.map((attribute) => attribute.id)}
+                period={period}
+                carries="this register is the record for"
+              />
             </div>
           ),
         },

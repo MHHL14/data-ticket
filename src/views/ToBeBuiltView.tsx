@@ -123,10 +123,12 @@ export function ToBeBuiltView({ view, onChange }: { view: ViewState; onChange: (
           id: 'caption-early',
           body: (
             <>
-              <strong>The count is early, and this screen would rather say so than round it up.</strong>{' '}
-              {declaredPlaces} places have declared, all on the screens of the {built} of {blocks.length} blocks
-              built so far, so {countedNowhere} of the {rows.length} stand at zero — a screen not built yet, rather
-              than a capability nobody needs.
+              <strong>The count is what the screens have said about themselves, and nothing else.</strong>{' '}
+              {declaredPlaces} places have declared across the {built} of {blocks.length} blocks with a screen, so{' '}
+              {countedNowhere} of the {rows.length} stand at zero.{' '}
+              {built < blocks.length
+                ? 'That is a screen not built yet rather than a capability nobody needs.'
+                : 'Every block has a screen now, so a zero is no longer a missing screen — it is a capability no place in this environment has yet turned out to need, which is a fact about the environment rather than a verdict on the capability.'}
             </>
           ),
         },

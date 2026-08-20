@@ -19,6 +19,7 @@ import {
   timelinessHistory,
   type TimelinessRow,
 } from '../derive/timeliness'
+import { qualityAsAt, qualityForEntity } from '../derive/quality'
 import { CapabilityName, capabilityAt, DrawerHead, ObjectDrawer } from '../ui/ObjectDrawer'
 
 /**
@@ -185,6 +186,9 @@ export function EntityDrawer({
   const patterns = latenessPatterns(entity.id, period)
   const depth = historyDepth(entity, period)
   const model = modelHistory(entity.id, period)
+  /* One function, two readers: the quality block prints the same two summaries. */
+  const checks = qualityForEntity(entity.id, period)
+  const estate = qualityAsAt(period)
 
   /*
     What this entity's delivery reaches downstream, counted by walking the
@@ -455,6 +459,42 @@ export function EntityDrawer({
                   </p>
                 </div>
               )}
+
+              {/*
+                WHAT THE CHECKS FOUND IN THIS BOOK, WHICH IS THE HALF THIS
+                SECTION HAS NEVER BEEN ABLE TO ANSWER.
+
+                Everything above is about whether the delivery arrived and how
+                completely. None of it says whether what arrived was any good,
+                and the estate-wide pass rate is an average over six books in
+                wildly different health — true of nobody. So the split is here,
+                for this book, counted from the same runs the quality block
+                counts: an entity mid-migration fails most of what runs against
+                it, and that is the sentence a reader needs beside a delivery
+                that met its agreed completeness.
+              */}
+              <p className="drawer__meta" data-testid="checks-here">
+                {checks.checked === 0 ? (
+                  <>
+                    No check ran against this book in {periodLabel(period)}
+                    {checks.notRun > 0 && ` — ${checks.notRun} had nothing to read`}.
+                  </>
+                ) : (
+                  <>
+                    <strong>
+                      {checks.passed} of the {checks.checked} checks that ran against this book in{' '}
+                      {periodLabel(period)} passed
+                    </strong>{' '}
+                    — {Math.round((checks.passed / checks.checked) * 100)} per cent, against{' '}
+                    {Math.round((estate.passed / Math.max(estate.checked, 1)) * 100)} per cent across the whole estate.{' '}
+                    {checks.deviated === 0
+                      ? 'Nothing deviated.'
+                      : `${checks.deviated} deviated${checks.notRun > 0 ? `, and ${checks.notRun} could not run at all` : ''}.`}{' '}
+                    A check passing is a statement about the bar it sets, which sits roughly where the feeds actually
+                    deliver — the coverage figures above are the ones to read beside it.
+                  </>
+                )}
+              </p>
             </div>
           ),
         },

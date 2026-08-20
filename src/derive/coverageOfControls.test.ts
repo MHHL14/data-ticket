@@ -3,7 +3,10 @@ import {
   duplicatedControls,
   uncoveredCriticalElements,
   uncoveredAsAt,
+  controlPriorityAsAt,
+  coverageOfControlsAsAt,
   coverageOfControlsSummary,
+  duplicatedControlsAsAt,
 } from './coverageOfControls'
 import {
   controls,
@@ -146,5 +149,44 @@ describe('coverageOfControlsSummary', () => {
     expect(summary.criticalElements).toBe(criticalCount)
     expect(summary.uncovered + summary.singlyCovered + summary.stacked).toBe(criticalCount)
     expect(summary.controls).toBe(controls.length)
+  })
+})
+
+/**
+ * EVERY FIGURE THIS BLOCK PRINTS MOVES WITH THE PERIOD, INCLUDING THESE.
+ *
+ * Controls came into force as the checks behind them did, so the coverage read
+ * as at 2022 is a different, thinner picture. The screen showed a period-aware
+ * rule count above a coverage figure that stood still, which is the one number
+ * on it a visitor could have caught out.
+ */
+describe('as at a period', () => {
+  test('the coverage was thinner earlier in the record', () => {
+    const early = coverageOfControlsAsAt('2022-03')
+    const now = coverageOfControlsAsAt(CURRENT_PERIOD)
+
+    expect(early.criticalElements).toBe(now.criticalElements)
+    expect(early.uncovered).toBeGreaterThan(now.uncovered)
+    expect(early.controls).toBeLessThan(now.controls)
+  })
+
+  test('the three populations partition the critical elements at every period', () => {
+    for (const period of ['2022-01', '2023-06', CURRENT_PERIOD]) {
+      const summary = coverageOfControlsAsAt(period)
+      expect(summary.uncovered + summary.singlyCovered + summary.stacked).toBe(summary.criticalElements)
+    }
+  })
+
+  test('the priority list is the uncovered plus the stacked, at whatever period it is read', () => {
+    for (const period of ['2022-06', CURRENT_PERIOD]) {
+      expect(controlPriorityAsAt(period)).toHaveLength(
+        uncoveredAsAt(period).length + duplicatedControlsAsAt(period).length,
+      )
+    }
+  })
+
+  test('the standing answer is the same as the answer read at the last period', () => {
+    expect(coverageOfControlsSummary()).toEqual(coverageOfControlsAsAt(CURRENT_PERIOD))
+    expect(controlPriority()).toEqual(controlPriorityAsAt(CURRENT_PERIOD))
   })
 })

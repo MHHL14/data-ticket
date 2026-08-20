@@ -1,5 +1,9 @@
 import { deviationsIn, runsIn, runsForRule, type DQRun } from '../model/dqRuns'
-import { ruleById, type RuleCategory } from '../model/dqRules'
+import { isGuardedAsAt, ruleById, rulesForAttributeAsAt, type RuleCategory } from '../model/dqRules'
+import { attributeById } from '../model/attributes'
+import { controlsAsAt, controlsForAttribute } from '../model/controls'
+import { packFor } from '../model/evidence'
+import { chainTo } from '../model/transformations'
 import { useCasesForAttribute } from '../model/requirements'
 import { periodIndex, type Period } from '../model/periods'
 import { consumersServed, productHolding } from './build'
@@ -174,6 +178,83 @@ export function worstDeviations(period: Period, count = 10): Deviation[] {
  */
 export function standingDeviations(period: Period): Deviation[] {
   return openDeviations(period).filter((deviation) => deviation.deviatingSince !== period)
+}
+
+/**
+ * CAN WE TRUST IT, AND CAN WE PROVE IT — FOR ANY SET OF ATTRIBUTES, FROM ONE
+ * FUNCTION.
+ *
+ * Five drawers ask this question about overlapping sets of the same attributes:
+ * one attribute in the requirements block, the attributes a register is the
+ * record for in sourcing, the attributes a product publishes and the ones a
+ * step produces in integration, and the whole month in quality. Each of them
+ * used to say, in its own words, that no quality rule was modelled in this
+ * environment — which was true, and stopped being true, and would have gone on
+ * being said in four places at once.
+ *
+ * Composing the answer in each drawer would have been the same mistake wearing
+ * a different hat: four counts of one population, agreeing until the first time
+ * anybody changed a rule. So there is one function, five readers, and a visitor
+ * who opens an attribute, the register it comes from and the product it lands
+ * in gets three views of one arithmetic rather than three arithmetics.
+ *
+ * The chain figure deliberately reaches for the integration block's own
+ * function rather than the lineage graph's: whether a product's chain can be
+ * read end to end is a figure that block already prints, and counting it a
+ * second way here is exactly the failure this file exists not to repeat.
+ */
+export interface AssuranceSummary {
+  attributes: number
+  critical: number
+  /** Attributes with at least one check in force at the period. */
+  guarded: number
+  /** Critical elements with nothing standing over them. */
+  uncovered: number
+  /** Checks in force over these attributes at the period. */
+  rules: number
+  /** What those checks found this month, across every entity. */
+  deviations: number
+  /** Controls standing over these attributes at the period. */
+  controls: number
+  /** Of those controls, the ones with an assembled pack for this month. */
+  evidenced: number
+  /** The products publishing these attributes whose chain nobody can read end to end. */
+  chainsUnreadable: number
+  /** How many products publish them at all — the denominator for the figure above. */
+  chains: number
+}
+
+export function assuranceOf(attributeIds: readonly string[], period: Period): AssuranceSummary {
+  const unique = [...new Set(attributeIds)]
+  const standing = new Set(controlsAsAt(period).map((control) => control.id))
+
+  const controls = unique.flatMap((attributeId) =>
+    controlsForAttribute(attributeId).filter((control) => standing.has(control.id)),
+  )
+
+  const products = [
+    ...new Set(
+      unique
+        .map((attributeId) => productHolding(attributeId))
+        .filter((product): product is NonNullable<typeof product> => product !== null)
+        .map((product) => product.id),
+    ),
+  ]
+
+  return {
+    attributes: unique.length,
+    critical: unique.filter((attributeId) => attributeById(attributeId).cde).length,
+    guarded: unique.filter((attributeId) => isGuardedAsAt(attributeId, period)).length,
+    uncovered: unique.filter(
+      (attributeId) => attributeById(attributeId).cde && controlsForAttribute(attributeId).length === 0,
+    ).length,
+    rules: unique.reduce((total, attributeId) => total + rulesForAttributeAsAt(attributeId, period).length, 0),
+    deviations: unique.reduce((total, attributeId) => total + deviationsForAttribute(attributeId, period).length, 0),
+    controls: controls.length,
+    evidenced: controls.filter((control) => packFor(control.id, period) !== null).length,
+    chains: products.length,
+    chainsUnreadable: products.filter((productId) => !chainTo(productId, period).documented).length,
+  }
 }
 
 /** The attributes the period's deviations sit on, most-affected first. */

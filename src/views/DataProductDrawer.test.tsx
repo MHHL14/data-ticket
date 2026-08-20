@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DataProductDrawer, touchpoints } from './DataProductDrawer'
 import { attributesIn } from '../model/dataProducts'
+import { assuranceOf } from '../derive/quality'
 import { lastRebuild } from '../model/rebuilds'
 import { chainTo } from '../model/transformations'
 import { DRAWER_QUESTIONS } from '../ui/ObjectDrawer'
@@ -149,12 +150,26 @@ describe('DataProductDrawer', () => {
     expect(assurance).toHaveTextContent(/Jun 2026/)
   })
 
-  test('can we trust it counts the critical elements and says the rules are a later block', () => {
+  /**
+   * WHAT THIS TEST ASSERTED IS NOW FALSE, SO IT ASSERTS THE OPPOSITE.
+   *
+   * It pinned the sentence "no quality rule is modelled in this environment
+   * yet". That was true for four plans and is not true now, and a test holding
+   * a screen to a claim the model contradicts is worse than no test at all: it
+   * would have kept the contradiction in place. The property it stands for —
+   * that this section counts what it knows rather than gesturing at another
+   * block — is unchanged, and it now checks the arithmetic that replaced it,
+   * against the one function three drawers read it from.
+   */
+  test('can we trust it counts the checks, the controls and the chain over what it publishes', () => {
     render(<DataProductDrawer dataProductId="exposure-and-arrears" period="2026-06" onClose={() => {}} />)
     const assurance = section('Can we trust it, and can we prove it')
+    const summary = assuranceOf(attributesIn('exposure-and-arrears', '2026-06'), '2026-06')
 
     expect(assurance).toHaveTextContent(/critical data element/i)
-    expect(assurance).toHaveTextContent(/no quality rule is modelled/i)
+    expect(assurance).toHaveTextContent(String(summary.guarded))
+    expect(assurance).toHaveTextContent(String(summary.rules))
+    expect(assurance).not.toHaveTextContent(/no quality rule is modelled/i)
   })
 
   /**

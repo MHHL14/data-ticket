@@ -1,9 +1,10 @@
 import { blockCount, requirementCountsByStatus, requirementTotal, termCountsByStatus, termTotal, termTotalAsAt } from './counts'
 import { CURRENT_PERIOD, periods } from '../model/periods'
 import { requirementsAsAt } from '../model/requirements'
-import { conflicts } from './conflicts'
 import { approvedAsAt, termById } from '../model/terms'
 import { blocks } from '../model/blocks'
+import { rulesAsAt } from '../model/dqRules'
+import { conflicts } from './conflicts'
 import { deliversIn, entities } from '../model/entities'
 import { dataProductsAsAt } from '../model/dataProducts'
 
@@ -105,7 +106,15 @@ describe('blockCount', () => {
       expect(blockCount('requirements', period)).toBe(requirementsAsAt(period).length)
       expect(blockCount('sourcing', period)).toBe(entities.filter((entity) => deliversIn(entity, period)).length)
       expect(blockCount('integration', period)).toBe(dataProductsAsAt(period).length)
-      expect(blockCount('quality', period)).toBe(conflicts(period).length)
+      /*
+        The quality count was the conflicts open at the period, which was the
+        only population the model could count while that block had no screen.
+        It has one now, it opens on its rule catalogue, and the rule this test
+        exists to hold is that a nav figure is the population its own screen
+        lists — so the assertion moves with the screen rather than being
+        relaxed to let the old figure through.
+      */
+      expect(blockCount('quality', period)).toBe(rulesAsAt(period).length)
     }
   })
 

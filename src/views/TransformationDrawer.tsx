@@ -6,6 +6,7 @@ import { dataProductById, findDataProduct } from '../model/dataProducts'
 import { chainTo, findTransformation, inputsAsAt } from '../model/transformations'
 import { lastRebuild } from '../model/rebuilds'
 import { DrawerHead, ObjectDrawer } from '../ui/ObjectDrawer'
+import { Assurance } from './Assurance'
 
 /**
  * One step between what arrives and what is published — and, for four of the
@@ -247,11 +248,19 @@ export function TransformationDrawer({
                     : `${output.name.charAt(0).toUpperCase()}${output.name.slice(1)} did not publish in ${periodLabel(rebuild.period)}. ${rebuild.note}`}
               </p>
 
-              <p className="drawer__meta">
-                Whether a control covers this step, and what evidence there would be that it ran correctly, is a
-                different question — <strong>no quality rule is modelled</strong> in this environment yet, and controls,
-                their evidence and the lineage behind them belong to Quality, Controls &amp; Lineage.
-              </p>
+              {/*
+                This said no quality rule was modelled in this environment and
+                that controls, evidence and lineage belonged to a block with no
+                screen. Neither half is true any more, so it is replaced rather
+                than reworded — with the component the product, register and
+                attribute drawers use, asked about what this step's output
+                publishes. A step is not checked; what comes out of it is.
+              */}
+              <Assurance
+                attributeIds={output.attributeIds}
+                period={period}
+                carries="the product it writes publishes"
+              />
             </div>
           ),
         },

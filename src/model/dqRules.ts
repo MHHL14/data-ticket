@@ -594,6 +594,24 @@ export function rulesForAttributeAsAt(attributeId: string, period: Period): DQRu
   return rulesForAttribute(attributeId).filter((rule) => inForceAsAt(rule.inForceFrom, period))
 }
 
+/**
+ * Whether anything at all checks this attribute as at the period.
+ *
+ * One predicate, several readers: the catalogue screen counts how many of the
+ * estate's attributes carry a check, and the fourth section of four drawers
+ * counts how many of *its* attributes do. Two spellings of one question would
+ * agree until somebody wrote a rule dated mid-record, at which point one screen
+ * would count it and the other would not.
+ */
+export function isGuardedAsAt(attributeId: string, period: Period): boolean {
+  return rulesForAttributeAsAt(attributeId, period).length > 0
+}
+
+/** The attributes something checks as at the period. */
+export function attributesGuardedAsAt(period: Period): Attribute[] {
+  return attributes.filter((attribute) => isGuardedAsAt(attribute.id, period))
+}
+
 export function ruleCountByCategory(): Record<RuleCategory, number> {
   const counts: Record<RuleCategory, number> = {
     completeness: 0,

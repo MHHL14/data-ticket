@@ -7,7 +7,7 @@ import { attributeById } from '../model/attributes'
 import { approvedAsAt, termById, terms } from '../model/terms'
 import { deliversIn, entities } from '../model/entities'
 import { dataProductsAsAt } from '../model/dataProducts'
-import { conflictCount } from './conflicts'
+import { rulesAsAt } from '../model/dqRules'
 import type { Period } from '../model/periods'
 
 /**
@@ -98,9 +98,9 @@ export function termTotalAsAt(period: Period): number {
  * moves with the period and the screen behind it lists every row it counts.
  *
  * All four are counted from the model, and each one is a figure the screen
- * behind it can account for: the requirements raised, the entities that
- * deliver, the products standing, and the definition conflicts open at the
- * chosen period.
+ * behind it can account for by listing the rows: the requirements raised, the
+ * entities that deliver, the products standing, and the quality rules in force
+ * at the chosen period.
  *
  * ALL FOUR MOVE WITH THE PERIOD, AND SOURCING DID NOT. It answered
  * `entities.length` in all 54 months while the screen it leads to showed two
@@ -126,8 +126,21 @@ export function blockCount(blockId: BlockId, period: Period): number | null {
       return entities.filter((entity) => deliversIn(entity, period)).length
     case 'integration':
       return dataProductsAsAt(period).length
+    /*
+      THE ONE FIGURE THAT MOVED WHEN THE BLOCK GOT A SCREEN, AND WHY IT HAD TO.
+
+      This counted the definition conflicts open at the period, which was the
+      only thing in the block the model could count while the block had no
+      screen. It has one now, and the rule every other entry here follows is
+      that a nav figure is a population the screen behind it lists: the block
+      opens on its rule catalogue, so the number beside it is the rules in
+      force at the period, and a visitor can count the rows. The conflicts are
+      still counted — the requirements block prints them, and the lineage tab
+      reconciles them — but a nav figure a screen cannot account for is exactly
+      what costs the counted ones their credibility.
+    */
     case 'quality':
-      return conflictCount(period)
+      return rulesAsAt(period).length
   }
 }
 

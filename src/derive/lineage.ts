@@ -527,8 +527,18 @@ export interface LineageWalk {
   steps: LineageStep[]
   edges: LineageEdge[]
   breaks: LineageBreak[]
-  /** Downstream only: the consumers a built path actually carries this to. */
+  /**
+   * Downstream only: the consumers a built path actually carries this to. For
+   * an attribute it is the estate's answer rather than the bounded walk's —
+   * see below — because who is served does not depend on how far somebody
+   * chose to walk.
+   */
   consumers: string[]
+  /**
+   * The consumers this particular walk reached through a `serves` edge. Equal
+   * to `consumers` once the walk is complete, and smaller while it is bound.
+   */
+  consumersWalked: string[]
   /**
    * Downstream only: the consumers that asked for it and have no built path.
    * They are downstream of this too, through an extract nobody models.
@@ -543,6 +553,7 @@ const NOWHERE: Omit<LineageWalk, 'origin' | 'direction' | 'period' | 'depth'> = 
   edges: [],
   breaks: [],
   consumers: [],
+  consumersWalked: [],
   takingAnExtract: [],
   complete: true,
 }
@@ -601,7 +612,7 @@ export function walk(
    * the data set is five — and taking the first arrival would have reported
    * every served consumer as an extract reader.
    */
-  const consumers =
+  const consumersWalked =
     direction === 'downstream'
       ? [
           ...new Set(
@@ -612,6 +623,25 @@ export function walk(
         ]
       : []
 
+  /**
+   * WHO IS SERVED IS A PROPERTY OF THE DATUM, NOT OF HOW FAR SOMEBODY CHOSE TO
+   * WALK.
+   *
+   * The built path from an attribute to a consumer is five edges long — the
+   * product, the assembly step, the set, the consumer — and a reader looking at
+   * two edges of it has not walked it yet. Counted off the bounded walk, that
+   * read "9 of the 9 consumers have no built path to it" on a screen showing a
+   * chain two edges deep, which is a statement about the depth control wearing
+   * the clothes of a finding about the estate.
+   *
+   * So for an attribute the split comes from the estate, through the same
+   * function `derive/quality` reports a deviation's consumers with — one
+   * arithmetic, two blocks. `consumersWalked` is kept beside it so the two can
+   * be checked against each other at full depth, which is where they must agree.
+   */
+  const servedByEstate = origin.kind === 'attribute' && direction === 'downstream'
+  const consumers = servedByEstate ? servedThrough(origin.modelId, period) : consumersWalked
+
   return {
     origin,
     direction,
@@ -621,6 +651,7 @@ export function walk(
     edges,
     breaks: breaksIn(steps, edges, period, consumers, direction),
     consumers,
+    consumersWalked,
     takingAnExtract:
       direction === 'downstream' && origin.kind === 'attribute'
         ? useCasesForAttribute(origin.modelId, period).filter((useCaseId) => !consumers.includes(useCaseId))

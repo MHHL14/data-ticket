@@ -59,10 +59,10 @@ describe('App', () => {
 
   /**
    * The nav puts a count beside every block, which is an invitation to click.
-   * One of the four still has nothing behind it, and the failure that costs
-   * the most is not an empty screen but a screen that contradicts the nav:
-   * Sourcing marked current while the heading says Requirements. Every block
-   * must own its heading.
+   * All four have a screen now, and the failure that costs the most has never
+   * been an empty screen but a screen that contradicts the nav: Sourcing
+   * marked current while the heading says Requirements. Every block must own
+   * its heading.
    */
   test.each([
     ['requirements', 'Requirements & Definitions'],
@@ -80,18 +80,21 @@ describe('App', () => {
   })
 
   /**
-   * This has now moved twice, and both times for the same reason rather than
-   * to make it pass: it clicked Sourcing until Sourcing had a screen, then
-   * Integration until Integration had one. What it pins has not changed — a
-   * block with nothing behind it draws no table and says so — and exactly one
-   * of the four is still in that state.
+   * WHAT THIS TEST USED TO PIN NO LONGER EXISTS, SO IT PINS THE OPPOSITE.
+   *
+   * It moved twice — Sourcing until Sourcing had a screen, then Integration —
+   * and each time it asserted that the one remaining block drew no table and
+   * said so. There is no such block now: the fourth has a screen, so the
+   * assertion has been replaced rather than relaxed. Every block draws its own
+   * rows, and none of them borrows another's.
    */
-  test('the built block still renders the table; an unbuilt one does not', async () => {
+  test('every block draws its own table rather than borrowing another block\'s', async () => {
     const user = await enter()
     expect(estateTable()).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /^Quality, Controls & Lineage/ }))
-    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.getByRole('table', { name: 'Quality rules in force' })).toBeInTheDocument()
+    expect(screen.queryByRole('table', { name: 'Attributes in the estate' })).not.toBeInTheDocument()
   })
 
   /**
@@ -213,16 +216,52 @@ describe('App', () => {
     expect(window.location.hash).not.toContain('sel=')
   })
 
-  test('a placeholder block offers a route back to the block that is built', async () => {
+  /**
+   * AND THE PLACEHOLDER IT REPLACES IS GONE.
+   *
+   * This pinned that a block with no screen handed the visitor back to one
+   * that had a screen, because nowhere in this environment may a path end in
+   * something you cannot leave. There are no such paths left, so what it pins
+   * now is the four tabs the fourth block holds and the fact that each of them
+   * reaches the URL — which is the same promise one layer along.
+   */
+  test('the fourth block renders its own screen, and each of its tabs lands in the URL', async () => {
     window.location.hash = '#/quality'
     const user = userEvent.setup()
     render(<App />)
     await user.type(screen.getByLabelText('Password'), 'abn')
     await user.click(screen.getByRole('button', { name: 'Enter' }))
 
-    await user.click(screen.getByRole('button', { name: /^Open Requirements & Definitions/ }))
-    expect(estateTable()).toBeInTheDocument()
-    expect(window.location.hash).toContain('requirements')
+    expect(screen.getByRole('table', { name: 'Quality rules in force' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Coverage' }))
+    expect(screen.getByRole('table', { name: 'Critical data elements and what stands over them' })).toBeInTheDocument()
+    expect(window.location.hash).toContain('tab=coverage')
+
+    await user.click(screen.getByRole('button', { name: 'Lineage' }))
+    expect(screen.getByRole('figure', { name: /the chain for/i })).toBeInTheDocument()
+    expect(window.location.hash).toContain('tab=lineage')
+  })
+
+  /**
+   * The walk the whole plan was for: a figure on a screen, the chain behind
+   * it, and a box on that chain opening the drawer of whatever kind of object
+   * it turned out to be.
+   */
+  test('an attribute leads to its chain, and a node on the chain opens its own drawer', async () => {
+    const user = await enter()
+    await user.click(screen.getByRole('button', { name: /Collateral value at reporting date/ }))
+    await user.click(screen.getByRole('button', { name: /Follow the chain end to end/ }))
+
+    expect(window.location.hash).toContain('tab=lineage')
+    expect(window.location.hash).toContain('node=attribute%3Acollateral-value')
+
+    const figure = screen.getByRole('figure', { name: /the chain for/i })
+    const register = within(figure).getAllByRole('button').find((node) => node.getAttribute('data-node')?.startsWith('source:'))!
+    await user.click(register)
+
+    expect(screen.getByRole('complementary')).toBeInTheDocument()
+    expect(window.location.hash).toContain('sel=source%3A')
   })
 
   /**

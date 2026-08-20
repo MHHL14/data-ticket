@@ -1,6 +1,6 @@
 import type { Attribute } from './types'
 import { attributes, attributeById } from './attributes'
-import { rulesForAttribute, type DQRule, type RuleCategory } from './dqRules'
+import { rulesForAttribute, rulesForAttributeAsAt, type DQRule, type RuleCategory } from './dqRules'
 import { useCasesForAttribute } from './requirements'
 import { useCases } from './useCases'
 import { CURRENT_PERIOD, IN_FORCE_AT_OPEN, inForceAsAt, periods, recordIndex, type Period, type RecordDate } from './periods'
@@ -271,19 +271,38 @@ export type NoControlReason =
   | 'no-framework-claims-it'
   | 'the-checks-it-has-are-not-the-ones-asked-for'
 
-export function frameworksClaiming(attributeId: string): ControlRegime[] {
-  const asked = new Set(useCasesForAttribute(attributeId, CURRENT_PERIOD))
+export function frameworksClaimingAsAt(attributeId: string, period: Period): ControlRegime[] {
+  const asked = new Set(useCasesForAttribute(attributeId, period))
   return REGIMES.filter((regime) => regime.useCaseIds.some((useCaseId) => asked.has(useCaseId))).map(
     (regime) => regime.regime,
   )
 }
 
-/** Null where a control does stand over it. */
-export function whyNoControl(attributeId: string): NoControlReason | null {
-  if (controlsForAttribute(attributeId).length > 0) return null
-  if (rulesForAttribute(attributeId).length === 0) return 'nothing-checks-it'
-  if (frameworksClaiming(attributeId).length === 0) return 'no-framework-claims-it'
+export function frameworksClaiming(attributeId: string): ControlRegime[] {
+  return frameworksClaimingAsAt(attributeId, CURRENT_PERIOD)
+}
+
+/**
+ * Null where a control does stand over it, as at the period.
+ *
+ * PERIOD-AWARE, AND IT HAD TO BECOME SO. Read at the last period and printed
+ * on a screen drawn as at 2022, this put "no quality rule guards it at all"
+ * in one column of a row whose next column named two frameworks standing over
+ * it — one row contradicting itself, which is the failure this environment can
+ * least afford. All three answers depend on the month: what was checked, who
+ * had asked for it, and what stood over it.
+ */
+export function whyNoControlAsAt(attributeId: string, period: Period): NoControlReason | null {
+  const standing = new Set(controlsAsAt(period).map((control) => control.id))
+  if (controlsForAttribute(attributeId).some((control) => standing.has(control.id))) return null
+  if (rulesForAttributeAsAt(attributeId, period).length === 0) return 'nothing-checks-it'
+  if (frameworksClaimingAsAt(attributeId, period).length === 0) return 'no-framework-claims-it'
   return 'the-checks-it-has-are-not-the-ones-asked-for'
+}
+
+/** The same, as at the last period the record holds. */
+export function whyNoControl(attributeId: string): NoControlReason | null {
+  return whyNoControlAsAt(attributeId, CURRENT_PERIOD)
 }
 
 /** The elements two or more frameworks both stand over, each signed by somebody different. */

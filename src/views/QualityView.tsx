@@ -5,16 +5,15 @@ import { periodLabel, periods, recordDateLabel, type Period } from '../model/per
 import { attributes, attributeById } from '../model/attributes'
 import { blockById, tabsFor, defaultTab } from '../model/blocks'
 import {
-  attributesWithoutRule,
-  criticalElementsWithoutRule,
+  attributesGuardedAsAt,
   guardsNothingThatArrives,
-  ruleCountByCategory,
+  ruleById,
   rulesAsAt,
   RULE_CATEGORIES,
   type DQRule,
 } from '../model/dqRules'
 import { runsIn, type DQRun } from '../model/dqRuns'
-import { controlsForAttribute, regimeLabel } from '../model/controls'
+import { controlsAsAt, controlsForAttribute, regimeLabel } from '../model/controls'
 import { medianDaysToEvidence } from '../model/evidence'
 import { entityById } from '../model/entities'
 import { useCaseById, useCases } from '../model/useCases'
@@ -25,9 +24,9 @@ import {
   type Deviation,
 } from '../derive/quality'
 import {
-  controlPriority,
-  coverageOfControlsSummary,
-  duplicatedControls,
+  controlPriorityAsAt,
+  coverageOfControlsAsAt,
+  duplicatedControlsAsAt,
   monthsWithNoEvidence,
   type PriorityRow,
 } from '../derive/coverageOfControls'
@@ -183,11 +182,24 @@ function RulesTab({ view, onChange, tabs, query }: TabProps) {
   const rows = query ? standing.filter((rule) => matchesRule(rule, query)) : standing
   const runs = runsByRule(view.period)
 
-  const guarded = new Set(standing.map((rule) => rule.attributeId))
-  const byCategory = ruleCountByCategory()
-  const neverRan = guardsNothingThatArrives()
-  const unguardedCritical = criticalElementsWithoutRule()
-  const summary = coverageOfControlsSummary()
+  /*
+    EVERY FIGURE IN THIS HEADER IS COUNTED OFF `standing`, WHICH IS THE PERIOD'S
+    OWN CATALOGUE.
+
+    Three of them were not, and they were wrong in the same way: a split by
+    category taken over all 179 rules printed under a sentence saying "over all
+    127 rules standing at this period", and a count of unguarded critical
+    elements taken at the last period printed beside a rule count taken at this
+    one. A header where four figures move with the period and two do not is
+    worse than one where none does — the reader has no way to tell which is
+    which.
+  */
+  const guarded = new Set(attributesGuardedAsAt(view.period).map((attribute) => attribute.id))
+  const byCategory: Record<string, number> = Object.fromEntries(RULE_CATEGORIES.map((category) => [category, 0]))
+  for (const rule of standing) byCategory[rule.category] = (byCategory[rule.category] ?? 0) + 1
+  const neverRan = guardsNothingThatArrives().filter((rule) => standing.includes(rule))
+  const unguardedCritical = attributes.filter((attribute) => attribute.cde && !guarded.has(attribute.id))
+  const summary = coverageOfControlsAsAt(view.period)
 
   return (
     <ObjectList
@@ -220,7 +232,11 @@ function RulesTab({ view, onChange, tabs, query }: TabProps) {
                 {summary.uncovered} of the {summary.criticalElements} critical data elements have nothing standing over
                 them
               </strong>
-              , and {unguardedCritical.length} of those have no check written for them at all. Beside that,{' '}
+              ,{' '}
+              {unguardedCritical.length === summary.uncovered
+                ? `and every one of them has no check written for it at all`
+                : `and ${unguardedCritical.length} of those have no check written for them at all`}
+              . Beside that,{' '}
               <strong>
                 {summary.monthsWithNoEvidence} of the {periods.length} closes in this record
               </strong>{' '}
@@ -242,7 +258,7 @@ function RulesTab({ view, onChange, tabs, query }: TabProps) {
         {
           id: 'finding-categories',
           what: 'How the catalogue divides by category',
-          figure: `${byCategory.completeness} · ${byCategory.validity} · ${byCategory.consistency} · ${byCategory.timeliness} · ${byCategory.plausibility}`,
+          figure: RULE_CATEGORIES.map((category) => byCategory[category]).join(' · '),
           note: `Completeness, validity, consistency, timeliness, plausibility — in that order, over all ${
             RULE_CATEGORIES.length
           } categories and all ${
@@ -270,8 +286,8 @@ function RulesTab({ view, onChange, tabs, query }: TabProps) {
         },
         {
           id: 'finding-no-rule',
-          what: 'Attributes nothing checks',
-          figure: `${attributesWithoutRule().length} of ${attributes.length}`,
+          what: `Attributes nothing checks as at ${periodLabel(view.period)}`,
+          figure: `${attributes.length - guarded.size} of ${attributes.length}`,
           note: 'Counted from the catalogue rather than marked on the attribute, so writing one check moves it. The bar every completeness rule sets sits in the seventies and eighties — roughly where the feeds actually deliver — so a comfortable pass rate here is a statement about the bar rather than about the data.',
         },
       ]}
@@ -438,13 +454,21 @@ function PeriodTab({ view, onChange, tabs, query }: TabProps) {
       renderRow={(deviation: Deviation) => (
         <>
           <td>
+            {/*
+              The check, then what it found. This printed the finding under a
+              column headed "What it checks", which is a different sentence
+              about a different thing — and on the one screen where the two
+              have to be told apart, because a check passing is a statement
+              about its bar and a deviation is a statement about the data.
+            */}
             <button
               className="table__name"
               type="button"
               onClick={() => onChange({ ...view, selected: deviation.ruleId })}
             >
-              {deviation.note}
+              {ruleById(deviation.ruleId).checks}
             </button>
+            <span className="table__sub">{deviation.note}</span>
           </td>
           <td>{attributeById(deviation.attributeId).name}</td>
           <td>{entityById(deviation.entityId).name}</td>
@@ -494,13 +518,14 @@ function PeriodTab({ view, onChange, tabs, query }: TabProps) {
 /* =============================================================== COVERAGE */
 
 function CoverageTab({ view, onChange, tabs, query }: TabProps) {
-  const all = controlPriority()
+  const all = controlPriorityAsAt(view.period)
   const rows = query
     ? all.filter((row) => row.name.toLowerCase().includes(query) || row.says.toLowerCase().includes(query))
     : all
 
-  const summary = coverageOfControlsSummary()
-  const stacked = duplicatedControls()
+  const summary = coverageOfControlsAsAt(view.period)
+  const stacked = duplicatedControlsAsAt(view.period)
+  const standing = new Set(controlsAsAt(view.period).map((control) => control.id))
   const months = monthsWithNoEvidence()
 
   return (
@@ -516,8 +541,8 @@ function CoverageTab({ view, onChange, tabs, query }: TabProps) {
                 {summary.uncovered} of the {summary.criticalElements} critical data elements have nothing standing over
                 them
               </strong>
-              , {summary.singlyCovered} have exactly one framework, and {summary.stacked} have two — different
-              signatories, overlapping evidence, neither aware of the other. The three add up to every critical element
+              , {summary.singlyCovered} have exactly one framework, and {summary.stacked} have more than one —
+              different signatories, overlapping evidence, neither aware of the other. The three add up to every critical element
               there is, so all three can be read without any of them having to be trusted.
             </>
           ),
@@ -580,7 +605,12 @@ function CoverageTab({ view, onChange, tabs, query }: TabProps) {
       selected={view.selected}
       query={view.query}
       renderRow={(row: PriorityRow) => {
-        const over = controlsForAttribute(row.attributeId)
+        /*
+          As at the period, like the list itself. Unfiltered this named the
+          frameworks standing today beside a row saying nothing checked it in
+          2022 — one row contradicting itself in two adjacent columns.
+        */
+        const over = controlsForAttribute(row.attributeId).filter((control) => standing.has(control.id))
 
         return (
           <>

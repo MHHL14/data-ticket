@@ -3,6 +3,7 @@ import { periodLabel, recordDateLabel, type Period } from '../model/periods'
 import { findAttribute } from '../model/attributes'
 import { termById, definitionAt } from '../model/terms'
 import { useCaseById, useCases } from '../model/useCases'
+import { entityById } from '../model/entities'
 import { PROVENANCE_LABELS } from '../model/provenance'
 import { useCasesForAttribute } from '../model/requirements'
 import { DOMAIN_LABELS } from '../model/domains'
@@ -15,7 +16,9 @@ import {
   type AvailabilityBasis,
 } from '../derive/availability'
 import { buildFor } from '../derive/build'
+import { deviationsForAttribute } from '../derive/quality'
 import { CapabilityName, capabilityAt, DrawerHead, ObjectDrawer } from '../ui/ObjectDrawer'
+import { Assurance } from './Assurance'
 import { BuildChain, chainSummary } from './BuildChain'
 
 /**
@@ -208,6 +211,7 @@ export function AttributeDrawer({
   const coverage = coverageForAttribute(attributeId, period)
   const basis = availabilityBasis(attributeId, period)
   const build = buildFor(attributeId, period)
+  const deviations = deviationsForAttribute(attributeId, period)
 
   /*
     Named only where the conflict is. Conflict detection is required at the
@@ -476,11 +480,47 @@ export function AttributeDrawer({
         assurance: {
           place: 'attribute-drawer:assurance',
           body: (
-            <p className="drawer__answer">
-              {attribute.cde
-                ? 'A critical data element, so a control regime applies to it. The controls run; the evidence that they ran is assembled by hand today, one report at a time.'
-                : 'Not a critical data element, so no control regime applies and there is no evidence to assemble.'}
-            </p>
+            <div data-testid="assurance">
+              {/*
+                THE SECTION THAT SAID THE LEAST, FOR FOUR PLANS.
+
+                It answered "a control regime applies to it" or "none does", and
+                nothing else — one sentence about a flag, in the section the
+                whole fourth block exists to fill. It has rules, runs, controls,
+                evidence and a chain now, and it says all five through the same
+                component the register and product drawers use, over the same
+                arithmetic. A visitor holding this open beside the register this
+                datum comes from and the product it lands in gets three views of
+                one calculation.
+              */}
+              <Assurance attributeIds={[attribute.id]} period={period} carries="this attribute is" />
+
+              {deviations.length > 0 && (
+                <div className="callout" data-testid="deviations">
+                  <p className="callout__lead">
+                    {deviations.length} {deviations.length === 1 ? 'check has' : 'checks have'} deviated on it in{' '}
+                    {periodLabel(period)}.
+                  </p>
+                  <ul className="callout__list">
+                    {deviations.slice(0, 4).map((deviation) => (
+                      <li key={`${deviation.ruleId}:${deviation.entityId}`}>
+                        <strong>{entityById(deviation.entityId).name}</strong> — {deviation.note}
+                        <span className="table__sub">
+                          deviating since {periodLabel(deviation.deviatingSince)} ·{' '}
+                          {deviation.consumers.length} consumers reached through a data set,{' '}
+                          {deviation.takingAnExtract.length} through an extract nobody models
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="callout__note">
+                    The consumers a data set carries this to and the consumers that asked for it are two different
+                    lists, and neither is a subset of the other. An impact analysis run off the requirement register
+                    warns the wrong people.
+                  </p>
+                </div>
+              )}
+            </div>
           ),
         },
       }}

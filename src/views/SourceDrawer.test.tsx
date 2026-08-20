@@ -5,7 +5,8 @@ import { declaredTouchpoints } from './touchpointDeclarations'
 import { DRAWER_QUESTIONS } from '../ui/ObjectDrawer'
 import { capabilityById } from '../model/capabilities'
 import { goldenSourceAsAt } from '../derive/sourcing'
-import { sourceById } from '../model/sources'
+import { registrationsForSource, sourceById } from '../model/sources'
+import { assuranceOf } from '../derive/quality'
 
 /**
  * Four answers about a register of record, and the one the estate still cannot
@@ -111,13 +112,25 @@ describe('SourceDrawer', () => {
     expect(screen.getByTestId('downstream-products')).toHaveTextContent('the collateral and security product')
   })
 
-  test('the trust section counts what is known and says plainly what is not', () => {
+  /**
+   * This pinned the sentence "no quality rule is modelled in this environment
+   * yet", which was true when it was written and has stopped being true. A
+   * test that holds a screen to a claim the model contradicts keeps the
+   * contradiction in place, so it is replaced rather than relaxed — and what
+   * it replaces it with is the arithmetic itself, read from the one function
+   * the attribute and product drawers read it from, because the point of this
+   * section is that a visitor can hold all three open at once.
+   */
+  test('the trust section counts the checks, the controls and the chain over what this register feeds', () => {
     drawer('arrears-register')
     const assurance = screen.getByTestId('assurance')
+    const carried = registrationsForSource('arrears-register', '2026-06').map((row) => row.attributeId)
+    const summary = assuranceOf(carried, '2026-06')
 
     expect(assurance).toHaveTextContent(/critical data element/i)
-    expect(assurance).toHaveTextContent(/no quality rule is modelled/i)
-    expect(assurance).toHaveTextContent(/lineage/i)
+    expect(assurance).toHaveTextContent(String(summary.guarded))
+    expect(assurance).toHaveTextContent(String(summary.rules))
+    expect(assurance).not.toHaveTextContent(/no quality rule is modelled/i)
   })
 
   /**

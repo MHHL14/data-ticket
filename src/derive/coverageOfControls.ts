@@ -6,7 +6,7 @@ import {
   missingChecks,
   regimeLabel,
   rulesRequiredBy,
-  whyNoControl,
+  whyNoControlAsAt,
   type ControlRegime,
   type NoControlReason,
 } from '../model/controls'
@@ -83,12 +83,12 @@ export function uncoveredAsAt(period: Period): UncoveredElement[] {
     .filter((attribute) => attribute.cde && !standing.has(attribute.id))
     .map((attribute) => {
       /**
-       * The reason is the model's, and at earlier periods it is the reason as
-       * the estate finally settled it — an element whose control stood up in
-       * 2024 was uncovered in 2022 because nothing had been written yet, which
-       * is the same story one chapter earlier.
+       * The reason as at the period, not as the estate finally settled it. Read
+       * at the last period and printed on a screen drawn as at 2022, it put "no
+       * quality rule guards it at all" in one column of a row whose next column
+       * named two frameworks standing over it.
        */
-      const reason = whyNoControl(attribute.id) ?? 'nothing-checks-it'
+      const reason = whyNoControlAsAt(attribute.id, period) ?? 'nothing-checks-it'
 
       return {
         attributeId: attribute.id,
@@ -122,11 +122,21 @@ export interface DuplicatedControl {
   checksAskedForTwice: number
 }
 
-export function duplicatedControls(): DuplicatedControl[] {
+/**
+ * Period-aware for the same reason `uncoveredAsAt` is: controls came into force
+ * as the checks behind them did, so an element two frameworks stand over today
+ * was under one, or none, in 2022. A stacked count that did not move with the
+ * period would be the one figure on this screen a visitor could catch out.
+ */
+export function duplicatedControlsAsAt(period: Period): DuplicatedControl[] {
+  const standing = new Set(controlsAsAt(period).map((control) => control.id))
+  const overAsAt = (attributeId: string) =>
+    controlsForAttribute(attributeId).filter((control) => standing.has(control.id))
+
   return attributes
-    .filter((attribute) => controlsForAttribute(attribute.id).length > 1)
+    .filter((attribute) => overAsAt(attribute.id).length > 1)
     .map((attribute) => {
-      const over = controlsForAttribute(attribute.id)
+      const over = overAsAt(attribute.id)
       const asked = new Map<string, number>()
 
       for (const control of over) {
@@ -163,8 +173,8 @@ export interface PriorityRow {
  * consumers exposed — which is a count from the requirement register rather
  * than a score invented here.
  */
-export function controlPriority(): PriorityRow[] {
-  const uncovered: PriorityRow[] = uncoveredCriticalElements().map((row) => ({
+export function controlPriorityAsAt(period: Period): PriorityRow[] {
+  const uncovered: PriorityRow[] = uncoveredAsAt(period).map((row) => ({
     attributeId: row.attributeId,
     name: row.name,
     kind: 'no-control',
@@ -174,8 +184,8 @@ export function controlPriority(): PriorityRow[] {
     exposure: row.consumers.length,
   }))
 
-  const duplicated: PriorityRow[] = duplicatedControls().map((row) => {
-    const consumers = useCasesForAttribute(row.attributeId, CURRENT_PERIOD)
+  const duplicated: PriorityRow[] = duplicatedControlsAsAt(period).map((row) => {
+    const consumers = useCasesForAttribute(row.attributeId, period)
 
     return {
       attributeId: row.attributeId,
@@ -234,19 +244,46 @@ export function monthsWithNoEvidence(): Period[] {
  * critical elements exactly — so a screen can print all three without any of
  * them having to be trusted.
  */
-export function coverageOfControlsSummary(): CoverageOfControlsSummary {
+export function coverageOfControlsAsAt(period: Period): CoverageOfControlsSummary {
   const critical = attributes.filter((attribute) => attribute.cde)
+  const standing = controlsAsAt(period)
+  const standingIds = new Set(standing.map((control) => control.id))
+  const over = (attributeId: string) =>
+    controlsForAttribute(attributeId).filter((control) => standingIds.has(control.id)).length
 
   return {
     criticalElements: critical.length,
-    uncovered: critical.filter((attribute) => controlsForAttribute(attribute.id).length === 0).length,
-    singlyCovered: critical.filter((attribute) => controlsForAttribute(attribute.id).length === 1).length,
-    stacked: critical.filter((attribute) => controlsForAttribute(attribute.id).length > 1).length,
-    controls: controls.length,
-    controlsShortOfACheck: controls.filter((control) => missingChecks(control).length > 0).length,
+    // The same population `uncoveredAsAt` lists, counted by asking it rather
+    // than by writing the predicate out a second time.
+    uncovered: uncoveredAsAt(period).length,
+    singlyCovered: critical.filter((attribute) => over(attribute.id) === 1).length,
+    stacked: critical.filter((attribute) => over(attribute.id) > 1).length,
+    controls: standing.length,
+    controlsShortOfACheck: standing.filter((control) => missingChecks(control).length > 0).length,
+    /*
+      The two evidence figures are statements about the whole record rather than
+      about a month — "36 of the 54 closes have nothing behind them" is the same
+      sentence whichever close you are standing on — so they do not move, and
+      the screen says "in this record" where it prints them.
+    */
     packs: evidencePacks.length,
     monthsWithNoEvidence: monthsWithNoEvidence().length,
   }
+}
+
+/** The estate's standing answer, which is the same read as at the last period. */
+export function coverageOfControlsSummary(): CoverageOfControlsSummary {
+  return coverageOfControlsAsAt(CURRENT_PERIOD)
+}
+
+/** The same, as at the last period the record holds. */
+export function controlPriority(): PriorityRow[] {
+  return controlPriorityAsAt(CURRENT_PERIOD)
+}
+
+/** The elements two frameworks stand over today. */
+export function duplicatedControls(): DuplicatedControl[] {
+  return duplicatedControlsAsAt(CURRENT_PERIOD)
 }
 
 /** What a critical element is called, for callers holding only an id. */

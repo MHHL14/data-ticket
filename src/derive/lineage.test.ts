@@ -156,6 +156,25 @@ describe('who is downstream', () => {
     const product = productHolding('days-past-due')!
 
     expect(down.consumers.slice().sort()).toEqual(consumersServed(product.id, CURRENT_PERIOD).slice().sort())
+    // And the walk itself gets there, which is the check that the estate
+    // function and the graph have not come apart.
+    expect(down.consumersWalked.slice().sort()).toEqual(down.consumers.slice().sort())
+  })
+
+  /**
+   * WHO IS SERVED DOES NOT DEPEND ON HOW FAR SOMEBODY CHOSE TO WALK.
+   *
+   * The built path is five edges long. Counted off a two-edge walk it reported
+   * every consumer as taking an extract, which is a statement about the depth
+   * control dressed up as a finding about the estate.
+   */
+  test('the split holds at every depth, even where the walk has not reached the data set yet', () => {
+    const shallow = whatBreaksIfThisChanges(lineageNodeId('attribute', 'days-past-due'), CURRENT_PERIOD, 2)
+    const full = whatBreaksIfThisChanges(lineageNodeId('attribute', 'days-past-due'), CURRENT_PERIOD)
+
+    expect(shallow.consumersWalked).toHaveLength(0)
+    expect(shallow.consumers.slice().sort()).toEqual(full.consumers.slice().sort())
+    expect(shallow.takingAnExtract.slice().sort()).toEqual(full.takingAnExtract.slice().sort())
   })
 
   test('the consumers that asked and have no built path are kept apart from them', () => {

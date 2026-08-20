@@ -70,10 +70,19 @@ describe('AttributeDrawer', () => {
     }
   })
 
+  /*
+    Scoped to the sourcing section rather than to the whole panel. The fourth
+    section now names the entities a check deviated at, so an entity name is no
+    longer unique in this drawer — which is not the test being wrong, it is the
+    drawer having more to say.
+  */
   test('lists coverage per delivering entity', () => {
     render(<AttributeDrawer attributeId="default-status" period="2026-06" onClose={() => {}} />)
-    expect(screen.getByText('Mainbank')).toBeInTheDocument()
-    expect(screen.getByText('Clearing')).toBeInTheDocument()
+    const sourcing = screen.getByRole('heading', { name: 'Where it comes from', level: 3 })
+      .parentElement as HTMLElement
+
+    expect(within(sourcing).getByText('Mainbank')).toBeInTheDocument()
+    expect(within(sourcing).getByText('Clearing')).toBeInTheDocument()
   })
 
   /**

@@ -18,6 +18,7 @@ import { lastRebuild } from '../model/rebuilds'
 import { DOMAIN_LABELS } from '../model/domains'
 import { consumersServed, dataSetsDrawingOn, sourcesFeeding } from '../derive/build'
 import { DrawerHead, ObjectDrawer } from '../ui/ObjectDrawer'
+import { Assurance } from './Assurance'
 import { BuildChain, chainSummary } from './BuildChain'
 
 /**
@@ -98,7 +99,6 @@ export function DataProductDrawer({
   }
 
   const held = attributesIn(product.id, period).map((attributeId) => attributeById(attributeId))
-  const critical = held.filter((attribute) => attribute.cde)
   const consumers = consumersServed(product.id, period)
   const chain = chainTo(product.id, period)
   const registers = sourcesFeeding(product.id, period).map((sourceId) => sourceById(sourceId))
@@ -337,16 +337,20 @@ export function DataProductDrawer({
                 )}
               </p>
 
-              <p className="drawer__meta">
-                {critical.length === 0
-                  ? `None of the ${held.length} attributes it publishes is a critical data element, so no control regime applies to any of them.`
-                  : `${critical.length} of the ${held.length} attributes it publishes ${
-                      critical.length === 1 ? 'is a critical data element' : 'are critical data elements'
-                    }, so a control regime applies to ${critical.length === 1 ? 'it' : 'them'}.`}{' '}
-                Which of them carry a rule is a different question, and <strong>no quality rule is modelled</strong> in
-                this environment yet — rules, their runs and the controls over them belong to Quality, Controls &amp;
-                Lineage.
-              </p>
+              {/*
+                This said that no quality rule was modelled in this environment
+                and that rules, runs and controls belonged to a block with no
+                screen. Both halves of that have stopped being true, so the
+                sentence is replaced rather than reworded — and replaced with
+                the same component the register and attribute drawers use, over
+                the same arithmetic, so a visitor holding two of them open
+                cannot be shown two answers to one question.
+              */}
+              <Assurance
+                attributeIds={held.map((attribute) => attribute.id)}
+                period={period}
+                carries="it publishes"
+              />
             </div>
           ),
         },

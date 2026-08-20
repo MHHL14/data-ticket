@@ -4,6 +4,8 @@ import { TransformationDrawer, touchpoints } from './TransformationDrawer'
 import { declaredTouchpoints } from './touchpointDeclarations'
 import { capabilityById } from '../model/capabilities'
 import { transformationById } from '../model/transformations'
+import { dataProductById } from '../model/dataProducts'
+import { assuranceOf } from '../derive/quality'
 import { DRAWER_QUESTIONS } from '../ui/ObjectDrawer'
 
 function section(name: string) {
@@ -149,12 +151,23 @@ describe('TransformationDrawer', () => {
     expect(onOpenProduct).toHaveBeenCalledWith('group-and-connections')
   })
 
-  test('can we trust it says whether the chain around it can be read, and what published', () => {
+  /**
+   * The last of the three sections that pinned "no quality rule is modelled in
+   * this environment yet". It was true, it is not, and a test holding it in
+   * place would have kept a screen contradicting the block one click away. The
+   * two properties it stood for are both kept: the chain around the step still
+   * has to say whether it can be read, and the section still has to count what
+   * it knows rather than point at another block.
+   */
+  test('can we trust it says whether the chain around it can be read, and counts what comes out of it', () => {
     render(<TransformationDrawer transformationId={UNDOCUMENTED} period="2026-06" onClose={() => {}} />)
     const assurance = section('Can we trust it, and can we prove it')
+    const output = transformationById(UNDOCUMENTED).output.id
+    const summary = assuranceOf(dataProductById(output).attributeIds, '2026-06')
 
     expect(assurance).toHaveTextContent(/cannot be read end to end/i)
-    expect(assurance).toHaveTextContent(/no quality rule is modelled/i)
+    expect(assurance).toHaveTextContent(String(summary.guarded))
+    expect(assurance).not.toHaveTextContent(/no quality rule is modelled/i)
   })
 
   test('what this drawer cannot answer on its own is declared and collected', () => {

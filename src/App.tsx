@@ -5,7 +5,7 @@ import { Shell } from './ui/Shell'
 import { RequirementsView } from './views/RequirementsView'
 import { SourcingView } from './views/SourcingView'
 import { IntegrationView } from './views/IntegrationView'
-import { BlockPlaceholder } from './views/BlockPlaceholder'
+import { QualityView } from './views/QualityView'
 import { ToBeBuiltView } from './views/ToBeBuiltView'
 import { ArchitectureView } from './views/ArchitectureView'
 import { InitiativeView } from './views/InitiativeView'
@@ -15,11 +15,16 @@ import { SourceDrawer } from './views/SourceDrawer'
 import { EntityDrawer } from './views/EntityDrawer'
 import { DataProductDrawer } from './views/DataProductDrawer'
 import { TransformationDrawer } from './views/TransformationDrawer'
+import { RuleDrawer } from './views/RuleDrawer'
+import { ControlDrawer } from './views/ControlDrawer'
 import { CapabilityDrawer } from './views/CapabilityDrawer'
 import { findAttribute } from './model/attributes'
 import { findSource } from './model/sources'
 import { findDataProduct } from './model/dataProducts'
 import { findTransformation } from './model/transformations'
+import { findRule } from './model/dqRules'
+import { findControl } from './model/controls'
+import { parseLineageNodeId, type LineageNodeKind } from './derive/lineage'
 import { entities } from './model/entities'
 import { capabilities } from './model/capabilities'
 import { blockById } from './model/blocks'
@@ -102,6 +107,55 @@ function selectedTransformationId(view: ViewState): string | null {
   return findTransformation(view.selected) === null ? null : view.selected
 }
 
+/**
+ * AND THE TWO THE QUALITY BLOCK HOLDS, PLUS THE ONE ITS FOURTH TAB HOLDS.
+ *
+ * Three of its tabs select a rule or a control, and both ids are looked up in
+ * their own catalogue rather than tried in turn. The fourth tab selects a node
+ * of the lineage graph, and a node id carries its own kind — `source:x`,
+ * `rule:y` — which is exactly why it does: one selection parameter now names
+ * eleven kinds of object across four blocks, and a graph node that had to be
+ * guessed at would open the wrong drawer under a URL claiming the right one.
+ */
+function selectedRuleId(view: ViewState): string | null {
+  if (view.selected === null) return null
+  return findRule(view.selected) === null ? null : view.selected
+}
+
+function selectedControlId(view: ViewState): string | null {
+  if (view.selected === null) return null
+  return findControl(view.selected) === null ? null : view.selected
+}
+
+/**
+ * The drawer a lineage node opens, decided by the kind the node id names and
+ * by nothing else. A kind with no drawer of its own answers null, and the
+ * graph does not draw it as a control in the first place.
+ */
+function selectedLineageNode(view: ViewState): { kind: LineageNodeKind; modelId: string } | null {
+  if (view.selected === null || !view.selected.includes(':')) return null
+  const parsed = parseLineageNodeId(view.selected)
+
+  switch (parsed.kind) {
+    case 'attribute':
+      return findAttribute(parsed.modelId) === null ? null : parsed
+    case 'source':
+      return findSource(parsed.modelId) === null ? null : parsed
+    case 'entity':
+      return entities.some((candidate) => candidate.id === parsed.modelId) ? parsed : null
+    case 'data-product':
+      return findDataProduct(parsed.modelId) === null ? null : parsed
+    case 'transformation':
+      return findTransformation(parsed.modelId) === null ? null : parsed
+    case 'rule':
+      return findRule(parsed.modelId) === null ? null : parsed
+    case 'control':
+      return findControl(parsed.modelId) === null ? null : parsed
+    default:
+      return null
+  }
+}
+
 export function App() {
   const [view, setView] = useState<ViewState>(() => parseHash(window.location.hash))
 
@@ -171,6 +225,39 @@ export function App() {
   const selectedProduct = selectable && where.id === 'integration' ? selectedDataProductId(view) : null
   const selectedStep = selectable && where.id === 'integration' ? selectedTransformationId(view) : null
 
+  /*
+    The quality block resolves three ways, and which one applies is decided by
+    the tab rather than by trying each in turn: its lineage tab selects a node
+    of the graph, whose id carries its own kind, and its other three select a
+    rule or a control out of their own catalogues.
+  */
+  const onLineage = where.id === 'quality' && view.tab === 'lineage'
+  const selectedNode = selectable && onLineage ? selectedLineageNode(view) : null
+  const selectedRule = selectable && where.id === 'quality' && !onLineage ? selectedRuleId(view) : null
+  const selectedControl = selectable && where.id === 'quality' && !onLineage ? selectedControlId(view) : null
+
+  /* What the graph's own selection opens, by the kind its id names. */
+  const nodeIs = (kind: LineageNodeKind): string | null =>
+    selectedNode !== null && selectedNode.kind === kind ? selectedNode.modelId : null
+
+  const attributeDrawerId = selected ?? nodeIs('attribute')
+  const sourceDrawerId = selectedSource ?? nodeIs('source')
+  const entityDrawerId = selectedEntity ?? nodeIs('entity')
+  const productDrawerId = selectedProduct ?? nodeIs('data-product')
+  const stepDrawerId = selectedStep ?? nodeIs('transformation')
+  const ruleDrawerId = selectedRule ?? nodeIs('rule')
+  const controlDrawerId = selectedControl ?? nodeIs('control')
+
+  /**
+   * The way through from an answer to the chain behind it. It crosses a block
+   * boundary, so it carries the anchor across rather than keeping a selection:
+   * the destination becomes the quality block on its lineage tab and the
+   * selection is dropped, because an attribute id selected beside a drawing of
+   * a chain would name a row that screen does not have.
+   */
+  const openLineage = (nodeId: string) =>
+    change({ ...view, destination: 'quality', tab: 'lineage', node: nodeId, selected: null })
+
   /**
    * All three screens underneath have things to select, and every one of them
    * is a capability rather than an attribute. Both drawers are the same column
@@ -185,11 +272,13 @@ export function App() {
    */
   const selectedCapability = where.kind === 'underneath' && !view.about ? selectedCapabilityId(view) : null
   const drawerOpen =
-    selected !== null ||
-    selectedSource !== null ||
-    selectedEntity !== null ||
-    selectedProduct !== null ||
-    selectedStep !== null ||
+    attributeDrawerId !== null ||
+    sourceDrawerId !== null ||
+    entityDrawerId !== null ||
+    productDrawerId !== null ||
+    stepDrawerId !== null ||
+    ruleDrawerId !== null ||
+    controlDrawerId !== null ||
     selectedCapability !== null
 
   /**
@@ -236,14 +325,19 @@ export function App() {
             ) : where.id === 'integration' ? (
               <IntegrationView view={view} onChange={change} />
             ) : (
-              /* The placeholder stays for the one block that still has none. */
-              <BlockPlaceholder blockId={where.id} view={view} onChange={change} />
+              /*
+                And the fourth. The placeholder that stood here is gone with it:
+                every destination in the environment now has a screen behind it,
+                so there is nothing left for a screen that says there is not.
+              */
+              <QualityView view={view} onChange={change} />
             )}
           </div>
 
-          {selected !== null && (
+          {attributeDrawerId !== null && (
             <AttributeDrawer
-              attributeId={selected}
+              key={attributeDrawerId}
+              attributeId={attributeDrawerId}
               period={view.period}
               onClose={() => change({ ...view, selected: null })}
               /*
@@ -262,10 +356,11 @@ export function App() {
               onOpenCapability={(capabilityId) =>
                 change({ ...view, destination: 'to-be-built', selected: capabilityId })
               }
+              onOpenLineage={openLineage}
             />
           )}
 
-          {selectedSource !== null && (
+          {sourceDrawerId !== null && (
             <SourceDrawer
               /*
                 Keyed on the register for the reason the capability drawer is:
@@ -273,8 +368,8 @@ export function App() {
                 reusing it, so a reader who clicked a register at the bottom of
                 a long drawer does not land three sections into the next one.
               */
-              key={selectedSource}
-              sourceId={selectedSource}
+              key={sourceDrawerId}
+              sourceId={sourceDrawerId}
               period={view.period}
               onClose={() => change({ ...view, selected: null })}
               onOpenCapability={(capabilityId) =>
@@ -283,10 +378,10 @@ export function App() {
             />
           )}
 
-          {selectedEntity !== null && (
+          {entityDrawerId !== null && (
             <EntityDrawer
-              key={selectedEntity}
-              entityId={selectedEntity}
+              key={entityDrawerId}
+              entityId={entityDrawerId}
               period={view.period}
               onClose={() => change({ ...view, selected: null })}
               onOpenCapability={(capabilityId) =>
@@ -295,10 +390,10 @@ export function App() {
             />
           )}
 
-          {selectedProduct !== null && (
+          {productDrawerId !== null && (
             <DataProductDrawer
-              key={selectedProduct}
-              dataProductId={selectedProduct}
+              key={productDrawerId}
+              dataProductId={productDrawerId}
               period={view.period}
               onClose={() => change({ ...view, selected: null })}
               /*
@@ -310,16 +405,41 @@ export function App() {
               onOpenCapability={(capabilityId) =>
                 change({ ...view, destination: 'to-be-built', selected: capabilityId })
               }
+              onOpenLineage={openLineage}
             />
           )}
 
-          {selectedStep !== null && (
+          {stepDrawerId !== null && (
             <TransformationDrawer
-              key={selectedStep}
-              transformationId={selectedStep}
+              key={stepDrawerId}
+              transformationId={stepDrawerId}
               period={view.period}
               onClose={() => change({ ...view, selected: null })}
               onOpenProduct={(dataProductId) => change({ ...view, selected: dataProductId })}
+              onOpenCapability={(capabilityId) =>
+                change({ ...view, destination: 'to-be-built', selected: capabilityId })
+              }
+            />
+          )}
+
+          {ruleDrawerId !== null && (
+            <RuleDrawer
+              key={ruleDrawerId}
+              ruleId={ruleDrawerId}
+              period={view.period}
+              onClose={() => change({ ...view, selected: null })}
+              onOpenCapability={(capabilityId) =>
+                change({ ...view, destination: 'to-be-built', selected: capabilityId })
+              }
+            />
+          )}
+
+          {controlDrawerId !== null && (
+            <ControlDrawer
+              key={controlDrawerId}
+              controlId={controlDrawerId}
+              period={view.period}
+              onClose={() => change({ ...view, selected: null })}
               onOpenCapability={(capabilityId) =>
                 change({ ...view, destination: 'to-be-built', selected: capabilityId })
               }

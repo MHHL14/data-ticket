@@ -13,9 +13,13 @@ import type { BlockId } from './types'
  * it means · where it comes from · how it gets built and delivered · can we
  * trust it, and can we prove it.
  *
- * `holds` is what the block will contain once it exists. It is written in the
- * present tense of the model, not as a promise, so that a placeholder can say
- * what is coming without claiming any of it is there.
+ * `holds` is what the block contains. It is written in the present tense of the
+ * model rather than as a promise — which was what let a block say what was
+ * coming without claiming any of it was there. All four have screens now, so
+ * `built` is true four times over and the flag has stopped distinguishing
+ * anything. It stays because the next block added to this environment will
+ * arrive without a screen for a while, and a nav that could not say so is the
+ * nav disagreeing with the screen again.
  */
 
 /**
@@ -88,7 +92,7 @@ export const blocks: readonly Block[] = [
     label: 'Quality, Controls & Lineage',
     question: 'can we trust it, and can we prove it',
     holds: 'the data quality rules and their runs, the critical data elements, the controls over them, the evidence packs, and the lineage that connects all of it back to a source',
-    built: false,
+    built: true,
     /*
       Three populations and three questions, which is one more than either of
       the other tabbed blocks needs. The catalogue is a list of rules; the
@@ -118,17 +122,24 @@ export function blockById(id: BlockId): Block {
   return block
 }
 
-/** The block a visitor can always be sent to, because it has a screen. */
-export const BUILT_BLOCK: Block = blockById('requirements')
-
 /**
- * The blocks that have a screen behind them.
+ * The blocks that have a screen behind them — all four of them now.
  *
- * Two screens say how far the environment has got — the investment list, and
- * the drawer of any capability no place has declared yet — and both were
- * filtering this list themselves. One population, two expressions, and the
- * sentence they appear in is the same sentence: "N of the four blocks have a
- * screen, so the zero is how far this has got rather than a verdict".
+ * WHERE `BUILT_BLOCK` WENT. A constant here named the one block a visitor
+ * could always be sent to, and exactly one screen used it: the placeholder
+ * that stood where an unbuilt block should have been, offering a way out of a
+ * dead end. There are no dead ends left, so the placeholder is gone and the
+ * constant with it — a "block you can always be sent to" in an environment
+ * where every block has a screen is a distinction that has stopped
+ * distinguishing anything, and leaving it would have quietly implied the other
+ * three were still somewhere you could get stuck.
+ *
+ * Two screens still say how far the environment has got — the investment list,
+ * and the drawer of any capability no place has declared yet — and both read
+ * this rather than filtering the list themselves. Now that it answers four,
+ * both had to stop saying that a capability at zero is a screen nobody has
+ * built: it is not any more, and saying so would be the environment claiming
+ * an excuse it no longer has.
  */
 export function builtBlocks(): Block[] {
   return blocks.filter((block) => block.built)
