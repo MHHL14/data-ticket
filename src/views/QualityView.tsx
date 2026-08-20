@@ -32,6 +32,7 @@ import {
   type PriorityRow,
 } from '../derive/coverageOfControls'
 import { ObjectList } from '../ui/ObjectList'
+import { LineageView } from './LineageView'
 
 /**
  * CAN WE TRUST IT, AND CAN WE PROVE IT — ASKED THREE TIMES, BECAUSE A RULE, A
@@ -141,7 +142,7 @@ export function QualityView({ view, onChange }: { view: ViewState; onChange: (ne
      id across would leave the URL naming something the table it sits beside has
      never heard of. */
   const tabs = (
-    <nav className="tabs" aria-label={`${BLOCK.label} — three questions`}>
+    <nav className="tabs" aria-label={`${BLOCK.label} — four places`}>
       {tabsFor('quality').map((candidate) => (
         <button
           className="tabs__tab"
@@ -158,6 +159,13 @@ export function QualityView({ view, onChange }: { view: ViewState; onChange: (ne
 
   if (tab === 'period') return <PeriodTab view={view} onChange={onChange} tabs={tabs} query={query} />
   if (tab === 'coverage') return <CoverageTab view={view} onChange={onChange} tabs={tabs} query={query} />
+  /*
+    The fourth place is a drawing rather than a table, so it is its own file and
+    does not go through ObjectList: there is no population to count, no column
+    to sort and no search box that would mean anything over a chain of twelve
+    nodes.
+  */
+  if (tab === 'lineage') return <LineageView view={view} onChange={onChange} tabs={tabs} />
   return <RulesTab view={view} onChange={onChange} tabs={tabs} query={query} />
 }
 

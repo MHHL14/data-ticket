@@ -101,6 +101,13 @@ export const blocks: readonly Block[] = [
       { id: 'rules', label: 'Rules' },
       { id: 'period', label: 'This period' },
       { id: 'coverage', label: 'Coverage' },
+      /*
+        The fourth is not a fourth population: it is the same estate read as
+        edges rather than as rows. It sits in this block because the block is
+        named for it, because a chain is what an examiner asks for first, and
+        because the answer to "can we prove it" is a chain or it is nothing.
+      */
+      { id: 'lineage', label: 'Lineage' },
     ],
   },
 ]

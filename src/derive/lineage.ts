@@ -670,8 +670,16 @@ function breaksIn(
 
   for (const edge of edges) {
     if (!edge.broken) continue
-    const node = reached.get(edge.to) ?? reached.get(edge.from)
-    if (node === undefined || node.kind !== 'transformation') continue
+    /*
+      Whichever end of it is the step, not whichever end the arrow happens to
+      point at. A broken edge is broken because of the step it touches, and the
+      step is upstream of it half the time — reading the target alone reported
+      no break at all on a chain one edge deep, which is precisely the depth a
+      reader looks at first.
+    */
+    const ends = [reached.get(edge.to), reached.get(edge.from)]
+    const node = ends.find((candidate) => candidate?.kind === 'transformation')
+    if (node === undefined) continue
 
     add(
       'undocumented-transformation',

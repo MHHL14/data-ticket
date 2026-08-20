@@ -169,4 +169,40 @@ describe('DataProductDrawer', () => {
   test('this drawer declares nothing, on purpose', () => {
     expect(touchpoints).toEqual([])
   })
+  /**
+   * And from a report. The set that goes to the regulator is the nearest thing
+   * in this estate to a reported figure, so the chain it opens is anchored on
+   * the consumer it was built for rather than on the set itself.
+   */
+  test('the chain can be followed end to end from a report, anchored on the consumer', async () => {
+    const user = userEvent.setup()
+    const onOpenLineage = vi.fn()
+    render(
+      <DataProductDrawer
+        dataProductId="anacredit-delivery"
+        period="2026-06"
+        onClose={() => {}}
+        onOpenLineage={onOpenLineage}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: /Follow the chain end to end/ }))
+    expect(onOpenLineage).toHaveBeenCalledWith('use-case:anacredit')
+  })
+
+  test('a product with no consumer of its own anchors the chain on itself', async () => {
+    const user = userEvent.setup()
+    const onOpenLineage = vi.fn()
+    render(
+      <DataProductDrawer
+        dataProductId="exposure-and-arrears"
+        period="2026-06"
+        onClose={() => {}}
+        onOpenLineage={onOpenLineage}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: /Follow the chain end to end/ }))
+    expect(onOpenLineage).toHaveBeenCalledWith('data-product:exposure-and-arrears')
+  })
 })

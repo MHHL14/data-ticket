@@ -36,6 +36,29 @@ export interface ViewState {
    */
   tab?: string
   /**
+   * THE FOUR THE LINEAGE TAB ADDS, AND WHY THEY ARE IN THE URL AT ALL.
+   *
+   * A chain is not a place, it is a question asked of one: *this* datum,
+   * walked *this* way, *this* far, with or without the parts that are not
+   * there. Four different answers come out of one screen, and three of them
+   * are the interesting ones — "what breaks if this changes" is a completely
+   * different finding from "where did this come from", and an environment that
+   * could not send the second one to a colleague would be back to screenshots.
+   *
+   * They are written only where the destination actually has a lineage tab,
+   * for the same reason `tab` is: the nav carries view state across a block
+   * change, and `#/requirements?dir=down` would be an address naming something
+   * that screen has never heard of.
+   */
+  /** The node the chain is anchored on, as a lineage node id. */
+  node?: string
+  /** Which way the walk runs. Absent means upstream, which is the default. */
+  direction?: 'upstream' | 'downstream'
+  /** How many edges out from the anchor. Absent means the view's own default. */
+  depth?: number
+  /** Whether the parts of the chain the estate does not hold are drawn. */
+  missing?: boolean
+  /**
    * Whether the "where these numbers come from" panel is open. It rides in
    * the URL rather than in component state for the same reason everything
    * else does: the answer to "did you make these up?" is the one thing a
@@ -61,6 +84,9 @@ export function parseHash(hash: string): ViewState {
   const period = params.get('period')
   const selected = params.get('sel')
   const tab = params.get('tab')
+  const node = params.get('node')
+  const direction = params.get('dir')
+  const depth = Number(params.get('depth'))
 
   return {
     destination,
@@ -73,8 +99,39 @@ export function parseHash(hash: string): ViewState {
     // different block, and honouring it would leave the URL claiming a place
     // the screen has never heard of.
     tab: tab && isBlockTab(destination, tab) ? tab : undefined,
+    /*
+      Checked against the same gate the tab is, and for the same reason: a
+      lineage parameter on a block with no lineage tab is an address naming a
+      control that screen does not draw. The depth is bounded rather than
+      trusted — `depth=9999` on a graph that fans out to the whole estate is a
+      hung tab, which is a worse answer than a shallower chain.
+    */
+    node: node && node.length > 0 && isBlockTab(destination, 'lineage') ? node : undefined,
+    direction:
+      isBlockTab(destination, 'lineage') && (direction === 'upstream' || direction === 'downstream')
+        ? direction
+        : undefined,
+    depth:
+      isBlockTab(destination, 'lineage') && Number.isInteger(depth) && depth >= 1 && depth <= MAX_DEPTH
+        ? depth
+        : undefined,
+    /*
+      Absent rather than false where it does not apply. A view object that
+      carried `missing: false` on every screen in the environment would make
+      the round-trip through the URL stop being an identity, and the round-trip
+      is the only thing keeping a forwarded link honest.
+    */
+    missing: isBlockTab(destination, 'lineage') && params.get('missing') === '1' ? true : undefined,
   }
 }
+
+/**
+ * The furthest a chain may be walked from a URL. Not a modelling limit — the
+ * derivation walks as far as it is asked — but a screen one: past this the
+ * drawing stops being a chain somebody can read and starts being an estate,
+ * and a hand-edited address should not be able to produce that.
+ */
+export const MAX_DEPTH = 8
 
 export function toHash(view: ViewState): string {
   const params = new URLSearchParams()
@@ -91,6 +148,14 @@ export function toHash(view: ViewState): string {
     screen agree at both ends instead.
   */
   if (view.tab && isBlockTab(view.destination, view.tab)) params.set('tab', view.tab)
+
+  /* Only on the block that has a lineage tab, under the rule above. */
+  if (isBlockTab(view.destination, 'lineage')) {
+    if (view.node) params.set('node', view.node)
+    if (view.direction === 'downstream') params.set('dir', view.direction)
+    if (view.depth !== undefined) params.set('depth', String(view.depth))
+    if (view.missing) params.set('missing', '1')
+  }
 
   const search = params.toString()
   return search ? `#/${view.destination}?${search}` : `#/${view.destination}`

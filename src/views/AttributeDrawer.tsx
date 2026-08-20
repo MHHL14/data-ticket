@@ -157,6 +157,7 @@ export function AttributeDrawer({
   period,
   onClose,
   onOpenCapability,
+  onOpenLineage,
 }: {
   attributeId: string
   period: Period
@@ -167,6 +168,11 @@ export function AttributeDrawer({
    * than as controls that do nothing.
    */
   onOpenCapability?: (capabilityId: string) => void
+  /**
+   * Opens the chain this datum sits in, end to end, anchored on a lineage node
+   * id. Optional for the same reason as the one above.
+   */
+  onOpenLineage?: (nodeId: string) => void
 }) {
   /**
    * The drawer carries its own guard rather than trusting the one in App. It
@@ -445,6 +451,23 @@ export function AttributeDrawer({
                         .map((set) => set.name)
                         .join(', ')}. Which of the ${useCases.length} consumers take it directly out of the product instead is not recorded anywhere.`}
                 </p>
+
+                {/*
+                  The chain summarised here is three steps of a longer one. The
+                  way through to the whole of it belongs in this section rather
+                  than under the assurance heading: the question it answers is
+                  how the datum got here, and the fourth section answers whether
+                  what got here can be trusted.
+                */}
+                {onOpenLineage !== undefined && (
+                  <button
+                    className="button"
+                    type="button"
+                    onClick={() => onOpenLineage(`attribute:${attribute.id}`)}
+                  >
+                    Follow the chain end to end
+                  </button>
+                )}
               </>
             ),
         },

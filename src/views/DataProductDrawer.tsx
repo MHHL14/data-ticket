@@ -65,6 +65,7 @@ export function DataProductDrawer({
   onClose,
   onOpenStep,
   onOpenCapability,
+  onOpenLineage,
 }: {
   dataProductId: string
   period: Period
@@ -72,6 +73,13 @@ export function DataProductDrawer({
   /** Opens one step of the chain, so the chain can be walked rather than only read. */
   onOpenStep?: (transformationId: string) => void
   onOpenCapability?: (capabilityId: string) => void
+  /**
+   * Opens the chain this sits in, end to end. For a consumer data set it is
+   * anchored on the report the set was built for rather than on the set — the
+   * question somebody arrives with is "where did this figure come from", and
+   * the figure belongs to the report.
+   */
+  onOpenLineage?: (nodeId: string) => void
 }) {
   /* Its own guard, like every other drawer's: the id originates in a URL. */
   const product = findDataProduct(dataProductId)
@@ -278,6 +286,29 @@ export function DataProductDrawer({
                   From here it goes into {feeds.map((set) => set.name).join(', ')}, assembled after every product it
                   draws from has published.
                 </p>
+              )}
+
+              {/*
+                The chain above stops at this product's own inputs. The way
+                through to the whole of it — back to the delivering book, and
+                forward to the report — is the answer an examiner actually
+                asks for, and for a consumer data set it is anchored on the
+                report rather than on the set.
+              */}
+              {onOpenLineage !== undefined && (
+                <button
+                  className="button"
+                  type="button"
+                  onClick={() =>
+                    onOpenLineage(
+                      product.kind === 'consumer-data-set' && product.useCaseIds.length > 0
+                        ? `use-case:${product.useCaseIds[0]}`
+                        : `data-product:${product.id}`,
+                    )
+                  }
+                >
+                  Follow the chain end to end
+                </button>
               )}
             </>
           ),

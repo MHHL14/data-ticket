@@ -23,6 +23,7 @@ import { touchpoints as dataProductDrawer } from './DataProductDrawer'
 import { touchpoints as qualityView } from './QualityView'
 import { touchpoints as ruleDrawer } from './RuleDrawer'
 import { touchpoints as controlDrawer } from './ControlDrawer'
+import { touchpoints as lineageView } from './LineageView'
 
 /**
  * Every view's declarations, gathered in one file on purpose.
@@ -49,4 +50,5 @@ export const declaredTouchpoints: readonly Touchpoint[] = [
   ...qualityView,
   ...ruleDrawer,
   ...controlDrawer,
+  ...lineageView,
 ]

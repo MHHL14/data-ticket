@@ -2057,3 +2057,279 @@
   margin-top: var(--space-sm);
   padding-top: var(--space-xs);
 }
+
+/* ==================================================================== GRAPH
+   One chain, in four lanes.
+
+   The lanes are the four blocks in the order the nav puts them, so a reader
+   already knows the columns before they read a single box. Absolute positions
+   rather than a grid: the edges are SVG paths computed from the same lane
+   width and row height the boxes use, and a lane width living in this file
+   while the path maths lived in another is two numbers that will one day
+   disagree — invisibly, with a line pointing at the wrong box. Both come from
+   `ui/Graph.tsx`, and this file styles what it draws without deciding where.
+
+   DASHED IS NOT A DECORATION. A dashed edge is a relation the estate does not
+   hold; a solid one is a relation it does. The distinction carries a marker on
+   the node and a sentence in the list beside it, because a dash alone is
+   invisible on a projector and gone in a grey print-out.
+   ============================================================================ */
+.graph {
+  padding: var(--space-sm) var(--space-md) 0;
+}
+
+.graph__figure {
+  position: relative;
+  margin: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* A tinted column behind each lane, so a box's block is legible from its
+   position alone rather than from a colour a reader has to learn. */
+.graph__lane {
+  position: absolute;
+  top: 0;
+  display: block;
+  background: var(--surface-card);
+  border-left: var(--border-default) solid var(--surface-border-light);
+}
+
+.graph__lane-label {
+  display: block;
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: 0 var(--space-2xs) var(--space-2xs);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.graph__edges {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.graph__edge {
+  fill: none;
+  stroke: var(--medium-grey);
+  stroke-width: 1.5;
+}
+
+.graph__edge--missing {
+  stroke: var(--green-dark);
+  stroke-dasharray: 5 4;
+}
+
+.graph__node {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  text-align: left;
+  overflow: hidden;
+  font: inherit;
+  color: var(--text-body);
+  background: var(--white);
+  border: var(--border-default) solid var(--surface-border);
+  border-left: var(--accent-bar-w) solid var(--green);
+  border-radius: var(--radius-card);
+  padding: var(--space-2xs) var(--space-xs);
+}
+
+.graph__node--link {
+  cursor: pointer;
+}
+
+.graph__node--link:hover {
+  border-color: var(--green-dark);
+  border-left-color: var(--green-dark);
+}
+
+.graph__node--link:focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: 2px;
+}
+
+/* A place the chain cannot be read through. Dashed on all four sides, which is
+   the same language the "to build" marker and the estimated columns use for
+   something that is not settled. */
+.graph__node--broken {
+  border-style: dashed;
+  border-left-style: solid;
+  border-left-color: var(--yellow);
+  background: var(--yellow-vlight);
+}
+
+.graph__node--on {
+  border-color: var(--green-dark);
+  border-left-color: var(--green-dark);
+  border-width: var(--border-strong);
+  border-left-width: var(--accent-bar-w);
+}
+
+.graph__node-label {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+  line-height: var(--lh-default);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.graph__node-sub {
+  font-size: var(--fs-label-sm);
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.graph__caption {
+  max-width: 86ch;
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  margin-top: var(--space-sm);
+}
+
+/* ------------------------------------------------------- THE SAME AS A LIST
+   Not a fallback: the copy that prints, that a screen reader reads, and that
+   somebody pastes into a mail. Numbered, because the order is the answer. */
+.graph__list {
+  max-width: 86ch;
+  margin: var(--space-md) 0 0;
+  padding-left: var(--space-md);
+}
+
+.graph__list-item {
+  padding: var(--space-2xs) 0;
+  border-bottom: var(--border-default) solid var(--surface-border-light);
+}
+
+.graph__list-item:last-child {
+  border-bottom: 0;
+}
+
+.graph__list-lane {
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-right: var(--space-xs);
+}
+
+.graph__list-label {
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+}
+
+.graph__list-sub,
+.graph__list-via {
+  display: block;
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+}
+
+.graph__list-break {
+  display: block;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  background: var(--yellow-vlight);
+  border-left: var(--border-accent) solid var(--yellow);
+  margin-top: var(--space-2xs);
+  padding: var(--space-2xs) var(--space-xs);
+}
+
+/* ================================================================== LINEAGE
+   The controls above the drawing. Direction is a pair of buttons rather than a
+   select, because the two are not options on a list — they are two different
+   questions, and a reader should be able to see both of them written out
+   without opening anything.
+   ============================================================================ */
+.lineage__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md) 0;
+}
+
+.lineage__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-width: 0;
+}
+
+.lineage__field-label {
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.lineage__toggle {
+  display: flex;
+  gap: 0;
+}
+
+.lineage__toggle-button {
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  cursor: pointer;
+  color: var(--text-body);
+  background: var(--white);
+  border: var(--border-default) solid var(--surface-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-2xs) var(--space-xs);
+}
+
+.lineage__toggle-button + .lineage__toggle-button {
+  border-left: 0;
+}
+
+.lineage__toggle-button[aria-pressed='true'] {
+  font-weight: var(--fw-bold);
+  color: var(--white);
+  background: var(--green-dark);
+  border-color: var(--green-dark);
+}
+
+.lineage__toggle-button:focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: 1px;
+}
+
+.lineage__breaks,
+.lineage__reconciliation {
+  max-width: 96ch;
+  border-top: var(--border-default) solid var(--surface-border);
+  margin: var(--space-md) var(--space-md) 0;
+  padding-top: var(--space-sm);
+}
+
+.lineage__reconciliation {
+  padding-bottom: var(--space-xl);
+}
+
+.lineage__breaks-title {
+  font-size: var(--fs-subheading);
+}
+
+.lineage__note {
+  max-width: 86ch;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin: var(--space-2xs) 0 var(--space-sm);
+}

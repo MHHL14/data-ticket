@@ -298,4 +298,29 @@ describe('AttributeDrawer', () => {
     // read, so claiming the bridge would be a need argued from an absence.
     expect(screen.queryByTestId('produced-by-build')).not.toBeInTheDocument()
   })
+  /**
+   * The chain summarised in the build section is three steps of a longer one,
+   * and the way through to the whole of it has to be here: this is where a
+   * reader is standing when they ask where a figure came from.
+   */
+  test('the chain can be followed end to end from here', async () => {
+    const user = userEvent.setup()
+    const onOpenLineage = vi.fn()
+    render(
+      <AttributeDrawer
+        attributeId="collateral-value"
+        period="2026-06"
+        onClose={() => {}}
+        onOpenLineage={onOpenLineage}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: /Follow the chain end to end/ }))
+    expect(onOpenLineage).toHaveBeenCalledWith('attribute:collateral-value')
+  })
+
+  test('without somewhere to send them, no such control is drawn', () => {
+    render(<AttributeDrawer attributeId="collateral-value" period="2026-06" onClose={() => {}} />)
+    expect(screen.queryByRole('button', { name: /Follow the chain end to end/ })).not.toBeInTheDocument()
+  })
 })
