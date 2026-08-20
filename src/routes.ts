@@ -218,14 +218,17 @@ const OLD_TRIGGER_HOMES: Record<TriggerId, BlockId> = {
 /**
  * Whether this block answers this trigger *today*.
  *
- * Four of the fifteen actions have a screen behind them and eleven do not —
- * see `Action.answeredBy`. A `do` naming one of the eleven would be an address
- * claiming a screen the block cannot draw, which is the nav disagreeing with
- * the screen in a new place, so it is dropped exactly as an unknown tab is.
+ * Two ways it can. An action **declared** in `model/actions.ts` is run by the
+ * shell, which is how the fifteen will eventually all be answered; the four
+ * that predate the shell still have a screen of their own behind them. An
+ * action that is neither would be an address claiming a screen the block cannot
+ * draw, which is the nav disagreeing with the screen in a new place, so it is
+ * dropped exactly as an unknown tab is.
  */
 function answersTrigger(destination: Landing, trigger: string): trigger is TriggerId {
   const action = actionFor(destination as BlockId, trigger as TriggerId)
-  return action !== null && action.answeredBy === trigger
+  if (action === null) return false
+  return action.runs !== undefined || action.answeredBy === trigger
 }
 
 /**
@@ -339,8 +342,18 @@ export function parseHash(hash: string): ViewState {
   const demand = params.get('demand')
   const step = Number(params.get('step'))
   const path_ = params.get('path')
-  /* The intake's three parameters belong to the Change action, wherever it is addressed from. */
+  /*
+    THE SUBJECT BELONGS TO EVERY CHANGE ACTION; THE ELEVEN STEPS BELONG TO ONE.
+
+    `demand` names what an open action is *about* — the report that was raised,
+    the datum that was chosen — and every Change action has exactly one, which
+    is what makes an answer forwardable. The flow and the step are the intake's
+    own furniture and exist only in the requirements block, so a `flow=` beside
+    the sourcing block's Change action is an address naming a screen that block
+    has never drawn, and it is dropped exactly as an unknown tab is.
+  */
   const onChange = open_ === 'change'
+  const onIntake = onChange && destination === 'requirements'
 
   // Checked against the block it is named beside, not merely against a list
   // of tab names: `#/requirements?tab=entities` names a real tab of a
@@ -400,9 +413,9 @@ export function parseHash(hash: string): ViewState {
       honouring it would leave a visitor on a blank panel under a URL claiming
       otherwise.
     */
-    flow: onChange && flow !== null && CHANGE_FLOWS.includes(flow as ChangeFlow) ? (flow as ChangeFlow) : undefined,
+    flow: onIntake && flow !== null && CHANGE_FLOWS.includes(flow as ChangeFlow) ? (flow as ChangeFlow) : undefined,
     demand: onChange && demand !== null && demand !== '' ? demand : undefined,
-    step: onChange && Number.isInteger(step) && step >= 1 && step <= MAX_STEP ? step : undefined,
+    step: onIntake && Number.isInteger(step) && step >= 1 && step <= MAX_STEP ? step : undefined,
     /*
       Checked against the destination it is named beside rather than against a
       list of every path in the environment: `#/run?path=coverage` names a real
@@ -466,9 +479,12 @@ export function toHash(view: ViewState): string {
 
   /* Only on the action that has them, under the rule above. */
   if (view.do === 'change') {
-    if (view.flow) params.set('flow', view.flow)
     if (view.demand) params.set('demand', view.demand)
-    if (view.step !== undefined) params.set('step', String(view.step))
+
+    if (view.destination === 'requirements') {
+      if (view.flow) params.set('flow', view.flow)
+      if (view.step !== undefined) params.set('step', String(view.step))
+    }
   }
 
   const search = params.toString()

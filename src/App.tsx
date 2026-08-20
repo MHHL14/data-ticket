@@ -37,6 +37,8 @@ import { blockById } from './model/blocks'
 import { isClosing, isHome, isUnderneath } from './model/destinations'
 import { HomeView } from './views/HomeView'
 import { BlockActions, CloseAction } from './ui/BlockActions'
+import { Action as ActionShell } from './ui/Action'
+import { actionFor, type Action as ActionRecord, type ActionRun } from './model/actions'
 
 /**
  * State flows one way. The view state lives here, in one place; every change
@@ -260,6 +262,26 @@ export function App() {
   */
   const openAction = where.kind === 'block' ? view.do : undefined
   /*
+    THE DECLARATION BEHIND THE OPEN ACTION, WHERE THERE IS ONE.
+
+    An action declared in `model/actions.ts` is drawn by the shell and nothing
+    else; the four that predate the shell keep their own screen underneath.
+    Resolved here rather than inside the shell so that this file goes on being
+    the one place where a destination decides a screen.
+
+    One exception, and it is the intake's: the requirements block's Change
+    action is the shell, and the other two ways a change arrives — a delta on a
+    report that exists, an impact traced back from a register — are the same
+    screen entered at a different point and keep their flow. A `flow=` in the
+    address is therefore what says "not the shell".
+  */
+  const declared: (ActionRecord & { runs: ActionRun }) | null = (() => {
+    if (where.kind !== 'block' || openAction === undefined) return null
+    if (view.flow !== undefined) return null
+    const action = actionFor(where.id, openAction)
+    return action !== null && action.runs !== undefined ? (action as ActionRecord & { runs: ActionRun }) : null
+  })()
+  /*
     Which block decides which kind of selection means anything. Two blocks have
     rows now and they hold different objects, so an id is resolved against the
     block it was selected in and nowhere else.
@@ -431,7 +453,15 @@ export function App() {
               */
               <>
                 <CloseAction blockId={where.id} view={view} onChange={change} />
-                {openAction === 'explore' ? (
+                {declared !== null ? (
+                  /*
+                    A DECLARED ACTION, RUN BY THE ONE SHELL.
+                    Its sub-questions, its named agents, its result blocks and
+                    its decisions all come out of `model/actions.ts`. Nothing
+                    here knows which action it is — see `ui/Action.tsx`.
+                  */
+                  <ActionShell action={declared} view={view} onChange={change} />
+                ) : openAction === 'explore' ? (
                   <ExploreView view={view} onChange={change} />
                 ) : openAction === 'change' ? (
                   <ChangeView view={view} onChange={change} />

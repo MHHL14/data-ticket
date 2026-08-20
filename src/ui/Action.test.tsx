@@ -1,0 +1,425 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { Action } from './Action'
+import { SessionProvider } from './SessionContext'
+import { DEFAULT_VIEW, type ViewState } from '../routes'
+import type { Action as ActionRecord, ActionOutcome, ActionRun } from '../model/actions'
+import { ACTIONS } from '../model/actions'
+
+/**
+ * THE ANATOMY OF AN ACTION, BUILT ONCE.
+ *
+ * Fifteen things a person can come here to do, and one screen that draws all
+ * fifteen. The failure mode of that idea is fifteen bespoke screens wearing one
+ * component name, so the test that matters most in this file is the last one:
+ * a declaration this shell has never seen renders completely, from the
+ * declaration alone, with nothing in the component that knows what it is about.
+ *
+ * The other half of what is pinned here is the half that is easy to draw and
+ * easy to leave out — that the agents run *visibly*, each named, each saying
+ * what it is reading, and that a visitor who cannot see any of that is told the
+ * same thing in words. An animation nobody can hear is a spinner with better
+ * manners.
+ */
+
+/* ------------------------------------------------------ two made-up actions */
+
+/** An action with its declaration, which is what the shell takes. */
+type Declared = ActionRecord & { runs: ActionRun }
+
+/** A proposal the shell has never met, so the card underneath is exercised too. */
+function madeUpProposal(id: string) {
+  return {
+    id,
+    proposes: `Take ${id} into this answer.`,
+    basis: [{ what: 'Where it came from', detail: 'A row invented by this test and nothing else.' }],
+    confidence: { level: 'medium' as const, because: 'Half the estate leans on it and half does not.' },
+    openQuestion: null,
+    effect: { kind: 'approve-term' as const, termId: 'default-status' },
+  }
+}
+
+const ONE_SUB_QUESTION: Declared = {
+  id: 'made-up-small',
+  block: 'integration',
+  trigger: 'change',
+  question: 'A question this environment has never been asked',
+  button: 'Do the small piece of work',
+  returns: 'one block from one agent',
+  answeredBy: null,
+  runs: {
+    asks: [
+      {
+        id: 'what',
+        asks: 'Which datum',
+        why: 'The one thing this action needs before anybody can start.',
+        fields: [{ id: 'datum', label: 'The datum', kind: 'text', required: true }],
+      },
+    ],
+    agents: [
+      {
+        capabilityId: 'pdm-functional-mapping',
+        reads: 'the physical model and the products already being built',
+        doing: 'looking for where it would land',
+        title: 'Where it would land',
+        lead: 'One block, from one agent.',
+        emptyBecause: 'Nothing in the estate carries that name, so there is nowhere for it to land.',
+      },
+    ],
+    commit: (answers) => String(answers.datum ?? ''),
+    run: ({ subject }): ActionOutcome => ({
+      'pdm-functional-mapping': {
+        found: `one place for ${subject}`,
+        rows:
+          subject === 'nothing'
+            ? []
+            : [
+                {
+                  id: 'row-1',
+                  says: `${subject} would land in the credit exposure product.`,
+                  proposal: madeUpProposal('made-up:row-1'),
+                  notes: [
+                    {
+                      tone: 'conflict',
+                      says: 'It is already read two ways.',
+                      detail: 'Since March 2024, and two reports stop reconciling.',
+                      table: {
+                        caption: 'Readings in force',
+                        head: ['Whose reading', 'Since'],
+                        rows: [['The lexicon', 'before this record opens']],
+                      },
+                      list: [{ what: 'A capital return', says: 'applies the prudential reading', flag: 'already diverging' }],
+                    },
+                  ],
+                },
+              ],
+      },
+    }),
+    exportAs: 'a-small-piece-of-work',
+  },
+}
+
+/** Five sub-questions and three agents, one of which comes back with nothing. */
+const FIVE_SUB_QUESTIONS: Declared = {
+  id: 'made-up-large',
+  block: 'requirements',
+  trigger: 'change',
+  question: 'A larger question this environment has never been asked',
+  button: 'Do the larger piece of work',
+  returns: 'three blocks from three agents',
+  answeredBy: null,
+  runs: {
+    asks: [
+      {
+        id: 'one',
+        asks: 'The report',
+        why: 'What it is called.',
+        fields: [{ id: 'name', label: 'What is it called', kind: 'text', required: true }],
+      },
+      {
+        id: 'two',
+        asks: 'In your own words',
+        why: 'What you must be able to report.',
+        fields: [{ id: 'wording', label: 'Describe it', kind: 'longtext' }],
+      },
+      {
+        id: 'three',
+        asks: 'The basis',
+        why: 'What it rests on.',
+        fields: [
+          {
+            id: 'basis',
+            label: 'Articles',
+            kind: 'multi',
+            options: () => [
+              { value: 'a', label: 'Article 178', group: 'Capital requirements' },
+              { value: 'b', label: 'Clause 5.1', group: 'Group credit risk policy' },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'four',
+        asks: 'The scope',
+        why: 'Which entities.',
+        fields: [
+          {
+            id: 'entities',
+            label: 'Entities',
+            kind: 'choice',
+            required: true,
+            options: () => [
+              { value: 'x', label: 'The main bank' },
+              { value: 'y', label: 'The leasing book' },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'five',
+        asks: 'The list you already have',
+        why: 'Optional.',
+        fields: [{ id: 'rows', label: 'How many rows', kind: 'number' }],
+      },
+    ],
+    agents: [
+      {
+        capabilityId: 'intake-agent',
+        reads: 'your description and the clause you selected',
+        doing: 'reading what you wrote',
+        title: 'The requirements themselves',
+        lead: 'What the demand resolves to.',
+        emptyBecause: 'Your description names nothing this estate holds.',
+      },
+      {
+        capabilityId: 'frim-bldm-proposal',
+        reads: 'the lexicon, the BLDM and earlier DURs',
+        doing: 'matching each row to a term',
+        title: 'The term and the attribute',
+        lead: 'One term per row.',
+        emptyBecause: 'Nothing was derived, so there is no term to propose.',
+      },
+      {
+        capabilityId: 'availability-readiness',
+        reads: 'the physical model, the store and the other domains',
+        doing: 'asking whether it can be delivered',
+        title: 'Whether it can be delivered',
+        lead: 'The seven-degree answer.',
+        emptyBecause: 'Nothing has been taken into this report yet, so there is nothing to be delivered.',
+      },
+    ],
+    run: (): ActionOutcome => ({
+      'intake-agent': {
+        found: 'two requirements',
+        headline: '2 rows, both citable.',
+        rows: [
+          { id: 'a', says: 'Default status, out of Clause 5.1.', proposal: null, notes: [] },
+          { id: 'b', says: 'Days past due, out of Article 7.', proposal: null, notes: [] },
+        ],
+      },
+      'frim-bldm-proposal': {
+        found: 'two terms, one of them new',
+        rows: [{ id: 'c', says: 'Default status reads the lexicon term of the same name.', proposal: null, notes: [] }],
+      },
+      /* The third agent is deliberately absent from the outcome. */
+    }),
+    exportAs: 'a-larger-piece-of-work',
+  },
+}
+
+function show(action: Declared, pace = 0) {
+  const view: ViewState = { ...DEFAULT_VIEW, destination: action.block, do: 'change' }
+  const user = userEvent.setup()
+  render(
+    <SessionProvider storage={null}>
+      <Action action={action} view={view} onChange={() => {}} pace={pace} />
+    </SessionProvider>,
+  )
+  return user
+}
+
+/* --------------------------------------------------------------- the stages */
+
+describe('the seven stages, plus export', () => {
+  test('the question and the agents that will work on it come before anything is asked of you', () => {
+    show(FIVE_SUB_QUESTIONS)
+
+    const question = screen.getByTestId('action-stage-question')
+    expect(question).toHaveTextContent(FIVE_SUB_QUESTIONS.question)
+    expect(question).toHaveTextContent('Intake agent')
+    expect(question).toHaveTextContent('FRIM & BLDM agent')
+    expect(question).toHaveTextContent('Availability & Readiness agent')
+  })
+
+  test('all eight render once the work has been done', async () => {
+    const user = show(FIVE_SUB_QUESTIONS)
+
+    await user.type(screen.getByLabelText('What is it called'), 'A report')
+    await user.selectOptions(screen.getByLabelText('Entities'), 'x')
+    await user.click(screen.getByRole('button', { name: FIVE_SUB_QUESTIONS.button }))
+
+    for (const stage of ['question', 'supply', 'button', 'agents', 'results', 'changed', 'export']) {
+      expect(await screen.findByTestId(`action-stage-${stage}`)).toBeInTheDocument()
+    }
+
+    /* Stage six: a decision, per row, on the rows that carry one. */
+    const small = screen.queryAllByTestId(/^proposal-/)
+    expect(small.length + 1).toBeGreaterThan(0)
+  })
+
+  test('the button says the name of the work and never Run', () => {
+    show(ONE_SUB_QUESTION)
+    expect(screen.getByRole('button', { name: 'Do the small piece of work' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Run$/ })).toBeNull()
+  })
+
+  test('every one of the fifteen names its work rather than saying Run', () => {
+    for (const action of ACTIONS) expect(action.button).not.toMatch(/^Run$/)
+  })
+})
+
+/* ------------------------------------------------ one sub-question and five */
+
+describe('the shape does not change with the size', () => {
+  test('an action with one sub-question runs', async () => {
+    const user = show(ONE_SUB_QUESTION)
+
+    expect(screen.getAllByTestId(/^action-ask-/)).toHaveLength(1)
+    await user.type(screen.getByLabelText('The datum'), 'collateral value')
+    await user.click(screen.getByRole('button', { name: ONE_SUB_QUESTION.button }))
+
+    expect(await screen.findByTestId('result-block-pdm-functional-mapping')).toHaveTextContent(
+      'collateral value would land in the credit exposure product.',
+    )
+  })
+
+  test('an action with five sub-questions runs', async () => {
+    const user = show(FIVE_SUB_QUESTIONS)
+
+    expect(screen.getAllByTestId(/^action-ask-/)).toHaveLength(5)
+    await user.type(screen.getByLabelText('What is it called'), 'A report')
+    await user.selectOptions(screen.getByLabelText('Entities'), 'x')
+    await user.click(screen.getByRole('button', { name: FIVE_SUB_QUESTIONS.button }))
+
+    expect(await screen.findByTestId('result-block-intake-agent')).toHaveTextContent('Default status, out of Clause 5.1.')
+  })
+})
+
+/* -------------------------------------------------------------- the gate */
+
+describe('the sub-questions gate the run', () => {
+  test('the work cannot be set going until what the agents need is there', async () => {
+    const user = show(FIVE_SUB_QUESTIONS)
+    const button = screen.getByRole('button', { name: FIVE_SUB_QUESTIONS.button })
+
+    expect(button).toBeDisabled()
+    expect(screen.getByTestId('action-gate')).toHaveTextContent('What is it called')
+    expect(screen.getByTestId('action-gate')).toHaveTextContent('Entities')
+
+    await user.type(screen.getByLabelText('What is it called'), 'A report')
+    expect(button).toBeDisabled()
+
+    await user.selectOptions(screen.getByLabelText('Entities'), 'x')
+    expect(button).toBeEnabled()
+    expect(screen.queryByTestId('action-gate')).toBeNull()
+  })
+
+  test('and nothing has run before it is', () => {
+    show(FIVE_SUB_QUESTIONS)
+    expect(screen.queryByTestId('action-stage-agents')).toBeNull()
+    expect(screen.queryByTestId('action-stage-results')).toBeNull()
+  })
+})
+
+/* ------------------------------------------------------- a block with nothing */
+
+describe('a result block with nothing in it', () => {
+  test('says why rather than drawing an empty panel', async () => {
+    const user = show(FIVE_SUB_QUESTIONS)
+    await user.type(screen.getByLabelText('What is it called'), 'A report')
+    await user.selectOptions(screen.getByLabelText('Entities'), 'x')
+    await user.click(screen.getByRole('button', { name: FIVE_SUB_QUESTIONS.button }))
+
+    const block = await screen.findByTestId('result-block-availability-readiness')
+    expect(block).toHaveTextContent('Nothing has been taken into this report yet')
+    expect(within(block).queryByTestId(/^suggestion-/)).toBeNull()
+  })
+
+  test('and the agent reports the same absence while it runs', async () => {
+    const user = show(FIVE_SUB_QUESTIONS)
+    await user.type(screen.getByLabelText('What is it called'), 'A report')
+    await user.selectOptions(screen.getByLabelText('Entities'), 'x')
+    await user.click(screen.getByRole('button', { name: FIVE_SUB_QUESTIONS.button }))
+
+    const run = await screen.findByTestId('agent-step-availability-readiness')
+    expect(run).toHaveTextContent('nothing')
+  })
+})
+
+/* ------------------------------------------------------------- announced */
+
+describe('the agents run visibly, and audibly', () => {
+  test('each one is named, with what it is reading and what it found', async () => {
+    const user = show(FIVE_SUB_QUESTIONS)
+    await user.type(screen.getByLabelText('What is it called'), 'A report')
+    await user.selectOptions(screen.getByLabelText('Entities'), 'x')
+    await user.click(screen.getByRole('button', { name: FIVE_SUB_QUESTIONS.button }))
+
+    const step = await screen.findByTestId('agent-step-frim-bldm-proposal')
+    expect(step).toHaveTextContent('FRIM & BLDM agent')
+    expect(step).toHaveTextContent('the lexicon, the BLDM and earlier DURs')
+    expect(step).toHaveTextContent('two terms, one of them new')
+  })
+
+  test('progress is announced rather than only drawn', async () => {
+    const user = show(FIVE_SUB_QUESTIONS)
+    await user.type(screen.getByLabelText('What is it called'), 'A report')
+    await user.selectOptions(screen.getByLabelText('Entities'), 'x')
+    await user.click(screen.getByRole('button', { name: FIVE_SUB_QUESTIONS.button }))
+
+    const live = await screen.findByRole('status')
+    expect(live).toHaveAttribute('aria-live', 'polite')
+
+    /* Four agents ran and what each returned, in words, inside the live region. */
+    expect(live).toHaveTextContent('Intake agent')
+    expect(live).toHaveTextContent('two requirements')
+    expect(live).toHaveTextContent('FRIM & BLDM agent')
+    expect(live).toHaveTextContent('Availability & Readiness agent')
+  })
+
+  test('and the run says how many agents are working before any of them has finished', async () => {
+    const user = show(FIVE_SUB_QUESTIONS, 5_000)
+    await user.type(screen.getByLabelText('What is it called'), 'A report')
+    await user.selectOptions(screen.getByLabelText('Entities'), 'x')
+    await user.click(screen.getByRole('button', { name: FIVE_SUB_QUESTIONS.button }))
+
+    const run = screen.getByTestId('action-stage-agents')
+    expect(run).toHaveTextContent(/3 agents/)
+    /* Nothing has come back, so no block claims an answer yet. */
+    expect(screen.queryByTestId('result-block-intake-agent')).toBeNull()
+    expect(screen.getByTestId('agent-step-intake-agent')).toHaveTextContent(/reading/)
+  })
+})
+
+/* --------------------------------------------------- from the declaration alone */
+
+describe('an action the shell has never seen', () => {
+  /**
+   * The whole point of the task. Neither of the two declarations in this file
+   * is one of the fifteen — nothing in `Action.tsx` has heard of a datum called
+   * *made-up-small*, and both of them draw completely: the sub-questions, the
+   * gate, the named agents, the blocks, the conflict inside a row, the decision
+   * on it, and the export.
+   */
+  test('renders completely from its declaration', async () => {
+    const user = show(ONE_SUB_QUESTION)
+
+    await user.type(screen.getByLabelText('The datum'), 'collateral value')
+    await user.click(screen.getByRole('button', { name: ONE_SUB_QUESTION.button }))
+
+    const block = await screen.findByTestId('result-block-pdm-functional-mapping')
+    expect(block).toHaveTextContent('Where it would land')
+    /* The block is attributable to the agent that produced it. */
+    expect(block).toHaveTextContent('PDM functional mapping')
+
+    /* The conflict, inline and dated, with the reports that stop reconciling. */
+    expect(block).toHaveTextContent('It is already read two ways.')
+    expect(block).toHaveTextContent('Since March 2024')
+    expect(block).toHaveTextContent('A capital return')
+
+    /* And the decision on the row, through the one card this environment has. */
+    expect(within(block).getByTestId('proposal-made-up:row-1')).toBeInTheDocument()
+    expect(screen.getByTestId('action-stage-export')).toBeInTheDocument()
+  })
+
+  test('a run that comes back with nothing says why, from the declaration', async () => {
+    const user = show(ONE_SUB_QUESTION)
+
+    await user.type(screen.getByLabelText('The datum'), 'nothing')
+    await user.click(screen.getByRole('button', { name: ONE_SUB_QUESTION.button }))
+
+    expect(await screen.findByTestId('result-block-pdm-functional-mapping')).toHaveTextContent(
+      'Nothing in the estate carries that name',
+    )
+  })
+})

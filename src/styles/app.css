@@ -3850,3 +3850,324 @@
 .actions__close {
   margin: var(--space-md) 0 0 var(--space-md);
 }
+
+/* =====================================================================
+   THE ANATOMY OF AN ACTION
+   =====================================================================
+
+   One screen for all fifteen. The order down the page is the order of the
+   argument — the question and who will answer it, what you supply, the button
+   with the name of the work, the agents at work, what each came back with, and
+   only then what it did to the estate. Nothing here is per-action, and nothing
+   here may become per-action: a rule that holds in CSS as much as in the
+   component, because a block styled for one cell is how fifteen bespoke screens
+   start.
+   ------------------------------------------------------------------- */
+
+.action {
+  padding: var(--space-md) var(--space-md) var(--space-xl);
+  max-width: 112ch;
+}
+
+.action__question {
+  font-size: var(--fs-section);
+  color: var(--text-heading);
+  max-width: 70ch;
+  margin-top: var(--space-xs);
+}
+
+.action__section-title {
+  font-size: var(--fs-subheading);
+  color: var(--text-heading);
+}
+
+.action__lead,
+.action__ask-why,
+.action__field-help {
+  max-width: 86ch;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+}
+
+.action__field-help {
+  color: var(--text-muted);
+}
+
+.action__supply,
+.action__results,
+.action__changed,
+.action__export {
+  border-top: var(--border-default) solid var(--surface-border);
+  padding-top: var(--space-sm);
+  margin-top: var(--space-lg);
+}
+
+/* One thing asked, however many boxes it takes to answer it. A fieldset rather
+   than a heading and some inputs, so that the question is the group's label for
+   anybody reading it through assistive technology rather than only for anybody
+   looking at it. */
+.action__ask {
+  border: var(--border-default) solid var(--surface-border);
+  border-left: var(--accent-bar-w) solid var(--green-dark);
+  background: var(--surface-card);
+  padding: var(--space-sm);
+  margin: var(--space-sm) 0 0;
+}
+
+.action__ask:disabled {
+  border-left-color: var(--light-grey);
+  opacity: 0.72;
+}
+
+.action__ask-title {
+  font-size: var(--fs-subheading);
+  font-weight: var(--fw-bold);
+  color: var(--text-heading);
+  padding: 0;
+}
+
+.action__fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-top: var(--space-xs);
+}
+
+.action__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-width: 28ch;
+  flex: 1 1 28ch;
+}
+
+.action__field--wide {
+  flex-basis: 100%;
+}
+
+.action__field-label {
+  font-size: var(--fs-label);
+  letter-spacing: var(--ls-normal);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.action__input {
+  font: inherit;
+  font-size: var(--fs-body);
+  color: var(--text-body);
+  background: var(--white);
+  border: var(--border-default) solid var(--surface-border);
+  padding: var(--space-2xs) var(--space-xs);
+}
+
+.action__input:focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: 1px;
+}
+
+/* A library selected down to the article, drawn as chips under the document it
+   sits in. A native multiple-select hides everything past the fourth row and
+   wants a modifier key nobody uses, which would turn "selected out of a
+   structured library" into "typed into a box" in practice. */
+.action__group + .action__group {
+  margin-top: var(--space-xs);
+}
+
+.action__group-title {
+  font-size: var(--fs-label);
+  letter-spacing: var(--ls-normal);
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: var(--space-2xs);
+}
+
+.action__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs);
+}
+
+.action__chip-detail {
+  display: block;
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-regular);
+  opacity: 0.85;
+}
+
+.action__go {
+  margin-top: var(--space-md);
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+}
+
+.action__gate {
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  max-width: 76ch;
+}
+
+/* ---------------------------------------------------- the agents at work */
+
+.agentrun {
+  border-top: var(--border-default) solid var(--green-light);
+  background: var(--green-vlight);
+  padding: var(--space-sm);
+  margin-top: var(--space-lg);
+}
+
+.agentrun__title {
+  font-size: var(--fs-subheading);
+  color: var(--text-heading);
+}
+
+.agentrun__lead,
+.agentrun__note {
+  max-width: 86ch;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+}
+
+.agentrun__note {
+  color: var(--text-muted);
+  margin-top: var(--space-xs);
+  padding-top: var(--space-xs);
+  border-top: var(--border-default) solid var(--green-light);
+}
+
+.agentrun__steps {
+  list-style: none;
+  margin: var(--space-sm) 0 0;
+  padding: 0;
+}
+
+.agentrun__step {
+  display: grid;
+  grid-template-columns: minmax(18ch, 22ch) minmax(20ch, 34ch) 1fr;
+  gap: var(--space-xs);
+  align-items: baseline;
+  padding: var(--space-2xs) 0 var(--space-2xs) var(--space-xs);
+  border-left: var(--border-strong) solid var(--light-grey);
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+}
+
+.agentrun__step[data-state='reading'] {
+  border-left-color: var(--yellow);
+}
+
+.agentrun__step[data-state='done'] {
+  border-left-color: var(--green);
+}
+
+.agentrun__name {
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+}
+
+.agentrun__reads,
+.agentrun__found {
+  color: var(--text-body);
+}
+
+.agentrun__step[data-state='reading'] .agentrun__found {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/* ------------------------------------------------- one block per agent */
+
+.action__block {
+  border-top: var(--border-default) solid var(--surface-border);
+  padding-top: var(--space-sm);
+  margin-top: var(--space-md);
+}
+
+.action__block-title {
+  font-size: var(--fs-subheading);
+  color: var(--text-heading);
+}
+
+/* Attribution on the block rather than under the whole answer: four agents
+   returned four kinds of suggestion about one requirement, and "the agents said
+   so" would have thrown away the only property that makes any of it checkable. */
+.action__block-by {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2xs) var(--space-xs);
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+}
+
+.action__block-reads {
+  font-weight: var(--fw-regular);
+  color: var(--text-muted);
+  flex: 1 1 40ch;
+}
+
+.action__headline {
+  font-size: var(--fs-subheading);
+  color: var(--text-heading);
+  margin-top: var(--space-xs);
+}
+
+.action__empty {
+  max-width: 86ch;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  background: var(--surface-card);
+  border-left: var(--border-strong) solid var(--light-grey);
+  padding: var(--space-xs);
+  margin-top: var(--space-xs);
+}
+
+/* ------------------------------------------------------- one suggestion */
+
+.suggestion {
+  margin-top: var(--space-sm);
+  padding-top: var(--space-xs);
+  border-top: var(--border-default) solid var(--surface-border-light);
+}
+
+.suggestion__says {
+  font-size: var(--fs-body);
+  color: var(--text-body);
+  max-width: 92ch;
+}
+
+.suggestion__note {
+  margin-top: var(--space-xs);
+  padding: var(--space-xs);
+  border-left: var(--border-strong) solid var(--light-grey);
+  background: var(--surface-card);
+}
+
+.suggestion__note--warn {
+  border-left-color: var(--yellow);
+  background: var(--yellow-vlight);
+}
+
+/* The payload of the whole path. Against the row that caused it, dated, with
+   the readings already in force — under the panel it is a footnote nobody
+   reads. */
+.suggestion__note--conflict {
+  border-left-color: var(--yellow);
+  background: var(--yellow-vlight);
+}
+
+.suggestion__note-says {
+  font-size: var(--fs-body);
+  color: var(--text-heading);
+  max-width: 86ch;
+}
+
+.suggestion__note-detail {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  max-width: 86ch;
+  margin-top: var(--space-2xs);
+}

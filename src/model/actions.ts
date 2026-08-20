@@ -1,4 +1,15 @@
 import type { BlockId, TriggerId } from './types'
+import type { Period } from './periods'
+import type { Proposal } from './proposals'
+import type { RaisedDemand } from './demand'
+/*
+  Type-only, and it has to stay that way. `derive/withSession` reads half the
+  model, so a value imported from it here would close a cycle through every
+  screen that resolves an address. What a declaration gets is the estate handed
+  to it as an argument — which is also what stops a declaration counting a
+  figure of its own behind the session layer's back.
+*/
+import type { Estate } from '../derive/withSession'
 
 /**
  * THE FIFTEEN THINGS A PERSON CAN COME HERE TO DO.
@@ -27,6 +38,214 @@ import type { BlockId, TriggerId } from './types'
  * they are about to set going without having read the paragraph above it.
  */
 
+/* ======================================================================== */
+/*  AN ACTION IS DECLARED, NOT WRITTEN                                      */
+/* ======================================================================== */
+
+/**
+ * THE ANATOMY OF AN ACTION, WRITTEN DOWN ONCE SO IT CAN BE DRAWN ONCE.
+ *
+ * Seven stages and an export — the question with the agents that will work on
+ * it · what you supply · the button with the name of the work · the agents
+ * running visibly · one result block per agent · the decision per row · what it
+ * did to the environment, counted · and the file you take away. `ui/Action.tsx`
+ * draws every one of those and knows nothing about any particular action.
+ *
+ * **The failure mode this shape exists to prevent is fifteen bespoke screens.**
+ * A screen written per action would be fifteen chances to draw the basis
+ * differently, fifteen empty states nobody rehearsed, and fifteen places for
+ * "the agents ran" to quietly become "the form submitted". So when a cell seems
+ * to need something the shell cannot do, the thing to change is what is
+ * declared here — a new field kind, a new note tone — and never a special case
+ * in the component. Everything below is a vocabulary rather than a hook: adding
+ * to it costs every action a little and costs no action anything specific.
+ *
+ * **The declaration computes; it does not fetch and it does not guess.** There
+ * is no language model anywhere in this environment. A `run` is a pure function
+ * of the estate as this visitor has left it, the period, and what the person
+ * supplied — call it twice and it answers twice the same. The *interaction* is
+ * agentic; the intelligence is prepared, which is exactly what you want in a
+ * room where a live model proposing nonsense halfway through would cost the
+ * conversation.
+ */
+
+/** The kinds of thing a person can be asked for. A vocabulary, not a list of screens. */
+export type FieldKind =
+  /** One line. */
+  | 'text'
+  /** Several — the box somebody describes what they want in. */
+  | 'longtext'
+  /** A number typed as text, so an empty box is empty rather than nought. */
+  | 'number'
+  /** Exactly one of a list. */
+  | 'choice'
+  /** Any number of a list, drawn as chips so the whole list is visible at once. */
+  | 'multi'
+  /** A reporting month out of the record's own periods. */
+  | 'period'
+
+export interface FieldOption {
+  value: string
+  label: string
+  /**
+   * The heading this option sits under, where the list has headings. It is what
+   * lets a regulation library be offered *down to the article* out of an
+   * ordinary multi-select rather than out of a widget written for it — the
+   * document is the group, the article is the option, and the shell has never
+   * heard of either.
+   */
+  group?: string
+  /** A line under the option, where the option needs one to be choosable. */
+  detail?: string
+}
+
+export interface ActionField {
+  id: string
+  label: string
+  kind: FieldKind
+  /**
+   * Where the options come from, computed rather than written out. A catalogue
+   * copied into a declaration is a catalogue that will disagree with itself by
+   * the end of the quarter.
+   */
+  options?: () => FieldOption[]
+  placeholder?: string
+  /** What the sentence under the field says, where it needs one. */
+  help?: string
+  /** Whether the run is gated on it. */
+  required?: boolean
+  initial?: string | string[]
+}
+
+/**
+ * One thing the person is asked, which may take more than one field to answer.
+ *
+ * *Which report* is a name, a kind, a cadence and a grain — four boxes and one
+ * question. Splitting it into four questions would make a five-question intake
+ * read as a fourteen-question form, which is the difference between a short
+ * guided sequence and the thing this environment exists to argue against.
+ */
+export interface SubQuestion {
+  id: string
+  asks: string
+  why: string
+  fields: readonly ActionField[]
+}
+
+/**
+ * ONE AGENT, AND THE ONE BLOCK IT COMES BACK WITH.
+ *
+ * One apiece, deliberately. A block that two agents contributed to could not be
+ * attributed to either, and *which agent said this* is the question the whole
+ * provenance argument rests on — so the block is identified by the capability
+ * that produced it and by nothing else.
+ */
+export interface ActionAgent {
+  /** The capability in the catalogue that would do this. Its name and registers come from there. */
+  capabilityId: string
+  /** What it reads, in words a visitor can check against the register list. */
+  reads: string
+  /** What it is doing while it reads, shown in the present tense while it runs. */
+  doing: string
+  title: string
+  lead: string
+  /** Why a block came back with nothing. An empty panel is the one thing it may never be. */
+  emptyBecause: string
+}
+
+/** How a note beside a row is drawn, and how loudly. */
+export type NoteTone = 'plain' | 'warn' | 'conflict'
+
+/**
+ * Something the agent has to say about a row beyond the row itself.
+ *
+ * The conflict is why this exists. *You have just created the fourth definition
+ * of default status* is not a second row and it is not a footnote at the bottom
+ * of a panel — it belongs against the requirement that caused it, with the
+ * readings already in force and the reports that stop reconciling, or a visitor
+ * reads past it.
+ */
+export interface ResultNote {
+  tone: NoteTone
+  says: string
+  detail?: string
+  table?: {
+    caption: string
+    head: readonly string[]
+    rows: readonly (readonly string[])[]
+    /** The row of the table that is the visitor's own, where one is. */
+    mine?: number
+  }
+  list?: readonly { what: string; says: string; flag?: string }[]
+}
+
+export interface ResultRow {
+  id: string
+  /** What the agent is saying about this row, in one line. */
+  says: string
+  /**
+   * The decision, where this row carries one.
+   *
+   * Null on a row that reports rather than proposes — the seven-degree answer
+   * for a datum is a fact about the estate and there is nothing to accept about
+   * it. Drawing three buttons under one anyway would be the environment asking
+   * for a decision it cannot record, which is worse than not offering one.
+   */
+  proposal: Proposal | null
+  notes: readonly ResultNote[]
+}
+
+/** What one agent came back with. */
+export interface AgentAnswer {
+  /** The one line it reports as it finishes, in the run and above its block. */
+  found: string
+  /** A counted sentence above the rows, where the block has one. */
+  headline?: string
+  rows: readonly ResultRow[]
+}
+
+/** Every agent's answer, keyed by the capability that produced it. */
+export type ActionOutcome = Record<string, AgentAnswer>
+
+export interface ActionInput {
+  answers: Readonly<Record<string, string | string[]>>
+  /** The estate as this visitor has left it. The only door into a derivation. */
+  estate: Estate
+  period: Period
+  /**
+   * What the answer is about, once the work has been set going: the report that
+   * was raised, or the datum that was chosen.
+   *
+   * It is the one thing about a run that goes into the address, which is what
+   * makes an answer forwardable and what makes a reload land on the answer
+   * rather than on an empty form. A declaration that wants to survive being
+   * shared therefore puts everything it needs into the subject — the half-typed
+   * form does not travel, on the same rule the rest of this environment follows.
+   */
+  subject: string | null
+}
+
+/** What the shell may do to the session on the visitor's behalf when the work starts. */
+export interface CommitApi {
+  estate: Estate
+  raiseDemand: (demand: RaisedDemand) => void
+  period: Period
+}
+
+export interface ActionRun {
+  asks: readonly SubQuestion[]
+  agents: readonly ActionAgent[]
+  /**
+   * What has to exist before the agents can answer, and what the answer is
+   * about. Returns the subject — the demand it raised, or the datum that was
+   * chosen — or null where the action needs nothing to exist first.
+   */
+  commit?: (answers: Readonly<Record<string, string | string[]>>, api: CommitApi) => string | null
+  run: (input: ActionInput) => ActionOutcome
+  /** What the file a visitor takes away is called. */
+  exportAs: string
+}
+
 export interface Action {
   id: string
   block: BlockId
@@ -52,6 +271,17 @@ export interface Action {
    * nothing does not read as candid — it reads as broken.
    */
   answeredBy: TriggerId | null
+  /**
+   * WHAT THE SHELL NEEDS TO RUN IT, WHERE IT HAS BEEN DECLARED.
+   *
+   * The point of the whole file. An action with one of these is a working
+   * action: `ui/Action.tsx` draws its sub-questions, runs its agents, shows
+   * their blocks and records the decisions, and knows nothing about which
+   * action it happens to be drawing. An action without one is named on its
+   * block and marked as not built yet, which is candid; a button that lights up
+   * and does nothing is not.
+   */
+  runs?: ActionRun
 }
 
 export const ACTIONS: readonly Action[] = [
