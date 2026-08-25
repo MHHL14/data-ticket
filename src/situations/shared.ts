@@ -42,10 +42,41 @@ export function chosenMany(known: Answers | undefined, fieldId: string): string[
   return value !== undefined && value.kind === 'choices' ? [...value.options] : []
 }
 
-/** The perimeter as this visitor has it, named rather than keyed. */
-export function perimeter(known: Answers | undefined): string {
-  const names = chosenMany(known, 'legal-entities').map((id) => entityById(id).name)
+/** A set of entities, named rather than keyed, for the line that says what was counted. */
+export function named(entityIds: readonly string[]): string {
+  const names = entityIds.map((id) => entityById(id).name)
   return names.length === 0 ? 'no entity at all' : names.join(' · ')
+}
+
+/**
+ * THE POPULATION A CHAIN COUNTS COVERAGE OVER, AND WHY IT IS AN INTERSECTION.
+ *
+ * Two entity lists can reach one agent and they are different facts. *The
+ * scope* is what this report is asked for and says, in the section's own words,
+ * that the agents work inside it and nowhere outside it. *Legal entities in
+ * scope* is §5's perimeter — which entities this bank adds together, the fact
+ * no supervisory package contains — and the availability agent's own line says
+ * it reads over the entities you registered. Both were asked for and neither
+ * narrowed anything, so a report scoped to two entities came back settled on
+ * the coverage of a fifth, under a heading naming all five.
+ *
+ * An entity has to be in both. One outside the report's scope was not asked
+ * about; one outside the registered perimeter is not part of what this bank
+ * consolidates, so it cannot answer for it either. Where a chain has only one
+ * of the two — three of the eight ask for no scope of their own — that one is
+ * the population.
+ *
+ * The empty intersection is left empty rather than widened back. Scoping a
+ * report entirely outside your own perimeter leaves no population to count
+ * over, and every degree then answers that nothing was delivering, which is
+ * exactly what is true. Widening back to the estate would be the same lie in a
+ * quieter place.
+ */
+export function population(known: Answers | undefined, scope: readonly string[] = []): string[] {
+  const registered = chosenMany(known, 'legal-entities')
+  if (scope.length === 0) return registered
+  if (registered.length === 0) return [...scope]
+  return scope.filter((entityId) => registered.includes(entityId))
 }
 
 /**

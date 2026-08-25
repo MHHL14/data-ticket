@@ -97,10 +97,27 @@ function assumedFactor(entity: DeliveringEntity, assumed: AssumedCoverage | unde
   return believed / entity.targetCoverage
 }
 
+/**
+ * THE POPULATION A COVERAGE ANSWER IS AN ANSWER ABOUT.
+ *
+ * `within` is the entities the question was asked over. Absent, it is every
+ * entity delivering at that period, which is what every screen reading the
+ * estate as a whole means. Given, it is exactly those and nothing else —
+ * including, at the limit, none of them, which is a real answer rather than a
+ * mistake: two entity lists that do not overlap have no population between
+ * them, and quietly widening back to the estate would be the fault this
+ * argument exists to remove.
+ *
+ * It matters because coverage is settled on the *weakest* entity in scope. An
+ * answer counted over five entities when somebody asked about two is not
+ * approximately right, it is an answer about a different bank — and the design
+ * says the perimeter is the one thing no supervisory package can tell you.
+ */
 export function coverageForAttribute(
   attributeId: string,
   period: Period,
   assumed?: AssumedCoverage,
+  within?: readonly string[],
 ): CoverageRow[] {
   const attribute = attributeById(attributeId)
   const derivedPenalty = attribute.derived ? DERIVED_PENALTY : 1
@@ -108,6 +125,7 @@ export function coverageForAttribute(
 
   return entities
     .filter((entity) => deliversIn(entity, period))
+    .filter((entity) => within === undefined || within.includes(entity.id))
     .map((entity) => {
       const delivery = deliveryFor(entity.id, period)
       const believed = assumedFactor(entity, assumed)

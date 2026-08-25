@@ -4,11 +4,12 @@ import { decide } from '../model/proposals'
 import { CURRENT_PERIOD } from '../model/periods'
 import { situationById, situations } from '../model/situations'
 import { attributes } from '../model/attributes'
+import { entities } from '../model/entities'
 import { controls } from '../model/controls'
 import { lineageNodeId } from '../model/nodeIds'
 import { sources } from '../model/sources'
 import { agents } from '../model/agents'
-import type { ActionOutcome, Runnable } from '../model/actions'
+import { tallyOf, type ActionOutcome, type RowStanding, type Runnable } from '../model/actions'
 import { isAnswered, problemsWith } from '../model/fields'
 import { SITUATION_RUNS, situationRunFor } from './index'
 
@@ -399,7 +400,13 @@ const DEMAND: Record<string, string | string[]> = {
   basis: ['credit-risk-definitions-policy:cl-5-1'],
   inherits: '',
   outside: '',
-  entities: ['nl-retail', 'nl-corporate'],
+  /*
+    Entities out of the register, which they were not: the scope named two
+    portfolio ids and the availability agent, once it started reading the scope,
+    answered over a population of nobody. A fixture naming something the record
+    does not hold is a sweep that runs and proves nothing.
+  */
+  entities: ['mainbank', 'ics', 'new10'],
   portfolios: [],
   from: AT,
   listName: '',
@@ -435,3 +442,162 @@ function outcomeOf(situationId: string): ActionOutcome {
   return outcome
 }
 
+
+/**
+ * A COUNT IN A SUMMARY LINE IS A COUNT OF THE ROWS UNDERNEATH IT.
+ *
+ * The line above a block and the rows inside it are two readings of one set,
+ * and the only defensible relationship between them is that the first is
+ * counted from the second. It was not, once: the availability block on *Set up
+ * a new use case* said *5 need a decision* over six rows every one of which
+ * read *Ready*, because the summary came out of the derivation's own three-way
+ * tally while the rows carried a standing computed separately beside it. One
+ * quantity, two expressions, and a screen contradicting itself on the one
+ * environment whose whole argument is that every figure was counted.
+ *
+ * WHY THIS IS A SWEEP RATHER THAN SIX ASSERTIONS. Pinning the availability
+ * block would pin the instance and not the fault. What is checked here is the
+ * relationship, over all eight chains and every block in them: wherever a
+ * summary line uses one of the phrases below with a number in front of it, that
+ * number is the number of rows in that block standing at exactly what the
+ * phrase names. Add a ninth chain, or a fifth block to an existing one, and it
+ * is checked the moment it says one of these things.
+ *
+ * WHY THE VOCABULARY IS SHORT. Only phrases that name a standing can be checked
+ * this way, and only where they name the same standing in every chain that uses
+ * them — *read two ways* means a conflict in one block and a difference to
+ * settle in another, so it is not in here. Three phrases carry the three
+ * answers the seven degrees are read as, which is where this fault was and
+ * where the next one of its kind will be.
+ */
+const COUNTS_ROWS_STANDING: readonly { claim: RegExp; standing: RowStanding }[] = [
+  { claim: /(\d+) (?:of these )?(?:is |are )?usable tomorrow/g, standing: 'ready' },
+  { claim: /(\d+) (?:of these )?(?:need|needs|needing) a decision/g, standing: 'decide' },
+  { claim: /(\d+) (?:of them )?(?:need|needs|needing) a delivery agreement/g, standing: 'sourcing' },
+]
+
+describe('what a block says about itself', () => {
+  test('every count in a summary line equals the rows in that block it claims to count', () => {
+    let checked = 0
+
+    for (const situation of situations) {
+      const { run, outcome } = work(situation.id, supplied[situation.id] ?? {})
+
+      for (const agent of run.runs.agents) {
+        const answer = outcome[agent.capabilityId]
+        if (answer === undefined) continue
+
+        const tally = tallyOf(answer.rows)
+        const line = `${answer.found ?? ''} ${answer.headline ?? ''}`
+
+        for (const { claim, standing } of COUNTS_ROWS_STANDING) {
+          for (const said of line.matchAll(claim)) {
+            checked += 1
+            expect(
+              Number(said[1]),
+              `${situation.id} · ${agent.capabilityId} · “${said[0]}” against ${answer.rows.length} rows`,
+            ).toBe(tally[standing])
+          }
+        }
+      }
+    }
+
+    /* A sweep that matched nothing would pass for ever and check nothing. */
+    expect(checked).toBeGreaterThan(0)
+  })
+
+  /** And the same line reads as English at one as it does at six. */
+  test('no summary line puts a plural verb on a single row', () => {
+    for (const situation of situations) {
+      const { run, outcome } = work(situation.id, supplied[situation.id] ?? {})
+
+      for (const agent of run.runs.agents) {
+        const line = `${outcome[agent.capabilityId]?.found ?? ''} ${outcome[agent.capabilityId]?.headline ?? ''}`
+        expect(line, `${situation.id} · ${agent.capabilityId}`).not.toMatch(/\b1 (?:of these )?are\b/)
+        expect(line, `${situation.id} · ${agent.capabilityId}`).not.toMatch(/\b1 (?:of these )?need\b/)
+      }
+    }
+  })
+})
+
+/**
+ * THE PERIMETER NARROWS THE POPULATION, OR THE SCREEN STOPS CLAIMING IT DOES.
+ *
+ * *The scope* asks which entities, says in its own words that the agents work
+ * inside it and nowhere outside it, and the availability agent then answered
+ * over every delivering entity in the record — settling rows on entities the
+ * visitor had just excluded and printing a perimeter that was not the one they
+ * chose. §5 is the reason the field is asked at all: which entities are added
+ * together is a fact no supervisory package contains, and a scope control that
+ * does not scope is worse than no control, because it teaches somebody that the
+ * answer is about their population when it is about a different one.
+ *
+ * Two claims, and the second is the one that catches a half-fix: choosing a
+ * subset has to change what comes back, *and* nothing that comes back may name
+ * an entity outside it.
+ */
+describe('the entities you choose are the entities it counts over', () => {
+  const NAMES = new Map(entities.map((entity) => [entity.id, entity.name]))
+
+  /** The whole of a block, as a reader would have it: the summary line and every row. */
+  function said(outcome: ActionOutcome, capabilityId: string): string {
+    const answer = outcome[capabilityId]
+    return [answer?.found ?? '', answer?.headline ?? '', ...(answer?.rows ?? []).map((row) => row.says)].join(' ')
+  }
+
+  test('a narrower scope changes what availability comes back with', () => {
+    const wide = work('set-up-a-use-case', { ...DEMAND, entities: entities.map((entity) => entity.id) })
+    const narrow = work('set-up-a-use-case', { ...DEMAND, entities: ['mainbank', 'ics'] })
+
+    expect(said(narrow.outcome, 'availability-readiness')).not.toBe(said(wide.outcome, 'availability-readiness'))
+  })
+
+  test('and nothing it says names an entity that was left out', () => {
+    const chosen = ['mainbank', 'ics']
+    const { outcome } = work('set-up-a-use-case', { ...DEMAND, entities: chosen })
+    const block = said(outcome, 'availability-readiness')
+
+    for (const entity of entities) {
+      if (chosen.includes(entity.id)) continue
+      expect(block, `left out of the scope and still named: ${NAMES.get(entity.id)}`).not.toContain(entity.name)
+    }
+  })
+
+  /**
+   * And the same for the two chains that have no report scope to narrow by, and
+   * so are counted over the perimeter the bank registered. Both of them say in
+   * the agent's own line that they read *over the entities you registered*.
+   */
+  test('the registered perimeter narrows the chains that ask for no scope of their own', () => {
+    for (const [situationId, capabilityId] of [
+      ['source-a-data-gap', 'availability-readiness'],
+      ['change-a-use-case', 'availability-readiness'],
+    ] as const) {
+      const run = situationRunFor(situationId)!
+      const answers = supplied[situationId]!
+      const estate = estateWith(EMPTY_SESSION)
+
+      const everywhere = run.runs.run({
+        answers,
+        known: { 'legal-entities': { kind: 'choices', options: entities.map((entity) => entity.id) } },
+        estate,
+        period: AT,
+        subject: null,
+      })
+      const here = run.runs.run({
+        answers,
+        known: { 'legal-entities': { kind: 'choices', options: ['mainbank', 'ics'] } },
+        estate,
+        period: AT,
+        subject: null,
+      })
+
+      expect(said(here, capabilityId), situationId).not.toBe(said(everywhere, capabilityId))
+
+      for (const entity of entities) {
+        if (entity.id === 'mainbank' || entity.id === 'ics') continue
+        expect(said(here, capabilityId), `${situationId} · ${entity.name}`).not.toContain(entity.name)
+      }
+    }
+  })
+})

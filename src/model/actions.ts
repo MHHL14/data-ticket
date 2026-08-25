@@ -428,6 +428,34 @@ export function standingOf(row: ResultRow, decided: boolean): RowStanding {
 }
 
 /**
+ * A BLOCK'S ROWS TALLIED BY WHAT THEY STILL NEED, WHICH IS WHERE A SUMMARY LINE
+ * HAS TO GET ITS NUMBERS FROM.
+ *
+ * The sentence over a block and the rows inside it are two readings of one set.
+ * Written separately they drift, and the drift is not cosmetic: the
+ * availability block on *Set up a new use case* once said *5 need a decision*
+ * over six rows every one of which read *Ready*, because the sentence came out
+ * of the derivation's own three-way tally while the standing on each row was
+ * decided beside it. On an environment whose whole argument is that every
+ * figure was counted from the model, a screen contradicting itself in the space
+ * of two inches is the one thing it cannot survive.
+ *
+ * So a declaration that wants to say *how many of these need a decision* counts
+ * its own rows through here, after it has made them. There is then one set and
+ * one count of it, and the sentence cannot claim five where the table shows
+ * none — the same discipline the tab strip above the table already follows.
+ *
+ * Counted as the agent left them, undecided: this is what the block found, and
+ * what the visitor has since settled belongs to the counter above the table
+ * rather than to the agent's own report of its work.
+ */
+export function tallyOf(rows: readonly ResultRow[]): Record<RowStanding, number> {
+  const tally: Record<RowStanding, number> = { conflict: 0, sourcing: 0, uncited: 0, decide: 0, ready: 0 }
+  for (const row of rows) tally[standingOf(row, false)] += 1
+  return tally
+}
+
+/**
  * THE BUTTON AN EXCEPTION CARRIES IN THE ROW ITSELF.
  *
  * The ordinary three live on the card behind the row, because the argument

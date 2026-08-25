@@ -1,4 +1,7 @@
-import type { ActionOutcome, ActionRun, ResultNote, ResultRow } from '../model/actions'
+import type { ActionOutcome, ActionRun, ResultNote, ResultRow, RowStanding } from '../model/actions'
+import type { AvailabilityDegree } from '../model/types'
+import { tallyOf } from '../model/actions'
+import { whatItWouldTake } from '../derive/availability'
 import type { DemandConflict } from '../derive/intake'
 import type { Period } from '../model/periods'
 import type { RaisedDemand } from '../model/demand'
@@ -381,8 +384,22 @@ export const deriveDataRequirements: ActionRun = {
 
     /* --------------------------------------------- the availability agent */
 
+    /*
+      WHAT EACH ROW STILL NEEDS, ON THE ROW, SO THE SENTENCE ABOVE CAN COUNT IT.
+
+      These rows carried no standing at all, so every one of them read *Ready*
+      under a line saying five of them needed a decision — the summary counted
+      from the derivation's own three-way tally and the table answered from
+      nothing. The three answers the seven degrees are read as are the three
+      standings a reader already understands, and the sentence is counted off
+      them below.
+    */
+    const stands = (degree: AvailabilityDegree): RowStanding | undefined =>
+      whatItWouldTake(degree) === 'agreement' ? 'sourcing' : whatItWouldTake(degree) === 'decision' ? 'decide' : undefined
+
     const degrees: ResultRow[] = availability.rows.map((row) => ({
       id: `availability:${row.attributeId}`,
+      standing: stands(row.degree),
       says: `${row.attributeName} — ${row.degreeLabel.toLowerCase()}. ${
         row.basis.weakest === null
           ? `Nothing was delivering for it as at ${periodLabel(period)}.`
@@ -400,6 +417,9 @@ export const deriveDataRequirements: ActionRun = {
             ]
           : [],
     }))
+
+    /* Counted off the rows the table will draw, which is the only place it can be counted from. */
+    const degreeTally = tallyOf(degrees)
 
     return {
       'intake-agent': {
@@ -428,8 +448,10 @@ export const deriveDataRequirements: ActionRun = {
         rows: quality,
       },
       'availability-readiness': {
-        found: `${availability.summary.usable} usable tomorrow, ${availability.summary.decision} needing a decision, ${availability.summary.agreement} needing a delivery agreement`,
-        headline: availability.says,
+        found: `${degreeTally.ready} usable tomorrow, ${degreeTally.decide} needing a decision, ${degreeTally.sourcing} needing a delivery agreement`,
+        headline: `${degreeTally.ready} of these ${degreeTally.ready === 1 ? 'is' : 'are'} usable tomorrow, ${degreeTally.decide} ${
+          degreeTally.decide === 1 ? 'needs' : 'need'
+        } a decision, and ${degreeTally.sourcing} ${degreeTally.sourcing === 1 ? 'needs' : 'need'} a delivery agreement.`,
         rows: degrees,
       },
     }

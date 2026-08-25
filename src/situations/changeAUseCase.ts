@@ -1,11 +1,11 @@
-import type { AgentAnswer, FieldOption, ResultRow, Runnable } from '../model/actions'
+import { tallyOf, type AgentAnswer, type FieldOption, type ResultRow, type Runnable } from '../model/actions'
 import { chainRun, handedOn, type ChainInput } from '../model/chain'
 import { attributeById } from '../model/attributes'
 import { termById } from '../model/terms'
 import { useCases } from '../model/useCases'
 import { periodLabel } from '../model/periods'
 import { attributeOptions, LAST_PERIOD, many, one } from '../actions/shared'
-import { carrying, knownBy } from './shared'
+import { carrying, knownBy, population } from './shared'
 
 /**
  * CHANGE AN EXISTING USE CASE — THE ONE THAT CARRIES THE VOLUME.
@@ -278,27 +278,31 @@ export const changeAUseCase: Runnable = {
         emptyBecause: 'Nothing reached this agent, so there is nothing to ask the store about.',
 
         answers: (given): AgentAnswer => {
-          const { estate, period } = given
+          const { estate, known, period } = given
           const parcel = given.handed('frim-bldm-proposal')
+          /* The line above says *over the entities you registered*, so it is asked over exactly those. */
+          const scope = population(known)
 
           const rows: ResultRow[] = parcel.items.map((item) => {
-            const basis = estate.availabilityBasis(item.id, period)
+            const basis = estate.availabilityBasis(item.id, period, scope)
 
             return {
               id: `availability:${item.id}`,
               says: `${attributeById(item.id).name} — ${estate.availabilityLabel(basis.degree).toLowerCase()} as at ${periodLabel(period)}.`,
-              standing: estate.whatItWouldTake(basis.degree) === 'agreement' ? 'sourcing' : undefined,
+              standing:
+                estate.whatItWouldTake(basis.degree) === 'agreement' ? 'sourcing'
+                : estate.whatItWouldTake(basis.degree) === 'decision' ? 'decide'
+                : undefined,
               proposal: null,
               notes: [],
             }
           })
 
-          const needing = parcel.items.filter(
-            (item) => estate.whatItWouldTake(estate.availabilityBasis(item.id, period).degree) === 'agreement',
-          ).length
+          /* Counted off the rows rather than walked a second time, so the two cannot part company. */
+          const tally = tallyOf(rows)
 
           return {
-            found: `${rows.length} read at ${periodLabel(period)}, ${needing} of them needing a delivery agreement`,
+            found: `${rows.length} read at ${periodLabel(period)}, ${tally.sourcing} of them needing a delivery agreement`,
             rows,
           }
         },

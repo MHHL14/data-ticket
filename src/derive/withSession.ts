@@ -528,7 +528,16 @@ interface SessionAware {
   wayInCount: (id: TriggerId, period: Period) => number | null
   /** The whole estate asked one question, with the near miss stated as one. */
   lookUp: (query: string, period: Period) => ReturnType<typeof lookUp>
-  availabilityBasis: (attributeId: string, period: Period) => ReturnType<typeof availabilityBasis>
+  /**
+   * The seven degrees for one datum. `within` is the perimeter the question was
+   * asked over — a chain that asked about two entities is answered about two
+   * entities, because the degree is settled on the weakest of them.
+   */
+  availabilityBasis: (
+    attributeId: string,
+    period: Period,
+    within?: readonly string[],
+  ) => ReturnType<typeof availabilityBasis>
   availabilityFor: (attributeId: string, period: Period) => ReturnType<typeof availabilityFor>
   portfolioAvailability: (useCaseId: string, period: Period) => ReturnType<typeof portfolioAvailability>
 
@@ -672,7 +681,12 @@ interface SessionAware {
   requirementProposals: (demandId: string, period: Period) => ReturnType<typeof requirementProposals>
   requirementProposalById: (id: string, period: Period) => ReturnType<typeof requirementProposalById>
   demandConflicts: (demandId: string, period: Period, over?: readonly string[]) => ReturnType<typeof demandConflicts>
-  demandAvailability: (demandId: string, period: Period, over?: readonly string[]) => ReturnType<typeof demandAvailability>
+  demandAvailability: (
+    demandId: string,
+    period: Period,
+    over?: readonly string[],
+    within?: readonly string[],
+  ) => ReturnType<typeof demandAvailability>
   demandGaps: (demandId: string, period: Period, over?: readonly string[]) => ReturnType<typeof demandGaps>
   demandControls: (demandId: string, period: Period, over?: readonly string[]) => ReturnType<typeof demandControls>
   demandBuild: (demandId: string, period: Period) => ReturnType<typeof demandBuild>
@@ -1071,11 +1085,11 @@ export function estateWith(session: Session): Estate {
     },
     demandConflicts: (id, period, over) =>
       forDemand(id, period, (found) => demandConflicts(found, period, over ?? takenBy(session, id), overlay), []),
-    demandAvailability: (id, period, over) =>
+    demandAvailability: (id, period, over, within) =>
       forDemand(
         id,
         period,
-        (found) => demandAvailability(found, period, over ?? takenBy(session, id), overlay, assumed),
+        (found) => demandAvailability(found, period, over ?? takenBy(session, id), overlay, assumed, within),
         { rows: [], counts: EMPTY_DEGREES, summary: { usable: 0, decision: 0, agreement: 0 }, says: '' },
       ),
     demandGaps: (id, period, over) =>
@@ -1365,7 +1379,7 @@ export function estateWith(session: Session): Estate {
             ? coverageOfControlsAsAt(period).uncovered
             : wayInCount(id, period, overlay),
     lookUp: (query, period) => lookUp(query, period, overlay, assumed),
-    availabilityBasis: (attributeId, period) => availabilityBasis(attributeId, period, overlay, assumed),
+    availabilityBasis: (attributeId, period, within) => availabilityBasis(attributeId, period, overlay, assumed, within),
     availabilityFor: cachedAvailabilityFor,
     /*
       A visitor's report answers the seven degrees over its own demand, which

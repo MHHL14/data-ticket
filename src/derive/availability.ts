@@ -218,9 +218,16 @@ export function availabilityBasis(
   period: Period,
   overlay?: TermOverlay,
   assumed?: AssumedCoverage,
+  /**
+   * The entities the question was asked over, where somebody asked it over a
+   * perimeter of their own. See `coverageForAttribute` — the degree is settled
+   * on the weakest entity in scope, so which entities are in scope is not a
+   * filter over the answer, it *is* the answer.
+   */
+  within?: readonly string[],
 ): AvailabilityBasis {
   const attribute = attributeById(attributeId)
-  const rows = coverageForAttribute(attributeId, period, assumed)
+  const rows = coverageForAttribute(attributeId, period, assumed, within)
   const onboarding = rows.filter((row) => row.onboarding)
   const steadyState = rows.filter((row) => !row.onboarding)
   const judged = steadyState.length > 0 ? steadyState : rows

@@ -4,7 +4,7 @@ import { attributeById } from '../model/attributes'
 import { entityById } from '../model/entities'
 import { periodLabel } from '../model/periods'
 import { attributeOptions, LAST_PERIOD, many } from '../actions/shared'
-import { carrying, chosenMany, knownBy } from './shared'
+import { carrying, knownBy, population } from './shared'
 
 /**
  * SOURCE A DATA GAP — WHERE THE FIRST SITUATION ENDS.
@@ -90,10 +90,18 @@ export const sourceADataGap: Runnable = {
 
         answers: ({ answers, estate, known, period }): AgentAnswer => {
           const wanted = many(answers, 'attributes')
-          const scope = chosenMany(known, 'legal-entities')
+          /*
+            The perimeter this bank registered, and the store is asked about
+            exactly it. This chain has no scope of its own to narrow by — it is
+            asked about data rather than about a report — so the registered
+            perimeter is the population, and the line below already said the
+            answer was over that many entities while the degrees were settled
+            over every delivering entity in the record.
+          */
+          const scope = population(known)
 
           const read = wanted.map((attributeId) => {
-            const basis = estate.availabilityBasis(attributeId, period)
+            const basis = estate.availabilityBasis(attributeId, period, scope)
             return { attributeId, basis, takes: estate.whatItWouldTake(basis.degree) }
           })
 
@@ -231,7 +239,7 @@ export const sourceADataGap: Runnable = {
         answers: (given): AgentAnswer => {
           const { estate, known, period } = given
           const parcel = given.handed('golden-source')
-          const scope = chosenMany(known, 'legal-entities')
+          const scope = population(known)
 
           const drafted = parcel.items.flatMap((item) =>
             scope.map((entityId) => ({

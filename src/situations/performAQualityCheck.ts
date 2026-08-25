@@ -5,7 +5,9 @@ import { ruleById, rulesForAttributeAsAt } from '../model/dqRules'
 import { notRunIn } from '../model/dqRuns'
 import { entityById } from '../model/entities'
 import { lineageNodeId } from '../model/nodeIds'
-import { periodLabel } from '../model/periods'
+import { periodLabel, type Period } from '../model/periods'
+import type { QualitySummary } from '../derive/quality'
+import type { Estate } from '../derive/withSession'
 import { LAST_PERIOD, one } from '../actions/shared'
 import { carrying, chosenMany, knownBy } from './shared'
 
@@ -86,13 +88,20 @@ export const performAQualityCheck: Runnable = {
         emptyBecause: 'Every check in force at that close passed at every entity that was delivering. Nothing fell.',
 
         answers: ({ answers, estate, known, period }): AgentAnswer => {
-          const summary = estate.qualityAsAt(period)
           const scope = chosenMany(known, 'legal-entities')
           /*
-            Over the perimeter this bank registered, which is what makes the
-            block above more than a form: clear an entity out of it and the
-            month's breaks at that entity stop being this run's business.
+            THE MONTH'S RUNS, OVER THE PERIMETER THIS BANK REGISTERED.
+
+            Which is what makes the block above more than a form: clear an
+            entity out of it and the month's breaks at that entity stop being
+            this run's business. The rows already narrowed; the summary over
+            them did not — it came from `qualityAsAt`, which is the whole estate
+            — so the line said how many checks ran everywhere above a table
+            listing what fell in two entities. One population, counted once, and
+            an entity that was not asked about is not in either half.
           */
+          const summary = summarised(estate, scope, period)
+
           const deviations = estate
             .openDeviations(period)
             .filter((deviation) => scope.length === 0 || scope.includes(deviation.entityId))
@@ -270,6 +279,34 @@ export const performAQualityCheck: Runnable = {
       },
     ],
   }),
+}
+
+/**
+ * The month's checks over a perimeter, added up per entity.
+ *
+ * The estate answers this per entity and for the whole estate, and neither of
+ * those is what a chain working inside a registered perimeter is asking. Adding
+ * the per-entity answers is the same arithmetic the estate-wide one does, over
+ * the entities somebody actually named — and an empty perimeter has excluded
+ * nobody, so it is the estate-wide answer.
+ */
+function summarised(estate: Estate, scope: readonly string[], period: Period): QualitySummary {
+  if (scope.length === 0) return estate.qualityAsAt(period)
+
+  return scope.reduce<QualitySummary>(
+    (total, entityId) => {
+      const here = estate.qualityForEntity(entityId, period)
+      return {
+        period,
+        checked: total.checked + here.checked,
+        passed: total.passed + here.passed,
+        deviated: total.deviated + here.deviated,
+        notRun: total.notRun + here.notRun,
+        passRate: 0,
+      }
+    },
+    { period, checked: 0, passed: 0, deviated: 0, notRun: 0, passRate: 0 },
+  )
 }
 
 /** The attributes a check fell on, out of the parcel. */

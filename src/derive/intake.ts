@@ -742,7 +742,26 @@ export function demandAvailability(
   taken: readonly string[],
   overlay?: TermOverlay,
   assumed?: AssumedCoverage,
+  /**
+   * THE POPULATION, WHICH THIS DEMAND ALREADY NAMES.
+   *
+   * *The scope* asks which entities and tells the reader, in the section's own
+   * words, that the agents work inside it and nowhere outside it. It did not:
+   * every degree below was settled over the whole delivering estate, so a
+   * report scoped to two entities came back with rows decided on the coverage
+   * of a third. The scope the demand carries is therefore the default
+   * population here, and a caller with a narrower one of its own — a chain
+   * reading the report's scope *and* the perimeter the bank registered — hands
+   * it in.
+   *
+   * An unstated scope is not an empty one. A demand that names no entity has
+   * not excluded anybody, so it is answered over every delivering entity, which
+   * is what `undefined` means all the way down to `coverageForAttribute`.
+   */
+  within?: readonly string[],
 ): DemandAvailability {
+  const population = within ?? (demand.scope.entityIds.length === 0 ? undefined : demand.scope.entityIds)
+
   const counts: Record<AvailabilityDegree, number> = {
     'have-it': 0,
     'have-it-partially': 0,
@@ -759,7 +778,7 @@ export function demandAvailability(
     const attribute = findAttribute(attributeId)
     if (attribute === null) return []
 
-    const basis = availabilityBasis(attributeId, period, overlay, assumed)
+    const basis = availabilityBasis(attributeId, period, overlay, assumed, population)
     counts[basis.degree] += 1
     summary[whatItWouldTake(basis.degree)] += 1
 
@@ -775,7 +794,10 @@ export function demandAvailability(
     says:
       rows.length === 0
         ? 'Nothing has been taken into this report yet, so there is nothing to answer about.'
-        : `${summary.usable} of these are usable tomorrow, ${summary.decision} need a decision, and ${summary.agreement} need a delivery agreement.`,
+        : /* One row is one row: *1 of these are usable* is the count reading correctly and the sentence not. */
+          `${summary.usable} of these ${summary.usable === 1 ? 'is' : 'are'} usable tomorrow, ${summary.decision} ${
+            summary.decision === 1 ? 'needs' : 'need'
+          } a decision, and ${summary.agreement} ${summary.agreement === 1 ? 'needs' : 'need'} a delivery agreement.`,
   }
 }
 

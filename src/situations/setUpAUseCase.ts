@@ -1,10 +1,11 @@
-import type { AgentAnswer, ResultRow, Runnable } from '../model/actions'
+import { tallyOf, type AgentAnswer, type ResultRow, type Runnable } from '../model/actions'
 import { chainRun, handedOn, type ChainInput } from '../model/chain'
 import { attributeById } from '../model/attributes'
 import { termById } from '../model/terms'
 import { periodLabel } from '../model/periods'
+import { many } from '../actions/shared'
 import { deriveDataRequirements } from '../actions/deriveDataRequirements'
-import { carrying, chosen, knownBy, perimeter } from './shared'
+import { carrying, chosen, knownBy, named, population } from './shared'
 
 /**
  * SET UP A NEW USE CASE — THE LONGEST CHAIN, AND THE ONE THE OTHER SEVEN ARE
@@ -251,9 +252,23 @@ export const setUpAUseCase: Runnable = {
         emptyBecause: 'Nothing reached this agent, so there is nothing to ask the store about.',
 
         answers: (given): AgentAnswer => {
-          const { estate, known, period, subject } = given
+          const { answers, estate, known, period, subject } = given
           const over = taken(given, 'frim-bldm-proposal')
-          const availability = subject === null ? null : estate.demandAvailability(subject, period, over)
+
+          /*
+            THE POPULATION IS SETTLED BEFORE ANYTHING IS COUNTED OVER IT.
+
+            The report's own scope, inside the perimeter this bank registered.
+            One list, computed once, and it does both jobs: the store is asked
+            about exactly these entities, and the line under the block names
+            exactly these entities. It used to do neither — the degrees were
+            settled over every delivering entity in the record and the line
+            printed the registered five — so a report scoped to two came back
+            decided on the coverage of a third, named a perimeter nobody had
+            chosen, and made a scope control that does not scope.
+          */
+          const counted = population(known, many(answers, 'entities'))
+          const availability = subject === null ? null : estate.demandAvailability(subject, period, over, counted)
 
           const rows: ResultRow[] = (availability?.rows ?? []).map((row) => ({
             id: `availability:${row.attributeId}`,
@@ -262,20 +277,39 @@ export const setUpAUseCase: Runnable = {
                 ? `Nothing was delivering for it as at ${periodLabel(period)}.`
                 : `Settled on ${row.basis.weakest.entityName} at ${Math.round(row.basis.weakest.fraction * 100)}% — the weakest entity in scope decides, never the average.`
             }`,
-            standing: estate.whatItWouldTake(row.degree) === 'agreement' ? 'sourcing' : undefined,
+            /*
+              WHAT THE ROW STILL NEEDS IS THE ANSWER THE SUMMARY IS COUNTING.
+
+              All three of the seven degrees' costs, not one of them. Only the
+              delivery agreement was marked, so a row the derivation had put in
+              *needs a decision* arrived on screen reading *Ready* — under a
+              line saying five of them needed one. The two are now one quantity:
+              the standing is read off `whatItWouldTake`, and the sentence below
+              is counted off the standings.
+            */
+            standing:
+              estate.whatItWouldTake(row.degree) === 'agreement' ? 'sourcing'
+              : estate.whatItWouldTake(row.degree) === 'decision' ? 'decide'
+              : undefined,
             proposal: null,
             notes: [],
           }))
+
+          const tally = tallyOf(rows)
 
           return {
             found:
               availability === null
                 ? 'nothing to ask about'
-                : `${availability.summary.usable} usable tomorrow, ${availability.summary.decision} needing a decision, ${availability.summary.agreement} needing a delivery agreement`,
+                : `${tally.ready} usable tomorrow, ${tally.decide} needing a decision, ${tally.sourcing} needing a delivery agreement`,
             headline:
               availability === null
                 ? undefined
-                : `${availability.says} Counted over ${perimeter(known)}, on the ${chosen(known, 'consolidation-basis')} perimeter.`,
+                : `${tally.ready} of these ${tally.ready === 1 ? 'is' : 'are'} usable tomorrow, ${tally.decide} ${
+                    tally.decide === 1 ? 'needs' : 'need'
+                  } a decision, and ${tally.sourcing} ${
+                    tally.sourcing === 1 ? 'needs' : 'need'
+                  } a delivery agreement. Counted over ${named(counted)}, on the ${chosen(known, 'consolidation-basis')} perimeter.`,
             rows,
           }
         },
