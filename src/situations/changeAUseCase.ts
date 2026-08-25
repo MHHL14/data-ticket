@@ -94,11 +94,21 @@ export const changeAUseCase: Runnable = {
             required: true,
             placeholder: 'Choose the report…',
             /*
-              The ten the record holds. A report the visitor raised in this
-              session is not offered here yet — the option lists in this file
-              are the record's own and cannot see a session — and Task 10, which
-              gives this situation its §6.2 field list, is where that is put
-              right rather than worked around with a second catalogue.
+              THE TEN THE RECORD HOLDS, AND WHY A REPORT YOU RAISED IS NOT AMONG
+              THEM.
+
+              The derivation behind this chain works on a report the visitor
+              raised as readily as on one of the ten — `deltaFor` says so and is
+              tested on it. What cannot see it is the picker: an option list is
+              a function of nothing, so it reads the record and has no way to
+              reach a session.
+
+              Widening it means changing what an option list is given, in the
+              shell, for all twenty-three things the shell draws — which is a
+              change to the shape of a field rather than to this declaration,
+              and doing it from inside one situation would mean this file
+              keeping a catalogue of its own. So the limit stands and is named
+              here rather than worked around.
             */
             options: (): FieldOption[] => useCases.map((useCase) => ({ value: useCase.id, label: useCase.name })),
           },
@@ -109,7 +119,7 @@ export const changeAUseCase: Runnable = {
             required: true,
             placeholder: 'Choose what set this off…',
             options: (): FieldOption[] => TRIGGERS.map((trigger) => ({ value: trigger.id, label: trigger.label })),
-            help: 'How far back a change applies turns on which of these it was, and that is a call somebody has to be able to point at afterwards.',
+            help: 'Recorded with the change, and it decides whether the framework versions below are asked about at all. How far back this applies is settled by the question after it, and which agents have anything to do is settled by what the change actually asks for.',
           },
           {
             id: 'from',
@@ -693,6 +703,9 @@ function startingAt(answers: Readonly<Record<string, string | string[]>>, period
  * look clever about something it cannot see.
  */
 function versionNote(answers: Readonly<Record<string, string | string[]>>): string {
+  /* Only where a new version of the framework is what set the change off — see `TRIGGERS`. */
+  if (one(answers, 'trigger') !== 'framework-version') return ''
+
   const from = one(answers, 'versionFrom')
   const to = one(answers, 'versionTo')
   if (from === '' || to === '') return ''
@@ -711,12 +724,18 @@ function newlyAsked(given: ChainInput): string[] {
 /**
  * The four things that set a change off, from §6.2.
  *
- * They are here rather than driving the chain today: what the design says they
- * decide — which agents run, and whether the change applies prospectively or
- * back — is Task 10's, and a dropdown that visibly changed nothing would be
- * worse than one that is honestly still only recorded. What decides the
- * conditional agent below is what the change actually asks for, which is a
- * fact rather than a selection.
+ * §6.2 says the trigger decides which agents run at all, and in this chain that
+ * turned out to be true of something stronger than the trigger. A change that
+ * asks for nothing new moves no supplier's delivery whatever set it off, and
+ * that is a fact about the delta rather than a selection somebody made — so the
+ * conditional agent reads the delta, and a change of scope that adds nothing
+ * stands it down exactly as an interpretation would. Gating on the dropdown as
+ * well would have been a second, weaker copy of the same rule, and the day
+ * somebody picked the wrong option it would have been the one that answered.
+ *
+ * What it does decide is whether the framework versions are asked about at all,
+ * which is the one thing only the trigger knows: two version numbers under any
+ * of the other three are two boxes about nothing.
  */
 const TRIGGERS: readonly { id: string; label: string }[] = [
   { id: 'framework-version', label: 'A new version of the framework' },

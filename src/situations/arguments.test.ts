@@ -296,6 +296,35 @@ describe('the change situation applies the prospective-or-retrospective test', (
     }
   })
 
+  /**
+   * THE TRIGGER HAS TO DECIDE SOMETHING, OR IT IS A DROPDOWN THAT RECORDS A
+   * MOOD.
+   *
+   * §6.2 says it decides which agents run, and in this chain that turned out to
+   * be settled by something stronger — what the delta actually asks for. What
+   * only the trigger can know is whether the two framework versions are about
+   * anything: under any of the other three they are two boxes about nothing.
+   */
+  test('the two framework versions are only asked about where a new version set the change off', () => {
+    const versions = { versionFrom: '3.2', versionTo: '3.3' }
+
+    const onAVersion = changing({ trigger: 'framework-version', ...versions })
+    const onSomethingElse = changing({ trigger: 'internal', ...versions })
+
+    expect(onAVersion.outcome['intake-agent']?.headline ?? '').toContain('3.3')
+    expect(onSomethingElse.outcome['intake-agent']?.headline ?? '').not.toContain('3.3')
+  })
+
+  /** And where it is a version change, the environment says the diff is not something it can compute. */
+  test('it says the difference between two framework versions is published nowhere', () => {
+    const said = changing({ trigger: 'framework-version', versionFrom: '3.2', versionTo: '3.3' }).outcome[
+      'intake-agent'
+    ]?.headline ?? ''
+
+    expect(said.toLowerCase()).toContain('published nowhere')
+    expect(said.toLowerCase()).toContain('this estate holds neither')
+  })
+
   test('a forward-looking change restates nothing, and says so without a window', () => {
     const { outcome } = changing({ arises: 'changed-input' })
     const headline = outcome['intake-agent']?.headline ?? ''

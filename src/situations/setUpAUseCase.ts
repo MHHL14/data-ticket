@@ -47,12 +47,12 @@ import { carrying, chosen, chosenMany, knownBy, named, population, registeredThr
  * ─────────────────────────────────────────────────────────────────────────
  *
  * From `deriveDataRequirements`, unchanged: the report, the demand in the
- * person's own words, the basis down to the article, the scope, and the list
- * they already have. That action asks the same question this situation does and
- * raises the same demand, so a second copy of its five sub-questions would be
- * two forms to keep in step for nothing. §6.1's own field list — granularity as
- * a first-class question, internal policies down to the clause, the inheritance
- * dropdown, the history requirement — is Task 10's, and it lands here.
+ * person's own words with granularity beside it, the basis down to the article
+ * and down to the clause, the report whose definitions can be inherited, the
+ * scope, and the list they already have. That action asks the same question
+ * this situation does and raises the same demand, so a second copy of its five
+ * sub-questions would be two forms to keep in step for nothing. What §6.1 adds
+ * on top of them is not about the demand at all — see the sub-question below.
  *
  * What is *not* borrowed is the answer. Every agent below computes its own
  * block out of what it was handed, which is the difference between a chain and
