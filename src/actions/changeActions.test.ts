@@ -101,7 +101,9 @@ describe('four agents, four kinds of suggestion, one requirement', () => {
     for (const agent of action.runs.agents) {
       expect(outcome[agent.capabilityId]).toBeDefined()
       expect(outcome[agent.capabilityId]!.rows.length).toBeGreaterThan(0)
-      expect(outcome[agent.capabilityId]!.found.trim()).not.toBe('')
+      /* Optional on the type, because a block with no agent behind it has no finishing line. Never optional for an agent. */
+      expect(outcome[agent.capabilityId]!.found).toBeDefined()
+      expect(outcome[agent.capabilityId]!.found!.trim()).not.toBe('')
     }
   })
 
@@ -475,7 +477,7 @@ describe('propose DQ requirements', () => {
 
   test('and says what already stands over it, so nothing is drafted twice', () => {
     const { outcome } = work('propose-dq-requirements', { attribute: 'default-status' })
-    expect(outcome['smart-control-framework']!.found.trim()).not.toBe('')
+    expect(outcome['smart-control-framework']!.found!.trim()).not.toBe('')
   })
 
   /**

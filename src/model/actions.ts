@@ -70,9 +70,10 @@ import { checkTheApprovalQueue, checkTheDeliveries, runTheChecks } from '../acti
  *
  * Seven stages and an export — the question with the agents that will work on
  * it · what you supply · the button with the name of the work · the agents
- * running visibly · one result block per agent · the decision per row · what it
- * did to the environment, counted · and the file you take away. `ui/Action.tsx`
- * draws every one of those and knows nothing about any particular action.
+ * running visibly · one result block per agent, and one per half of the work
+ * no agent was selected for · the decision per row · what it did to the
+ * environment, counted · and the file you take away. `ui/Action.tsx` draws
+ * every one of those and knows nothing about any particular action.
  *
  * **The failure mode this shape exists to prevent is fifteen bespoke screens.**
  * A screen written per action would be fifteen chances to draw the basis
@@ -209,6 +210,69 @@ export interface ActionAgent {
   emptyBecause: string
 }
 
+/**
+ * A RESULT BLOCK WITH NO AGENT BEHIND IT.
+ *
+ * The counterpart of `ActionAgent`, and it exists because an action can have
+ * two halves where only one of them was bought. *What arrived this month* is
+ * the case that produced it: reading the three documents that describe one
+ * delivery arrangement against each other is on the selected list, and reading
+ * the month's arrivals against what was signed was modelled as a capability of
+ * its own, put in front of the room, and left out of the thirteen.
+ *
+ * Both halves belong on the screen — somebody reading a close still has to see
+ * what landed and on which day — and the tempting move is to draw both under
+ * the surviving agent's name, on an argument that reads well: what turned up,
+ * read against what was signed, is the agreement one step later in time. That
+ * argument is not the owners'. Crediting half of a dropped capability to
+ * whichever survivor sits nearest makes the count of declared places, the one
+ * figure in this environment that is a fact rather than a judgement, say that
+ * dropping the capability cost nothing — which is the single thing that count
+ * exists to show.
+ *
+ * So the rows stay and the attribution goes. A block declared here is drawn
+ * beside the agents' blocks, in the same shape, with three differences a reader
+ * cannot miss: it names no capability, it does not appear among the agents
+ * running, and it says in its own words what used to watch this question and
+ * that nothing on the selected list does now. Four screens already make exactly
+ * that move in prose — `EntityDrawer`, `IntegrationView`, `SourcingView` and
+ * `RunView` — and this is the same move inside an action.
+ *
+ * **It is a vocabulary rather than a hook.** Any action with a half nobody was
+ * selected for may declare one, and nothing in `ui/Action.tsx` knows which
+ * action did. That is the rule this whole file is built on: when a cell seems
+ * to need something the shell cannot do, what changes is what is declared here.
+ */
+export interface ActionCounted {
+  /**
+   * What keys its rows in the outcome, the way a capability id keys an agent's.
+   *
+   * It may not be a capability's id. A block keyed as a capability is a block
+   * that reads as that capability's work in the exported file whatever the
+   * screen says above it, and the file is the artefact that leaves the room.
+   */
+  id: string
+  title: string
+  /** Where the rows are read from, in words a visitor can check against the estate. */
+  reads: string
+  lead: string
+  /**
+   * WHAT WAS WATCHING THIS, AND THE FACT THAT NOTHING ON THE SELECTED LIST IS.
+   *
+   * The point of the whole block, and it has to be said rather than implied. A
+   * panel that merely omitted an agent's name would read as an oversight; this
+   * says what the omission means, which is that a question somebody modelled
+   * and priced is being answered by whoever happens to open the screen.
+   *
+   * It may not name a capability. The shell draws *nothing on the selected
+   * list* under it, and a name in the sentence above would be a reader's answer
+   * to the question the line below says has none.
+   */
+  unanswered: string
+  /** Why the block came back with nothing. An empty panel is the one thing it may never be. */
+  emptyBecause: string
+}
+
 /** How a note beside a row is drawn, and how loudly. */
 export type NoteTone = 'plain' | 'warn' | 'conflict'
 
@@ -251,16 +315,28 @@ export interface ResultRow {
   notes: readonly ResultNote[]
 }
 
-/** What one agent came back with. */
+/** What one block came back with. */
 export interface AgentAnswer {
-  /** The one line it reports as it finishes, in the run and above its block. */
-  found: string
+  /**
+   * The one line it reports as it finishes, in the run and above its block.
+   *
+   * Absent on exactly one kind of block, and it has to be allowed to be: a
+   * block with no agent behind it never appears in the run, because nothing
+   * read anything and there was no moment of finishing to report. Requiring a
+   * line there would be the model asking a declaration to invent the one thing
+   * the block exists to say did not happen. Every agent has one, and the
+   * declarations' own tests pin that.
+   */
+  found?: string
   /** A counted sentence above the rows, where the block has one. */
   headline?: string
   rows: readonly ResultRow[]
 }
 
-/** Every agent's answer, keyed by the capability that produced it. */
+/**
+ * Every block's answer, keyed by the capability that produced it — or, where
+ * nothing produced it, by the counted block's own id.
+ */
 export type ActionOutcome = Record<string, AgentAnswer>
 
 export interface ActionInput {
@@ -321,6 +397,12 @@ export interface ActionOnward {
 export interface ActionRun {
   asks: readonly SubQuestion[]
   agents: readonly ActionAgent[]
+  /**
+   * The blocks this answer counts and credits to nobody. Drawn after the
+   * agents', never instead of them — see `ActionCounted` for why an action is
+   * allowed to have a half with no agent behind it at all.
+   */
+  counted?: readonly ActionCounted[]
   /** Ways onward from this answer. Drawn under it, never instead of it. */
   seeAlso?: readonly ActionOnward[]
   /**
@@ -442,7 +524,17 @@ export const ACTIONS: readonly Action[] = [
     trigger: 'run',
     question: 'What arrived this month?',
     button: 'Check the deliveries',
-    returns: 'per entity: on time, complete, and where it departs from what was signed',
+    /*
+      Both halves, because only one of them has an agent behind it. This said
+      "per entity: on time, complete, and where it departs from what was
+      signed", which describes the arrivals and nothing else — and the line
+      above it on screen names the one agent that will work on this. A reader
+      taking the second sentence as the provenance of the first would credit
+      the agreement agent with exactly the work the owners did not buy, out of
+      the layout rather than out of any claim.
+    */
+    returns:
+      'per entity: on time and complete against what was signed — and the places where the three documents describing that arrangement disagree with each other',
     answeredBy: null,
     runs: checkTheDeliveries,
   },

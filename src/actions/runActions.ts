@@ -185,6 +185,9 @@ export const checkTheApprovalQueue: ActionRun = {
  * authorised source list and the feed definition describe one arrangement and
  * are maintained by hand in separate documents by different people, so they
  * drift, and the drift is only discovered when something breaks downstream.
+ *
+ * **And only that last half has anybody behind it.** See the note over the
+ * agent below: the arrivals are drawn here and credited to nobody.
  */
 export const checkTheDeliveries: ActionRun = {
   asks: [
@@ -196,25 +199,62 @@ export const checkTheDeliveries: ActionRun = {
   ],
 
   /*
-    ONE AGENT, BECAUSE WATCHING AN ARRIVAL AND READING THE PAPERWORK ARE THE
-    SAME COMPARISON.
+    TWO HALVES OF ONE SCREEN, AND ONLY ONE OF THEM WAS BOUGHT.
 
-    *Delivery monitoring* used to be its own capability and ran the first half
-    of this action; the owners did not select it, and its question did not need
-    a second entry to survive. What arrived against what was signed is the
-    delivery agreement compared with reality, which is what the agreement agent
-    does with the three documents compared with each other. One block, and the
-    rows keep the ids they had.
+    This declared a single agent block that did both halves, credited to the
+    agent that holds the delivery paperwork consistent with itself, on an
+    argument that reads well: what arrived, read against what was signed, is
+    the delivery agreement compared with reality one step later in time, which
+    is what that agent does with the three documents compared with each other.
+    *Delivery monitoring* had been its own entry in the catalogue, was not
+    selected, and its first half came here rather than going.
+
+    The argument was never the owners'. They modelled watching deliveries as a
+    capability, put it in front of the room, and did not buy it — and crediting
+    half of it to whichever survivor sat nearest made the count of declared
+    places, the one figure in this environment that is a fact rather than a
+    judgement, say that dropping the capability had cost nothing. That count is
+    the whole mechanism by which this environment shows what the selection
+    cost. Drop has to mean drop, and the count has to feel it. The clause about
+    arrivals has already gone out of that agent's purpose in the catalogue for
+    exactly this reason, which left this panel crediting it with work its own
+    row no longer claimed.
+
+    So the paperwork half is the agent's and the arrivals half is nobody's. The
+    arrivals rows keep the ids they had and stay on the screen — somebody
+    reading a close still has to see what landed and on which day — in a block
+    that says it is counted here and watched by nothing on the selected list.
+    That is the same move `SourcingView`, `RunView`, `EntityDrawer` and
+    `IntegrationView` already make about the other four figures delivery
+    monitoring left behind.
   */
   agents: [
     {
       capabilityId: 'sourcing-agreement-consistency',
-      reads: 'the delivery agreement, the authorised source list and the feed definition — and what arrived, when it landed, and the deadline the agreement set',
-      doing: 'reading the month’s arrivals against what was signed, and the three artefacts against each other',
-      title: 'What arrived, and where the paperwork disagrees with itself',
-      lead: 'Timeliness and completeness per book, against the agreement in force at that close rather than against a target somebody remembers — and beneath it, the three documents that describe one delivery arrangement, maintained by hand, by different people, in different places. Writing a change through all three consistently is automation; noticing that two of them already contradict each other today is not, and it is the half nobody has.',
+      reads: 'the delivery agreement, the authorised source list and the feed definition',
+      doing: 'reading the three artefacts against each other',
+      title: 'Where the paperwork disagrees with itself',
+      lead: 'Three documents describe one delivery arrangement — the agreement, the authorised source list and the feed definition — and they are maintained by hand, by different people, in different places. Writing a change through all three consistently is automation; noticing that two of them already contradict each other today is not, and it is the half nobody has.',
       emptyBecause:
-        'No entity was delivering as at that close, so nothing arrived and nothing can disagree about it. A book that was not there did not arrive late, and reporting it as missing would put invented failure in front of a reader.',
+        'No book was delivering as at that close, so there is no arrangement in force for three documents to disagree about. A book that had not onboarded yet has no paperwork to contradict itself.',
+    },
+  ],
+
+  /*
+    The other half, drawn and credited to nobody. `ActionCounted` carries the
+    reasoning; what belongs here is the one thing a reader of this file needs,
+    which is that these rows were deliberately not given to the agent above.
+  */
+  counted: [
+    {
+      id: 'arrivals',
+      title: 'What arrived, and on which day',
+      reads: 'what landed, when it landed, and the deadline the agreement set',
+      lead: 'Timeliness and completeness per book, against the agreement in force at that close rather than against a target somebody remembers. Every day and every percentage in it is read out of records this environment already holds.',
+      unanswered:
+        'Counted here, and watched by nobody. Reading every arrival against what its book signed for was scoped as a capability of its own, put in front of the owners, and left out of the thirteen they selected — so a book that turns up late, or short of its scope, stays something a person discovers in the week the close is struck rather than something anybody is told. Nothing on the selected list changes that.',
+      emptyBecause:
+        'No entity was delivering as at that close, so nothing arrived. A book that was not there did not arrive late, and reporting it as missing would put invented failure in front of a reader.',
     },
   ],
 
@@ -264,16 +304,41 @@ export const checkTheDeliveries: ActionRun = {
     return {
       'sourcing-agreement-consistency': {
         found:
-          month.arrivals.length === 0
-            ? `nothing delivering into ${periodLabel(at)}`
-            : `${month.arrivals.length} ${month.arrivals.length === 1 ? 'book' : 'books'}, ${month.late.length} of them late, ${drifts.length === 0 ? 'and the paperwork agreeing with itself' : `and ${drifts.length} ${drifts.length === 1 ? 'disagreement' : 'disagreements'} between the artefacts`}`,
-        headline: `${month.says} ${
           drifts.length === 0
-            ? 'The delivery agreement, the authorised source list and the feed definition say the same thing at every book, and so does what actually arrived.'
-            : `${drifts.length} ${drifts.length === 1 ? 'place' : 'places'} where the artefacts describing one delivery arrangement disagree — each of them maintained by hand, by a different person.`
-        }`,
-        rows: [
-          ...(arrivals.length > 0
+            ? `the paperwork agreeing with itself at ${periodLabel(at)}`
+            : `${drifts.length} ${drifts.length === 1 ? 'disagreement' : 'disagreements'} between the artefacts`,
+        headline:
+          drifts.length === 0
+            ? `The delivery agreement, the authorised source list and the feed definition say the same thing at every book delivering into ${periodLabel(at)}.`
+            : `${drifts.length} ${drifts.length === 1 ? 'place' : 'places'} at ${periodLabel(at)} where the artefacts describing one delivery arrangement disagree — each of them maintained by hand, by a different person.`,
+        rows:
+          disagreements.length > 0
+            ? disagreements
+            : [
+                {
+                  id: 'agreeing',
+                  says: `Nothing in the paperwork disagrees at ${periodLabel(at)}.`,
+                  proposal: null,
+                  notes: [],
+                },
+              ],
+      },
+      /*
+        NO `found`, BECAUSE NOTHING OF THIS RAN.
+
+        The line an agent reports as it finishes belongs to an agent finishing.
+        This block is not in the run above and nobody read anything for it, so
+        there is no such line — and inventing one would be the half-second of
+        the screen where a reader is told an agent came back with this.
+      */
+      arrivals: {
+        headline: `${month.arrivals.length} ${month.arrivals.length === 1 ? 'book' : 'books'} delivered into ${periodLabel(at)}${
+          month.late.length === 0
+            ? ', all of them inside the window they signed'
+            : `, ${month.late.length} of them past the deadline they signed`
+        }. Counted from what landed, against the agreement in force at that close.`,
+        rows:
+          arrivals.length > 0
             ? arrivals
             : [
                 {
@@ -289,18 +354,7 @@ export const checkTheDeliveries: ActionRun = {
                     },
                   ],
                 },
-              ]),
-          ...(disagreements.length > 0
-            ? disagreements
-            : [
-                {
-                  id: 'agreeing',
-                  says: `Nothing in the paperwork disagrees at ${periodLabel(at)}.`,
-                  proposal: null,
-                  notes: [],
-                },
-              ]),
-        ],
+              ],
       },
     }
   },

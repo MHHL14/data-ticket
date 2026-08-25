@@ -3,7 +3,7 @@ import { estateWith } from '../derive/withSession'
 import { EMPTY_SESSION, withDecision, type Session } from '../model/session'
 import { decide } from '../model/proposals'
 import { CURRENT_PERIOD, periodLabel } from '../model/periods'
-import { capabilityById } from '../model/capabilities'
+import { capabilities, capabilityById } from '../model/capabilities'
 
 /**
  * THE THREE YOU ACT IN.
@@ -64,6 +64,9 @@ function said(outcome: ActionOutcome): string {
 
 const RUN = ['check-the-approval-queue', 'check-this-periods-deliveries', 'run-the-checks']
 
+/** The half of the deliveries answer that no agent is credited with. */
+const ARRIVALS = 'arrivals'
+
 /* ========================================================= three, not four */
 
 describe('the Run actions', () => {
@@ -98,7 +101,8 @@ describe('the Run actions', () => {
       for (const agent of action.runs.agents) {
         expect(capabilityById(agent.capabilityId).name.trim()).not.toBe('')
         expect(outcome[agent.capabilityId]).toBeDefined()
-        expect(outcome[agent.capabilityId]!.found.trim()).not.toBe('')
+        expect(outcome[agent.capabilityId]!.found).toBeDefined()
+        expect(outcome[agent.capabilityId]!.found!.trim()).not.toBe('')
       }
     }
   })
@@ -152,7 +156,7 @@ describe('each Run action returns from the derivation that already answers it', 
 
     expect(month.arrivals.length).toBeGreaterThan(0)
     for (const arrival of month.arrivals) {
-      expect(outcome['sourcing-agreement-consistency']!.rows.map((row) => row.id)).toContain(`arrival:${arrival.entityId}`)
+      expect(outcome[ARRIVALS]!.rows.map((row) => row.id)).toContain(`arrival:${arrival.entityId}`)
     }
   })
 
@@ -326,4 +330,95 @@ test('four-figure counts are grouped wherever they are printed', () => {
 
   expect(headline).toMatch(/\d,\d{3} checks ran/)
   expect(headline).not.toMatch(/(^|\s)\d{4} checks ran/)
+})
+
+/* ------------------------- the half of this answer nobody was selected for */
+
+/**
+ * ONE ACTION, TWO HALVES, AND ONLY ONE OF THEM BOUGHT.
+ *
+ * *What arrived this month* declared a single agent block, credited to the
+ * agent that holds the delivery paperwork consistent with itself, and that
+ * block did both halves of the work: the month's arrivals read against what
+ * was signed, and the three artefacts read against each other. The second half
+ * is genuinely that agent's and is on the selected list. The first is not —
+ * watching what turned up against what was promised was modelled as a
+ * capability of its own, put in front of the room, and left out of the
+ * thirteen — and the panel went on crediting the survivor with it one commit
+ * after the same clause was struck out of that agent's purpose for exactly
+ * this reason.
+ *
+ * So the arrivals rows stay, because a person reading a close still has to see
+ * what landed and when, and the attribution goes. What is pinned is the split
+ * itself: which rows are the agent's, which are nobody's, that the agent's own
+ * words no longer reach across into arrivals, and that nothing in the
+ * unattributed half asks anybody to decide anything — nobody proposed it.
+ */
+describe('what arrived is counted here and credited to nobody', () => {
+  const deliveries = declared('check-this-periods-deliveries').runs
+  const { outcome } = work('check-this-periods-deliveries', { period: AT })
+
+  test('the agreement agent is credited with the paperwork and with nothing else', () => {
+    expect(deliveries.agents).toHaveLength(1)
+    const [agent] = deliveries.agents
+    expect(agent!.capabilityId).toBe('sourcing-agreement-consistency')
+
+    for (const said of [agent!.title, agent!.reads, agent!.doing, agent!.lead, agent!.emptyBecause]) {
+      expect(said).not.toMatch(/\barriv|\blanded\b|\blate\b|\bdeadline\b|turned up/i)
+    }
+  })
+
+  test('and its block holds the disagreements between the artefacts, not the arrivals', () => {
+    const rows = outcome['sourcing-agreement-consistency']!.rows.map((row) => row.id)
+
+    expect(rows.length).toBeGreaterThan(0)
+    for (const id of rows) expect(id).toMatch(/^(drift:|agreeing$)/)
+  })
+
+  test('the arrivals are a block of their own, declared as counted rather than as an agent', () => {
+    expect(deliveries.counted).toHaveLength(1)
+    expect(deliveries.counted![0]!.id).toBe(ARRIVALS)
+
+    const rows = outcome[ARRIVALS]!.rows.map((row) => row.id)
+    expect(rows.length).toBeGreaterThan(0)
+    for (const id of rows) expect(id).toMatch(/^(arrival:|nobody$)/)
+  })
+
+  /**
+   * The claim, pinned rather than the wording, on the same terms the four
+   * screens that already make this move are pinned on: nothing on the selected
+   * list answers it, and no capability in the catalogue may be named as though
+   * something did.
+   */
+  test('and it says nothing on the selected list is watching them', () => {
+    const arrivals = deliveries.counted![0]!
+
+    expect(arrivals.unanswered).toMatch(/nothing on the selected list/i)
+    for (const capability of capabilities) {
+      expect(arrivals.unanswered).not.toContain(capability.name)
+      expect(arrivals.lead).not.toContain(capability.name)
+      expect(arrivals.title).not.toContain(capability.name)
+    }
+  })
+
+  /**
+   * Nothing proposed these, so there is nothing to accept, adjust or reject
+   * about them. A decision under a row nobody proposed would be this
+   * environment asking for a view it has nowhere to record and nobody to send
+   * it to.
+   */
+  test('nothing in it asks for a decision', () => {
+    for (const row of outcome[ARRIVALS]!.rows) expect(row.proposal).toBeNull()
+  })
+
+  /** It did not run, so it has no line to report having finished. */
+  test('it reports no finishing line, because nothing of it ran', () => {
+    expect(outcome[ARRIVALS]!.found).toBeUndefined()
+  })
+
+  test('both halves still name the month they were read at', () => {
+    for (const key of ['sourcing-agreement-consistency', ARRIVALS]) {
+      expect(outcome[key]!.headline!).toContain(periodLabel(AT))
+    }
+  })
 })

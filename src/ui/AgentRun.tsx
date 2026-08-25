@@ -83,7 +83,7 @@ export function AgentRun({
                       <span className="agentrun__arrow" aria-hidden="true">
                         →{' '}
                       </span>
-                      {answer === undefined ? 'nothing to report' : answer.found}
+                      {answer?.found ?? 'nothing to report'}
                     </>
                   ) : (
                     `${agent.doing}…`

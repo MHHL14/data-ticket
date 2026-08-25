@@ -70,11 +70,15 @@ describe('ToBeBuiltView', () => {
 
   /**
    * The honest problem, stated by the screen rather than left for a reader to
-   * work out. Only one of the four blocks has a screen, so most of the
-   * catalogue counts zero and the top of the ranking is a 3. A caption that
-   * admits the number is young is worth more than a number that pretends —
-   * and every figure in it is counted here too, so it cannot drift into a
-   * comforting round one.
+   * work out. This read "only one of the four blocks has a screen, so most of
+   * the catalogue counts zero and the top of the ranking is a 3", and all
+   * three of those figures have moved out from under it: all four blocks have
+   * a screen now, one of the nineteen capabilities to build stands at zero,
+   * and the top of the ranking is 10. What the caption has to say has changed
+   * with them — a zero is no longer a screen that has not been built, it is a
+   * capability no place in this environment has turned out to need — which is
+   * exactly why every figure in it is counted here too, so that neither the
+   * caption nor this comment can drift back into a comforting round one.
    */
   test('says how young the count is, counted rather than asserted', () => {
     render(<ToBeBuiltView view={view} onChange={() => {}} />)

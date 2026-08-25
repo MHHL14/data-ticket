@@ -124,7 +124,9 @@ describe('the four Explore and the four Prove actions', () => {
       for (const agent of action.runs.agents) {
         expect(capabilityById(agent.capabilityId).name.trim()).not.toBe('')
         expect(outcome[agent.capabilityId]).toBeDefined()
-        expect(outcome[agent.capabilityId]!.found.trim()).not.toBe('')
+        /* Optional on the type, because a block with no agent behind it has no finishing line. Never optional for an agent. */
+        expect(outcome[agent.capabilityId]!.found).toBeDefined()
+        expect(outcome[agent.capabilityId]!.found!.trim()).not.toBe('')
         expect(outcome[agent.capabilityId]!.rows.length).toBeGreaterThan(0)
       }
     }

@@ -145,13 +145,13 @@ function CapabilityNode({
  * One register, and everything hanging off it.
  *
  * The count above the chips is there for the reader who is not going to read
- * ninety-nine names — one chip per capability per register, because
+ * ninety-eight names — one chip per capability per register, because
  * `directionOf` gives a capability that both reads and writes one register a
  * single chip that says so rather than two. Summing the reads and the writes
- * in the catalogue gets a hundred and ten, and a hundred and ten is a quantity
- * this screen never draws: fifteen capabilities write to the provenance log
- * and one touches agent orchestration, and that difference is the argument for
- * building the first one first.
+ * in the catalogue gets a hundred and nine, and a hundred and nine is a
+ * quantity this screen never draws: fifteen capabilities write to the
+ * provenance log and one touches agent orchestration, and that difference is
+ * the argument for building the first one first.
  */
 function RegisterBox({
   register,
@@ -167,7 +167,7 @@ function RegisterBox({
    * question as whether any are attached here, and conflating the two put a
    * falsehood on the screen: under *show only what exists today* every register
    * announced that nothing read or wrote it, which reads as a claim about the
-   * register when it is a fact about the switch. Eleven capabilities read the
+   * register when it is a fact about the switch. Ten capabilities read the
    * store; the switch had merely taken them away.
    */
   capabilitiesInPicture: boolean

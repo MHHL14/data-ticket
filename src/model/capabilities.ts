@@ -411,12 +411,19 @@ export const capabilities: readonly Capability[] = [
     // Drafting. It writes the change through the artefacts themselves, which is why the agreement owner reviews rather than
     // merely approves.
     rung: 4,
-    reads: [
-      'data-sharing-agreement',
-      'standard-feed-definition',
-      'source-registrations',
-      'store',
-    ],
+    /*
+      THREE DOCUMENTS, AND NOT THE STORE.
+
+      The store arrived here with the arrivals work, during the cut: reading
+      what turned up against what was signed means reading the data. That work
+      is gone — none of the four places this row still declares needs a single
+      figure out of the store, because all four are questions about what three
+      hand-kept documents say, and one of them is a question about whether they
+      say the same thing. A register listed that nothing reads is a chip on the
+      architecture drawing, a line in the block's provenance, and a dependency
+      in somebody's sizing, all resting on nothing.
+    */
+    reads: ['data-sharing-agreement', 'standard-feed-definition', 'source-registrations'],
     writes: ['data-sharing-agreement', 'provenance-log'],
     humanDecision:
       'The agreement owner approves a change before it is written through, and rules on every divergence the agent surfaces.',

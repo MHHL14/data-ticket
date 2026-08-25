@@ -4,6 +4,7 @@ import type {
   ActionField,
   ActionOutcome,
   ActionRun,
+  ResultRow,
   SubQuestion,
 } from '../model/actions'
 import { capabilityById } from '../model/capabilities'
@@ -24,9 +25,9 @@ import { ToBuild } from './ObjectDrawer'
  * Seven stages and an export, and nothing in this file knows which action it is
  * drawing. The question with the agents that will work on it · what you supply,
  * and only what those agents need · the button with the name of the work · the
- * agents running visibly · one result block per agent · accept, adjust or
- * reject per row · what it did to the environment, counted · and the file you
- * take away.
+ * agents running visibly · one result block per agent, and one per half of the
+ * work no agent was selected for · accept, adjust or reject per row · what it
+ * did to the environment, counted · and the file you take away.
  *
  * **Fifteen bespoke screens is the failure mode of this component**, and the
  * defence against it is that a declaration is a vocabulary rather than a set of
@@ -51,6 +52,25 @@ import { ToBuild } from './ObjectDrawer'
 
 /** How long each agent is given to read before it reports. */
 const PACE = 650
+
+/**
+ * WHAT A BLOCK WITH NO AGENT BEHIND IT IS ATTRIBUTED TO, ON THE SCREEN AND IN
+ * THE FILE.
+ *
+ * One phrase in one place, because it is said everywhere the answer is
+ * expressed: in the sentence naming who will work on the question, under the
+ * block itself, in the *Agent* column of the comma file, and in the basis
+ * column of the workbook. Four expressions of it would be four chances for one
+ * of them to soften into something a reader could mistake for an agent — and
+ * the whole reason this block exists is that the count of what the owners
+ * selected has to feel a capability being dropped.
+ *
+ * It is the shell's own words rather than a declaration's, deliberately. What a
+ * declaration supplies is *why* nobody is behind its block; that nobody is
+ * behind it is true of every such block by construction, and a claim true by
+ * construction should not be retyped fifteen times.
+ */
+const NOBODY = 'nothing on the selected list'
 
 export function Action({
   action,
@@ -138,6 +158,45 @@ export function Action({
   /* Only the agents that have reported have a block. The rest are still reading. */
   const reported = run === null ? [] : declaration.agents.slice(0, run.done)
 
+  /**
+   * EVERY BLOCK THIS ANSWER DRAWS, AND WHAT EACH ONE IS ATTRIBUTED TO.
+   *
+   * The agents first, in the order they were declared, and then the halves of
+   * the work no agent was selected for — see `ActionCounted` for why an action
+   * is allowed to have one at all. Assembled once rather than at each of the
+   * four places that walk it: the screen, the comma file, the workbook, and the
+   * count of rows on the export button. Four walks over two lists is four
+   * chances for the file to contain one block fewer than the screen, and a
+   * block that is drawn and then missing from the export does not read as an
+   * oversight — it reads as something somebody took out.
+   */
+  const counted = declaration.counted ?? []
+  const resultBlocks = [
+    ...declaration.agents.map((agent) => ({
+      key: agent.capabilityId,
+      tab: capabilityById(agent.capabilityId).name,
+      by: capabilityById(agent.capabilityId).name,
+      says: 'What the agent says',
+      reads: agent.reads,
+      emptyBecause: agent.emptyBecause,
+    })),
+    ...counted.map((block) => ({
+      key: block.id,
+      /*
+        Named for the block rather than for whoever produced it, because nobody
+        did. A workbook has no line under a tab to carry the attribution the
+        screen puts under the heading, so the basis column carries it instead —
+        a tab that looked like an agent's is the contradiction this whole split
+        exists to remove, and the workbook is the artefact that leaves the room.
+      */
+      tab: block.title,
+      by: NOBODY,
+      says: 'What is counted here',
+      reads: `${block.reads} — read by ${NOBODY}`,
+      emptyBecause: block.emptyBecause,
+    })),
+  ]
+
   function start() {
     const subject =
       declaration.commit === undefined ? null : declaration.commit(answers, { estate, raiseDemand, period })
@@ -185,20 +244,19 @@ export function Action({
       ],
     ]
 
-    for (const agent of declaration.agents) {
-      const name = capabilityById(agent.capabilityId).name
-      const answer = outcome[agent.capabilityId]
+    for (const block of resultBlocks) {
+      const answer = outcome[block.key]
 
       if (answer === undefined || answer.rows.length === 0) {
-        rows.push([name, agent.reads, '', agent.emptyBecause, '', '', '', ''])
+        rows.push([block.by, block.reads, '', block.emptyBecause, '', '', '', ''])
         continue
       }
 
       for (const row of answer.rows) {
         const decision = row.proposal === null ? null : estate.decisionFor(row.proposal.id)
         rows.push([
-          name,
-          agent.reads,
+          block.by,
+          block.reads,
           row.id,
           [row.says, ...row.notes.map((note) => note.says)].join(' — '),
           row.proposal?.confidence.level ?? '',
@@ -221,25 +279,26 @@ export function Action({
    *
    * The comma file has to flatten four agents into one table with a column
    * saying which said what, because that is all a comma file can be. The
-   * workbook does not: each agent gets its own tab under its own name, with its
+   * workbook does not: each block gets its own tab under its own name, with its
    * reasoning, its uncertainty and its counterfactual in their own columns —
    * which is the shape the answer actually has, and the shape somebody reads it
    * back in a fortnight.
    *
-   * An agent that came back with nothing still gets its tab, saying why. That
-   * is the same rule the result blocks follow on screen: an agent silently
-   * missing from a file reads as an agent that was never run.
+   * A block that came back with nothing still gets its tab, saying why. That is
+   * the same rule the result blocks follow on screen: an agent silently missing
+   * from a file reads as an agent that was never run, and a half of the work
+   * nobody was selected for silently missing from it reads as a half nobody has
+   * to account for.
    */
   function sheets(): Sheet[] {
-    return declaration.agents.map((agent) => {
-      const answer = outcome[agent.capabilityId]
-      const capability = capabilityById(agent.capabilityId)
+    return resultBlocks.map((block) => {
+      const answer = outcome[block.key]
 
       return {
-        name: capability.name,
+        name: block.tab,
         columns: [
           'Row',
-          'What the agent says',
+          block.says,
           'What it read',
           'What it proposes',
           'Confidence',
@@ -255,7 +314,7 @@ export function Action({
           return [
             row.id,
             [row.says, ...row.notes.map((note) => note.says)].join(' — '),
-            agent.reads,
+            block.reads,
             row.proposal?.proposes ?? null,
             row.proposal?.confidence.level ?? null,
             row.proposal?.confidence.because ?? null,
@@ -267,18 +326,35 @@ export function Action({
             decision?.adjustment ?? decision?.reason ?? null,
           ]
         }),
-        emptyBecause: agent.emptyBecause,
+        emptyBecause: block.emptyBecause,
       }
     })
+  }
+
+  /**
+   * The rows of one block, whoever produced them.
+   *
+   * One expression of it, because a block with no agent behind it draws rows in
+   * exactly the same way one with an agent does — the difference between them
+   * is the attribution above the rows and nothing about the rows themselves. A
+   * second copy here would be the first place the two quietly diverged.
+   */
+  function drawRows(rows: readonly ResultRow[]) {
+    return rows.map((row) => (
+      <SuggestionRow
+        row={row}
+        key={row.id}
+        period={period}
+        decision={row.proposal === null ? null : estate.decisionFor(row.proposal.id)}
+        onDecide={(taken, detail) => row.proposal !== null && decide(row.proposal, taken, detail, period)}
+      />
+    ))
   }
 
   /* Counted only once there is something to count it against. It is the second heaviest reading here. */
   const finished = run !== null && run.done >= declaration.agents.length
   const decided = finished ? estate.whatYouDecided(period) : null
-  const rowCount = declaration.agents.reduce(
-    (total, agent) => total + (outcome[agent.capabilityId]?.rows.length ?? 0),
-    0,
-  )
+  const rowCount = resultBlocks.reduce((total, block) => total + (outcome[block.key]?.rows.length ?? 0), 0)
   /**
    * Whether anything this answer came back with is the visitor's to settle.
    *
@@ -288,9 +364,14 @@ export function Action({
    * one sentence, below: an environment that says *take a row above* where
    * there is no takeable row has told somebody to do something it has given
    * them no way to do.
+   *
+   * Asked of every block rather than of the agents' alone, so that the sentence
+   * is a fact about what is drawn rather than about who drew it. A block with
+   * nobody behind it will not carry a proposal — nothing proposed it — and this
+   * reads it out of the rows instead of resting on that.
    */
-  const decidable = declaration.agents.some((agent) =>
-    (outcome[agent.capabilityId]?.rows ?? []).some((row) => row.proposal !== null),
+  const decidable = resultBlocks.some((block) =>
+    (outcome[block.key]?.rows ?? []).some((row) => row.proposal !== null),
   )
 
   return (
@@ -304,6 +385,19 @@ export function Action({
           {declaration.agents.length} {declaration.agents.length === 1 ? 'agent' : 'agents'} will work on this —{' '}
           {declaration.agents.map((agent) => capabilityById(agent.capabilityId).name).join(' · ')}. What comes back is{' '}
           {action.returns}.
+          {/*
+            AND WHERE PART OF IT HAS NOBODY BEHIND IT, THAT IS SAID HERE RATHER
+            THAN DISCOVERED HALFWAY DOWN.
+
+            This line names the agents and then says what comes back, and on an
+            action with an unattributed half those two sentences quietly
+            disagree: one agent is named and both halves of the answer arrive.
+            A reader who takes the first sentence as the provenance of the
+            second has been misled by the layout rather than by any claim, which
+            is the harder kind to correct further down the page.
+          */}
+          {counted.length > 0 &&
+            ` ${counted.length === 1 ? 'Part of that is' : `${counted.length} parts of that are`} counted here and answered by ${NOBODY}.`}
         </p>
       </header>
 
@@ -374,7 +468,7 @@ export function Action({
       {run !== null && <AgentRun agents={declaration.agents} outcome={outcome} done={run.done} />}
 
       {/* ------------------------------- 5 and 6 · one block per agent, decided per row */}
-      {reported.length > 0 && (
+      {(reported.length > 0 || (finished && counted.length > 0)) && (
         <section className="action__results" data-testid="action-stage-results">
           {reported.map((agent) => {
             const capability = capabilityById(agent.capabilityId)
@@ -443,19 +537,77 @@ export function Action({
                     {agent.emptyBecause}
                   </p>
                 ) : (
-                  rows.map((row) => (
-                    <SuggestionRow
-                      row={row}
-                      key={row.id}
-                      period={period}
-                      decision={row.proposal === null ? null : estate.decisionFor(row.proposal.id)}
-                      onDecide={(taken, detail) => row.proposal !== null && decide(row.proposal, taken, detail, period)}
-                    />
-                  ))
+                  drawRows(rows)
                 )}
               </section>
             )
           })}
+
+          {/*
+            AND THE HALVES OF THE WORK NO AGENT WAS SELECTED FOR.
+
+            Same shape, same rows, same file — and no name on them. An action
+            can have two halves where only one was bought, and the tempting move
+            is to draw both under the surviving agent's name on an argument that
+            reads well. `ActionCounted` sets out why that argument loses: a
+            question handed to whichever survivor sits nearest makes the count
+            of declared places say that dropping a capability cost nothing,
+            which is the one thing that count exists to show.
+
+            Drawn after every agent has reported rather than beside them,
+            because none of this was produced by anybody. There is no moment at
+            which it arrives, so it arrives when the answer is whole — and it is
+            absent from the run above for the same reason. A block sliding into
+            a sequence about who read what would be attribution by layout.
+          */}
+          {finished &&
+            counted.map((block) => {
+              const answer = outcome[block.id]
+              const rows = answer?.rows ?? []
+
+              return (
+                <section
+                  className="action__block"
+                  key={block.id}
+                  data-testid={`result-counted-${block.id}`}
+                  aria-labelledby={`result-${block.id}`}
+                >
+                  <h2 className="action__block-title" id={`result-${block.id}`}>
+                    {block.title}
+                  </h2>
+                  <p className="action__block-by action__block-by--nobody">
+                    No agent
+                    <span className="action__block-reads">
+                      Read {block.reads}. No register is listed under that, because no capability in the catalogue is
+                      reading one for it.
+                    </span>
+                  </p>
+                  <p className="action__lead">{block.lead}</p>
+                  <p className="action__lead">{block.unanswered}</p>
+                  {/*
+                    The claim itself, in the words the four screens outside the
+                    actions already use, and drawn by the shell rather than
+                    supplied by the declaration — it is true of every block here
+                    by construction, and a claim true by construction should not
+                    be retyped once per action to be got slightly wrong once.
+                  */}
+                  <p className="callout__requires" data-testid={`result-unanswered-${block.id}`}>
+                    Requires · {NOBODY}
+                  </p>
+
+                  {answer?.headline !== undefined && <p className="action__headline">{answer.headline}</p>}
+
+                  {rows.length === 0 ? (
+                    <p className="action__empty" data-testid={`result-empty-${block.id}`}>
+                      <strong>Nothing counted here. </strong>
+                      {block.emptyBecause}
+                    </p>
+                  ) : (
+                    drawRows(rows)
+                  )}
+                </section>
+              )
+            })}
         </section>
       )}
 
@@ -581,6 +733,15 @@ export function Action({
             would have changed its mind and what you decided. As columns, or as a workbook with a tab per agent, a
             cover saying what you asked and on what grounds, and what your decisions moved. Synthetic throughout, which
             both files say.
+            {/*
+              The file has to admit the same gap the screen does. A block drawn
+              here and missing from the export reads as something somebody took
+              out; a block in the export under a tab that looks like an agent's
+              is worse, because the file is the thing that leaves the room and
+              gets quoted without the screen beside it.
+            */}
+            {counted.length > 0 &&
+              ` The rows nobody is behind are in both files as well, attributed to ${NOBODY} rather than to an agent.`}
           </p>
           <Export
             build={file}

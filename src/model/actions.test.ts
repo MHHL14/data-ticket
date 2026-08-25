@@ -1,5 +1,6 @@
 import { ACTIONS, actionById, actionsForBlock, actionsForTrigger } from './actions'
 import { blocks } from './blocks'
+import { capabilities } from './capabilities'
 
 /**
  * FIFTEEN, NOT SIXTEEN.
@@ -82,5 +83,57 @@ describe('the fifteen actions', () => {
       'requirements:change',
       'requirements:explore',
     ])
+  })
+})
+
+/**
+ * A BLOCK WITH NO AGENT BEHIND IT, AND THE THREE THINGS THAT MAKE IT HONEST
+ * RATHER THAN DECORATIVE.
+ *
+ * The catalogue was cut to the thirteen the owners selected, and a dropped
+ * capability takes its questions with it rather than having them re-homed onto
+ * whichever survivor is nearest — because the count of declared places is the
+ * whole mechanism by which this environment shows what the selection cost, and
+ * a re-homed question leaves that count exactly where it was.
+ *
+ * Four screens already make that move in prose. `ActionCounted` is the same
+ * move inside an action, for the case where an action has two halves and only
+ * one of them was bought: the rows stay on the screen, because a reader still
+ * needs them, and the attribution goes. What is pinned here is the claim rather
+ * than the wording — a counted block may not be keyed as though a capability
+ * produced it, it has to say that nothing on the selected list answers it, and
+ * it may not name a capability while saying so. A block that named one would be
+ * this environment quietly handing the question back to a survivor in prose,
+ * which is the thing the drop rule exists to prevent.
+ */
+describe('a result block with nobody behind it', () => {
+  const declarations = ACTIONS.flatMap((action) =>
+    action.runs === undefined ? [] : (action.runs.counted ?? []).map((counted) => ({ action, counted })),
+  )
+
+  test('at least one action has one, or this vocabulary is unused', () => {
+    expect(declarations.length).toBeGreaterThan(0)
+  })
+
+  test('is keyed apart from every capability, and from the agents of its own action', () => {
+    for (const { action, counted } of declarations) {
+      expect(capabilities.some((capability) => capability.id === counted.id)).toBe(false)
+      expect(action.runs!.agents.map((agent) => agent.capabilityId)).not.toContain(counted.id)
+    }
+  })
+
+  test('says nothing on the selected list answers it, and names no capability while saying so', () => {
+    for (const { counted } of declarations) {
+      expect(counted.unanswered).toMatch(/nothing on the selected list/i)
+      for (const capability of capabilities) expect(counted.unanswered).not.toContain(capability.name)
+    }
+  })
+
+  test('carries the words the shell draws it from, none of them empty', () => {
+    for (const { counted } of declarations) {
+      for (const said of [counted.title, counted.reads, counted.lead, counted.emptyBecause]) {
+        expect(said.trim()).not.toBe('')
+      }
+    }
   })
 })

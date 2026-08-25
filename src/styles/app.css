@@ -4188,6 +4188,15 @@
   color: var(--green-dark);
 }
 
+/* The attribution line of a block with no agent behind it. Green is the colour
+   of a named capability everywhere in this environment, and a block credited to
+   nobody wearing it would be attribution by palette — the one kind a reader
+   cannot argue with because it was never said. The words carry the claim, as
+   everywhere else here; this only stops the colour contradicting them. */
+.action__block-by--nobody {
+  color: var(--text-muted);
+}
+
 .action__block-reads {
   font-weight: var(--fw-regular);
   color: var(--text-muted);

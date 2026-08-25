@@ -5,7 +5,7 @@ import { SessionProvider } from './SessionContext'
 import { DEFAULT_VIEW, type ViewState } from '../routes'
 import type { Action as ActionRecord, ActionOutcome, ActionRun } from '../model/actions'
 import { ACTIONS } from '../model/actions'
-import { capabilityById } from '../model/capabilities'
+import { capabilities, capabilityById } from '../model/capabilities'
 import { registerById } from '../model/registers'
 
 /**
@@ -212,6 +212,73 @@ const FIVE_SUB_QUESTIONS: Declared = {
       /* The third agent is deliberately absent from the outcome. */
     }),
     exportAs: 'a-larger-piece-of-work',
+  },
+}
+
+/**
+ * AN ACTION WITH A HALF NOBODY WAS SELECTED FOR.
+ *
+ * Two blocks, and only one of them has an agent. The other is a block of rows
+ * this environment counts and nothing on the selected list is being funded to
+ * look at — the shape an action takes when a capability was dropped from the
+ * catalogue and its question was not handed on to whichever survivor sat
+ * nearest. Nothing in `Action.tsx` has heard of this declaration either, which
+ * is the point: the unattributed block is a vocabulary any action may reach
+ * for, not a special case for the one that needed it first.
+ */
+const HALF_OF_IT_UNBOUGHT: Declared = {
+  id: 'made-up-unbought',
+  block: 'sourcing',
+  trigger: 'run',
+  question: 'A question this environment answers half of',
+  button: 'Do the half-answered piece of work',
+  returns: 'one block from one agent, and one from nobody',
+  answeredBy: null,
+  runs: {
+    asks: [
+      {
+        id: 'what',
+        asks: 'Which book',
+        why: 'The one thing this action needs.',
+        fields: [{ id: 'book', label: 'The book', kind: 'text', required: true }],
+      },
+    ],
+    agents: [
+      {
+        capabilityId: 'sourcing-agreement-consistency',
+        reads: 'the three documents describing one arrangement',
+        doing: 'reading them against each other',
+        title: 'Where the paperwork disagrees with itself',
+        lead: 'The half somebody was funded for.',
+        emptyBecause: 'Nothing is in force, so there is nothing to disagree about.',
+      },
+    ],
+    counted: [
+      {
+        id: 'made-up-unwatched',
+        title: 'What turned up, and when',
+        reads: 'records this environment already holds',
+        lead: 'The half nobody was funded for, drawn all the same because a reader still needs it.',
+        unanswered:
+          'Counted here, and watched by nobody. The work of reading these was scoped as a capability of its own and then not selected, and nothing on the selected list has picked it up since.',
+        emptyBecause: 'Nothing turned up, which is a state rather than an empty panel.',
+      },
+    ],
+    commit: (answers) => String(answers.book ?? ''),
+    run: ({ subject }): ActionOutcome => ({
+      'sourcing-agreement-consistency': {
+        found: 'one disagreement',
+        rows: [{ id: 'drift', says: `Two documents disagree about ${subject}.`, proposal: null, notes: [] }],
+      },
+      'made-up-unwatched':
+        subject === 'nothing'
+          ? { rows: [] }
+          : {
+              headline: `One thing turned up for ${subject}.`,
+              rows: [{ id: 'arrival', says: `${subject} landed on day four.`, proposal: null, notes: [] }],
+            },
+    }),
+    exportAs: 'a-half-answered-piece-of-work',
   },
 }
 
@@ -629,5 +696,82 @@ describe('what an agent read', () => {
       expect(block).not.toHaveTextContent(`${register.name} (to build)`)
     }
     expect(block).toHaveTextContent(`${missing.length} of those do${missing.length === 1 ? 'es' : ''} not exist today.`)
+  })
+})
+
+/* ------------------------------------ the half of an answer nobody is behind */
+
+/**
+ * THE BLOCK THAT NAMES NOBODY, DRAWN FROM THE DECLARATION LIKE EVERY OTHER.
+ *
+ * The catalogue was cut to the thirteen the owners selected, and a dropped
+ * capability takes its questions with it rather than having them re-homed onto
+ * a survivor — the count of declared places is the whole mechanism by which
+ * this environment shows what the selection cost. Four screens already say that
+ * in prose about the four figures one dropped capability left behind. An action
+ * needed the same thing, because an action can have two halves where only one
+ * of them was bought, and drawing both under one agent's name credited that
+ * agent with work its own purpose no longer claimed.
+ *
+ * What is pinned here is the shell's half of it, from a declaration this
+ * component has never seen: the block is drawn, it is attributed to no
+ * capability, it says so in the same words the four screens use, it does not
+ * appear among the agents that ran, and its rows reach the file — because a
+ * block that is on the screen and missing from the export is the one figure
+ * this environment cannot afford, the same quantity said two ways.
+ */
+describe('a result block with no agent behind it', () => {
+  async function ran(book = 'the leasing book') {
+    const user = show(HALF_OF_IT_UNBOUGHT)
+    await user.type(screen.getByLabelText('The book'), book)
+    await user.click(screen.getByRole('button', { name: HALF_OF_IT_UNBOUGHT.button }))
+    return user
+  }
+
+  test('is drawn beside the agent’s, and credited to nobody', async () => {
+    await ran()
+
+    const block = await screen.findByTestId('result-counted-made-up-unwatched')
+    expect(block).toHaveTextContent('What turned up, and when')
+    expect(block).toHaveTextContent('the leasing book landed on day four.')
+
+    /* The claim, in the same words the four screens outside the actions use. */
+    expect(within(block).getByTestId('result-unanswered-made-up-unwatched')).toHaveTextContent(
+      /nothing on the selected list/i,
+    )
+    /* And no capability may be named anywhere in it, however defensible the fold would read. */
+    for (const capability of capabilities) expect(block).not.toHaveTextContent(capability.name)
+  })
+
+  test('does not appear among the agents that ran, because none of it ran', async () => {
+    await ran()
+
+    const agents = await screen.findByTestId('action-stage-agents')
+    expect(agents).toHaveTextContent('1 agent is working on this')
+    expect(agents).not.toHaveTextContent('What turned up, and when')
+    expect(screen.queryByTestId('agent-step-made-up-unwatched')).toBeNull()
+  })
+
+  test('the question says up front that part of the answer has nobody behind it', async () => {
+    show(HALF_OF_IT_UNBOUGHT)
+
+    const question = screen.getByTestId('action-stage-question')
+    expect(question).toHaveTextContent('1 agent will work on this')
+    expect(question).toHaveTextContent(/nothing on the selected list/i)
+  })
+
+  test('its rows are counted into the file rather than dropped out of it', async () => {
+    await ran()
+
+    /* One row from the agent, one from nobody. A file short of the second would disagree with the screen. */
+    expect(await screen.findByTestId('export-csv')).toHaveTextContent('Export 2 rows as CSV')
+  })
+
+  test('and when it comes back with nothing it says why, like every other block', async () => {
+    await ran('nothing')
+
+    expect(await screen.findByTestId('result-empty-made-up-unwatched')).toHaveTextContent(
+      'Nothing turned up, which is a state rather than an empty panel.',
+    )
   })
 })
