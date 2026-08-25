@@ -11,7 +11,9 @@ import { useCaseById, useCases } from '../model/useCases'
 import { deliversIn, entityById } from '../model/entities'
 import { dqRules, ruleById, rulesAsAt } from '../model/dqRules'
 import { costOfLeavingOpen } from '../model/conservatism'
-import { chosenMany } from './shared'
+import { chosen, chosenMany } from './shared'
+import { ENDING_SAYS, toleranceFrom } from '../model/bridge'
+import { bridgeFor, closeOf } from '../derive/reconciliationBridge'
 import { attributes } from '../model/attributes'
 import { unsourcedAttributes } from '../model/sources'
 import { lookBackWindow, retrospection } from '../model/retrospection'
@@ -1041,5 +1043,220 @@ describe('what a deviation asks of somebody, and what leaving it costs', () => {
       const note = row.notes.find((one) => one.says.includes('margin of conservatism'))!
       expect(note.detail ?? '', row.id).toContain('no capital model')
     }
+  })
+})
+
+/* ========================================================================= */
+/*  EIGHT · A RECONCILIATION COMES BACK AS A BRIDGE, NOT AS A YES OR A NO    */
+/* ========================================================================= */
+
+/**
+ * §6.6's whole argument. The standard defines reconciling as *comparing items
+ * or outcomes and explaining the differences*, so an intake asking *do they
+ * tie* has asked a question whose answer helps nobody. The one with an answer
+ * is *can you name and quantify every cause* — and what comes back is a named,
+ * quantified bridge with a residual.
+ *
+ * A monthly return against an annual one, because two returns filed on the same
+ * cadence are struck on the same close and there is nothing for a bridge to be
+ * about.
+ */
+describe('a reconciliation comes back as a bridge with a residual', () => {
+  const MONTHLY = 'anacredit'
+  const ANNUAL = 'stress-test'
+
+  /** The three axes the registers can put a figure against. */
+  const COUNTED = ['reference-date', 'reporting-unit', 'population']
+
+  function reconcile(over: Record<string, string | string[]> = {}) {
+    return work('reconcile-two-reports', { left: MONTHLY, right: ANNUAL, period: AT, ...over })
+  }
+
+  function bridgeRows(over: Record<string, string | string[]> = {}) {
+    return rowsOf(reconcile(over).outcome, 'reconciliation-explanation')
+  }
+
+  /** A number as the bridge prints one, back out of the cell it was printed in. */
+  function figure(cell: string): number {
+    const found = /-?[\d,]+/.exec(cell)
+    return found === null ? 0 : Number(found[0].replace(/,/g, ''))
+  }
+
+  test('there is something to reconcile, and the two are struck on different closes', () => {
+    const rows = bridgeRows()
+
+    expect(rows.length).toBeGreaterThan(1)
+    expect(closeOf(MONTHLY, AT)).not.toBe(closeOf(ANNUAL, AT))
+  })
+
+  /**
+   * THE ARITHMETIC ON THE SCREEN IS THE ARITHMETIC IN THE MODEL.
+   *
+   * The invariant itself is pinned in `model/bridge.test.ts`; what is pinned
+   * here is that the cells a person reads are that same subtraction, term by
+   * term, and not a second one computed beside it. Two expressions of one
+   * figure is the failure this environment cannot survive, and a bridge is the
+   * place it would cost the most.
+   */
+  test('the difference and the residual on every row are the model’s own', () => {
+    const estate = estateWith(EMPTY_SESSION)
+    const known = situationRunFor('reconcile-two-reports')!.runs.knows!.prefill(estate.bankProfile())
+    const perimeter = chosenMany(known, 'legal-entities')
+
+    for (const row of bridgeRows({ causes: COUNTED })) {
+      const built = bridgeFor(estate, {
+        left: MONTHLY,
+        right: ANNUAL,
+        termId: row.about!,
+        period: AT,
+        perimeter,
+        expected: COUNTED,
+        own: null,
+        tolerance: toleranceFrom('declared-precision', chosen(known, 'declared-precision')),
+      })
+
+      expect(row.cells, row.id).toHaveLength(3)
+      expect(figure(row.cells![0]!), `${row.id} · difference`).toBe(built.bridge.difference)
+      expect(figure(row.cells![2]!), `${row.id} · residual`).toBe(built.bridge.residual)
+    }
+  })
+
+  /**
+   * AND THE BRIDGE ON THE ROW ADDS UP TO THE GAP IT IS EXPLAINING.
+   *
+   * Read off the table the row opens to, which is the artefact somebody takes
+   * away from this situation. A bridge whose parts do not add to the gap is a
+   * different number presented as this one.
+   */
+  test.each([
+    ['a bridge that closes', COUNTED],
+    ['one that does not', ['reference-date']],
+    ['one nobody put a cause against', []],
+  ])('the drivers listed on the row plus the residual are the difference — %s', (_which, causes) => {
+    for (const row of bridgeRows({ causes })) {
+      const table = row.notes.find((note) => note.table !== undefined)?.table
+      expect(table, row.id).toBeDefined()
+
+      const named = table!.rows
+        .filter((line) => /[\d]/.test(line[1] ?? ''))
+        .reduce((total, line) => total + figure(line[1] ?? ''), 0)
+
+      expect(named, row.id).toBe(figure(row.cells![0]!))
+    }
+  })
+
+  /**
+   * THE TWO ENDINGS THAT LOOK THE SAME AS A NUMBER AND ARE NOT.
+   *
+   * A difference wholly named is a **valid ending** — the design says so, and a
+   * screen that read it as a failure would send somebody to reconcile
+   * arithmetic that is already right. A difference part of which nothing names
+   * is the other thing entirely, and the two have to be distinguishable without
+   * reading a paragraph.
+   */
+  test('a residual of nothing and an unexplained remainder read differently', () => {
+    const closed = bridgeRows({ causes: COUNTED })
+    const open = bridgeRows({ causes: [] })
+
+    const moving = closed.filter((row) => figure(row.cells![0]!) !== 0)
+    expect(moving.length).toBeGreaterThan(0)
+
+    for (const row of moving) {
+      const same = open.find((other) => other.about === row.about)!
+
+      expect(figure(row.cells![2]!), `${row.id} · closed`).toBe(0)
+      expect(figure(same.cells![2]!), `${row.id} · open`).not.toBe(0)
+      expect(row.cells![2], row.id).not.toBe(same.cells![2])
+      expect(row.standing, row.id).not.toBe(same.standing)
+
+      /*
+        AND THE ONE UNTRUTH THIS CELL COULD TELL, REFUSED BY NAME.
+
+        A residual of nothing printed in the words a remainder uses — *nil,
+        named by nothing* — is the environment describing a wholly explained
+        difference as an unexplained one. It is a number that reads correctly
+        and a sentence that does not, which is exactly the failure a test on the
+        figure alone passes straight over.
+      */
+      expect(row.cells![2], `${row.id} · closed`).not.toContain('named by nothing')
+      expect(same.cells![2], `${row.id} · open`).toContain('named by nothing')
+
+      /* And each of them states its own ending in the model's own words. */
+      expect(row.says, `${row.id} · closed`).toContain(ENDING_SAYS.explained)
+      expect(same.says, `${row.id} · open`).toContain(ENDING_SAYS.unexplained)
+    }
+  })
+
+  /**
+   * NAMING A CAUSE OF YOUR OWN IS AN ORDINARY PATH, NOT AN ESCAPE HATCH.
+   *
+   * The supervisor's own template says its row headings are illustrative and
+   * should be adapted by the bank, so a cause nobody wrote down is expected
+   * behaviour — and it is the one thing a person supplies that moves the
+   * residual, which is right: the spine is what the registers reach, and
+   * closing what they cannot reach is the bank's own work.
+   */
+  test('a cause you name yourself moves the residual by exactly what you say it is worth', () => {
+    const before = bridgeRows({ causes: ['reference-date'] })
+    const after = bridgeRows({
+      causes: ['reference-date'],
+      otherCause: 'Manual top-up booked into the annual pack',
+      otherAmount: '5000',
+    })
+
+    for (const row of before) {
+      const mine = after.find((other) => other.about === row.about)!
+      expect(figure(mine.cells![2]!), row.id).toBe(figure(row.cells![2]!) - 5_000)
+    }
+
+    const table = after[0]!.notes.find((note) => note.table !== undefined)!.table!
+    expect(table.rows.some((line) => line[0] === 'Manual top-up booked into the annual pack')).toBe(true)
+  })
+
+  /**
+   * AND THE THING THE USER MOST NEEDS TO KNOW, SAID ONCE.
+   *
+   * Between the two returns everybody wants to tie there is not one validation
+   * rule — they were deleted deliberately in 2014, because one uses audited
+   * figures and the other the most recent ones. This reconciliation has no
+   * external specification at all. Said once, because a screen that says it
+   * twice is a screen arguing with the reader.
+   */
+  test('the screen says once that no validation rule links these two', () => {
+    const answer = reconcile().outcome['reconciliation-explanation']!
+    const everything = [answer.headline ?? '', answer.found ?? '', ...answer.rows.map((row) => row.says)].join(' ')
+
+    expect(everything.match(/no validation rule/g) ?? []).toHaveLength(1)
+  })
+
+  /**
+   * THE DECLARED PRECISION IS A THRESHOLD, AND IT MOVES A FIGURE HERE.
+   *
+   * The trap §9 names, as behaviour: declaring more precision than you hold
+   * narrows your own band until differences that were always there arrive as
+   * breaks. Same estate, same causes, same remainder — and a different verdict,
+   * because of a dropdown that looks like a formatting choice.
+   */
+  test('declaring a finer precision turns remainders that were inside the band into breaks', () => {
+    const at = (precision: string) => {
+      const session = withBankProfileValue(EMPTY_SESSION, 'declared-precision', {
+        kind: 'choice',
+        option: precision,
+      })
+      const run = situationRunFor('reconcile-two-reports')!
+      const known = run.runs.knows!.prefill(estateWith(session).bankProfile())
+
+      return run.runs
+        .run({
+          answers: { left: MONTHLY, right: ANNUAL, period: AT, causes: ['reporting-unit', 'population'] },
+          known,
+          estate: estateWith(session),
+          period: AT,
+          subject: null,
+        })
+        ['reconciliation-explanation']!.rows.filter((row) => row.standing === 'uncited').length
+    }
+
+    expect(at('units')).toBeGreaterThan(at('millions'))
   })
 })

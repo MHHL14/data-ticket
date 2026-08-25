@@ -1,4 +1,4 @@
-import type { AgentAnswer, FieldOption, ResultRow, Runnable } from '../model/actions'
+import type { AgentAnswer, FieldOption, ResultNote, ResultRow, Runnable } from '../model/actions'
 import type { Estate } from '../derive/withSession'
 import { chainRun, handedOn, type ChainInput } from '../model/chain'
 import { attributeById, attributes } from '../model/attributes'
@@ -6,8 +6,11 @@ import { lineageNodeId } from '../model/nodeIds'
 import { periodLabel, type Period } from '../model/periods'
 import { termById } from '../model/terms'
 import { useCases } from '../model/useCases'
-import { LAST_PERIOD, one } from '../actions/shared'
-import { carrying, knownBy } from './shared'
+import { LAST_PERIOD, many, one } from '../actions/shared'
+import { AXES, AXIS_GROUPS, ENDING_SAYS, toleranceFrom, type Tolerance } from '../model/bridge'
+import { bridgeFor, closeOf, knownAxes, type TermBridge } from '../derive/reconciliationBridge'
+import type { Reconciliation } from '../derive/reconciliation'
+import { carrying, chosen, knownBy, population } from './shared'
 
 /**
  * RECONCILE TWO DATA SETS OR REPORTS — AND RECONCILING IS NOT MAKING EQUAL.
@@ -29,11 +32,27 @@ import { carrying, knownBy } from './shared'
  * everybody wants to tie there is not one validation rule — they were deleted
  * deliberately, because one uses audited figures and the other the most recent
  * ones. This reconciliation is entirely the bank's own control, which is
- * exactly why no tool does it. The screen says so once; §6.6's fourteen axes,
- * the tolerance basis and the first-class *other named driver* are Task 11's.
+ * exactly why no tool does it. The screen says so once, in the sentence above
+ * the table, and nowhere else: a screen that says it twice is arguing with the
+ * reader.
+ *
+ * **What the bridge is made of.** The spine of causes and the arithmetic are in
+ * `model/bridge.ts`; the two figures and what each cause is worth are counted
+ * in `derive/reconciliationBridge.ts`. What is here is the question a person is
+ * asked and the table they read the answer in.
+ *
+ * Three things about that question are worth reading twice. Each report is
+ * struck on **its own** close, read off its cadence, so a monthly return and an
+ * annual one asked about at one reference date are compared where they actually
+ * stand. The bridge is built out of the causes somebody **expected**, so the
+ * residual is the distance between their explanation and the facts rather than
+ * a number this environment arranged to be nil. And the tolerance the residual
+ * is judged inside comes from the precision this bank declared, which turns a
+ * dropdown that looks like a formatting choice into the threshold §9 says it
+ * has been all along.
  */
 
-const PARTED = ['the term', 'where the two part company', 'since when'] as const
+const PARTED = ['the term', 'where the two part company', 'what nothing names yet'] as const
 const WALKED = ['the term', 'the attribute behind it', 'where the two chains split'] as const
 
 export const reconcileTwoReports: Runnable = {
@@ -75,7 +94,45 @@ export const reconcileTwoReports: Runnable = {
             label: 'Reference period',
             kind: 'period',
             initial: LAST_PERIOD,
-            help: 'The close both figures are struck on, and the month the definitions are read at — a reconciliation of two months is not a reconciliation.',
+            help: 'The date both are asked about. Each of them is then struck on its own close, read off the cadence it files on — a monthly return and an annual one are never reporting the same month.',
+          },
+        ],
+      },
+      {
+        id: 'what-you-expect',
+        asks: 'What you expect to be behind it',
+        why: 'A bridge is your argument, not the tool’s. You say what you believe is at work, the registers put a figure on what they can reach, and what is left over is the residual — which is the number worth having.',
+        fields: [
+          {
+            id: 'causes',
+            label: 'Causes you expect',
+            kind: 'multi',
+            options: causeOptions,
+            help: 'A spine, not a closed list. The supervisor’s own template calls its headings illustrative and says the bank should adapt them, so naming one of your own below is the ordinary path rather than the exception.',
+          },
+          {
+            id: 'otherCause',
+            label: 'A cause of your own',
+            kind: 'text',
+            placeholder: 'Name it…',
+          },
+          {
+            id: 'otherAmount',
+            label: 'What it is worth, in records',
+            kind: 'number',
+            placeholder: 'Leave empty if you cannot size it',
+            help: 'Sized or not, it stands in the bridge. Only a figure moves the residual, and this is the one figure in the bridge that is yours rather than the registers’.',
+          },
+          {
+            id: 'tolerance',
+            label: 'Tolerance basis',
+            kind: 'choice',
+            initial: 'declared-precision',
+            options: (): FieldOption[] => [
+              { value: 'declared-precision', label: 'An interval from the precision you declared' },
+              { value: 'exact', label: 'Exact' },
+            ],
+            help: 'Declaring a finer precision narrows this band. It is a threshold rather than a formatting choice, and answering it upwards manufactures breaks that were always inside it.',
           },
         ],
       },
@@ -105,13 +162,25 @@ export const reconcileTwoReports: Runnable = {
           cell: it is an argument about one term and it is where arguments go,
           on the row that opens.
         */
-        columns: ['Do they agree', 'Where they part', 'Since'],
+        /*
+          THE THREE FIGURES A BRIDGE IS, AND NOTHING ELSE ACROSS THE ROW.
+
+          What the gap is, what somebody's explanation accounts for, and what is
+          left. Those are the whole of the answer §6.6 asks for, and the last of
+          them is the one the situation exists to produce: a reconciliation that
+          comes back *they do not tie* has told nobody anything.
+
+          Where the two part company at the level of meaning is not a cell. It
+          is an argument about one term, dated, and it goes where arguments go —
+          on the row that opens, beside the bridge itself.
+        */
+        columns: ['Difference', 'What names it', 'Residual'],
         title: 'The bridge, term by term',
-        lead: 'Every term both reports ask for, and for each one whether they read it the same way. A difference explained by a method is a valid ending — what is never valid is a difference nobody can name.',
+        lead: 'Two populations, each at its own close, and every cause you expected priced against the gap between them. A difference explained by a method is a valid ending; what is never valid is a difference nobody can name.',
         emptyBecause:
           'These two ask for nothing in common as at that close — or they are the same report — so there is nothing to reconcile between them.',
 
-        answers: ({ answers, estate, period }): AgentAnswer => {
+        answers: ({ answers, estate, known, period }): AgentAnswer => {
           const left = one(answers, 'left')
           const right = one(answers, 'right')
 
@@ -130,6 +199,9 @@ export const reconcileTwoReports: Runnable = {
           }
 
           const shared = sharedTerms(estate, left, right, period)
+          const expected = knownAxes(many(answers, 'causes'))
+          const own = ownCause(answers)
+          const tolerance = toleranceOf(answers, known)
 
           const compared = shared.map((termId) => ({
             termId,
@@ -139,65 +211,107 @@ export const reconcileTwoReports: Runnable = {
               readings of one definition tie by construction and are left out —
               so a term that comes back with no pair is a term these two agree
               on, and that is an answer rather than an absence.
+
+              It is read alongside the bridge rather than folded into it. Where
+              two reports mean different things by a word there is nothing in
+              this estate that says what that is worth in records, and a
+              divergence entered as a driver of nought would read as a cause
+              that turned out not to matter.
             */
-            parted:
-              estate
-                .reconciliationsFor(termId, period)
-                .find(
-                  (row) =>
-                    (row.left.useCaseId === left && row.right.useCaseId === right) ||
-                    (row.left.useCaseId === right && row.right.useCaseId === left),
-                ) ?? null,
+            parted: partedFor(estate, left, right, termId, period),
+            built: bridgeFor(estate, {
+              left,
+              right,
+              termId,
+              period,
+              perimeter: population(known),
+              expected,
+              own,
+              tolerance,
+            }),
           }))
 
-          const rows: ResultRow[] = compared.map((entry) => ({
-            id: `term:${entry.termId}`,
-            about: entry.termId,
-            says:
-              entry.parted === null
-                ? `${termById(entry.termId).name} — both read it the same way as at ${periodLabel(period)}. It carries no difference into the bridge.`
-                : `${termById(entry.termId).name} — they part company in ${entry.parted.divergences[0]!.where}: ${entry.parted.divergences[0]!.says}`,
-            cells: [
-              entry.parted === null ? 'Both read it the same way' : 'Read two ways',
-              entry.parted === null ? 'nowhere' : entry.parted.divergences[0]!.where,
-              entry.parted === null || entry.parted.since === null
-                ? 'nothing dates it'
-                : periodLabel(entry.parted.since),
-            ],
-            standing: entry.parted === null ? 'ready' : 'decide',
-            proposal: null,
-            notes: (entry.parted?.divergences ?? []).slice(1).map((divergence) => ({
-              tone: 'plain' as const,
-              says: `${divergence.atLabel} — ${divergence.says}`,
-            })),
-          }))
+          const rows: ResultRow[] = compared.map((entry) => {
+            const { bridge } = entry.built
+
+            return {
+              id: `term:${entry.termId}`,
+              about: entry.termId,
+              says: `${termById(entry.termId).name} — ${entry.built.left.useCaseName} counts ${records(entry.built.left.counted)} at ${periodLabel(entry.built.left.close)} and ${entry.built.right.useCaseName} ${records(entry.built.right.counted)} at ${periodLabel(entry.built.right.close)}. ${ENDING_SAYS[bridge.ending]}${
+                entry.parted === null
+                  ? ''
+                  : ` And they do not mean the same thing by it: they part company in ${entry.parted.divergences[0]!.where}.`
+              }`,
+              cells: [
+                bridge.difference === 0 ? 'they tie' : records(bridge.difference),
+                bridge.drivers.length === 0
+                  ? 'nothing you expected'
+                  : `${bridge.drivers.length} ${bridge.drivers.length === 1 ? 'cause' : 'causes'}, ${records(
+                      bridge.difference - bridge.residual,
+                    )}`,
+                residualCell(entry.built),
+              ],
+              /*
+                A DIFFERENCE NOBODY CAN NAME RESTS ON NOBODY'S WORDS, WHICH IS
+                WHAT *NO CITATION* MEANS.
+
+                And it is the right standing rather than a near one: there is no
+                validation rule anywhere between these two, so a remainder here
+                is not a rule somebody failed — it is a figure with nothing
+                behind it. A term read two ways still needs a person even where
+                the populations tie, because that is a decision about meaning
+                and no arithmetic settles it.
+              */
+              standing:
+                bridge.ending === 'unexplained' ? 'uncited'
+                : entry.parted !== null ? 'decide'
+                : 'ready',
+              proposal: null,
+              notes: [bridgeNote(entry.built), ...divergenceNotes(entry.parted)],
+            }
+          })
 
           const parted = compared.filter((entry) => entry.parted !== null)
+          const open = compared.filter((entry) => entry.built.bridge.ending === 'unexplained')
 
           /* Two reports agreeing on everything they share is the good ending, and it is not *0 of them read two ways*. */
           const nowhere = `and no validation rule anywhere links these two reports, so this comparison is the bank's own control and nobody else's`
 
           return {
             found: `${shared.length} shared ${shared.length === 1 ? 'term' : 'terms'}, ${
-              parted.length === 0 ? 'and none of them read two ways' : `${parted.length} of them read two ways`
+              open.length === 0
+                ? 'and every difference between them is named'
+                : `${open.length} of them differing by something nothing names`
             }`,
             headline:
               shared.length === 0
                 ? undefined
-                : parted.length === 0
-                  ? `${shared.length} terms are asked for by both, and the two read every one of them the same way — ${nowhere}.`
-                  : `${shared.length} terms are asked for by both. ${parted.length} of them ${parted.length === 1 ? 'is' : 'are'} read differently — ${nowhere}.`,
+                : `${shared.length} terms are asked for by both, struck on ${periodLabel(
+                    closeOf(left, period),
+                  )} and ${periodLabel(closeOf(right, period))}. ${
+                    open.length === 0
+                      ? 'Every difference between them is named and quantified'
+                      : `${open.length} of them carry a difference nothing you expected names`
+                  } — ${nowhere}.`,
             rows,
             hands: handedOn(
-              'terms the two read differently',
+              'terms that did not come out clean',
               [...PARTED],
-              parted.map((entry) =>
-                carrying(entry.termId, {
-                  [PARTED[0]]: termById(entry.termId).name,
-                  [PARTED[1]]: entry.parted!.divergences[0]!.where,
-                  [PARTED[2]]: entry.parted!.since === null ? 'nothing dates it' : periodLabel(entry.parted!.since),
-                }),
-              ),
+              compared
+                .filter((entry) => entry.parted !== null || entry.built.bridge.ending === 'unexplained')
+                .map((entry) =>
+                  carrying(entry.termId, {
+                    [PARTED[0]]: termById(entry.termId).name,
+                    [PARTED[1]]:
+                      entry.parted === null
+                        ? 'nowhere the lexicon can see — the two agree on what it means'
+                        : entry.parted.divergences[0]!.where,
+                    [PARTED[2]]:
+                      entry.built.bridge.residual === 0
+                        ? 'nothing — the whole difference is named'
+                        : records(entry.built.bridge.residual),
+                  }),
+                ),
             ),
           }
         },
@@ -220,13 +334,13 @@ export const reconcileTwoReports: Runnable = {
         emptyBecause: 'Nothing was handed to this agent, so there is no chain to walk.',
 
         runsWhen: {
-          only: 'Runs only for the terms the two actually read differently',
+          only: 'Runs only for the terms that did not come out clean',
           needed: (given) => disputed(given).length > 0,
           otherwise: ({ answers, estate, period }) => {
             const shared = sharedTerms(estate, one(answers, 'left'), one(answers, 'right'), period).length
             return shared === 0
               ? `these two ask for nothing in common at ${periodLabel(period)}, so there is no bridge to walk.`
-              : `the two read all ${shared} shared ${shared === 1 ? 'term' : 'terms'} the same way at ${periodLabel(period)}, so there is no bridge to walk.`
+              : `all ${shared} shared ${shared === 1 ? 'term is' : 'terms are'} read the same way and every difference between them is named, so there is nothing left to trace.`
           },
         },
 
@@ -345,30 +459,57 @@ export const reconcileTwoReports: Runnable = {
         emptyBecause: 'The two agree on every term they share, so there is no reading to settle.',
 
         answers: (given): AgentAnswer => {
-          const { estate, period } = given
+          const { answers, estate, period } = given
+          const left = one(answers, 'left')
+          const right = one(answers, 'right')
 
           const rows: ResultRow[] = disputed(given).map((termId) => {
             const term = termById(termId)
+            const inForce = estate.approvedAsAt(term, period)
+            /*
+              A TERM REACHES THIS AGENT FOR TWO DIFFERENT REASONS NOW.
+
+              Either the two read it differently, which is a reading to settle
+              and the thing this agent exists for — or the populations differ by
+              something nothing names, which is not a reading at all. Saying
+              *at least one of these two departs from the lexicon* about the
+              second would be this agent inventing a disagreement to explain a
+              number, which is the precise move the whole situation argues
+              against.
+            */
+            const departs = partedFor(estate, left, right, termId, period) !== null
 
             return {
               id: `settle:${termId}`,
               about: termId,
               says: `${term.name} — ${
-                estate.approvedAsAt(term, period)
-                  ? `the lexicon wording is in force at ${periodLabel(period)} and at least one of these two departs from it.`
-                  : `nobody has agreed a wording for it at all, so neither report is departing from anything.`
+                !inForce
+                  ? 'nobody has agreed a wording for it at all, so neither report is departing from anything.'
+                  : departs
+                    ? `the lexicon wording is in force at ${periodLabel(period)} and at least one of these two departs from it.`
+                    : `the lexicon wording is in force at ${periodLabel(period)} and neither of these two departs from it, so what separates them is not a matter of meaning.`
               }`,
               cells: [
-                estate.approvedAsAt(term, period) ? 'In force, and departed from' : 'Nobody has agreed one',
+                !inForce ? 'Nobody has agreed one'
+                : departs ? 'In force, and departed from'
+                : 'In force, and neither departs',
               ],
-              standing: 'decide',
-              proposal: estate.proposalById(`term-approval:${termId}`, period),
+              /*
+                Nothing to settle where the wording is in force and neither
+                report departs from it. Three buttons under a row this agent has
+                nothing to propose about would be the environment asking for a
+                decision it cannot record.
+              */
+              standing: inForce && !departs ? undefined : 'decide',
+              proposal: inForce && !departs ? null : estate.proposalById(`term-approval:${termId}`, period),
               notes: [],
             }
           })
 
+          const settle = rows.filter((row) => row.standing === 'decide').length
+
           return {
-            found: rows.length === 0 ? 'no reading left to settle' : `${rows.length} ${rows.length === 1 ? 'reading' : 'readings'} to settle`,
+            found: settle === 0 ? 'no reading left to settle' : `${settle} ${settle === 1 ? 'reading' : 'readings'} to settle`,
             rows,
           }
         },
@@ -380,6 +521,166 @@ export const reconcileTwoReports: Runnable = {
 /** The reports both dropdowns offer. The record's own ten. */
 function reportOptions(): FieldOption[] {
   return useCases.map((useCase) => ({ value: useCase.id, label: useCase.name }))
+}
+
+/**
+ * THE SPINE, OFFERED UNDER ITS OWN HEADINGS.
+ *
+ * The grouped option is what lets a list of twenty causes be chosen from
+ * without a widget written for it: the group is the heading, the axis is the
+ * option, and the shell has never heard of either. Every one of them carries
+ * the line that says what it means, because a person is being asked to commit
+ * to a cause and *netting* on its own is a word rather than a question.
+ *
+ * The ones the registers cannot size say so on the option itself, before
+ * anybody ticks them. A person who picks four causes and finds that three of
+ * them came back with no figure has been made to work for an answer the screen
+ * could have given them while they were choosing.
+ */
+function causeOptions(): FieldOption[] {
+  return AXES.map((axis) => ({
+    value: axis.id,
+    label: axis.label,
+    group: AXIS_GROUPS.find((group) => group.id === axis.group)?.label ?? '',
+    detail: axis.uncounted === null ? axis.detail : `${axis.detail} Nothing here can size it.`,
+  }))
+}
+
+/** A count of records as this environment prints one, grouped and named. */
+function records(count: number): string {
+  return `${count.toLocaleString('en-GB')} ${Math.abs(count) === 1 ? 'record' : 'records'}`
+}
+
+/**
+ * THE ONE CELL THE WHOLE SITUATION IS FOR, AND ITS FOUR READINGS.
+ *
+ * Two figures that already agreed, a difference wholly named, a remainder
+ * inside the band the declared precision gives, and a remainder nothing names.
+ * The first two are both a residual of nothing and they mean opposite things
+ * about the work — nobody explained anything against somebody explained all of
+ * it — so they are never printed the same way.
+ */
+function residualCell({ bridge }: TermBridge): string {
+  switch (bridge.ending) {
+    case 'nothing-to-explain':
+      return 'nothing to explain'
+    case 'explained':
+      return 'nil — all of it named'
+    case 'within-tolerance':
+      return `${records(bridge.residual)}, inside your band`
+    default:
+      return `${records(bridge.residual)}, named by nothing`
+  }
+}
+
+/**
+ * THE BRIDGE ITSELF, WHICH IS A TABLE AND BELONGS IN THE ROW.
+ *
+ * §8 says this is one of the three situations where the export **is** the thing
+ * the process exists for, rather than a copy of a screen — so what a row opens
+ * to has to be the artefact: every cause, what it is worth, and why, with the
+ * residual as the last line rather than as a caption. The cause somebody named
+ * themselves is marked as theirs, because in a bridge that is the line a
+ * reviewer goes to first.
+ */
+function bridgeNote({ left, right, bridge }: TermBridge): ResultNote {
+  const named = bridge.drivers.findIndex((driver) => driver.named === true)
+
+  return {
+    tone: 'plain',
+    says: `${left.useCaseName} at ${periodLabel(left.close)} against ${right.useCaseName} at ${periodLabel(right.close)}.`,
+    table: {
+      caption: `The bridge, ${records(left.counted)} to ${records(right.counted)}`,
+      head: ['Cause', 'What it is worth', 'Why'],
+      rows: [
+        ...bridge.drivers.map((driver) => [
+          driver.label,
+          driver.amount === null ? '—' : records(driver.amount),
+          driver.says,
+        ]),
+        ['Residual', records(bridge.residual), `${bridge.tolerance.says} ${ENDING_SAYS[bridge.ending]}`],
+      ],
+      ...(named === -1 ? {} : { mine: named }),
+    },
+  }
+}
+
+/**
+ * Where the two mean different things by the word, beside the bridge rather
+ * than inside it. The first divergence is already on the row's own line; these
+ * are the rest of them, which is where a term that parts company in two places
+ * at once puts its second one.
+ */
+function divergenceNotes(parted: Reconciliation | null): ResultNote[] {
+  return (parted?.divergences ?? []).map((divergence, at) => ({
+    tone: at === 0 ? ('conflict' as const) : ('plain' as const),
+    says: `${divergence.atLabel} — ${divergence.says}`,
+    detail:
+      divergence.since === null
+        ? undefined
+        : `It has read this way since ${periodLabel(divergence.since)}.`,
+  }))
+}
+
+/**
+ * The estate's own reconciliation of exactly this pair on one term, or nothing.
+ *
+ * Read by two agents in this chain, so it is written once: a second expression
+ * of *do these two depart from each other* would eventually have the mapping
+ * agent settling a reading the bridge above it says nobody departs from.
+ */
+function partedFor(
+  estate: Estate,
+  left: string,
+  right: string,
+  termId: string,
+  period: Period,
+): Reconciliation | null {
+  return (
+    estate
+      .reconciliationsFor(termId, period)
+      .find(
+        (row) =>
+          (row.left.useCaseId === left && row.right.useCaseId === right) ||
+          (row.left.useCaseId === right && row.right.useCaseId === left),
+      ) ?? null
+  )
+}
+
+/**
+ * THE CAUSE SOMEBODY NAMED THEMSELVES, WITH OR WITHOUT A FIGURE.
+ *
+ * A figure that will not parse is no figure rather than nought, and the
+ * difference matters: nought is a cause that turned out to account for nothing,
+ * and no figure is a cause nobody could size. An empty box is the second.
+ */
+function ownCause(answers: Readonly<Record<string, string | string[]>>) {
+  const label = one(answers, 'otherCause')
+  if (label.trim() === '') return null
+
+  const typed = one(answers, 'otherAmount').replace(/[\s,]/g, '')
+  const amount = typed === '' ? Number.NaN : Number(typed)
+
+  return { label, amount: Number.isFinite(amount) ? amount : null }
+}
+
+/**
+ * THE BAND THE RESIDUAL IS JUDGED INSIDE, OUT OF WHAT THIS BANK REGISTERED.
+ *
+ * §5's *declared precision*, doing the work §9 says it has been doing all
+ * along. The person chooses whether the reconciliation is judged exactly or
+ * inside an interval; what that interval **is** is not theirs to choose here,
+ * because it is the precision they registered, and a band typed beside the
+ * figure it is judging would be a tolerance somebody set to fit the answer.
+ */
+function toleranceOf(
+  answers: Readonly<Record<string, string | string[]>>,
+  known: Parameters<typeof chosen>[0],
+): Tolerance {
+  return toleranceFrom(
+    one(answers, 'tolerance') === 'exact' ? 'exact' : 'declared-precision',
+    chosen(known, 'declared-precision'),
+  )
 }
 
 /**

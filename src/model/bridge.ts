@@ -118,7 +118,13 @@ export const AXES: readonly Axis[] = [
     group: 'perimeter',
     label: 'Consolidation scope',
     detail: 'The two are consolidated on different bases — accounting against prudential, say.',
-    uncounted: NOTHING_MEASURES_IT,
+    /*
+      The basis is registered once for the bank rather than once per report, so
+      there is nothing here that could say these two are consolidated
+      differently — let alone what the difference is worth.
+    */
+    uncounted:
+      'This bank registers one consolidation basis, not one per report, so nothing here can say these two are consolidated differently.',
   },
   {
     id: 'reporting-unit',

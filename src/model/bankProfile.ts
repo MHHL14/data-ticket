@@ -119,8 +119,21 @@ export const bankProfileFields: readonly Field[] = [
     label: 'Legal entities in scope',
     kind: 'multi',
     required: true,
-    readBy: ['availability-readiness', 'dq-monitoring', 'sourcing-agreement-consistency'],
-    why: 'Availability, quality and delivery are each answered per entity, so this is the population those answers are about',
+    /*
+      And the reconciliation agent, added last and for a reason that took a
+      broken figure to find. A bridge between two reports is a difference
+      between two populations, and a population counted over the entities this
+      record happens to hold rather than over the ones this bank consolidates is
+      a population of a different bank. The reporting unit is one of the axes
+      §6.6 says two reports part company on; it cannot be one without this.
+    */
+    readBy: [
+      'availability-readiness',
+      'dq-monitoring',
+      'sourcing-agreement-consistency',
+      'reconciliation-explanation',
+    ],
+    why: 'Availability, quality and delivery are each answered per entity, and a bridge between two reports is counted over the same population',
     /* The bank's own entity register, which this estate holds. */
     options: { from: 'register', register: 'entities' },
   },
