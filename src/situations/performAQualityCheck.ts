@@ -1,9 +1,10 @@
 import type { AgentAnswer, FieldOption, ResultRow, Runnable } from '../model/actions'
 import { chainRun, handedOn, type ChainInput } from '../model/chain'
 import { attributeById } from '../model/attributes'
-import { ruleById, rulesForAttributeAsAt } from '../model/dqRules'
+import { dqRules, ruleById, rulesAsAt, rulesForAttributeAsAt } from '../model/dqRules'
 import { notRunIn } from '../model/dqRuns'
-import { entityById } from '../model/entities'
+import { costOfLeavingOpen } from '../model/conservatism'
+import { deliversIn, entities, entityById } from '../model/entities'
 import { lineageNodeId } from '../model/nodeIds'
 import { periodLabel, type Period } from '../model/periods'
 import type { QualitySummary } from '../derive/quality'
@@ -33,8 +34,17 @@ import { carrying, chosenMany, knownBy } from './shared'
  *
  * **What an unresolved deviation costs is capital, not effort.** A deviation
  * left open is to be addressed *"by an additional margin of conservatism"* in
- * the risk quantification. That consequence belongs against the decision, and
- * it is Task 11's along with the rest of §6.5's own field list.
+ * the risk quantification. That consequence sits against the decision, on the
+ * row, naming the quantifications the datum actually reaches — and saying
+ * plainly that nothing here sizes the margin, because there is no capital model
+ * in this environment and inventing a figure for one would be the single thing
+ * it may never do. See `model/conservatism.ts`.
+ *
+ * **And the three kinds of row are three different claims.** A check that fell.
+ * A check that had nothing to read, because no register delivers the datum. And
+ * a book that was not there at all — which did not fail, did not pass, and did
+ * not run. The third is the one a screen gets wrong by rounding, and getting it
+ * wrong puts invented failure in front of a reader.
  */
 
 const FELL = ['the attribute that fell', 'the check that fell', 'how large the deviation is'] as const
@@ -53,7 +63,9 @@ const FELL = ['the attribute that fell', 'the check that fell', 'how large the d
  * character neither an id nor an entity contains, and a break is named by
  * looking its two halves up rather than by carrying a label around.
  */
-function breakId(kind: 'fell' | 'not-run', ruleId: string, entityId: string): string {
+type BreakKind = 'fell' | 'not-run' | 'not-live'
+
+function breakId(kind: BreakKind, ruleId: string, entityId: string): string {
   return `${kind}|${ruleId}|${entityId}`
 }
 
@@ -67,15 +79,31 @@ function breakId(kind: 'fell' | 'not-run', ruleId: string, entityId: string): st
  * completeness check and the timeliness check on the same book.
  */
 function nameOfBreak(id: string): string {
-  const [, ruleId = '', entityId = ''] = id.split('|')
-  const rule = ruleById(ruleId)
+  const [kind = '', ruleId = '', entityId = ''] = id.split('|')
 
+  /*
+    THE BOOK THAT WAS NOT THERE IS ONE ROW, NOT FORTY.
+
+    A book that had not onboarded did not run any of the checks in force that
+    month, and drawing one row per check would put forty identical lines in
+    front of a reader whose whole content is a single fact about the entity. So
+    it is named by the entity, and how many checks were standing that month is a
+    figure in its cells.
+  */
+  if (kind === 'not-live') return entityById(entityId).name
+
+  const rule = ruleById(ruleId)
   return `${attributeById(rule.attributeId).name} at ${entityById(entityId).name} — ${rule.category}`
 }
 
-/** The attribute a break is on, which is what the two agents after monitoring read. */
+/**
+ * The attribute a break is on, which is what the two agents after monitoring
+ * read. Empty on the row about a book that was not there: that row is about an
+ * entity rather than about a datum, and nothing downstream is handed it.
+ */
 function attributeOfBreak(id: string): string {
-  return ruleById(id.split('|')[1] ?? '').attributeId
+  const ruleId = id.split('|')[1] ?? ''
+  return ruleId === '' ? '' : ruleById(ruleId).attributeId
 }
 
 /**
@@ -91,9 +119,37 @@ function attributeOfBreak(id: string): string {
 function theMonthsBreaks(given: ChainInput) {
   const scope = chosenMany(given.known, 'legal-entities')
   const inScope = (entityId: string) => scope.length === 0 || scope.includes(entityId)
+  const everywhere = scope.length === 0 ? entities.map((entity) => entity.id) : scope
+
+  /*
+    THE RULE SET OF THAT CLOSE, AND NOT THE ONE THE BOOK HOLDS TODAY.
+
+    §6.5's first hard claim, and it is read here so that every count below is
+    read off one set. The runs the estate holds were generated against the rules
+    in force at each month, so the deviations were always right; what was not
+    right was everything derived beside them — how many checks a book that was
+    not there did not run, and the sentence at the top saying which rule set the
+    close was judged against. Applying today's thirty-one extra checks to
+    January 2023 would fail a month against a standard nobody had written.
+  */
+  const inForce = rulesAsAt(given.period)
 
   return {
     scope,
+    /** Every entity this run is about: the registered perimeter, or the estate where none is. */
+    population: everywhere,
+    inForce,
+    writtenSince: dqRules.length - inForce.length,
+    /*
+      A BOOK THAT WAS NOT THERE, WHICH IS NEITHER A PASS NOR A FAILURE.
+
+      An entity inside the perimeter that had not onboarded by that close ran
+      nothing at all. It is not in the estate's runs — there was nothing to
+      generate a run from — so without this it is not on the screen either, and
+      a reader looking at five books they registered would count four and be
+      told nothing about the fifth. Reported as *not run*, never as *failed*.
+    */
+    notLive: everywhere.filter((entityId) => !deliversIn(entityById(entityId), given.period)),
     deviations: given.estate.openDeviations(given.period).filter((deviation) => inScope(deviation.entityId)),
     /*
       AND A CHECK THAT COULD NOT RUN IS NOT A CHECK THAT FAILED.
@@ -177,7 +233,7 @@ export const performAQualityCheck: Runnable = {
 
         answers: (given): AgentAnswer => {
           const { estate, period } = given
-          const { scope, deviations, missed } = theMonthsBreaks(given)
+          const { population, deviations, missed, notLive, inForce, writtenSince } = theMonthsBreaks(given)
           /*
             THE MONTH'S RUNS, OVER THE PERIMETER THIS BANK REGISTERED.
 
@@ -189,7 +245,7 @@ export const performAQualityCheck: Runnable = {
             listing what fell in two entities. One population, counted once, and
             an entity that was not asked about is not in either half.
           */
-          const summary = summarised(estate, scope, period)
+          const summary = summarised(estate, population, period, inForce.length)
 
           const rows: ResultRow[] = deviations.map((deviation) => ({
             id: breakId('fell', deviation.ruleId, deviation.entityId),
@@ -219,7 +275,25 @@ export const performAQualityCheck: Runnable = {
             */
             standing: 'decide',
             proposal: estate.deviationProposalById(estate.deviationId(deviation), period),
-            notes: [],
+            /*
+              WHAT LEAVING IT OPEN COSTS, AGAINST THE DECISION RATHER THAN
+              ANYWHERE ELSE.
+
+              A deviation reported as a task has told a reader it costs an
+              afternoon. The same deviation reported against the returns it
+              feeds has told them it costs capital every quarter it stays open,
+              which is true and is the reason to settle it today. It is a note
+              rather than a cell because it names the quantifications it reaches
+              — a list, at whatever length that list turns out to be — and a
+              cell holding a list is a card wearing a table's markup.
+            */
+            notes: [
+              {
+                tone: 'warn' as const,
+                says: costOfLeavingOpen(deviation.consumers, deviation.takingAnExtract).says,
+                detail: costOfLeavingOpen(deviation.consumers, deviation.takingAnExtract).cannotSay,
+              },
+            ],
           }))
 
           const couldNotRun: ResultRow[] = missed.map((run) => ({
@@ -235,6 +309,38 @@ export const performAQualityCheck: Runnable = {
             proposal: null,
             notes: [],
           }))
+
+          /*
+            AND THE BOOKS THAT WERE NOT THERE, ONE ROW EACH.
+
+            Not one row per check, because the whole content of forty of them
+            would be the same single fact about the entity. What each row
+            carries instead is how many checks were standing that month — which
+            is the size of what is unanswered for that book, and the figure a
+            reader needs to know how much of the close is missing rather than
+            merely that some of it is.
+          */
+          const notThere: ResultRow[] = (one(given.answers, 'floor') === 'all' ? notLive : []).map(
+            (entityId) => ({
+              id: breakId('not-live', '', entityId),
+              about: breakId('not-live', '', entityId),
+              says: `${entityById(entityId).name} was not delivering at ${periodLabel(period)}, so not one of the ${inForce.length} checks in force could read anything at it. It did not fail them — it did not run them.`,
+              cells: [
+                'it did not run',
+                `nothing was checked, of ${inForce.length}`,
+                `it began delivering in ${periodLabel(entityById(entityId).onboardedAt)}`,
+              ],
+              /*
+                It needs somebody, and what it needs is a judgement about the
+                perimeter rather than about a book: an entity registered as in
+                scope that was not delivering is either the perimeter being
+                wrong for this close or a close somebody cannot report on.
+              */
+              standing: 'decide',
+              proposal: null,
+              notes: [],
+            }),
+          )
 
           /*
             THE CLEAN MONTH IS AN ANSWER, AND IT IS NOT THREE NOUGHTS.
@@ -254,6 +360,22 @@ export const performAQualityCheck: Runnable = {
           const notRunSays =
             'an entity that was not delivering did not fail, it did not run'
 
+          /*
+            WHICH RULE SET THE CLOSE WAS JUDGED AGAINST, SAID ONCE AND COUNTED.
+
+            The claim §6.5 makes and the one a reader of an old month cannot
+            check for themselves: the checks read at a close are the ones that
+            were in force at it. Said as the two figures rather than as a
+            promise — this many stood then, this many have been written since
+            and are not applied backwards — because a promise is what every
+            monitoring tool in this trade already makes.
+          */
+          const readOn = `Read on the ${inForce.length} checks in force at ${periodLabel(period)}${
+            writtenSince === 0
+              ? ', which is every check the book holds'
+              : `, not the ${writtenSince} written since`
+          }.`
+
           return {
             found:
               summary.checked === 0 ? ran
@@ -261,15 +383,15 @@ export const performAQualityCheck: Runnable = {
               : ran,
             headline:
               summary.checked === 0
-                ? `Nothing ran at ${periodLabel(period)} over the perimeter you registered.`
+                ? `Nothing ran at ${periodLabel(period)} over the perimeter you registered. ${readOn}`
                 : summary.deviated === 0
                 ? `Every one of the ${summary.checked} checks that ran at ${periodLabel(period)} passed.${
                     summary.notRun === 0 ? '' : ` ${summary.notRun} could not run at all — ${notRunSays}.`
-                  }`
+                  } ${readOn}`
                 : `${summary.deviated} of ${summary.checked} checks that ran at ${periodLabel(period)} deviated.${
                     summary.notRun === 0 ? '' : ` ${summary.notRun} could not run at all — ${notRunSays}.`
-                  }`,
-            rows: [...rows, ...couldNotRun],
+                  } ${readOn}`,
+            rows: [...rows, ...couldNotRun, ...notThere],
             hands: handedOn(
               'attributes a check fell on',
               [...FELL],
@@ -454,20 +576,34 @@ export const performAQualityCheck: Runnable = {
 }
 
 /**
- * The month's checks over a perimeter, added up per entity.
+ * THE MONTH'S CHECKS OVER A PERIMETER, ADDED UP PER ENTITY.
  *
  * The estate answers this per entity and for the whole estate, and neither of
  * those is what a chain working inside a registered perimeter is asking. Adding
  * the per-entity answers is the same arithmetic the estate-wide one does, over
  * the entities somebody actually named — and an empty perimeter has excluded
- * nobody, so it is the estate-wide answer.
+ * nobody, so it is added up over every entity instead.
+ *
+ * **And the books that were not there are added in by hand, because nothing
+ * else could add them.** The estate holds a run for every check that met a book;
+ * a book that had not onboarded produced no runs at all, so counting only what
+ * the estate holds reports a close over four entities under a heading naming
+ * five. What did not run there is the whole rule set of that close — which is
+ * why the figure is the rules in force and not the rules the book holds today.
  */
-function summarised(estate: Estate, scope: readonly string[], period: Period): QualitySummary {
-  if (scope.length === 0) return estate.qualityAsAt(period)
-
-  return scope.reduce<QualitySummary>(
+function summarised(
+  estate: Estate,
+  population: readonly string[],
+  period: Period,
+  inForce: number,
+): QualitySummary {
+  return population.reduce<QualitySummary>(
     (total, entityId) => {
-      const here = estate.qualityForEntity(entityId, period)
+      const live = deliversIn(entityById(entityId), period)
+      const here = live
+        ? estate.qualityForEntity(entityId, period)
+        : { checked: 0, passed: 0, deviated: 0, notRun: inForce }
+
       return {
         period,
         checked: total.checked + here.checked,

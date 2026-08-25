@@ -3,11 +3,15 @@ import { EMPTY_SESSION, withBankProfileValue, withDecision, withDemand, type Ses
 import type { BankProfileFieldId } from '../model/bankProfile'
 import type { FieldValue } from '../model/fields'
 import { decide } from '../model/proposals'
-import { CURRENT_PERIOD, periodLabel, periods } from '../model/periods'
+import { CURRENT_PERIOD, inForceAsAt, periodLabel, periods, type Period } from '../model/periods'
 import { library } from '../model/policyLibrary'
 import { lineageNodeId } from '../model/nodeIds'
 import { sources } from '../model/sources'
 import { useCaseById, useCases } from '../model/useCases'
+import { deliversIn, entityById } from '../model/entities'
+import { dqRules, ruleById, rulesAsAt } from '../model/dqRules'
+import { costOfLeavingOpen } from '../model/conservatism'
+import { chosenMany } from './shared'
 import { attributes } from '../model/attributes'
 import { unsourcedAttributes } from '../model/sources'
 import { lookBackWindow, retrospection } from '../model/retrospection'
@@ -58,6 +62,24 @@ function work(
     session,
     subject,
     outcome: run.runs.run({ answers, known, estate: estateWith(session), period: AT, subject }),
+  }
+}
+
+/**
+ * THE SAME RUN, STOOD IN A DIFFERENT MONTH.
+ *
+ * The month a situation is asked about is the month every agent in it runs at —
+ * the shell reads it off the one period field a declaration may carry — so a
+ * claim about an old close has to be checked with the whole run standing there,
+ * not with an old month in an answer and the agents still reading today.
+ */
+function workAt(situationId: string, answers: Record<string, string | string[]>, period: Period) {
+  const run = situationRunFor(situationId)!
+  const known = run.runs.knows?.prefill(estateWith(EMPTY_SESSION).bankProfile()) ?? {}
+
+  return {
+    run,
+    outcome: run.runs.run({ answers, known, estate: estateWith(EMPTY_SESSION), period, subject: null }),
   }
 }
 
@@ -826,5 +848,198 @@ describe('what only this bank knows moves a figure', () => {
     const criticality = run.runs.knows!.fields.find((field) => field.id === 'criticality')!
 
     expect(criticality.warning ?? '').toContain('No formula')
+  })
+})
+
+/* ========================================================================= */
+/*  FIVE · THE CHECKS A CLOSE IS READ ON ARE THE CHECKS THAT STOOD AT IT     */
+/* ========================================================================= */
+
+/**
+ * §6.5's first hard claim, and the one that is invisible until somebody asks
+ * about an old month. Applying today's rule set to January 2023 does not give a
+ * stale picture, it gives an **untrue** one: rules were written over time, and
+ * a month judged against checks nobody had written yet fails against a standard
+ * that did not exist. Everything here is about an old close, because at the
+ * latest close the claim is true and unfalsifiable.
+ */
+describe('an old close is read on the rules that stood at it', () => {
+  /** Far enough back that a third of the book's checks had not been written. */
+  const OLD = '2023-01' as Period
+
+  const ALL = { period: OLD, floor: 'all' }
+
+  test('the rule set of an old close is genuinely smaller than the book', () => {
+    expect(rulesAsAt(OLD).length).toBeLessThan(dqRules.length)
+  })
+
+  test('the block says which rule set it read, and how many it left out', () => {
+    const { outcome } = workAt('perform-a-quality-check', ALL, OLD)
+    const headline = outcome['dq-monitoring']?.headline ?? ''
+
+    expect(headline).toContain(`${rulesAsAt(OLD).length} checks in force`)
+    expect(headline).toContain(`${dqRules.length - rulesAsAt(OLD).length} written since`)
+  })
+
+  /**
+   * And the property the sentence is standing in for. Not one row anywhere in
+   * the answer may rest on a check that had not been written at that close —
+   * including the rows about entities that were not there, which is where a
+   * careless author reaches for the whole book because there is no run to read.
+   */
+  test('no row at an old close rests on a check written after it', () => {
+    const { outcome } = workAt('perform-a-quality-check', ALL, OLD)
+    const named = rowsOf(outcome, 'dq-monitoring')
+      .map((row) => (row.about ?? '').split('|')[1] ?? '')
+      .filter((ruleId) => ruleId !== '')
+
+    expect(named.length).toBeGreaterThan(0)
+    for (const ruleId of named) {
+      expect(inForceAsAt(ruleById(ruleId).inForceFrom, OLD), ruleId).toBe(true)
+    }
+  })
+})
+
+/* ========================================================================= */
+/*  SIX · A BOOK THAT WAS NOT THERE DID NOT FAIL                             */
+/* ========================================================================= */
+
+/**
+ * The second of §6.5's hard claims, and the one that puts invented failure in
+ * front of a reader when it is got wrong. An entity that was not delivering at
+ * a close did not fail its checks — it did not run them — and reporting it as
+ * missing is the difference between a finding and a slander.
+ */
+describe('an entity that was not delivering reports not run, never failed', () => {
+  const OLD = '2023-01' as Period
+
+  /** The entities inside the registered perimeter that had not onboarded by then. */
+  function absentAt(period: Period): string[] {
+    const perimeter = chosenMany(
+      situationRunFor('perform-a-quality-check')!.runs.knows!.prefill(estateWith(EMPTY_SESSION).bankProfile()),
+      'legal-entities',
+    )
+    return perimeter.filter((entityId) => !deliversIn(entityById(entityId), period))
+  }
+
+  test('the record has an entity inside the perimeter that was not delivering then', () => {
+    expect(absentAt(OLD).length).toBeGreaterThan(0)
+    expect(absentAt(AT)).toHaveLength(0)
+  })
+
+  test('it gets rows of its own, and not one of them says anything deviated', () => {
+    const { outcome } = workAt('perform-a-quality-check', { period: OLD, floor: 'all' }, OLD)
+    const rows = rowsOf(outcome, 'dq-monitoring')
+
+    for (const entityId of absentAt(OLD)) {
+      const mine = rows.filter((row) => (row.about ?? '').endsWith(`|${entityId}`))
+
+      expect(mine.length, entityId).toBeGreaterThan(0)
+      for (const row of mine) {
+        expect(row.cells?.[0], `${entityId} · ${row.id}`).toBe('it did not run')
+        expect(row.proposal, `${entityId} · ${row.id}`).toBeNull()
+      }
+    }
+  })
+
+  /**
+   * AND THE COUNT AT THE TOP CARRIES IT WHATEVER THE FLOOR IS SET TO.
+   *
+   * The floor decides what is drawn, never what is true. A reader looking only
+   * at deviations still has to be told that a book they registered was not
+   * there, or the pass rate above the table is a pass rate of a smaller bank
+   * than the one they asked about.
+   */
+  test('the sentence above the table counts them as not run at either floor', () => {
+    const shown = workAt('perform-a-quality-check', { period: OLD, floor: 'all' }, OLD)
+    const hidden = workAt('perform-a-quality-check', { period: OLD, floor: 'errors' }, OLD)
+
+    const notRun = (outcome: ActionOutcome) =>
+      Number(/(\d+) could not run/.exec(outcome['dq-monitoring']?.headline ?? '')?.[1] ?? '-1')
+
+    /*
+      The whole rule set of that close, per book that was not there, on top of
+      what the estate's own runs report for the books that were. Asserted as
+      that sum rather than as "more than none", because the failure this test
+      exists to catch is the absent books being left out of the count while
+      still being drawn as rows underneath it.
+    */
+    const estate = estateWith(EMPTY_SESSION)
+    const perimeter = chosenMany(
+      situationRunFor('perform-a-quality-check')!.runs.knows!.prefill(estate.bankProfile()),
+      'legal-entities',
+    )
+    const fromTheRuns = perimeter
+      .filter((entityId) => deliversIn(entityById(entityId), OLD))
+      .reduce((total, entityId) => total + estate.qualityForEntity(entityId, OLD).notRun, 0)
+
+    expect(notRun(shown.outcome)).toBe(fromTheRuns + absentAt(OLD).length * rulesAsAt(OLD).length)
+    expect(notRun(hidden.outcome)).toBe(notRun(shown.outcome))
+    expect(rowsOf(hidden.outcome, 'dq-monitoring').length).toBeLessThan(
+      rowsOf(shown.outcome, 'dq-monitoring').length,
+    )
+  })
+})
+
+/* ========================================================================= */
+/*  SEVEN · A DEVIATION GETS A DECISION, AND LEAVING IT OPEN COSTS CAPITAL   */
+/* ========================================================================= */
+
+describe('what a deviation asks of somebody, and what leaving it costs', () => {
+  function deviationRows() {
+    const { outcome } = work('perform-a-quality-check', { period: AT, floor: 'errors' })
+    return rowsOf(outcome, 'dq-monitoring').filter((row) => (row.about ?? '').startsWith('fell|'))
+  }
+
+  test('every deviation carries the three decisions §6.5 names, in its own words', () => {
+    const rows = deviationRows()
+    expect(rows.length).toBeGreaterThan(0)
+
+    for (const row of rows) {
+      expect(row.proposal, row.id).not.toBeNull()
+      expect(row.proposal!.wording?.accept).toBe('Correct it')
+      expect(row.proposal!.wording?.adjust).toBe('Re-request the delivery')
+      expect(row.proposal!.wording?.reject).toBe('Accept it, with a reason')
+    }
+  })
+
+  /**
+   * THE SENTENCE NO QUALITY DASHBOARD IN THIS TRADE CARRIES.
+   *
+   * An open item is to be addressed in the risk quantification by an additional
+   * margin of conservatism. It costs capital, not an afternoon — and the claim
+   * is only a claim if the environment can say which quantification it lands
+   * in, which is a fact about what is downstream of that particular datum.
+   */
+  test('an unresolved deviation says what it costs, and names where the margin lands', () => {
+    const rows = deviationRows()
+    const deviations = estateWith(EMPTY_SESSION).openDeviations(AT)
+
+    let named = 0
+
+    for (const row of rows) {
+      const [, ruleId = '', entityId = ''] = (row.about ?? '').split('|')
+      const deviation = deviations.find((one) => one.ruleId === ruleId && one.entityId === entityId)!
+      const cost = costOfLeavingOpen(deviation.consumers, deviation.takingAnExtract)
+
+      const note = row.notes.find((one) => one.says.includes('margin of conservatism'))
+      expect(note, row.id).toBeDefined()
+
+      for (const useCaseId of cost.quantifications) {
+        expect(note!.says, row.id).toContain(useCaseById(useCaseId).name)
+      }
+      if (cost.quantifications.length > 0) named += 1
+    }
+
+    /* And it is not one fixed sentence: at least one of them lands somewhere. */
+    expect(named).toBeGreaterThan(0)
+  })
+
+  /** And it never claims to know how large that margin should be. */
+  test('nothing anywhere sizes the margin', () => {
+    for (const row of deviationRows()) {
+      const note = row.notes.find((one) => one.says.includes('margin of conservatism'))!
+      expect(note.detail ?? '', row.id).toContain('no capital model')
+    }
   })
 })
