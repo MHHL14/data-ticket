@@ -88,11 +88,37 @@ export const defineSourceImpact: Runnable = {
       },
     ],
 
+    /*
+      WHAT ONE ROW OF THIS ANSWER IS ABOUT.
+
+      An element this register is the record for. The impact agent says what
+      each one reaches, the lineage agent walks the path forward from it, and
+      the agreement agent says how much of it the suppliers already provide for
+      — three questions about one element.
+
+      **Two of the three work at another grain**, and neither is allowed to
+      change what the table is about. A blast radius is products and reports, a
+      delivery arrangement is per supplier, and both are counted into the
+      element's row and named in the note it opens to. A table cannot be about
+      three things at once; what it can do is carry all three readings of one.
+    */
+    about: { column: 'Element', name: (id) => attributeById(id).name },
+
     agents: [
       {
         capabilityId: 'impact-of-sourcing-change',
         reads: 'the registrations, the physical model and the graph downstream of this register',
         doing: 'walking the graph forwards from the register',
+        /*
+          HOW FAR EACH ELEMENT REACHES, AND HOW MUCH OF THAT IS SOMEBODY ELSE'S
+          OBLIGATION.
+
+          The two questions a reader arrives with. What each thing downstream
+          *is* — a product, a consumer data set, a report — is in the list the
+          row opens to rather than in a column, because it is a property of the
+          things reached and not of the element that reaches them.
+        */
+        columns: ['What it reaches', 'What is on a deadline'],
         title: 'What depends on this register',
         lead: 'The blast radius, counted through the graph rather than read off a list somebody maintains. The regulatory reports are named as such: they are the ones with a submission date attached.',
         emptyBecause:
@@ -101,25 +127,69 @@ export const defineSourceImpact: Runnable = {
         answers: ({ answers, estate, period }): AgentAnswer => {
           const impact = estate.changeImpact(one(answers, 'origin'), period)
 
-          const rows: ResultRow[] = [...impact.attributes, ...impact.products, ...impact.dataSets, ...impact.reports].map(
-            (row): ResultRow => ({
-              id: `${row.kind}:${row.id}`,
-              says: `${row.name} — ${KIND[row.kind]}${row.regulatory ? ', and it is a regulatory obligation' : ''}.`,
-              /*
-                A HETEROGENEOUS LIST IS THE CASE A TABLE WAS INVENTED FOR.
+          /*
+            THE BLAST RADIUS OF ONE ELEMENT RATHER THAN OF THE WHOLE REGISTER.
 
-                Four kinds of thing in one list, and the question a reader
-                arrives with is *how far does this reach and how much of it is
-                somebody's obligation*. Both are columns; neither is findable by
-                reading down a column of sentences that each begin with a
-                different name.
-              */
-              cells: [row.name, KIND_NAMES[row.kind] ?? row.kind, row.regulatory ? 'Regulatory' : 'Not regulatory'],
-              standing: row.regulatory ? 'decide' : undefined,
+            The same walk, taken from each element the register is the record
+            for. The register's own answer deduplicates the products and reports
+            that two of its elements share, so a reader looking down the column
+            for the one element that reaches a regulatory return would otherwise
+            be reading a figure that belonged to the register as a whole.
+          */
+          const reached = impact.attributes.map((row) => ({
+            row,
+            reach: estate.changeImpact(lineageNodeId('attribute', row.id), period),
+          }))
+
+          const rows: ResultRow[] = reached.map((entry): ResultRow => {
+            const downstream = [...entry.reach.products, ...entry.reach.dataSets, ...entry.reach.reports]
+            const onADeadline = entry.reach.reports.filter((report) => report.regulatory)
+
+            return {
+              id: `attribute:${entry.row.id}`,
+              about: entry.row.id,
+              says: `${entry.row.name} — ${KIND['attribute']}, and ${
+                downstream.length === 0
+                  ? 'nothing downstream reads it'
+                  : `${downstream.length} ${downstream.length === 1 ? 'thing' : 'things'} downstream ${downstream.length === 1 ? 'reads' : 'read'} it`
+              }.`,
+              cells: [
+                downstream.length === 0
+                  ? 'nothing reads it'
+                  : `${downstream.length} ${downstream.length === 1 ? 'thing' : 'things'}`,
+                onADeadline.length === 0
+                  ? 'nothing on a deadline'
+                  : `${onADeadline.length} ${onADeadline.length === 1 ? 'report' : 'reports'}`,
+              ],
+              standing: onADeadline.length === 0 ? undefined : 'decide',
               proposal: null,
-              notes: [],
-            }),
-          )
+              notes:
+                downstream.length === 0
+                  ? []
+                  : [
+                      {
+                        tone: onADeadline.length === 0 ? ('plain' as const) : ('warn' as const),
+                        says:
+                          onADeadline.length === 0
+                            ? `${downstream.length} ${downstream.length === 1 ? 'thing reads' : 'things read'} ${entry.row.name.toLowerCase()}, and not one of them is regulatory.`
+                            : `${onADeadline.length} of the ${downstream.length} things reading ${entry.row.name.toLowerCase()} ${onADeadline.length === 1 ? 'is' : 'are'} regulatory.`,
+                        detail:
+                          onADeadline.length === 0
+                            ? undefined
+                            : 'A regulatory report has a submission date attached, so what moves here moves against a date somebody else set.',
+                        table: {
+                          caption: `What reads ${entry.row.name}`,
+                          head: ['What it reaches', 'What kind of thing', 'Obligation'],
+                          rows: downstream.map((row) => [
+                            row.name,
+                            KIND_NAMES[row.kind] ?? row.kind,
+                            row.regulatory ? 'Regulatory' : 'Not regulatory',
+                          ]),
+                        },
+                      },
+                    ],
+            }
+          })
 
           return {
             found:
@@ -135,7 +205,6 @@ export const defineSourceImpact: Runnable = {
                         }`
                   }`,
             headline: impact.says,
-            columns: ['What it reaches', 'What kind of thing', 'Obligation'],
             rows,
             hands: handedOn(
               'attributes this register feeds',
@@ -157,6 +226,18 @@ export const defineSourceImpact: Runnable = {
         takesFrom: ['impact-of-sourcing-change'],
         reads: 'the chain from each affected attribute forwards, and the places it cannot be read through',
         doing: 'walking each affected attribute downstream',
+        /*
+          THREE COUNTS PER PATH, WHICH IS WHAT A WALK COMES BACK WITH.
+
+          How far it goes, who is at the end of it — with the ones on an extract
+          nobody models counted separately, because they are the ones nothing
+          would tell — and how much of it cannot be read through. The last of
+          those is the one the sentence never said: the standing was set from
+          the breaks and the line beside it did not mention them, so a reader
+          could see *no citation* against a row whose own words gave no count to
+          check it against.
+        */
+        columns: ['Steps downstream', 'Who is served', 'Where it breaks'],
         title: 'The paths that run through this, and where they break',
         lead: 'A path with an undocumented step in it is a path nobody can explain to somebody outside the department — which is exactly what a source change forces you to do. The breaks are marked rather than smoothed over.',
         emptyBecause: 'Nothing was handed to this agent, so there is no path to walk.',
@@ -182,23 +263,13 @@ export const defineSourceImpact: Runnable = {
 
           const rows: ResultRow[] = walked.map((entry) => ({
             id: `walk:${entry.attributeId}`,
+            about: entry.attributeId,
             says: `${attributeById(entry.attributeId).name} — ${entry.walk.steps.length} ${entry.walk.steps.length === 1 ? 'step' : 'steps'} downstream, serving ${entry.walk.consumers.length} ${entry.walk.consumers.length === 1 ? 'consumer' : 'consumers'}${
               entry.walk.takingAnExtract.length === 0
                 ? ''
                 : ` — and ${entry.walk.takingAnExtract.length} more taking an extract nobody models`
             }.`,
-            /*
-              FOUR COUNTS PER PATH, WHICH IS WHAT A WALK COMES BACK WITH.
-
-              How far it goes, who is at the end of it, how many of those are on
-              an extract nobody models, and how much of it cannot be read
-              through. The last of those is the one the sentence never said —
-              the standing was set from the breaks and the line beside it did
-              not mention them — so a reader could see *uncited* against a row
-              whose own words gave no count to check it against.
-            */
             cells: [
-              attributeById(entry.attributeId).name,
               `${entry.walk.steps.length} ${entry.walk.steps.length === 1 ? 'step' : 'steps'}`,
               `${entry.walk.consumers.length} ${entry.walk.consumers.length === 1 ? 'consumer' : 'consumers'}${
                 entry.walk.takingAnExtract.length === 0 ? '' : `, ${entry.walk.takingAnExtract.length} on an extract`
@@ -225,7 +296,6 @@ export const defineSourceImpact: Runnable = {
                 : `${walked.length} ${walked.length === 1 ? 'path' : 'paths'} walked, ${
                     broken === 0 ? 'and not one of them breaks' : `${broken} of them with a break in them`
                   }`,
-            columns: ['Attribute', 'Steps downstream', 'Who is served', 'Where it breaks'],
             rows,
             hands: handedOn(
               'attributes whose path was walked',
@@ -250,8 +320,17 @@ export const defineSourceImpact: Runnable = {
         takesFrom: ['lineage-qa'],
         reads: 'the delivery agreements, the authorised source lists and the feed definitions, per entity you registered',
         doing: 'reading each supplier’s three documents against what is changing',
+        /*
+          HOW MANY OF THE SUPPLIERS ALREADY PROVIDE FOR THIS ELEMENT.
+
+          The arrangement is per supplier and the table is per element, so the
+          count is the cell and the suppliers are named in the note the row
+          opens to — with, beside each, how far its own three documents have
+          already drifted from each other before this change touches them.
+        */
+        columns: ['Suppliers providing it'],
         title: 'What each supplier arrangement would have to say',
-        lead: 'One row per supplier. There is no published notice period for warning a consumer that a source is changing — one precedent says ten working days, and the functional test is better than any number: long enough that they can object before it takes effect.',
+        lead: 'An arrangement is per supplier, so each element here is read against every one of them. There is no published notice period for warning a consumer that a source is changing — one precedent says ten working days, and the functional test is better than any number: long enough that they can object before it takes effect.',
         emptyBecause: 'No supplier is in the perimeter you registered, so there is no arrangement to read.',
 
         answers: (given): AgentAnswer => {
@@ -259,60 +338,71 @@ export const defineSourceImpact: Runnable = {
           const parcel = given.handed('lineage-qa')
           const scope = chosenMany(known, 'legal-entities')
 
-          const rows: ResultRow[] = scope.map((entityId) => {
-            const drift = estate.agreementDrift(entityId, period)
-            const provided = parcel.items.filter(
-              (item) => estate.amendmentFor(item.id, entityId, period, null).changes.length === 0,
-            ).length
+          const suppliers = scope.map((entityId) => ({ entityId, drift: estate.agreementDrift(entityId, period) }))
+
+          const rows: ResultRow[] = parcel.items.map((item) => {
+            const read = suppliers.map((supplier) => ({
+              ...supplier,
+              provides: estate.amendmentFor(item.id, supplier.entityId, period, null).changes.length === 0,
+            }))
+            const provided = read.filter((supplier) => supplier.provides).length
 
             return {
-              id: `supplier:${entityId}`,
-              says: `${entityById(entityId).name} — ${provided} of ${parcel.items.length} affected attributes are already provided for from ${periodLabel(period)}${
-                drift.length === 0
-                  ? ', and its three documents agree with each other'
-                  : `, and its three documents already disagree in ${drift.length} ${drift.length === 1 ? 'place' : 'places'}`
-              }.`,
-              /*
-                One row per supplier, and the two numbers on it are what the
-                row is for: how much of the change that supplier already
-                provides for, and how far its own three documents have already
-                drifted from each other before this change touches them.
-              */
-              cells: [
-                entityById(entityId).name,
-                `${provided} of ${parcel.items.length}`,
-                drift.length === 0
-                  ? 'they agree'
-                  : `${drift.length} ${drift.length === 1 ? 'place' : 'places'}`,
-              ],
-              standing: drift.length === 0 ? undefined : 'decide',
+              id: `arrangement:${item.id}`,
+              about: item.id,
+              says: `${attributeById(item.id).name} — ${provided} of ${read.length} supplier ${
+                read.length === 1 ? 'arrangement' : 'arrangements'
+              } already provide for it from ${periodLabel(period)}.`,
+              cells: [`${provided} of ${read.length}`],
+              standing: provided === read.length ? undefined : 'sourcing',
               proposal: null,
               notes:
-                drift.length === 0
+                read.length === 0
                   ? []
                   : [
                       {
-                        tone: 'warn',
-                        says: `${drift.length} ${drift.length === 1 ? 'place where the documents already disagree' : 'places where the documents already disagree'}.`,
-                        detail:
-                          'Not caused by this change and not fixed by it. Three documents describe one arrangement, are kept by three people, and nothing today compares them.',
+                        tone: 'plain' as const,
+                        says: `${read.length} supplier ${read.length === 1 ? 'arrangement carries' : 'arrangements carry'} ${attributeById(item.id).name.toLowerCase()}.`,
                         table: {
-                          caption: `Where the documents disagree for ${entityById(entityId).name}`,
-                          head: ['What disagrees', 'Between which two records'],
-                          rows: drift.map((row) => [row.what, row.between.join(' and ')]),
+                          caption: `What each supplier says about ${attributeById(item.id).name}`,
+                          head: ['Supplier', 'Already provides for it', 'Where its own documents disagree'],
+                          rows: read.map((supplier) => [
+                            entityById(supplier.entityId).name,
+                            supplier.provides ? 'yes' : 'no',
+                            supplier.drift.length === 0
+                              ? 'they agree'
+                              : `${supplier.drift.length} ${supplier.drift.length === 1 ? 'place' : 'places'}`,
+                          ]),
                         },
                       },
                     ],
             }
           })
 
-          const drifting = scope.filter((entityId) => estate.agreementDrift(entityId, period).length > 0).length
+          const drifting = suppliers.filter((supplier) => supplier.drift.length > 0)
 
           return {
             found: `${scope.length} supplier ${scope.length === 1 ? 'arrangement' : 'arrangements'} read, ${
-              drifting === 0 ? 'and every one of them internally consistent' : `${drifting} already inconsistent`
+              drifting.length === 0 ? 'and every one of them internally consistent' : `${drifting.length} already inconsistent`
             }`,
-            columns: ['Supplier', 'Already provided for', 'Where its own documents disagree'],
+            /*
+              AND THE DRIFT IS A FACT ABOUT THE SUPPLIERS RATHER THAN ABOUT ANY
+              ELEMENT.
+
+              Three documents describe one arrangement, are kept by three
+              people, and nothing today compares them — which is true of a
+              supplier whether or not this change touches it. So it is counted
+              once over the arrangements read, above the table, rather than
+              repeated as the same warning on every row.
+            */
+            headline:
+              scope.length === 0
+                ? undefined
+                : drifting.length === 0
+                  ? `${scope.length} supplier ${scope.length === 1 ? 'arrangement was' : 'arrangements were'} read at ${periodLabel(period)}, and each one's three documents agree with each other.`
+                  : `${drifting.length} of the ${scope.length} supplier arrangements already disagree with themselves — ${drifting
+                      .map((supplier) => `${entityById(supplier.entityId).name} in ${supplier.drift.length} ${supplier.drift.length === 1 ? 'place' : 'places'}`)
+                      .join(' · ')}. Not caused by this change and not fixed by it.`,
             rows,
           }
         },

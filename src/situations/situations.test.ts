@@ -9,7 +9,17 @@ import { controls } from '../model/controls'
 import { lineageNodeId } from '../model/nodeIds'
 import { sources } from '../model/sources'
 import { agents } from '../model/agents'
-import { bulkFaults, standingOf, tallyOf, type ActionOutcome, type RowStanding, type Runnable } from '../model/actions'
+import {
+  bulkFaults,
+  needsNobodyOn,
+  standingOf,
+  tallyOf,
+  wholeRows,
+  type ActionOutcome,
+  type RowStanding,
+  type Runnable,
+} from '../model/actions'
+import { library } from '../model/policyLibrary'
 import { isAnswered, problemsWith } from '../model/fields'
 import { SITUATION_RUNS, situationRunFor } from './index'
 
@@ -540,22 +550,30 @@ describe('what a block says about itself', () => {
  * edge of the narrowest screen this environment states.
  */
 describe('the whole judgement per row', () => {
-  test('every block that declares columns gives every row exactly that many cells, all of them said', () => {
+  /**
+   * AND THE COLUMNS ARE THE AGENT'S RATHER THAN THE ANSWER'S.
+   *
+   * Declared with the agent because of the third state: an agent that stood
+   * down behind its condition computed nothing, so columns arriving with its
+   * findings would make a chain where the expensive agent did not run draw a
+   * table one agent narrower — and the behaviour this environment is proudest
+   * of would show up as a missing column rather than as a column saying why.
+   */
+  test('every chain agent declares its columns, and gives every row exactly that many cells', () => {
     let checked = 0
 
     for (const situation of situations) {
       const { run, outcome } = work(situation.id, supplied[situation.id] ?? {})
 
       for (const agent of run.runs.agents) {
-        const answer = outcome[agent.capabilityId]
-        if (answer?.columns === undefined) continue
+        expect(agent.columns, `${situation.id} · ${agent.capabilityId}`).toBeDefined()
+        /* And not with the answer as well, or the two would come to differ about how wide the agent is. */
+        expect(outcome[agent.capabilityId]?.columns, `${situation.id} · ${agent.capabilityId}`).toBeUndefined()
 
         checked += 1
-        expect(answer.columns.length, `${situation.id} · ${agent.capabilityId}`).toBeGreaterThan(1)
-
-        for (const row of answer.rows) {
+        for (const row of outcome[agent.capabilityId]?.rows ?? []) {
           expect(row.cells, `${situation.id} · ${agent.capabilityId} · ${row.id}`).toHaveLength(
-            answer.columns.length,
+            agent.columns!.length,
           )
           for (const cell of row.cells ?? []) {
             expect(cell.trim(), `${situation.id} · ${agent.capabilityId} · ${row.id}`).not.toBe('')
@@ -568,21 +586,48 @@ describe('the whole judgement per row', () => {
   })
 
   /**
-   * The longest chain is the one the other seven are read against, and it is
-   * the one whose blocks each answer a different question about the same six
-   * rows. Every one of them has dimensions rather than a sentence.
+   * ONE TABLE PER CHAIN, WHICH IS ONE THING EVERY ROW IS ABOUT.
+   *
+   * §7 asks for term · basis · critical · quality · availability on one row,
+   * and those are four agents' findings about one datum. So every chain says
+   * what its rows are about and every row of every agent says which of those
+   * things it is — the join, and it is identity on the id the parcels already
+   * carry rather than a match on anything.
    */
-  test('and the chain that sets up a new use case draws every one of its blocks in columns', () => {
-    const { outcome } = work('set-up-a-use-case', supplied['set-up-a-use-case'] ?? {})
+  test('every chain says what one row of it is about, and every row says which one it is', () => {
+    for (const situation of situations) {
+      const { run, outcome } = work(situation.id, supplied[situation.id] ?? {})
 
-    for (const capabilityId of [
-      'intake-agent',
-      'frim-bldm-proposal',
-      'control-quality-requirements',
-      'availability-readiness',
-    ]) {
-      expect(outcome[capabilityId]?.columns, capabilityId).toBeDefined()
-      expect(outcome[capabilityId]!.rows.length, capabilityId).toBeGreaterThan(0)
+      expect(run.runs.about, situation.id).toBeDefined()
+      expect(run.runs.about!.column.trim(), situation.id).not.toBe('')
+
+      for (const agent of run.runs.agents) {
+        for (const row of outcome[agent.capabilityId]?.rows ?? []) {
+          expect(row.about, `${situation.id} · ${agent.capabilityId} · ${row.id}`).toBeDefined()
+          expect(run.runs.about!.name(row.about!).trim(), `${situation.id} · ${row.about}`).not.toBe('')
+        }
+      }
+    }
+  })
+
+  /**
+   * AND NO AGENT ANSWERS ABOUT ONE THING TWICE.
+   *
+   * A second row about the same thing has nowhere to go: one of the two would
+   * fill the agent's columns and the other would vanish, which is the one
+   * behaviour a table of a thousand rows cannot have. Where an agent's own work
+   * is finer than what the chain is about — an agreement per supplier, a
+   * deviation per entity — what it hands the table is one row per thing with
+   * the fan-out counted in the cell and named in the note the row opens to.
+   */
+  test('no agent comes back with two rows about one thing', () => {
+    for (const situation of situations) {
+      const { run, outcome } = work(situation.id, supplied[situation.id] ?? {})
+
+      for (const agent of run.runs.agents) {
+        const about = (outcome[agent.capabilityId]?.rows ?? []).map((row) => row.about)
+        expect(new Set(about).size, `${situation.id} · ${agent.capabilityId}`).toBe(about.length)
+      }
     }
   })
 
@@ -643,7 +688,7 @@ describe('the sentence that settles the rest', () => {
     for (const situation of situations) {
       const { run, outcome } = work(situation.id, supplied[situation.id] ?? {})
 
-      expect(bulkFaults(run.runs.agents, outcome), situation.id).toEqual([])
+      expect(bulkFaults(run.runs, outcome), situation.id).toEqual([])
     }
   })
 
@@ -679,6 +724,83 @@ describe('the sentence that settles the rest', () => {
         }
       })
     }
+  })
+})
+
+/**
+ * AND THE ONE CHAIN THAT CARRIES IT, READ BACK OFF ITS OWN CELLS.
+ *
+ * §7's sentence is *"19 rows refer to an existing term, are covered by a check
+ * that already runs, and are present for every entity. Those rows need nothing
+ * from you."* Three clauses and three different agents, which is exactly why it
+ * could not be written while every agent had a table of its own: the only block
+ * with anything to accept is the first, and it knows none of the three.
+ *
+ * What is checked here is the thing that matters and the thing a guard cannot
+ * check — that the criterion is **true of the rows it sweeps and of no others**.
+ * The three clauses are read back off the table the visitor is looking at: the
+ * mapping agent's *wording* cell, the quality generator's *checks standing
+ * today* cell, and what availability left the row still needing. A sentence
+ * that drifted from what the agents actually put in those columns would pass
+ * every other test in this file.
+ *
+ * Asked over a demand with the whole library behind it, because the criterion
+ * is a claim about a run rather than a fixed set: ask this chain about two data
+ * on a perimeter that includes an entity that went live last month and nothing
+ * meets it, ask it about seventeen and seven do.
+ */
+describe('the criterion the sentence names', () => {
+  /** Everything the library holds, which is the run a criterion of three clauses has something to be true of. */
+  const A_FULL_DEMAND: Record<string, string | string[]> = {
+    ...DEMAND,
+    basis: library.flatMap((document) => document.articles.map((article) => article.id)),
+    entities: ['mainbank', 'ics'],
+  }
+
+  /** One agent's cell on one row, by the name of the column it is under. */
+  function cell(run: Runnable, outcome: ActionOutcome, capabilityId: string, about: string, column: string): string {
+    const agent = run.runs.agents.find((candidate) => candidate.capabilityId === capabilityId)!
+    const row = (outcome[capabilityId]?.rows ?? []).find((candidate) => candidate.about === about)
+
+    return row?.cells?.[agent.columns!.indexOf(column)] ?? ''
+  }
+
+  test('the three clauses are true of every row the sentence sweeps, and of no other row', () => {
+    const { run, outcome } = work('set-up-a-use-case', A_FULL_DEMAND)
+    expect(run.runs.bulk, 'the chain §7 is written about carries no sentence').toBeDefined()
+
+    const rows = wholeRows(
+      run.runs.agents.map((agent) => ({ key: agent.capabilityId, takesFrom: agent.takesFrom })),
+      outcome,
+      () => null,
+    )
+
+    /** The sentence's own three clauses, read off the columns a visitor is looking at. */
+    const meetsIt = (about: string) => {
+      const term = cell(run, outcome, 'frim-bldm-proposal', about, 'The term it reads')
+
+      return (
+        /* A term the lexicon holds, and one it has agreed: the cell names it, and says so when nobody has. */
+        term !== '' &&
+        term !== 'no term names it' &&
+        !term.endsWith(', not agreed') &&
+        cell(run, outcome, 'control-quality-requirements', about, 'Checks today') !== 'Nothing stands over it' &&
+      /*
+        The third is *can be delivered for every entity in scope*, which is the
+        seven degrees rather than a phrase: the weakest entity in scope settles
+        the degree, so a row availability leaves needing nothing is a row every
+        entity in scope has.
+      */
+        (outcome['availability-readiness']?.rows ?? []).find((row) => row.about === about)?.standing === undefined
+      )
+    }
+
+    const swept = rows.filter(needsNobodyOn).map((row) => row.about)
+
+    /* A sentence true of one row is a sentence the screen never draws. */
+    expect(swept.length).toBeGreaterThan(1)
+    expect(swept.filter((about) => !meetsIt(about))).toEqual([])
+    expect(rows.filter((row) => meetsIt(row.about) && !swept.includes(row.about)).map((row) => row.about)).toEqual([])
   })
 })
 

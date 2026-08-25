@@ -2,7 +2,7 @@ import type { BlockId, TriggerId } from './types'
 import type { Period } from './periods'
 import type { Answers, Field } from './fields'
 import type { BankProfile } from './bankProfile'
-import type { Proposal, ProposalAction } from './proposals'
+import type { Decision, Proposal, ProposalAction } from './proposals'
 import type { RaisedDemand } from './demand'
 /*
   Type-only, and it has to stay that way. `derive/withSession` reads half the
@@ -206,6 +206,25 @@ export interface ActionAgent {
   reads: string
   /** What it is doing while it reads, shown in the present tense while it runs. */
   doing: string
+  /**
+   * WHICH COLUMNS OF THE CHAIN'S TABLE THIS AGENT FILLS.
+   *
+   * Declared with the agent rather than returned with its answer, and the
+   * reason is the third state. An agent that stood down behind its condition
+   * computed nothing — so if its columns arrived with its findings, a chain
+   * where the expensive agent did not run would draw a table one agent
+   * narrower, and the behaviour this environment is proudest of would show up
+   * as a missing column rather than as a column saying why.
+   *
+   * They are its *findings* and never the thing itself: the chain names the
+   * thing once, in the first column, because four agents answering about one
+   * requirement would otherwise print its name four times across one row.
+   *
+   * Absent on the fifteen actions that predate the chains, which declare their
+   * columns with the answer — a block of theirs is its own table, and a block
+   * that came back with nothing does not draw one at all.
+   */
+  columns?: readonly string[]
   title: string
   lead: string
   /** Why a block came back with nothing. An empty panel is the one thing it may never be. */
@@ -455,30 +474,219 @@ export function tallyOf(rows: readonly ResultRow[]): Record<RowStanding, number>
   return tally
 }
 
+/* ======================================================================== */
+/*  THE WHOLE JUDGEMENT ON ONE ROW                                          */
+/* ======================================================================== */
+
 /**
- * A ROW THE SENTENCE AT THE TOP IS ABOUT, WHICH IS A ROW THE BUTTON TAKES.
+ * WHY A CELL IS EMPTY, WHICH IS FOUR DIFFERENT CLAIMS DRAWN THE SAME WAY.
  *
- * *Ready* and *still carrying something to accept* — §7's nineteen rows, which
- * are explicitly the ones needing nothing from anybody and are still the ones
- * being accepted. Not a contradiction and not a third standing: *ready* is what
- * a row still wants of a person's **judgement**, and a row can want none of
- * that and still be theirs to sign off. The tab and the sentence therefore
- * agree by construction — every row the sentence sweeps is counted under
- * *Ready*, and the sentence claims only that they need no thought, never that
- * there is nothing to do with them.
+ * §7 asks for the whole judgement per row and gets it by putting four agents'
+ * findings in one row's columns. The moment that happens, most of the cells on
+ * most interesting rows are empty — and a blank cell is the environment
+ * declining to say something it knows.
  *
- * Everywhere in this environment that a row genuinely has nothing to settle it
- * carries no proposal at all, and `standingOf` derives *ready* from exactly
- * that. So the combination is a **claim** rather than a state, and only a block
- * that declared its criterion is allowed to make it — see `bulkFaults`.
+ * - `turned-down` — **the handover rule, working.** What you turn down does not
+ *   reach the agents after this one, so a rejected row's later columns are
+ *   empty *because the decision took effect*. That is the single most important
+ *   thing this table shows about itself, and drawn as a blank it shows nothing.
+ * - `stood-down` — the agent never ran. Its whole column is this, and the
+ *   condition it is standing behind is what the column says.
+ * - `not-handed-on` — the agent ran, and this row was not among what reached
+ *   it. Everything availability could answer at home stops before the expensive
+ *   agent, which is the economics of the chain rather than a gap in it.
+ * - `nothing-to-say` — the agent ran, was handed this row, and had nothing to
+ *   add about it. The only one of the four that is genuinely an absence.
+ */
+export type Silence = 'turned-down' | 'stood-down' | 'not-handed-on' | 'nothing-to-say'
+
+/** What one block had to say about one thing — or, where it said nothing, which nothing it is. */
+export interface Said {
+  /** The block, by the key its answer is filed under. */
+  key: string
+  /** Its row about this thing, where it came back with one. */
+  row: ResultRow | null
+  /** What the visitor settled on that row, where the row proposes anything. */
+  decision: Decision | null
+  /** What that row still needs, or null where the block has no row here. */
+  standing: RowStanding | null
+  /** Why there is no row, where there is none. Null where there is one. */
+  silence: Silence | null
+}
+
+/** One thing the chain is about, carrying what every block said about it. */
+export interface WholeRow {
+  /**
+   * The thing — a requirement, an attribute, a control — by the id the chain
+   * passes from agent to agent. On a block that is not part of a chain it is
+   * the row's own id, because a chain of one is about its own rows.
+   */
+  about: string
+  /** One per block, in the order the blocks were declared. */
+  said: readonly Said[]
+  /** The worst of what any block said about it. See `RowStanding` for the order. */
+  standing: RowStanding
+}
+
+/** A block as the join needs it: what its answer is filed under, and who it takes from. */
+export interface JoinBlock {
+  key: string
+  takesFrom?: readonly string[]
+}
+
+/**
+ * EVERY BLOCK'S ANSWER, JOINED INTO ONE ROW PER THING.
  *
- * One definition, read in two places: the shell counts the sentence, the button
- * and what the button acts on off it, and the guard over the declarations
- * counts the same set. Written twice, the screen and the test would eventually
+ * The join key is not invented here and it is not matched on: a chain already
+ * carries a parcel of items from one agent to the next, every item identified
+ * by what the estate calls it, and a row says which of those things it is about
+ * — see `ResultRow.about`. So joining is identity on an id the chain was
+ * already passing, and a chain whose ids do not line up is a chain with a
+ * modelling fault rather than a table with a matching problem.
+ *
+ * **Counted at render, never stored.** The standings, the silences and the
+ * decisions all move as somebody works, and the whole value of the counters
+ * over this table is that they fall while they are being watched.
+ *
+ * **One block answers about one thing once.** A second row of the same block
+ * about the same thing has nowhere to go — one of the two would fill that
+ * agent's columns and the other would vanish — so it is a fault in the
+ * declaration rather than something to be reconciled here. It was already one
+ * before there was a join: a row's id is its key in the table, and two rows
+ * sharing one were two elements sharing a key. The eight are swept for it in
+ * `situations/situations.test.ts`.
+ *
+ * The order is the order the first block came back in, because that is the
+ * order the chain made the things in; the sort that puts conflicts at the top
+ * is applied over this, above the table, where a person can also turn it off.
+ */
+export function wholeRows(
+  blocks: readonly JoinBlock[],
+  outcome: ActionOutcome,
+  decisionFor: (proposalId: string) => Decision | null,
+): WholeRow[] {
+  /* The things, in the order they were first named. A later block cannot lose one it alone knows about. */
+  const order: string[] = []
+  const seen = new Set<string>()
+
+  for (const block of blocks) {
+    for (const row of outcome[block.key]?.rows ?? []) {
+      const about = row.about ?? row.id
+      if (seen.has(about)) continue
+      seen.add(about)
+      order.push(about)
+    }
+  }
+
+  /* What each block came back with, by thing, so the walk below is not quadratic at twelve hundred rows. */
+  const byThing = new Map<string, Map<string, ResultRow>>()
+  for (const block of blocks) {
+    const here = new Map<string, ResultRow>()
+    for (const row of outcome[block.key]?.rows ?? []) here.set(row.about ?? row.id, row)
+    byThing.set(block.key, here)
+  }
+
+  /* And what each block was handed, so that *this never reached it* can be told from *it had nothing to say*. */
+  const handedTo = new Map<string, Set<string> | null>()
+  for (const block of blocks) {
+    const from = block.takesFrom ?? []
+    handedTo.set(
+      block.key,
+      from.length === 0
+        ? null
+        : new Set(from.flatMap((giver) => (outcome[giver]?.hands?.items ?? []).map((item) => item.id))),
+    )
+  }
+
+  return order.map((about) => {
+    const said: Said[] = []
+    /*
+      Read as the walk goes, because a rejection only silences the blocks *after*
+      the one that proposed it — which is the handover rule and not a property of
+      the row.
+    */
+    let turnedDown = false
+
+    for (const block of blocks) {
+      const row = byThing.get(block.key)?.get(about) ?? null
+      const decision = row?.proposal == null ? null : decisionFor(row.proposal.id)
+
+      if (row !== null) {
+        said.push({ key: block.key, row, decision, standing: standingOf(row, decision !== null), silence: null })
+        if (decision?.action === 'reject') turnedDown = true
+        continue
+      }
+
+      const handed = handedTo.get(block.key) ?? null
+      const silence: Silence =
+        outcome[block.key]?.waiting !== undefined ? 'stood-down'
+        : turnedDown ? 'turned-down'
+        : handed !== null && !handed.has(about) ? 'not-handed-on'
+        : 'nothing-to-say'
+
+      said.push({ key: block.key, row: null, decision: null, standing: null, silence })
+    }
+
+    /*
+      The worst of them, which is what puts a row whose conflict was found by the
+      fourth agent at the top of a table sorted by what needs somebody. A row
+      nobody said anything about needs nothing.
+    */
+    const standing =
+      STANDINGS.find((which) => said.some((entry) => entry.standing === which)) ?? 'ready'
+
+    return { about, said, standing }
+  })
+}
+
+/**
+ * A WHOLE ROW THE SENTENCE AT THE TOP IS ABOUT, WHICH IS A ROW THE BUTTON TAKES.
+ *
+ * The one reading of *which rows a click settles*, and the reason §7's bulk
+ * sentence became possible at all: its criterion conjoins three different
+ * agents' findings — *refers to an existing term* · *is covered by a check that
+ * already runs* · *is present for every entity* — and on one row per agent
+ * block no one block could ever evaluate all three. Here all three are in the
+ * row, so the test is that every block is content and something is still there
+ * to take.
+ *
+ * A block that said nothing about this row is not a block that is content with
+ * it. What `bulkFaults` refuses is a sentence swept over rows an agent never
+ * saw; what this function does is decline to count them, so that the two never
  * disagree about which rows a click settles.
  */
-export function needsNobody(row: ResultRow, decided: boolean): boolean {
-  return !decided && standingOf(row, false) === 'ready' && row.proposal !== null
+export function needsNobodyOn(whole: WholeRow): boolean {
+  const answered = whole.said.filter((said) => said.row !== null)
+
+  return (
+    answered.length === whole.said.length &&
+    answered.some((said) => said.row?.proposal != null && said.decision === null) &&
+    answered.every((said) => said.decision !== null || content(said.row!))
+  )
+}
+
+/**
+ * WHETHER A BLOCK IS CONTENT WITH A ROW, WHICH IS NOT WHETHER THE ROW IS
+ * SETTLED.
+ *
+ * The one distinction the whole bulk sentence turns on. A row carrying an
+ * undecided proposal stands at *needs a decision*, and it has to: the counter
+ * above the table would be a label rather than a count if it did not. But
+ * *needs a decision* is the row asking for the thing the button is about to
+ * give it, so reading it as an objection would make the sentence true of
+ * nothing, for ever.
+ *
+ * What counts as an objection is everything else the block could have said: a
+ * standing it declared for a reason of its own — a gap, a step nobody wrote
+ * down, a conflict — or a note it attached to warn somebody. That is *"the
+ * deciding is at the front of the chain and the knowing is at the back"*
+ * expressed as a predicate: the agent that proposes does not get to say its own
+ * proposal is safe, and any agent after it can say it is not.
+ */
+function content(row: ResultRow): boolean {
+  if (row.notes.some((note) => note.tone === 'conflict' || note.tone === 'warn')) return false
+  /* Its standing with the proposal set aside — which is what `standingOf` computes for a row that has none. */
+  return standingOf({ ...row, proposal: null }, false) === 'ready'
 }
 
 /**
@@ -504,7 +712,7 @@ function raises(answer: AgentAnswer): string | null {
 /**
  * WHAT IS WRONG WITH A CHAIN'S BULK SENTENCES, IN WORDS, OR NOTHING AT ALL.
  *
- * The counterpart of `needsNobody`, and the reason this is a function rather
+ * The counterpart of `needsNobodyOn`, and the reason this is a function rather
  * than a paragraph in a test: *"19 rows … Those rows need nothing from you"*
  * with a button that takes exactly those is the single most valuable line on an
  * outcome screen and the single most expensive one to get slightly wrong. The
@@ -536,16 +744,41 @@ function raises(answer: AgentAnswer): string | null {
  * from settling the rest.
  */
 export function bulkFaults(
-  agents: readonly { capabilityId: string }[],
+  runs: {
+    agents: readonly { capabilityId: string; takesFrom?: readonly string[] }[]
+    about?: ChainAbout
+    bulk?: string
+  },
   outcome: ActionOutcome,
 ): readonly string[] {
   const faults: string[] = []
+  const { agents } = runs
+
+  /*
+    A CHAIN IS JUDGED ON ITS ROWS AND NOT ON ITS BLOCKS.
+
+    Under one table per chain the sentence is the chain's, so the rule that used
+    to carry the whole weight — *only the last block that comes back may carry
+    it* — is not relaxed so much as answered: there is no earlier block to carry
+    it from. What replaces it is stricter, because it is about the rows rather
+    than about the running order. Every row the sentence sweeps has to have been
+    seen by every agent, and not one of them may have said anything about it
+    beyond the proposal being swept.
+  */
+  if (runs.about !== undefined) return chainBulkFaults(runs, outcome, faults)
 
   agents.forEach((agent, at) => {
     const answer = outcome[agent.capabilityId]
     if (answer === undefined) return
 
-    const swept = answer.rows.filter((row) => needsNobody(row, false))
+    /*
+      Read through the same join the screen reads through, over this block
+      alone. A block of one of the fifteen is its own table — its rows are about
+      themselves, and two blocks of one action may name a row the same thing
+      without meaning the same row — so the join is given one block at a time
+      and the guard sweeps exactly what the table will sweep.
+    */
+    const swept = wholeRows([{ key: agent.capabilityId }], outcome, () => null).filter(needsNobodyOn)
     const said = answer.bulk
 
     if (said === undefined) {
@@ -609,6 +842,102 @@ export function bulkFaults(
 }
 
 /**
+ * AND THE SAME GUARD OVER A CHAIN, WHERE THE SENTENCE IS THE CHAIN'S.
+ *
+ * §7's criterion conjoins three agents' findings, and on a whole row all three
+ * are present — which is what made the sentence writable at all. So what is
+ * left to get wrong changes shape, and every one of these is a way of being
+ * *nearly* right:
+ *
+ * 1. **A block carrying it.** The criterion is about the whole row; a block
+ *    claiming it would be one agent speaking for the three after it, which is
+ *    the fault this whole table exists to correct.
+ * 2. **Rows that need nobody and nothing said about why.** Unchanged in spirit
+ *    and moved up a level: the combination of *needs nobody* and *still carries
+ *    something to accept* is a claim rather than a state, and a claim has to be
+ *    made in words.
+ * 3. **A sentence that does not follow "N rows"**, and a sentence true of fewer
+ *    than two.
+ *
+ * **And what happened to the old rule's teeth.** *A block that is not the last
+ * to come back may not carry it* was standing in for a property — that nothing
+ * downstream takes a swept row away — and under one table that property is
+ * enforced a row at a time rather than a block at a time: an agent that raises
+ * a conflict, a gap or a step nobody wrote down about a row takes that row out
+ * of the sweep, by `needsNobodyOn` and before the count is taken. A criterion
+ * whose author did not know that is caught by rule 3, on the count, which is
+ * the number the author was wrong about. The property itself is pinned where
+ * it now lives, on `needsNobodyOn` in `wholeRows.test.ts`: two expressions of
+ * one membership is the failure this table cannot afford, so the guard reads
+ * exactly the set the screen sweeps rather than recomputing a second one
+ * beside it.
+ */
+function chainBulkFaults(
+  runs: {
+    agents: readonly { capabilityId: string; takesFrom?: readonly string[] }[]
+    bulk?: string
+  },
+  outcome: ActionOutcome,
+  faults: string[],
+): readonly string[] {
+  for (const agent of runs.agents) {
+    if (outcome[agent.capabilityId]?.bulk !== undefined) {
+      faults.push(
+        `${agent.capabilityId} — says what makes rows need nobody, and it is the chain that carries that sentence.`,
+      )
+    }
+  }
+
+  /* Counted as the agents left them, undecided — the same reading `tallyOf` takes, and for the same reason. */
+  const rows = wholeRows(
+    runs.agents.map((agent) => ({ key: agent.capabilityId, takesFrom: agent.takesFrom })),
+    outcome,
+    () => null,
+  )
+  const swept = rows.filter(needsNobodyOn)
+  const said = runs.bulk
+
+  if (said === undefined) {
+    if (swept.length > 1) {
+      faults.push(
+        `the chain — ${swept.length} rows need nobody and still carry something to accept, and it has not said what makes them need nobody.`,
+      )
+    }
+    return faults
+  }
+
+  /*
+    AND NO RULE ABOUT THE COUNT, WHICH IS THE ONE THING THAT CHANGED WHEN THE
+    SENTENCE MOVED ONTO THE CHAIN.
+
+    A block's criterion was a fixed claim about a fixed set, so a criterion true
+    of one row was a sentence nobody would read and one true of none was a
+    caption over nothing. A chain's is evaluated against what somebody supplied:
+    ask it about two data on a perimeter that includes an entity that went live
+    last month and nothing meets it, ask it about seventeen and seven do. The
+    screen draws the row only above two or more, so a run where nothing qualifies
+    says nothing — and refusing the declaration for that would be refusing it for
+    the answer rather than for the claim.
+
+    What is still checked is that the claim is reachable at all, and that is a
+    property of the eight rather than of the vocabulary: see the sweep in
+    `situations/situations.test.ts`, which runs a chain over a question its
+    criterion is true of and reads the criterion back off the cells.
+  */
+
+  /* "19 rows {bulk}." — a predicate in the middle of the shell's sentence, not a sentence of its own. */
+  if (said.trim() === '') faults.push('the chain — says what makes rows need nobody in no words at all.')
+  if (said[0] !== said[0]?.toLowerCase()) {
+    faults.push(`the chain — the bulk sentence starts with a capital, and it follows “${swept.length} rows”.`)
+  }
+  if (said.trim().endsWith('.')) {
+    faults.push('the chain — the bulk sentence ends with a stop, and the shell writes one after it.')
+  }
+
+  return faults
+}
+
+/**
  * THE BUTTON AN EXCEPTION CARRIES IN THE ROW ITSELF.
  *
  * The ordinary three live on the card behind the row, because the argument
@@ -665,6 +994,25 @@ export interface ResultNote {
 
 export interface ResultRow {
   id: string
+  /**
+   * WHICH THING IN THE CHAIN THIS ROW IS ABOUT.
+   *
+   * The join, and the whole of it. §7 wants the term, the basis, the
+   * criticality, the quality and the availability of one requirement on one
+   * row, and those are five findings of four different agents — so the table is
+   * one table per chain and the rows have to line up across it.
+   *
+   * **It is the id the chain was already passing.** A parcel carries items the
+   * estate has names for — a requirement, an attribute, a control, a deviation
+   * — and the agent receiving one goes and reads something with it. That id is
+   * what a row says it is about, so joining is identity and never a match on a
+   * name, a prefix or a resemblance. Where two agents' ids do not line up, the
+   * fault is in what one of them hands over.
+   *
+   * Absent on the fifteen actions that predate the chains, where there is
+   * nothing to join to and a row is about itself.
+   */
+  about?: string
   /** What the agent is saying about this row, in one line. */
   says: string
   /**
@@ -888,11 +1236,62 @@ export interface ActionKnows {
   prefill: (profile: BankProfile) => Answers
 }
 
+/**
+ * WHAT ONE ROW OF A CHAIN'S ANSWER IS ABOUT, IN THE WORDS OF THE WORK.
+ *
+ * The declaration that turns four blocks into one table. A chain is about
+ * something — requirements, attributes, controls, deviations — and every agent
+ * in it answers a different question about the *same* things; §7 wants those
+ * answers side by side on one row rather than in four tables a reader has to
+ * hold in their head.
+ *
+ * Two fields, because the table needs exactly two things it cannot work out.
+ * What the column naming the thing is called, and what one of them is called
+ * given the id the chain passes around. Everything else — which columns, which
+ * tabs, what is still outstanding — is already declared with the agent or
+ * counted off the rows.
+ *
+ * **Its presence is what makes an action a chain**, and it is the only thing
+ * that does. Nothing in `ui/Action.tsx` asks which action it is drawing; it
+ * asks whether the thing it is drawing says what its rows are about.
+ */
+export interface ChainAbout {
+  /** The column that names the thing: *Datum*, *Term*, *Control*, *What fell*. */
+  column: string
+  /** One of them, from the id the chain carries — out of the estate's own registers. */
+  name: (id: string) => string
+}
+
 export interface ActionRun {
   asks: readonly SubQuestion[]
   /** The registered facts these agents read. See `ActionKnows`. */
   knows?: ActionKnows
   agents: readonly ActionAgent[]
+  /**
+   * What one row of this answer is about, where the answer is a chain's.
+   *
+   * Absent on the fifteen actions that predate the chains: their blocks are
+   * answers to different questions rather than four readings of one set of
+   * things, so each of them is its own table and a row is about itself.
+   */
+  about?: ChainAbout
+  /**
+   * WHY THE ROWS THAT NEED NOBODY NEED NOBODY, ACROSS THE WHOLE ROW.
+   *
+   * §7's sentence — *"19 rows refer to an existing term, are covered by a check
+   * that already runs, and are present for every entity. Those rows need
+   * nothing from you."* — and it is declared on the chain rather than on an
+   * agent because its criterion is a conjunction of three different agents'
+   * findings. That is exactly why it did not exist while every block had a
+   * table of its own: the deciding is at the front of a chain and the knowing
+   * is at the back, so no block could ever evaluate all three clauses.
+   *
+   * The criterion, never the count. The count, the sentence's subject and the
+   * button's target are one derived set read off the rows at render — see
+   * `needsNobodyOn` — and what may be claimed with it is guarded by
+   * `bulkFaults`. Written as a plural predicate, to follow *"N rows"*.
+   */
+  bulk?: string
   /**
    * The blocks this answer counts and credits to nobody. Drawn after the
    * agents', never instead of them — see `ActionCounted` for why an action is

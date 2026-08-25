@@ -1,7 +1,6 @@
 import { tallyOf, type AgentAnswer, type ResultRow, type Runnable } from '../model/actions'
 import { chainRun, handedOn, type ChainInput } from '../model/chain'
 import { attributeById } from '../model/attributes'
-import { PILE_LABELS } from '../model/demand'
 import { termById } from '../model/terms'
 import { periodLabel } from '../model/periods'
 import { listOf, many } from '../actions/shared'
@@ -74,11 +73,70 @@ export const setUpAUseCase: Runnable = {
     commit: deriveDataRequirements.commit,
     exportAs: 'new-use-case',
 
+    /*
+      WHAT ONE ROW OF THIS ANSWER IS ABOUT, WHICH IS WHAT MAKES IT ONE TABLE.
+
+      A datum. The intake puts it on the list, the mapping agent settles what it
+      means, the quality generator says what would have to hold for it, and
+      availability says whether it can be delivered — four questions about one
+      thing, which is one row with four groups of columns rather than four
+      tables of the same six rows.
+
+      The id is the attribute's, because that is what the parcels carry: the
+      intake hands each requirement on under the attribute it asks for, and
+      every agent after it works on exactly those ids. So the join is identity
+      on something the chain was already passing.
+    */
+    about: { column: 'Datum', name: (id) => attributeById(id).name },
+
+    /**
+     * §7'S OWN SENTENCE, AND THE REASON IT COULD NOT BE WRITTEN UNTIL NOW.
+     *
+     * *"19 rows refer to an existing term, are covered by a check that already
+     * runs, and are present for every entity. Those rows need nothing from
+     * you."* Three clauses and three different agents: the mapping agent knows
+     * the first, the quality generator the second, availability the third. On a
+     * table per agent no block could evaluate all three — the intake, which is
+     * the only block with anything to accept, knows none of them — so the
+     * sentence was unwritable and the volume it exists to make workable had
+     * nowhere to go.
+     *
+     * Here all three are in the row. Each clause is exactly one agent being
+     * content with the row: a term in force and read one way, a check standing
+     * over it today, and a degree of availability that needs nobody. What the
+     * declaration writes is the criterion; the count, the sentence's subject
+     * and the button's target are one derived set read off the rows.
+     */
+    bulk: 'read a term the lexicon has already agreed, are covered by a quality check that already runs, and can be delivered for every entity in scope',
+
     agents: [
       {
         capabilityId: 'intake-agent',
         reads: 'what you wrote, the articles you selected, and the policy library down to the clause',
         doing: 'reading what you wrote against the names the estate holds',
+        /*
+          WHAT PUT IT ON THE LIST, AND NOT THE DATUM ITSELF.
+
+          §7 names the columns a row of this chain carries — term · basis ·
+          critical · quality · availability — and *basis* is this agent's, the
+          whole of it. The datum is the row, and the chain names it once in the
+          first column; four agents each printing its name would be four
+          readings of one word across one row.
+
+          Where the meaning of it stands was a second column here, and it went
+          when the four blocks became one table: nine findings across a row is
+          the width at which a column stops being read, and the pile a
+          requirement is in is a fact about the intake's own working rather than
+          one of the five dimensions the judgement is made on. It is still on
+          the row's own line, which is what a row opens to.
+
+          What it rests on is the article and not the sentence about the
+          article. `because` reads "…settles the meaning of X, so a report
+          raised under it is asking for it" on every row, so as a cell it would
+          be one clause of difference wrapped in twenty words of the same,
+          printed a thousand times.
+        */
+        columns: ['What it rests on'],
         title: 'The data requirements themselves',
         lead: 'One row per datum this demand asks for, with the clause it came out of and what put it on the list. Take it, take it on different terms, or turn it down — and what you turn down does not reach the agents after this one.',
         emptyBecause:
@@ -90,28 +148,10 @@ export const setUpAUseCase: Runnable = {
 
           const rows: ResultRow[] = derived.map((row) => ({
             id: row.id,
+            /* The datum this row is about, which is what every agent after this one works on. */
+            about: row.attributeId,
             says: `${row.attributeName} — ${row.because}`,
-            /*
-              THE THREE THINGS THIS AGENT SETTLES, ONE PER COLUMN.
-
-              The datum, what put it on the list, and where the meaning of it
-              stands as at this period — which is the whole of what an intake
-              knows and the whole of what a reader is scanning a requirement
-              register for. The sentence behind them is not lost: a row that is
-              opened prints it above its argument, which is where a paragraph
-              belongs.
-
-              What it rests on is the article and not the sentence about the
-              article. `because` reads "…settles the meaning of X, so a report
-              raised under it is asking for it" on every row, so as a cell it
-              would be one clause of difference wrapped in twenty words of the
-              same, printed a thousand times.
-            */
-            cells: [
-              row.attributeName,
-              row.citations.map((citation) => citation.label).join(' · ') || 'your own words',
-              PILE_LABELS[row.pile],
-            ],
+            cells: [row.citations.map((citation) => citation.label).join(' · ') || 'your own words'],
             proposal: estate.requirementProposalById(row.id, period),
             notes: [],
           }))
@@ -163,7 +203,6 @@ export const setUpAUseCase: Runnable = {
                         ? `Not one of them can be cited to a clause: ${uncited === 1 ? 'it rests' : 'they rest'} on your own words and ${uncited === 1 ? 'says' : 'say'} so.`
                         : `${citable} can be cited to a clause; the other ${uncited} ${uncited === 1 ? 'rests' : 'rest'} on your own words and ${uncited === 1 ? 'says' : 'say'} so.`
                   }`,
-            columns: ['Datum', 'What it rests on', 'Where the meaning stands'],
             rows,
             hands: handedOn('requirements', [...FROM_INTAKE], passed),
           }
@@ -175,6 +214,27 @@ export const setUpAUseCase: Runnable = {
         takesFrom: ['intake-agent'],
         reads: 'the lexicon, the BLDM, and the readings earlier reports already apply',
         doing: 'matching each requirement to a term and comparing it against the readings in force',
+        /*
+          THE TERM, AND — IN THE SAME CELL — WHETHER ANYBODY HAS AGREED IT.
+
+          §7's first column, and the first clause of the sentence at the top of
+          the table. Two columns here once, with the wording beside the name;
+          one now, because §7 names five findings per row and each of them has
+          to be legible at the width five leave. A term nobody has agreed is the
+          exception rather than the rule, so the cell carries the name and says
+          when the wording is not in force, instead of a column that reads
+          *agreed and in force* five times out of six.
+
+          Whether the figure is delivered or computed was a column too. It
+          decides what a requirement costs, which is a real question and not one
+          of the five the judgement is made on. It stays on the row's own line.
+
+          The conflict is not a column either. It is the note under the row's
+          name — *you have just created the fourth definition of default status*
+          — because it is a finding about this row rather than a dimension every
+          row has.
+        */
+        columns: ['The term it reads'],
         title: 'The term and the attribute behind each row',
         lead: 'The same comparison that finds the attribute finds the near-duplicate. Where a term this report asks for is already read another way, it says so — dated, and with the reports that stop reconciling.',
         emptyBecause: 'Nothing reached this agent, so there is no term to propose and nothing to compare.',
@@ -193,27 +253,11 @@ export const setUpAUseCase: Runnable = {
 
             return {
               id: `term:${attributeId}`,
-              /*
-                FOUR THINGS ABOUT ONE MAPPING, AND THEY ARE FOUR DIFFERENT
-                QUESTIONS.
-
-                Whether the store's name and the lexicon's name are the same
-                name is the mapping; whether the figure is delivered or computed
-                decides what it costs; whether the wording is agreed decides
-                whose desk it is on. A reader scanning for the one row that is
-                not agreed should not have to read six sentences to find it.
-
-                The conflict is not a column. It is the note under the first
-                cell — *you have just created the fourth definition of default
-                status* — because it is a finding about this row rather than a
-                dimension every row has, and a column reading "—" five times out
-                of six is a reader learning to ignore the sixth.
-              */
+              about: attributeId,
               cells: [
-                attribute.name,
-                term === null ? 'no term names it' : term.name,
-                attribute.derived ? 'Computed' : 'Delivered',
-                term === null ? 'Never settled by anybody' : agreed ? 'Agreed and in force' : 'Proposed, not agreed',
+                term === null ? 'no term names it'
+                : agreed ? term.name
+                : `${term.name}, not agreed`,
               ],
               /*
                 *X reads X* IS NOT A SENTENCE, IT IS A COLLAPSED ONE.
@@ -238,7 +282,22 @@ export const setUpAUseCase: Runnable = {
                     } ${
                       agreed ? 'The wording is agreed and in force.' : 'The wording is proposed and nobody has agreed it yet.'
                     }`,
-              standing: conflict === null ? undefined : 'conflict',
+              /*
+                AND WHAT THIS AGENT IS NOT CONTENT WITH, SAID RATHER THAN LEFT
+                TO BE INFERRED.
+
+                A term read two ways is a conflict, and a term nobody has agreed
+                — or that no lexicon entry names at all — is a wording somebody
+                has to settle before anything is built on it. Both of them are
+                this row needing a person, and saying so is what makes the
+                sentence at the top of the table exactly true: *read a term the
+                lexicon has already agreed* is this agent being content, and
+                nothing else.
+              */
+              standing:
+                conflict !== null ? 'conflict'
+                : term === null || !agreed ? 'decide'
+                : undefined,
               proposal: null,
               notes:
                 conflict === null
@@ -254,7 +313,6 @@ export const setUpAUseCase: Runnable = {
                 : conflicts.length === 0
                   ? `${over.length} ${over.length === 1 ? 'term' : 'terms'}, and none of them read two ways`
                   : `${over.length} terms, ${conflicts.length} of which ${conflicts.length === 1 ? 'is' : 'are'} already read another way`,
-            columns: ['Attribute', 'The term it reads', 'Delivered or computed', 'The wording'],
             rows,
             hands: handedOn(
               'attributes',
@@ -280,6 +338,23 @@ export const setUpAUseCase: Runnable = {
         takesFrom: ['frim-bldm-proposal'],
         reads: 'the critical-element registration, the control framework, and the quality rules already written',
         doing: 'working out what is critical and what regime follows from it',
+        /*
+          THE TWO THINGS A READER IS SCANNING A QUALITY BLOCK FOR.
+
+          Is this one critical, and is anything watching it. Those are the two
+          dimensions the answer actually has, and they are what the summary line
+          counts — so a reader who doubts the line can check it by looking down
+          a column instead of reading six sentences.
+
+          The regime is deliberately not a third column. Where a framework
+          claims the datum it is a list of framework names and would fit; where
+          none does, the record says so in a sentence — "no framework claims it
+          yet, and this report would be the first to depend on that" — and a
+          column that is a phrase on five rows and a paragraph on the sixth is
+          the shape this table exists to get away from. It is on the row's own
+          line, which is what a row opens to.
+        */
+        columns: ['Critical', 'Checks today'],
         title: 'What is critical, and the quality that follows',
         lead: 'A critical element feeding a report inherits that report’s control regime. The checks are drafted from what the record says about the datum rather than thought up from nothing — and where one already runs, saying so is a better answer than a new proposal.',
         emptyBecause: 'Nothing reached this agent, so there is no element to be critical and no regime to follow.',
@@ -292,35 +367,29 @@ export const setUpAUseCase: Runnable = {
 
           const rows: ResultRow[] = controls.map((row) => ({
             id: `quality:${row.attributeId}`,
+            about: row.attributeId,
             says: `${row.attributeName} — ${row.cde ? 'a critical data element' : 'not a critical element'}. ${row.regime}. ${
               row.rules.length === 0
                 ? 'No check stands over it today'
                 : `${row.rules.length} ${row.rules.length === 1 ? 'check stands' : 'checks stand'} over it today`
             }.`,
-            /*
-              THE TWO THINGS A READER IS SCANNING A QUALITY BLOCK FOR.
-
-              Is this one critical, and is anything watching it. Those are the
-              two dimensions the answer actually has, and they are what the
-              summary line above the table counts — so a reader who doubts the
-              line can now check it by looking down a column instead of reading
-              six sentences.
-
-              The regime is deliberately not a third column. Where a framework
-              claims the datum it is a list of framework names and would fit;
-              where none does, the record says so in a sentence — "no framework
-              claims it yet, and this report would be the first to depend on
-              that" — and a column that is a phrase on five rows and a paragraph
-              on the sixth is the shape this table exists to get away from. It
-              is on the row's own line, an inch below, where the argument is.
-            */
             cells: [
-              row.attributeName,
               row.cde ? 'Critical' : 'Not critical',
               row.rules.length === 0
                 ? 'Nothing stands over it'
                 : `${row.rules.length} ${row.rules.length === 1 ? 'check' : 'checks'}`,
             ],
+            /*
+              AND A DATUM WITH NOTHING STANDING OVER IT NEEDS SOMEBODY.
+
+              Not because a check is owed on every datum, but because deciding
+              *whether* one is owed is the thing this agent is for and the thing
+              nobody can do for it. It is also the second clause of the sentence
+              at the top of the table — *covered by a quality check that already
+              runs* — and a clause is only allowed to be there if it is exactly
+              this agent being content.
+            */
+            standing: row.rules.length === 0 ? 'decide' : undefined,
             proposal: null,
             notes:
               row.cde && row.rules.length === 0
@@ -354,7 +423,6 @@ export const setUpAUseCase: Runnable = {
                         ? `every one of those has a quality check standing over it today`
                         : `${unwatched} of those ${unwatched === 1 ? 'has' : 'have'} no quality check standing over ${unwatched === 1 ? 'it' : 'them'} today`
                     }.`,
-            columns: ['Datum', 'Critical', 'Checks standing today'],
             rows,
           }
         },
@@ -371,6 +439,25 @@ export const setUpAUseCase: Runnable = {
         */
         reads: 'the store and the physical model, over the entities and the basis you registered',
         doing: 'asking whether each row can actually be delivered',
+        /*
+          HOW FAR WE HAVE IT, AND NOT WHICH ENTITY DECIDED THAT.
+
+          Seven degrees is a scale, so it is a column: a reader looking for the
+          rows that are not there yet reads down one strip rather than through
+          six sentences that open the same way every time.
+
+          The entity that settled the degree is the *argument* for it — the
+          weakest entity in scope decides and never the average — and it had a
+          column of its own until the four blocks became one table. It is on the
+          row's own line now, named with its percentage, because §7 gives a row
+          five findings and an argument for one of them is not a sixth.
+
+          What it would take is not a column either, because the shell already
+          draws it: the standing becomes the cell at the end of every row. Two
+          columns saying the same thing is the one failure this environment
+          cannot afford twice on one screen.
+        */
+        columns: ['How far we have it'],
         title: 'Whether it can actually be delivered',
         lead: 'Seven degrees, never a yes or a no. This is the question that costs six weeks today, which is why it does not get asked until somebody has already committed to the report.',
         emptyBecause: 'Nothing reached this agent, so there is nothing to ask the store about.',
@@ -396,33 +483,13 @@ export const setUpAUseCase: Runnable = {
 
           const rows: ResultRow[] = (availability?.rows ?? []).map((row) => ({
             id: `availability:${row.attributeId}`,
+            about: row.attributeId,
             says: `${row.attributeName} — ${row.degreeLabel.toLowerCase()}. ${
               row.basis.weakest === null
                 ? `Nothing was delivering for it as at ${periodLabel(period)}.`
                 : `Settled on ${row.basis.weakest.entityName} at ${Math.round(row.basis.weakest.fraction * 100)}% — the weakest entity in scope decides, never the average.`
             }`,
-            /*
-              HOW FAR WE HAVE IT, AND WHICH ENTITY DECIDED THAT.
-
-              Seven degrees is a scale, so it is a column: a reader looking for
-              the rows that are not there yet reads down one strip rather than
-              through six sentences that open the same way. And the entity
-              beside it is the argument for the degree — the weakest entity in
-              scope decides and never the average, which is a claim worth
-              putting where it can be checked against a name and a percentage.
-
-              What it would take is *not* a column, because the shell already
-              draws it: the standing below becomes the cell at the end of every
-              row. Two columns saying the same thing is the one failure this
-              environment cannot afford twice on one screen.
-            */
-            cells: [
-              row.attributeName,
-              row.degreeLabel,
-              row.basis.weakest === null
-                ? 'nothing was delivering'
-                : `${row.basis.weakest.entityName} at ${Math.round(row.basis.weakest.fraction * 100)}%`,
-            ],
+            cells: [row.degreeLabel],
             /*
               WHAT THE ROW STILL NEEDS IS THE ANSWER THE SUMMARY IS COUNTING.
 
@@ -469,7 +536,6 @@ export const setUpAUseCase: Runnable = {
               availability === null || reading === ''
                 ? undefined
                 : `${reading} — counted over ${named(counted)}, on the ${chosen(known, 'consolidation-basis')} perimeter.`,
-            columns: ['Datum', 'How far we have it', 'The weakest entity in scope'],
             rows,
           }
         },

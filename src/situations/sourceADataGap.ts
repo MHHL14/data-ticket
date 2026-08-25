@@ -79,11 +79,37 @@ export const sourceADataGap: Runnable = {
       },
     ],
 
+    /*
+      WHAT ONE ROW OF THIS ANSWER IS ABOUT.
+
+      A datum you cannot get. Availability says how far the store already
+      answers for it, the golden source agent says where it would come from, and
+      the agreement agent says what would have to be signed for it — one row per
+      datum, with three groups of columns.
+
+      **An agreement is per supplier and the row is not**, which is the one
+      place this chain's grain and an agent's own work part company. §6.3 is
+      explicit about both halves: the data are what all three agents are asked
+      about, and the arrangement is per supplier. So the agreement agent counts
+      its suppliers into a cell and names them in the note the row opens to,
+      where the draft for each of them can still be read and taken.
+    */
+    about: { column: 'Datum', name: (id) => attributeById(id).name },
+
     agents: [
       {
         capabilityId: 'availability-readiness',
         reads: 'the store and the physical model, over the entities and the basis you registered',
         doing: 'asking the store what it can already answer',
+        /*
+          HOW FAR WE HAVE IT, WHICH A SENTENCE PER DATUM HIDES.
+
+          Which book decided the degree is the argument for it and is on the
+          row's own line; what it would take is the standing the shell already
+          draws at the end of every row. Two columns saying one thing is the
+          contradiction this environment cannot afford on its own screen.
+        */
+        columns: ['How far we have it'],
         title: 'What the store can answer at home',
         lead: 'The seven degrees, per datum. What comes back usable is finished here and goes no further down the chain — which is the point of asking first.',
         emptyBecause: 'No datum was named, so there is nothing to ask the store about.',
@@ -107,28 +133,13 @@ export const sourceADataGap: Runnable = {
 
           const rows: ResultRow[] = read.map((entry) => ({
             id: `degree:${entry.attributeId}`,
+            about: entry.attributeId,
             says: `${attributeById(entry.attributeId).name} — ${estate.availabilityLabel(entry.basis.degree).toLowerCase()} as at ${periodLabel(period)}${
               entry.basis.weakest === null
                 ? ', with nothing delivering for it'
                 : `, settled on ${entry.basis.weakest.entityName} at ${Math.round(entry.basis.weakest.fraction * 100)}%`
             }.`,
-            /*
-              THE THREE THINGS A SEVEN-DEGREE ANSWER HAS, WHICH A SENTENCE HIDES.
-
-              Which degree, and which book decided it — read down two columns
-              rather than through one sentence per datum that opens the same way
-              every time. What it would take is not a fourth column: the shell
-              draws the standing at the end of every row, and two columns saying
-              one thing is the contradiction this environment cannot afford on
-              its own screen.
-            */
-            cells: [
-              attributeById(entry.attributeId).name,
-              estate.availabilityLabel(entry.basis.degree),
-              entry.basis.weakest === null
-                ? 'nothing delivering'
-                : `${entry.basis.weakest.entityName} at ${Math.round(entry.basis.weakest.fraction * 100)}%`,
-            ],
+            cells: [estate.availabilityLabel(entry.basis.degree)],
             standing: entry.takes === 'usable' ? 'ready' : 'sourcing',
             proposal: null,
             notes: [],
@@ -152,7 +163,6 @@ export const sourceADataGap: Runnable = {
                 : gaps.length === 0
                   ? `all ${read.length} can be answered at home`
                   : `${gaps.length} of ${read.length} cannot be answered at home`,
-            columns: ['Datum', 'How far we have it', 'The weakest entity in scope'],
             headline:
               read.length === 0
                 ? undefined
@@ -191,6 +201,16 @@ export const sourceADataGap: Runnable = {
         takesFrom: ['availability-readiness'],
         reads: 'the source registrations, the lineage graph and the standard feed definitions',
         doing: 'working out where each of these genuinely originates',
+        /*
+          THE REGISTER OF RECORD, AND HOW MANY THINK THEY ARE IT.
+
+          Three states told as three different sentences read as three different
+          findings; as two cells they read as one question asked of every datum,
+          which is what it is. A contest is one register in the first column and
+          two in the second, and it can be found by looking down the column
+          rather than by reading for the word *contest*.
+        */
+        columns: ['Register of record', 'What claims it'],
         title: 'Where each of these would come from',
         lead: 'The register of record with what it claims and from when — and where two registers both claim one datum, the contest rather than a choice between them. Nothing here cites a requirement that does not exist: what a supervisor asks for is owners, definitions and a traceable path, not a golden source.',
         emptyBecause: 'Nothing was handed to this agent, so there is no register to look for.',
@@ -220,24 +240,14 @@ export const sourceADataGap: Runnable = {
 
           const rows: ResultRow[] = found.map((entry) => ({
             id: `source:${entry.attributeId}`,
+            about: entry.attributeId,
             says:
               entry.golden.status === 'none'
                 ? `${attributeById(entry.attributeId).name} — nothing is registered as the record for it as at ${periodLabel(period)}. That is a source to find and an agreement to negotiate rather than a mapping to draw.`
                 : entry.golden.status === 'contested'
                   ? `${attributeById(entry.attributeId).name} — ${entry.golden.candidates.length} registers both claim to be the record for it. That is a contest, not a choice.`
                   : `${attributeById(entry.attributeId).name} — ${entry.golden.source!.name} is the register of record as at ${periodLabel(period)}.`,
-            /*
-              THE REGISTER OF RECORD, AND HOW MANY THINK THEY ARE IT.
-
-              Three states told as three different sentences read as three
-              different findings; as two cells they read as one question asked
-              of every datum, which is what it is. A contest is one register in
-              the second column and two in the third, and it can be found by
-              looking down the column rather than by reading for the word
-              *contest*.
-            */
             cells: [
-              attributeById(entry.attributeId).name,
               entry.golden.source?.name ?? 'nothing is registered for it',
               `${entry.golden.candidates.length} ${entry.golden.candidates.length === 1 ? 'register claims it' : 'registers claim it'}`,
             ],
@@ -253,7 +263,6 @@ export const sourceADataGap: Runnable = {
               registered === 0
                 ? `not one of ${found.length} has a register of record`
                 : `${registered} of ${found.length} already ${registered === 1 ? 'has' : 'have'} a register of record`,
-            columns: ['Datum', 'The register of record', 'What claims it'],
             rows,
             hands: handedOn(
               'data with a source to agree',
@@ -275,8 +284,20 @@ export const sourceADataGap: Runnable = {
         takesFrom: ['golden-source'],
         reads: 'the delivery agreements, the authorised source lists and the feed definitions, per entity you registered',
         doing: 'drafting the amendment and comparing the three artefacts against each other',
+        /*
+          HOW MANY OF THE SUPPLIERS THIS DATUM COMES FROM WOULD HAVE TO SIGN,
+          AND HOW DEEP INTO THEIR PAPERWORK IT GOES.
+
+          §6.3 says an agreement is per supplier and not per attribute, and this
+          chain is about the attribute — so six suppliers against four data is
+          twenty-four arrangements over four rows. A table cannot be both, and
+          the answer is not to pick: the count is the cell, and the drafts
+          themselves are in the note the row opens to, one per supplier, each
+          still its own decision.
+        */
+        columns: ['What would change', 'Documents touched'],
         title: 'What each supplier would have to sign',
-        lead: 'One row per supplier per datum, because an agreement is per supplier. Where all three artefacts already provide for it, the row says so and offers nothing — an environment that asks somebody to sign a change to nothing is worse than one that says there is nothing to sign.',
+        lead: 'An agreement is per supplier, so every datum here is a small stack of them. The row counts how many would change and the drafts are inside it — and where all three artefacts already provide for it, the row says so and offers nothing, because an environment that asks somebody to sign a change to nothing is worse than one that says there is nothing to sign.',
         emptyBecause: 'No supplier is in the perimeter you registered, so there is no agreement to amend.',
 
         /*
@@ -307,39 +328,71 @@ export const sourceADataGap: Runnable = {
             })),
           )
 
-          const rows: ResultRow[] = drafted.map((entry) => ({
-            id: `amend:${entry.attributeId}:${entry.entityId}`,
-            says: !entry.draft.inForce
-              ? `${entityById(entry.entityId).name} has no delivery agreement in force as at ${periodLabel(period)}, so there is nothing to amend from that month.`
-              : entry.draft.changes.length === 0
-                ? `${entityById(entry.entityId).name} already provides for ${attributeById(entry.attributeId).name.toLowerCase()} from ${periodLabel(period)}. There is nothing here to sign.`
-                : `${entityById(entry.entityId).name} — ${entry.draft.changes.length} ${entry.draft.changes.length === 1 ? 'change' : 'changes'} across ${entry.draft.touches.length} of the three documents that describe its delivery would make ${attributeById(entry.attributeId).name.toLowerCase()} provided for from ${periodLabel(period)}.`,
-            /*
-              ONE ROW PER SUPPLIER PER DATUM, WHICH IS THE CASE A SENTENCE
-              SERVES WORST.
+          /* One row per datum, with its suppliers underneath it — see the columns above for why. */
+          const rows: ResultRow[] = parcel.items.map((item) => {
+            const here = drafted.filter((entry) => entry.attributeId === item.id)
+            const changing = here.filter((entry) => entry.draft.inForce && entry.draft.changes.length > 0)
+            const touched = new Set(changing.flatMap((entry) => entry.draft.touches))
 
-              Six suppliers against four data is twenty-four rows whose
-              sentences differ in two words each — the supplier's name and a
-              number — and a reader looking for the arrangements that would have
-              to change is reading twenty-four near-identical paragraphs to find
-              them. As columns the supplier is a column, the datum is a column,
-              and the answer is a number.
-            */
-            cells: [
-              entityById(entry.entityId).name,
-              attributeById(entry.attributeId).name,
-              !entry.draft.inForce
-                ? 'no agreement in force'
-                : entry.draft.changes.length === 0
+            return {
+              id: `amend:${item.id}`,
+              about: item.id,
+              says:
+                changing.length === 0
+                  ? `Every one of the ${here.length} supplier ${here.length === 1 ? 'arrangement' : 'arrangements'} for ${attributeById(item.id).name.toLowerCase()} either already provides for it at ${periodLabel(period)} or has no agreement in force to amend. There is nothing here to sign.`
+                  : `${changing.length} of ${here.length} supplier ${here.length === 1 ? 'arrangement' : 'arrangements'} for ${attributeById(item.id).name.toLowerCase()} would change from ${periodLabel(period)}. None of it is signed here: what a decision does is put the draft on a desk.`,
+              cells: [
+                changing.length === 0
                   ? 'nothing to sign'
-                  : `${entry.draft.changes.length} ${entry.draft.changes.length === 1 ? 'change' : 'changes'}`,
-              !entry.draft.inForce || entry.draft.changes.length === 0
-                ? 'none of the three'
-                : `${entry.draft.touches.length} of the three`,
-            ],
-            proposal: entry.amendment,
-            notes: [],
-          }))
+                  : `${changing.length} of ${here.length} ${here.length === 1 ? 'supplier' : 'suppliers'}`,
+                touched.size === 0 ? 'none of the three' : `${touched.size} of the three`,
+              ],
+              /*
+                AND THE DRAFT PER SUPPLIER, WHICH IS THE ARTEFACT THIS SITUATION
+                EXISTS TO PRODUCE.
+
+                The row counts; the note names. Each supplier keeps its own
+                line, its own count of changes and its own documents, because a
+                delivery agreement is signed by one supplier and a count of four
+                is not something anybody can put on a desk.
+              */
+              notes:
+                here.length === 0
+                  ? []
+                  : [
+                      {
+                        tone: 'plain' as const,
+                        says: `${here.length} supplier ${here.length === 1 ? 'arrangement' : 'arrangements'} carry ${attributeById(item.id).name.toLowerCase()}.`,
+                        table: {
+                          caption: `What each supplier would sign for ${attributeById(item.id).name}`,
+                          head: ['Supplier', 'What would change', 'Documents touched'],
+                          rows: here.map((entry) => [
+                            entityById(entry.entityId).name,
+                            !entry.draft.inForce
+                              ? 'no agreement in force'
+                              : entry.draft.changes.length === 0
+                                ? 'nothing to sign'
+                                : `${entry.draft.changes.length} ${entry.draft.changes.length === 1 ? 'change' : 'changes'}`,
+                            !entry.draft.inForce || entry.draft.changes.length === 0
+                              ? 'none of the three'
+                              : `${entry.draft.touches.length} of the three`,
+                          ]),
+                        },
+                      },
+                    ],
+              /*
+                THE DECISION IS STILL PER SUPPLIER, AND IT IS THE FIRST ONE
+                OUTSTANDING.
+
+                Every draft is a proposal of its own in the estate and each is
+                decided on its own; what the row carries is the one still
+                waiting, so that settling them is settling them one at a time
+                rather than a single button standing for four signatures.
+              */
+              proposal: changing.find((entry) => entry.amendment !== null)?.amendment ?? null,
+              standing: changing.length === 0 ? undefined : 'sourcing',
+            }
+          })
 
           const toSign = drafted.filter((entry) => entry.amendment !== null).length
 
@@ -354,7 +407,6 @@ export const sourceADataGap: Runnable = {
                 : toSign === 0
                   ? `Every one of these ${drafted.length} supplier arrangements already provides for what came through, so there is nothing here to sign.`
                   : `${toSign} of ${drafted.length} supplier arrangements would change from ${periodLabel(period)}. None of it is signed here: what a decision does is put the draft on a desk.`,
-            columns: ['Supplier', 'Datum', 'What would change', 'Documents touched'],
             rows,
           }
         },

@@ -113,11 +113,44 @@ export const changeAUseCase: Runnable = {
       },
     ],
 
+    /*
+      WHAT ONE ROW OF THIS ANSWER IS ABOUT.
+
+      A requirement of the report being changed — one that arrives with the
+      change, one that has to be looked at again because of it, or one that
+      stops being asked for here. Four agents answer four questions about that
+      one list, so it is one row with four groups of columns.
+
+      **And what stops being asked for stops here.** A dropped requirement is on
+      the table and is handed to nobody, so the three groups after the intake's
+      are empty for exactly those rows — which is the same rule that empties the
+      row you turn down, showing rather than stating.
+    */
+    about: { column: 'Requirement', name: (id) => attributeById(id).name },
+
     agents: [
       {
         capabilityId: 'intake-agent',
         reads: 'what this report already asks for, and what you are adding to it or taking out of it',
         doing: 'comparing the change against what already stands',
+        /*
+          WHICH OF THE THREE HALVES OF THE DELTA A ROW IS IN, WHICH THE ROW
+          NEVER SAID.
+
+          Three lists are concatenated here — what arrives with the change, what
+          has to be looked at again because of it, and what stops being asked
+          for — and all three were drawn as *name — sentence*, so a reader had
+          to infer from the sentence which kind of thing they were looking at. A
+          delta is a change somebody has to be able to size, and the first thing
+          to size is how much of it is each.
+
+          *Why* is not a second column. It is a sentence about one requirement —
+          "it reads days past due, which this change also touches, so whatever
+          is settled about that term settles under this row too" — and a cell
+          holding a sentence is a card wearing a table's markup. It is on the
+          row's own line, which is what a row opens to.
+        */
+        columns: ['What the change does to it'],
         title: 'The delta',
         lead: 'What is untouched, what has to be looked at again, and what would stop being asked for here. A change stated as a delta is a change somebody can size; stated as a new demand it is the whole report again.',
         emptyBecause: 'Nothing was added and nothing was dropped, so there is no delta — this report stands exactly as it was.',
@@ -126,46 +159,58 @@ export const changeAUseCase: Runnable = {
           const delta = estate.deltaFor(one(answers, 'useCase'), many(answers, 'added'), many(answers, 'dropped'), period)
           if (delta === null) return { found: 'no report by that name', rows: [] }
 
+          const added = many(answers, 'added').filter((id) => delta.added.includes(id))
+
+          /*
+            AND EACH REQUIREMENT IS IN EXACTLY ONE HALF OF THE DELTA.
+
+            Ask for something the report already holds and it is both newly
+            asked for and, because it shares a term with itself, something to
+            look at again — two readings of one requirement, which as two rows
+            would be one thing appearing twice in a table that has one row per
+            thing, and as two items in the parcel would make every agent after
+            this one answer about it twice. Newly asked for wins, because that
+            is what the person just did; what stops being asked for wins over
+            re-examining, because it is not being asked for at all.
+          */
+          const removed = delta.removed.filter((row) => !added.includes(row.attributeId))
+          const reexamine = delta.reexamine.filter(
+            (row) =>
+              !added.includes(row.attributeId) && !removed.some((gone) => gone.attributeId === row.attributeId),
+          )
+
           const rows: ResultRow[] = [
-            ...delta.reexamine.map(
-              (row): ResultRow => ({
-                id: `reexamine:${row.attributeId}`,
-                says: `${row.attributeName} — ${row.why}`,
-                /*
-                  WHICH HALF OF THE DELTA A ROW IS IN, WHICH THE ROW NEVER SAID.
-
-                  Two lists are concatenated here — what has to be looked at
-                  again, and what would stop being asked for — and both were
-                  drawn as *name — sentence*, so a reader had to infer from the
-                  sentence which of the two kinds of thing they were looking at.
-                  A delta is a change somebody has to be able to size, and the
-                  first thing to size is how much of it is each. So it is a
-                  column, said in the words the block's own lead uses.
-
-                  *Why* is not a second column. It is a sentence about one
-                  requirement — "it reads days past due, which this change also
-                  touches, so whatever is settled about that term settles under
-                  this row too" — and a cell holding a sentence is a card
-                  wearing a table's markup. It is on the row's own line, which
-                  is where an argument goes.
-                */
-                cells: [row.attributeName, 'To be looked at again'],
+            ...added.map(
+              (attributeId): ResultRow => ({
+                id: `added:${attributeId}`,
+                about: attributeId,
+                says: `${attributeById(attributeId).name} is newly asked for by ${delta.useCaseName} from ${periodLabel(period)}.`,
+                cells: ['Newly asked for'],
                 proposal: null,
                 notes: [],
               }),
             ),
-            ...delta.removed.map(
+            ...reexamine.map(
+              (row): ResultRow => ({
+                id: `reexamine:${row.attributeId}`,
+                about: row.attributeId,
+                says: `${row.attributeName} — ${row.why}`,
+                cells: ['To be looked at again'],
+                proposal: null,
+                notes: [],
+              }),
+            ),
+            ...removed.map(
               (row): ResultRow => ({
                 id: `removed:${row.attributeId}`,
+                about: row.attributeId,
                 says: `${row.attributeName} — ${row.says}`,
-                cells: [row.attributeName, 'No longer asked for here'],
+                cells: ['No longer asked for here'],
                 proposal: null,
                 notes: [],
               }),
             ),
           ]
-
-          const added = many(answers, 'added').filter((id) => delta.added.includes(id))
 
           return {
             found:
@@ -175,7 +220,6 @@ export const changeAUseCase: Runnable = {
                 added.length === 0 ? null : `${added.length} newly asked for`,
               ]) || 'nothing moves',
             headline: delta.says,
-            columns: ['Requirement', 'What the change does to it'],
             rows,
             hands: handedOn(
               'requirements the change touches',
@@ -188,7 +232,7 @@ export const changeAUseCase: Runnable = {
                     [DELTA[2]]: NEWLY_ASKED,
                   }),
                 ),
-                ...delta.reexamine.map((row) =>
+                ...reexamine.map((row) =>
                   carrying(row.attributeId, {
                     [DELTA[0]]: row.attributeName,
                     [DELTA[1]]: row.why,
@@ -206,6 +250,17 @@ export const changeAUseCase: Runnable = {
         takesFrom: ['intake-agent'],
         reads: 'the lexicon and the readings in force at the reference date',
         doing: 'settling what the delta means in the bank’s own terms',
+        /*
+          The term, and the thing the parcel already carries: whether this one
+          arrives with the change or was here before it. That last is what makes
+          the answer readable as a delta rather than as a list of terms.
+
+          Whether the wording is agreed was a third column and went when the
+          four blocks became one table — it is on the row's own line, and a row
+          nine findings wide is one where the columns nobody scans are what
+          stops the ones they do from being read.
+        */
+        columns: ['The term it reads', 'In this change'],
         title: 'What the change means, term by term',
         lead: 'A change that moves a term moves every report reading that term, whether or not anybody told them. This is where that is said before it is discovered.',
         emptyBecause: 'The delta reached this agent empty, so there is no term to settle.',
@@ -220,6 +275,7 @@ export const changeAUseCase: Runnable = {
 
             return {
               id: `term:${item.id}`,
+              about: item.id,
               /* Where the attribute and the lexicon term are one name there is no mapping to state, so the row states what there is. */
               says:
                 term === null
@@ -231,21 +287,8 @@ export const changeAUseCase: Runnable = {
                     }, ${
                       estate.approvedAsAt(term, period) ? 'agreed and in force' : 'proposed and not yet agreed'
                     } as at ${periodLabel(period)}. ${item.says[DELTA[2]] === NEWLY_ASKED ? 'It arrives with this change.' : 'It was already here and moves with it.'}`,
-              /*
-                The three questions this agent settles about each requirement,
-                and the fourth is the one the parcel already carries: whether
-                this one arrives with the change or was here before it. That
-                last is what makes the block readable as a delta rather than as
-                a list of terms.
-              */
               cells: [
-                attribute.name,
                 term === null ? 'no term names it' : term.name,
-                term === null
-                  ? 'never settled by anybody'
-                  : estate.approvedAsAt(term, period)
-                    ? 'Agreed and in force'
-                    : 'Proposed, not agreed',
                 item.says[DELTA[2]] === NEWLY_ASKED ? 'Arrives with this change' : 'Was already here',
               ],
               proposal: null,
@@ -262,7 +305,6 @@ export const changeAUseCase: Runnable = {
                 : `${parcel.items.length} ${parcel.items.length === 1 ? 'requirement' : 'requirements'} settled against the lexicon, ${
                     moved.length === 0 ? 'and none of them new' : `${moved.length} of them new`
                   }`,
-            columns: ['Attribute', 'The term it reads', 'The wording', 'In this change'],
             rows,
             /*
               Handed on unchanged, because what the next agent needs is which of
@@ -281,6 +323,18 @@ export const changeAUseCase: Runnable = {
         takesFrom: ['frim-bldm-proposal'],
         reads: 'the data products, the consumer data sets and the reports built on what this report asks for',
         doing: 'following the change downstream',
+        /*
+          HOW FAR EACH ONE REACHES, AND HOW MUCH OF THAT IS ON SOMEBODY ELSE'S
+          DEADLINE.
+
+          The blast radius of one requirement is a list of products, data sets
+          and reports — many of them, and the same product behind more than one
+          requirement — so it is a count in the row and a named list in the note
+          the row opens to. What kind of thing each one is belongs in that list;
+          as a column it would be a fourth reading of a set the row has already
+          counted.
+        */
+        columns: ['What it reaches', 'What is on a deadline'],
         title: 'What this reaches downstream',
         lead: 'Products, data sets and reports that move because this one did. The regulatory ones are named as such, because they are the ones with a date attached.',
         emptyBecause: 'Nothing downstream reads what this change adds, so nothing moves because of it.',
@@ -306,43 +360,96 @@ export const changeAUseCase: Runnable = {
 
         answers: (given): AgentAnswer => {
           const { answers, estate, period } = given
-          const added = newlyAsked(given)
-          const delta = estate.deltaFor(one(answers, 'useCase'), added, [], period)
+          const useCase = one(answers, 'useCase')
+          const asked = new Set(newlyAsked(given))
 
-          const rows: ResultRow[] = (delta?.downstream ?? []).map((row) => ({
-            id: `downstream:${row.kind}:${row.id}`,
-            says: `${row.name} — ${row.why}`,
-            /*
-              A blast radius is four kinds of thing, and *which kind* is what a
-              reader sorts it by. Why each one moves is a sentence and stays
-              one, on the row's own line.
-            */
-            cells: [row.name, DOWNSTREAM_KIND[row.kind] ?? row.kind, row.regulatory ? 'Regulatory' : 'Not regulatory'],
-            proposal: null,
-            notes: row.regulatory
-              ? [
-                  {
-                    tone: 'warn',
-                    says: 'This one is regulatory.',
-                    detail: 'It has a submission date attached, so what moves here moves against a deadline somebody else set.',
-                  },
-                ]
-              : [],
+          /*
+            THE BLAST RADIUS OF ONE REQUIREMENT RATHER THAN OF THE WHOLE CHANGE.
+
+            Asked per requirement because the table is per requirement: the
+            estate answers this for a set, and a set's answer deduplicates the
+            products two of them share — so a reader looking down the column for
+            the one requirement that reaches a regulatory return would be
+            reading a number that belonged to the change as a whole.
+          */
+          const reached = given.handed('frim-bldm-proposal').items.map((item) => ({
+            attributeId: item.id,
+            arrives: !asked.has(item.id),
+            downstream: asked.has(item.id) ? (estate.deltaFor(useCase, [item.id], [], period)?.downstream ?? []) : [],
           }))
 
-          const regulatory = (delta?.downstream ?? []).filter((row) => row.regulatory).length
+          const rows: ResultRow[] = reached.map((entry) => {
+            const onADeadline = entry.downstream.filter((row) => row.regulatory)
+
+            return {
+              id: `downstream:${entry.attributeId}`,
+              about: entry.attributeId,
+              says: entry.arrives
+                ? `${attributeById(entry.attributeId).name} already arrives, so nothing downstream moves because of it.`
+                : entry.downstream.length === 0
+                  ? `Nothing downstream reads ${attributeById(entry.attributeId).name.toLowerCase()}, so nothing moves because of it.`
+                  : `${attributeById(entry.attributeId).name} reaches ${entry.downstream.length} ${entry.downstream.length === 1 ? 'thing' : 'things'} downstream${
+                      onADeadline.length === 0
+                        ? ', none of them against a date somebody else set'
+                        : `, ${onADeadline.length} of them against a date somebody else set`
+                    }.`,
+              cells: [
+                entry.arrives ? 'it already arrives'
+                : entry.downstream.length === 0 ? 'nothing reads it'
+                : `${entry.downstream.length} ${entry.downstream.length === 1 ? 'thing' : 'things'}`,
+                onADeadline.length === 0
+                  ? 'nothing on a deadline'
+                  : `${onADeadline.length} ${onADeadline.length === 1 ? 'report' : 'reports'}`,
+              ],
+              standing: onADeadline.length === 0 ? undefined : 'decide',
+              proposal: null,
+              notes:
+                entry.downstream.length === 0
+                  ? []
+                  : [
+                      {
+                        tone: onADeadline.length === 0 ? ('plain' as const) : ('warn' as const),
+                        says:
+                          onADeadline.length === 0
+                            ? `${entry.downstream.length} ${entry.downstream.length === 1 ? 'thing' : 'things'} downstream, and not one of them is regulatory.`
+                            : `${onADeadline.length} of the ${entry.downstream.length} things downstream ${onADeadline.length === 1 ? 'is' : 'are'} regulatory.`,
+                        detail:
+                          onADeadline.length === 0
+                            ? undefined
+                            : 'A regulatory report has a submission date attached, so what moves here moves against a deadline somebody else set.',
+                        table: {
+                          caption: `What ${attributeById(entry.attributeId).name} reaches`,
+                          head: ['What it reaches', 'What kind of thing', 'Obligation'],
+                          rows: entry.downstream.map((row) => [
+                            row.name,
+                            DOWNSTREAM_KIND[row.kind] ?? row.kind,
+                            row.regulatory ? 'Regulatory' : 'Not regulatory',
+                          ]),
+                        },
+                      },
+                    ],
+            }
+          })
+
+          /* Counted over the change as a whole, which is what a summary line is about — and deduplicated, because two requirements landing in one product move it once. */
+          const everything = new Map(
+            reached.flatMap((entry) => entry.downstream.map((row) => [`${row.kind}:${row.id}`, row] as const)),
+          )
+          const regulatory = [...everything.values()].filter((row) => row.regulatory).length
 
           /* *0 of them regulatory* is the good news said as a nought; said in the positive it is the same fact and reads. */
           const regulatoryClause =
             regulatory === 0 ? 'none of them regulatory' : `${regulatory} of them regulatory`
 
           return {
-            found: `${rows.length} ${rows.length === 1 ? 'thing' : 'things'} downstream, ${regulatoryClause}`,
+            found:
+              everything.size === 0
+                ? 'nothing downstream reads what this change adds'
+                : `${everything.size} ${everything.size === 1 ? 'thing' : 'things'} downstream, ${regulatoryClause}`,
             headline:
-              rows.length === 0
+              everything.size === 0
                 ? undefined
-                : `${rows.length} ${rows.length === 1 ? 'thing' : 'things'} downstream of what this change adds, ${regulatoryClause}.`,
-            columns: ['What it reaches', 'What kind of thing', 'Obligation'],
+                : `${everything.size} ${everything.size === 1 ? 'thing' : 'things'} downstream of what this change adds, ${regulatoryClause}.`,
             rows,
           }
         },
@@ -353,6 +460,14 @@ export const changeAUseCase: Runnable = {
         takesFrom: ['frim-bldm-proposal'],
         reads: 'the store and the physical model at the reference date, over the entities you registered',
         doing: 'asking whether the new part of this can be delivered from that month',
+        /*
+          The same heading the other chains' availability agents use, read at
+          the month the change starts rather than at today's close. The entity
+          that settled the degree is the argument for it and is on the row's own
+          line; what it would take is the standing the shell draws at the end of
+          every row.
+        */
+        columns: ['How far we have it'],
         title: 'Whether the change can be delivered from that date',
         lead: 'The seven degrees, read at the month the change starts rather than at today’s close. What was in force then is what a change starting then has to work with.',
         emptyBecause: 'Nothing reached this agent, so there is nothing to ask the store about.',
@@ -368,20 +483,9 @@ export const changeAUseCase: Runnable = {
 
             return {
               id: `availability:${item.id}`,
+              about: item.id,
               says: `${attributeById(item.id).name} — ${estate.availabilityLabel(basis.degree).toLowerCase()} as at ${periodLabel(period)}.`,
-              /*
-                The same three headings the other chains' availability blocks
-                use, read at the month the change starts rather than at today's
-                close. What it would take is not a column: the shell draws the
-                standing at the end of every row.
-              */
-              cells: [
-                attributeById(item.id).name,
-                estate.availabilityLabel(basis.degree),
-                basis.weakest === null
-                  ? 'nothing delivering'
-                  : `${basis.weakest.entityName} at ${Math.round(basis.weakest.fraction * 100)}%`,
-              ],
+              cells: [estate.availabilityLabel(basis.degree)],
               standing:
                 estate.whatItWouldTake(basis.degree) === 'agreement' ? 'sourcing'
                 : estate.whatItWouldTake(basis.degree) === 'decision' ? 'decide'
@@ -403,7 +507,6 @@ export const changeAUseCase: Runnable = {
                       ? 'none of them needing a delivery agreement'
                       : `${tally.sourcing} of them needing a delivery agreement`
                   }`,
-            columns: ['Attribute', 'How far we have it', 'The weakest entity in scope'],
             rows,
           }
         },

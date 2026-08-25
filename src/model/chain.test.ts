@@ -1,8 +1,8 @@
 import { estateWith } from '../derive/withSession'
 import { EMPTY_SESSION } from './session'
 import { CURRENT_PERIOD } from './periods'
-import type { ActionInput, ActionOutcome, AgentAnswer } from './actions'
-import { bulkFaults, needsNobody } from './actions'
+import type { ActionInput, ActionOutcome, AgentAnswer, ResultRow } from './actions'
+import { bulkFaults, needsNobodyOn, wholeRows } from './actions'
 import type { Proposal } from './proposals'
 import { handedOn, runChain, type ChainAgent } from './chain'
 
@@ -300,7 +300,7 @@ describe('the sentence that settles the rest', () => {
   test('a block whose rows need nobody and still propose has to say what makes them need nobody', () => {
     const { agents, outcome } = chainOf({ rows: [settled('a'), settled('b')] })
 
-    expect(bulkFaults(agents, outcome)).toEqual([
+    expect(bulkFaults({ agents }, outcome)).toEqual([
       'intake-agent — 2 rows need nobody and still carry something to accept, and the block has not said what makes them need nobody.',
     ])
   })
@@ -308,7 +308,7 @@ describe('the sentence that settles the rest', () => {
   test('and where it says it, there have to be rows it is true of', () => {
     const { agents, outcome } = chainOf({ bulk: 'refer to a term already in force', rows: [settled('a'), row('b')] })
 
-    expect(bulkFaults(agents, outcome)).toEqual([
+    expect(bulkFaults({ agents }, outcome)).toEqual([
       'intake-agent — says what makes rows need nobody, and 1 row is one of them. A bulk of one is a longer way to open that row.',
     ])
   })
@@ -319,7 +319,7 @@ describe('the sentence that settles the rest', () => {
       rows: [settled('a'), settled('b')],
     })
 
-    expect(bulkFaults(agents, outcome)).toEqual([
+    expect(bulkFaults({ agents }, outcome)).toEqual([
       'intake-agent — the bulk sentence starts with a capital, and it follows “2 rows”.',
       'intake-agent — the bulk sentence ends with a stop, and the shell writes one after it.',
     ])
@@ -339,7 +339,7 @@ describe('the sentence that settles the rest', () => {
       { rows: [row('a')] },
     )
 
-    expect(bulkFaults(agents, outcome)).toEqual([
+    expect(bulkFaults({ agents }, outcome)).toEqual([
       'intake-agent — carries the bulk sentence, and frim-bldm-proposal comes back with 1 row after it.',
     ])
   })
@@ -350,7 +350,7 @@ describe('the sentence that settles the rest', () => {
       { rows: [{ ...row('a'), standing: 'conflict' as const }] },
     )
 
-    expect(bulkFaults(agents, outcome)).toContain(
+    expect(bulkFaults({ agents }, outcome)).toContain(
       'intake-agent — carries the bulk sentence, and frim-bldm-proposal raises a conflict after it.',
     )
   })
@@ -361,13 +361,182 @@ describe('the sentence that settles the rest', () => {
       { rows: [], waiting: 'Runs only where something came through — nothing did.' },
     )
 
-    expect(bulkFaults(agents, outcome)).toEqual([])
+    expect(bulkFaults({ agents }, outcome)).toEqual([])
   })
 
-  test('and a decided row is nobody’s to sweep twice', () => {
-    expect(needsNobody(settled('a'), true)).toBe(false)
-    expect(needsNobody(settled('a'), false)).toBe(true)
-    expect(needsNobody(row('a'), false)).toBe(false)
+  /** And the membership itself, which the guard and the screen both read and neither writes twice. */
+  test('a row that needs nobody is one that still carries something to accept', () => {
+    const swept = (rows: ResultRow[]) =>
+      wholeRows([{ key: 'intake-agent' }], { 'intake-agent': { rows } }, () => null).filter(needsNobodyOn)
+
+    expect(swept([settled('a')])).toHaveLength(1)
+    expect(swept([row('a')])).toHaveLength(0)
+  })
+})
+
+/**
+ * AND THE SAME SENTENCE ON A CHAIN, WHERE IT IS FINALLY WRITABLE.
+ *
+ * The three faults above were all shaped by one constraint: on a table per
+ * agent, the block that has something to accept and the block that knows
+ * whether it is safe are never the same block. §7's criterion conjoins three
+ * agents' findings, so it could only ever be evaluated where the chain had
+ * finished — and where the chain has finished there is nothing left to accept.
+ *
+ * One table per chain dissolves that, and moves the sentence with it: it is
+ * declared on the chain, evaluated across the whole row, and what is left to
+ * get wrong is a shorter list. A block claiming it is one agent speaking for
+ * the three after it. A chain with rows that need nobody and nothing said about
+ * why is the same claim-without-words the block rule catches. And a criterion
+ * whose author did not know what the agents after the proposal would say comes
+ * out as a count: the rows the sentence is true of are the rows nobody
+ * objected to, so an objection downstream shrinks the sweep rather than being
+ * argued with.
+ */
+describe('the sentence that settles the rest, on a chain', () => {
+  const ABOUT = { column: 'Datum', name: (id: string) => `Datum ${id}` }
+
+  /** A row of a chain: it says which thing it is about, and it carries something to accept. */
+  function offers(about: string) {
+    return { ...row(`${about}-offered`), about, proposal: proposal(about) }
+  }
+
+  /** A row of a chain that reports rather than proposes, and is content. */
+  function reports(about: string) {
+    return { ...row(`${about}-reported`), about }
+  }
+
+  function chainOf(
+    bulk: string | undefined,
+    ...answers: AgentAnswer[]
+  ): { runs: Parameters<typeof bulkFaults>[0]; outcome: ActionOutcome } {
+    const names = ['intake-agent', 'frim-bldm-proposal', 'availability-readiness']
+    const outcome: ActionOutcome = {}
+    answers.forEach((answer, at) => {
+      outcome[names[at]!] = answer
+    })
+
+    return {
+      runs: {
+        about: ABOUT,
+        bulk,
+        agents: answers.map((_, at) => ({
+          capabilityId: names[at]!,
+          takesFrom: at === 0 ? undefined : [names[at - 1]!],
+        })),
+      },
+      outcome,
+    }
+  }
+
+  /** What the first agent hands on, so that a row missing later reads as *nothing to say* rather than as *never sent*. */
+  function handing(...ids: string[]) {
+    return handedOn('requirements', ['the attribute'], ids.map(carrying))
+  }
+
+  test('a chain whose rows need nobody has to say what makes them need nobody', () => {
+    const { runs, outcome } = chainOf(
+      undefined,
+      { rows: [offers('a'), offers('b')], hands: handing('a', 'b') },
+      { rows: [reports('a'), reports('b')] },
+    )
+
+    expect(bulkFaults(runs, outcome)).toEqual([
+      'the chain — 2 rows need nobody and still carry something to accept, and it has not said what makes them need nobody.',
+    ])
+  })
+
+  test('and where it says it, nothing is wrong with it', () => {
+    const { runs, outcome } = chainOf(
+      'refer to a term already in force',
+      { rows: [offers('a'), offers('b')], hands: handing('a', 'b') },
+      { rows: [reports('a'), reports('b')] },
+    )
+
+    expect(bulkFaults(runs, outcome)).toEqual([])
+  })
+
+  /**
+   * THE ONE THE PER-BLOCK RULE WAS STANDING IN FOR.
+   *
+   * An author who writes *refer to a term already in force* over rows the
+   * mapping agent then calls a conflict has not written a sentence that is
+   * nearly true; they have written one that is true of fewer rows than they
+   * think. The sweep is taken after every agent has spoken, so the conflict
+   * takes its row out — and what the author sees is the count.
+   */
+  /** What the sentence would sweep, read the one way the screen and the guard both read it. */
+  function sweeps(...answers: AgentAnswer[]): string[] {
+    const { runs, outcome } = chainOf('refer to a term already in force', ...answers)
+    return wholeRows(
+      runs.agents.map((agent) => ({ key: agent.capabilityId, takesFrom: agent.takesFrom })),
+      outcome,
+      () => null,
+    )
+      .filter(needsNobodyOn)
+      .map((entry) => entry.about)
+  }
+
+  test('a conflict raised two agents later takes its row out of the sweep', () => {
+    expect(
+      sweeps(
+        { rows: [offers('a'), offers('b')], hands: handing('a', 'b') },
+        { rows: [reports('a'), { ...reports('b'), standing: 'conflict' as const }] },
+      ),
+    ).toEqual(['a'])
+  })
+
+  test('and so does a warning, which changes no standing and is still somebody saying something', () => {
+    expect(
+      sweeps(
+        { rows: [offers('a'), offers('b')], hands: handing('a', 'b') },
+        {
+          rows: [
+            reports('a'),
+            { ...reports('b'), notes: [{ tone: 'warn' as const, says: 'A critical element with nothing over it.' }] },
+          ],
+        },
+      ),
+    ).toEqual(['a'])
+  })
+
+  /**
+   * AND SO DOES AN AGENT THAT NEVER SAW IT.
+   *
+   * A row that reached three of four agents has three quarters of a judgement
+   * on it, and the criterion conjoins all four. *Those rows need nothing from
+   * you* over a row availability was never handed is a promise made out of an
+   * absence.
+   */
+  test('a row the last agent was never handed is not swept, however content the rest are', () => {
+    expect(
+      sweeps({ rows: [offers('a'), offers('b')], hands: handing('a') }, { rows: [reports('a')] }),
+    ).toEqual(['a'])
+  })
+
+  test('a block of a chain may not carry the sentence, because the row is not its to speak for', () => {
+    const { runs, outcome } = chainOf(
+      'refer to a term already in force',
+      { rows: [offers('a'), offers('b')], hands: handing('a', 'b'), bulk: 'refer to a term already in force' },
+      { rows: [reports('a'), reports('b')] },
+    )
+
+    expect(bulkFaults(runs, outcome)).toContain(
+      'intake-agent — says what makes rows need nobody, and it is the chain that carries that sentence.',
+    )
+  })
+
+  test('the sentence is a predicate in the middle of another one, not a sentence of its own', () => {
+    const { runs, outcome } = chainOf(
+      'Refer to a term already in force.',
+      { rows: [offers('a'), offers('b')], hands: handing('a', 'b') },
+      { rows: [reports('a'), reports('b')] },
+    )
+
+    expect(bulkFaults(runs, outcome)).toEqual([
+      'the chain — the bulk sentence starts with a capital, and it follows “2 rows”.',
+      'the chain — the bulk sentence ends with a stop, and the shell writes one after it.',
+    ])
   })
 })
 

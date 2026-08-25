@@ -4615,9 +4615,17 @@
   width: 100%;
 }
 
+/* A WORD IS BROKEN ONLY WHEN IT HAS TO BE.
+
+   This was `anywhere`, which lets the browser break inside a word wherever that
+   makes the line box narrower — and at nine columns that is nearly always, so a
+   joined table came out reading ⟨Superviso / ry⟩ and ⟨THE WEAKE / ST ENTITY⟩
+   over columns the whole word would have fitted on. `break-word` keeps the
+   guarantee that mattered — a single unbreakable string cannot push a cell past
+   its column — and breaks nothing that could have wrapped. */
 .outcome__table th,
 .outcome__table td {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 /* AND THE HEADING WRAPS, BECAUSE HERE IT IS THE BLOCK'S TO WRITE.
@@ -4643,6 +4651,114 @@
 
 .outcome__table th:last-child {
   width: 15%;
+}
+
+/* AND A CHAIN'S TABLE GIVES BOTH ENDS LESS, BECAUSE THERE IS MORE BETWEEN THEM.
+
+   One agent's block is five or six columns and a quarter of the width is right
+   for the one somebody reads down. A chain's is nine, and a quarter plus a
+   seventh leaves the seven findings between them under eighty pixels each at
+   the floor this environment states — which is the two ends of the table
+   crowding out the thing it was joined together to show. */
+.outcome__table--joined th:first-child {
+  width: 15%;
+}
+
+.outcome__table--joined th:last-child {
+  width: 13%;
+}
+
+/* WHOSE COLUMNS THESE ARE, OVER THE COLUMNS THEMSELVES.
+
+   The blocks each carried a heading when they were four tables; joined into
+   one, the heading becomes the group — and it has to read as a band across the
+   table rather than as a first row of headings, or the two header rows read as
+   one header with twice as many columns. */
+.outcome__by > th {
+  border-bottom: var(--border-default) solid var(--surface-border-light);
+  vertical-align: top;
+}
+
+/* A NAME RATHER THAN A LABEL, WHICH IS WHY IT IS NOT SET LIKE ONE.
+
+   Every other heading in this table is a label the shell or a block wrote, and
+   labels here are set small, spaced and upper case. An agent's name is a name:
+   set the same way it comes out as ⟨I N T A K E  A G E N T⟩ over a column
+   ninety pixels wide, one word to a line, which is the attribution being the
+   least legible thing on the row it is attributing. */
+.outcome__by-name {
+  display: block;
+  font-size: var(--fs-label);
+  font-weight: var(--fw-bold);
+  color: var(--text-heading);
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+/* WHAT EACH AGENT FOUND, OVER THE TABLE ITS FINDINGS ARE IN.
+
+   The counted sentence each block used to carry over its own rows. Four of
+   them, at the width a sentence needs — inside a header cell two columns wide
+   the same words came out one to a line and four inches deep, which pushed the
+   table they describe off the bottom of the screen. */
+.outcome__found {
+  margin-top: var(--space-sm);
+  border-left: var(--border-strong) solid var(--surface-border-light);
+  padding-left: var(--space-sm);
+}
+
+.outcome__found-line {
+  display: flex;
+  gap: var(--space-xs);
+  align-items: baseline;
+  margin-bottom: var(--space-2xs);
+}
+
+.outcome__found-line dt {
+  flex: 0 0 auto;
+  font-weight: var(--fw-bold);
+  color: var(--text-heading);
+  font-size: var(--fs-label);
+}
+
+.outcome__found-line dd {
+  margin: 0;
+  font-size: var(--fs-label);
+  color: var(--text-body);
+  max-width: 86ch;
+}
+
+/* WHY A COLUMN IS EMPTY ON A ROW.
+
+   Four different claims — you turned this down, it did not run, it was not
+   handed this, it had nothing to say — and every one of them is a fact the
+   environment knows. Drawn muted and in italic so the eye reads the row across
+   without stopping, and legible without a colour: the words carry it. */
+.outcome__silent {
+  font-size: var(--fs-label-sm);
+  font-style: italic;
+  color: var(--text-muted);
+}
+
+/* A decision in the last cell of a joined row, where more than one agent on it
+   proposed something. Stacked, because two decisions run together read as one
+   sentence about the wrong row. */
+.outcome__decided {
+  display: block;
+}
+
+.outcome__decided + .outcome__decided {
+  margin-top: var(--space-2xs);
+}
+
+/* One agent's argument inside the row that opens, under the name of the agent
+   that made it. Four cards in a row with nothing between them would read as one
+   long card, which is the attribution the table works to keep. */
+.outcome__argument-by {
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text-heading);
+  margin-top: var(--space-sm);
 }
 
 .outcome__table .table__prose {

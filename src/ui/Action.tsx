@@ -229,6 +229,9 @@ export function Action({
       by: capabilityById(agent.capabilityId).name,
       says: 'What the agent says',
       reads: agent.reads,
+      /* What a chain's table needs to draw this agent's columns and to tell one kind of silence from another. */
+      columns: agent.columns,
+      takesFrom: agent.takesFrom,
       /*
         AND AN AGENT THAT STOOD DOWN SAYS THAT, RATHER THAN SAYING IT FOUND
         NOTHING.
@@ -244,6 +247,8 @@ export function Action({
     })),
     ...counted.map((block) => ({
       key: block.id,
+      columns: undefined,
+      takesFrom: undefined,
       /*
         Named for the block rather than for whoever produced it, because nobody
         did. A workbook has no line under a tab to carry the attribution the
@@ -424,8 +429,9 @@ export function Action({
     return (
       <OutcomeTable
         id={block.key}
-        answer={answer}
-        saysColumn={block.says}
+        blocks={[{ key: block.key, by: block.tab, says: block.says }]}
+        outcome={outcome}
+        bulk={answer.bulk}
         label={block.tab}
         period={period}
       />
@@ -635,64 +641,148 @@ export function Action({
       {/* ----------------------------------------------- 4 · the agents, running */}
       {run !== null && <AgentRun agents={declaration.agents} outcome={outcome} done={run.done} />}
 
-      {/* ------------------------------- 5 and 6 · one block per agent, decided per row */}
+      {/* ------------------------------- 5 and 6 · the answer as a table, decided per row */}
       {(reported.length > 0 || (finished && counted.length > 0)) && (
         <section className="action__results" data-testid="action-stage-results">
-          {reported.map((agent) => {
-            const capability = capabilityById(agent.capabilityId)
-            const answer = outcome[agent.capabilityId]
-            const rows = answer?.rows ?? []
+          {/*
+            ONE TABLE FOR THE CHAIN, NOT ONE PER AGENT.
 
-            return (
-              <section
-                className="action__block"
-                key={agent.capabilityId}
-                data-testid={`result-block-${agent.capabilityId}`}
-                aria-labelledby={`result-${agent.capabilityId}`}
-              >
-                <h2 className="action__block-title" id={`result-${agent.capabilityId}`}>
-                  {agent.title}
-                </h2>
-                {/*
-                  ATTRIBUTION ON THE BLOCK RATHER THAN UNDER THE WHOLE ANSWER.
+            §7 asks for the whole judgement per row — term · basis · critical ·
+            quality · availability · decision, at a glance and without clicking
+            — and those are the findings of four different agents about one
+            requirement. Four tables answer a different question: each shows one
+            agent's reading of everything, and a person judging a single row has
+            to hold all four in their head.
 
-                  Four agents produced four different kinds of suggestion about
-                  one requirement, and a page that credited "the agents" for all
-                  of it would have thrown away the one property that makes any
-                  of it checkable.
+            The branch is on what the declaration *says*, never on which action
+            this is. A run that names what its rows are about is a chain and
+            draws one table; one that does not is a set of blocks and draws one
+            each. Nothing here knows which of the two it is looking at beyond
+            that, which is the rule this whole component is built on.
 
-                  THE NAME AND THE MARK, AND NOT THE REGISTERS AGAIN.
+            Drawn when the chain has finished rather than as each agent reports.
+            A table whose columns arrived one group at a time would be a layout
+            moving under a reader's hands, and what a person watches while the
+            agents work is the run above — which is where the sequence, the
+            handovers and the conditions already are.
+          */}
+          {declaration.about !== undefined && finished && (
+            <section
+              className="action__block"
+              data-testid={`result-chain-${action.id}`}
+              aria-labelledby={`result-chain-title-${action.id}`}
+            >
+              <h2 className="action__block-title" id={`result-chain-title-${action.id}`}>
+                What came back
+              </h2>
 
-                  This line used to name every register the capability reads and
-                  then count how many of them are still to be built — three
-                  dense lines, once per block, four times down one page, over
-                  lists that mostly repeat because agents in one chain read
-                  overlapping records. A reader learns to skip a paragraph that
-                  looks the same each time, and that paragraph held the only
-                  admission on the screen. It is said once now, under the agents
-                  doing the reading; see `AgentRun`. What each agent read in its
-                  own words is on its own row of the run, which is where a
-                  reader watching it work is already looking.
-                */}
-                <p className="action__block-by">
-                  <AgentName capabilityId={agent.capabilityId} />
-                  {capability.status === 'to-build' && <ToBuild />}
-                </p>
-                <p className="action__lead">{agent.lead}</p>
-
-                {answer?.headline !== undefined && <p className="action__headline">{answer.headline}</p>}
-
-                {rows.length === 0 || answer === undefined ? (
-                  <p className="action__empty" data-testid={`result-empty-${agent.capabilityId}`}>
-                    <strong>Nothing from this one. </strong>
-                    {agent.emptyBecause}
+              {rowCount === 0 ? (
+                <>
+                  <p className="action__empty" data-testid={`result-empty-${action.id}`}>
+                    <strong>Nothing came back. </strong>
+                    {declaration.agents[0]?.emptyBecause}
                   </p>
-                ) : (
-                  drawRows(blockOf(agent.capabilityId), answer)
-                )}
-              </section>
-            )
-          })}
+                  {/*
+                    AND WHAT THE FIRST AGENT COUNTED, WHERE COMING BACK WITH
+                    NOTHING IS ITSELF THE FINDING.
+
+                    *Both sides name the same report, so every term ties by
+                    construction.* That is the one comparison the reconciliation
+                    chain cannot make, and it is the answer rather than a
+                    failure to produce one — counted, and about this run rather
+                    than about the chain in general, which is what the line
+                    above it is. It used to be drawn over the empty block; with
+                    the blocks joined into one table it would have gone with
+                    them, which would be the environment losing its own refusal.
+                  */}
+                  {outcome[declaration.agents[0]?.capabilityId ?? '']?.headline !== undefined && (
+                    <p className="action__headline">
+                      {outcome[declaration.agents[0]!.capabilityId]!.headline}
+                    </p>
+                  )}
+                </>
+              ) : (
+                <OutcomeTable
+                  id={action.id}
+                  /*
+                    The same list the file and the workbook walk, with the name
+                    over each group of columns marked — because a column nobody
+                    can attribute is a finding nobody can check, and the group
+                    heading is the one place in a joined table where the
+                    attribution can be said. A second list assembled here would
+                    be the first place the screen and the file quietly came to
+                    hold a different number of blocks.
+                  */
+                  blocks={declaration.agents.map((agent) => ({
+                    ...blockOf(agent.capabilityId),
+                    by: <AgentName capabilityId={agent.capabilityId} />,
+                  }))}
+                  outcome={outcome}
+                  about={declaration.about}
+                  bulk={declaration.bulk}
+                  label={action.button}
+                  period={period}
+                />
+              )}
+            </section>
+          )}
+
+          {declaration.about === undefined &&
+            reported.map((agent) => {
+              const capability = capabilityById(agent.capabilityId)
+              const answer = outcome[agent.capabilityId]
+              const rows = answer?.rows ?? []
+
+              return (
+                <section
+                  className="action__block"
+                  key={agent.capabilityId}
+                  data-testid={`result-block-${agent.capabilityId}`}
+                  aria-labelledby={`result-${agent.capabilityId}`}
+                >
+                  <h2 className="action__block-title" id={`result-${agent.capabilityId}`}>
+                    {agent.title}
+                  </h2>
+                  {/*
+                    ATTRIBUTION ON THE BLOCK RATHER THAN UNDER THE WHOLE ANSWER.
+
+                    Four agents produced four different kinds of suggestion about
+                    one requirement, and a page that credited "the agents" for all
+                    of it would have thrown away the one property that makes any
+                    of it checkable.
+
+                    THE NAME AND THE MARK, AND NOT THE REGISTERS AGAIN.
+
+                    This line used to name every register the capability reads and
+                    then count how many of them are still to be built — three
+                    dense lines, once per block, four times down one page, over
+                    lists that mostly repeat because agents in one chain read
+                    overlapping records. A reader learns to skip a paragraph that
+                    looks the same each time, and that paragraph held the only
+                    admission on the screen. It is said once now, under the agents
+                    doing the reading; see `AgentRun`. What each agent read in its
+                    own words is on its own row of the run, which is where a
+                    reader watching it work is already looking.
+                  */}
+                  <p className="action__block-by">
+                    <AgentName capabilityId={agent.capabilityId} />
+                    {capability.status === 'to-build' && <ToBuild />}
+                  </p>
+                  <p className="action__lead">{agent.lead}</p>
+
+                  {answer?.headline !== undefined && <p className="action__headline">{answer.headline}</p>}
+
+                  {rows.length === 0 || answer === undefined ? (
+                    <p className="action__empty" data-testid={`result-empty-${agent.capabilityId}`}>
+                      <strong>Nothing from this one. </strong>
+                      {agent.emptyBecause}
+                    </p>
+                  ) : (
+                    drawRows(blockOf(agent.capabilityId), answer)
+                  )}
+                </section>
+              )
+            })}
 
           {/*
             AND THE HALVES OF THE WORK NO AGENT WAS SELECTED FOR.

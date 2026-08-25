@@ -100,6 +100,15 @@ const NEEDS_A_DECISION: ResultRow = {
   id: 'undecided',
   says: 'Exposure class is proposed and nobody has agreed it.',
   cells: ['Exposure class', 'Clause 5.1', 'Not critical', 'One check stands over it', 'Usable tomorrow'],
+  /*
+    Said rather than left to be derived, because on this block the two readings
+    part company. A row's *standing* is what it still needs and derives to
+    "needs a decision" from the proposal alone; whether the block is **content**
+    with it — the question the bulk sentence turns on — is what the block said
+    beyond proposing. This block is not content with this row, and the way to
+    say so is to say so.
+  */
+  standing: 'decide',
   proposal: proposal('made-up:undecided'),
   notes: [],
 }
@@ -118,7 +127,14 @@ function show(answer: AgentAnswer = ANSWER) {
   const user = userEvent.setup()
   const { container } = render(
     <SessionProvider storage={null}>
-      <OutcomeTable id="made-up" answer={answer} saysColumn="What the agent says" label="What it found" period={CURRENT_PERIOD} />
+      <OutcomeTable
+        id="made-up"
+        blocks={[{ key: 'made-up', by: 'A made-up agent', says: 'What the agent says' }]}
+        outcome={{ 'made-up': answer }}
+        bulk={answer.bulk}
+        label="What it found"
+        period={CURRENT_PERIOD}
+      />
     </SessionProvider>,
   )
   return { user, container }
@@ -498,12 +514,148 @@ describe('at the size these lists actually reach', () => {
   })
 })
 
+/** A chain this table has never drawn: three agents answering three questions about the same data. */
+const ABOUT = { column: 'Datum', name: (id: string) => `Datum ${id}` }
+
+const BLOCKS = [
+  { key: 'intake-agent', by: 'Intake agent', says: 'What the agent says', columns: ['What it rests on'] },
+  {
+    key: 'frim-bldm-proposal',
+    by: 'FRIM & BLDM agent',
+    says: 'What the agent says',
+    takesFrom: ['intake-agent'],
+    columns: ['The term it reads', 'The wording'],
+  },
+  {
+    key: 'availability-readiness',
+    by: 'Availability & readiness agent',
+    says: 'What the agent says',
+    takesFrom: ['frim-bldm-proposal'],
+    columns: ['How far we have it'],
+  },
+]
+
+function chainOf(count: number) {
+  /** The things the chain is about, every one of them answered by every agent. */
+  const MANY = Array.from({ length: count }, (_, index) => String(index))
+
+  const user = userEvent.setup()
+  render(
+    <SessionProvider storage={null}>
+      <OutcomeTable
+        id="made-up-chain"
+        blocks={BLOCKS}
+        about={ABOUT}
+        bulk="read a term already in force and can be delivered"
+        outcome={{
+          'intake-agent': {
+            rows: MANY.map((about) => ({
+              id: `ask-${about}`,
+              about,
+              says: `Datum ${about} was asked for.`,
+              cells: ['Clause 5.1'],
+              proposal: proposal(`made-up:${about}`),
+              notes: [],
+            })),
+            hands: {
+              of: 'data',
+              carries: ['the datum'],
+              items: MANY.map((about) => ({ id: about, says: { 'the datum': about } })),
+            },
+          },
+          'frim-bldm-proposal': {
+            rows: MANY.map((about) => ({
+              id: `term-${about}`,
+              about,
+              says: `Datum ${about} reads a term already in force.`,
+              cells: ['A term already in force', 'Agreed and in force'],
+              /* One row in twelve hundred is the one that costs something to miss. */
+              standing: about === '7' ? ('conflict' as const) : undefined,
+              proposal: null,
+              notes: [],
+            })),
+            hands: {
+              of: 'terms',
+              carries: ['the term'],
+              items: MANY.map((about) => ({ id: about, says: { 'the term': about } })),
+            },
+          },
+          'availability-readiness': {
+            rows: MANY.map((about) => ({
+              id: `store-${about}`,
+              about,
+              says: `Datum ${about} is delivered for every entity in scope.`,
+              cells: ['Usable tomorrow'],
+              proposal: null,
+              notes: [],
+            })),
+          },
+        }}
+        label="A chain"
+        period={CURRENT_PERIOD}
+      />
+    </SessionProvider>,
+  )
+  return user
+}
+
+
+/* ------------------------------------------------ and the same at chain size */
+
+/**
+ * ONE TABLE FOR A CHAIN, AT THE SIZE A REQUIREMENT REGISTER ACTUALLY REACHES.
+ *
+ * The block above is one agent's; a chain's is three agents' findings about one
+ * set of things, joined into one row apiece. The property that keeps the page
+ * from scrolling sideways is the same one and is now doing more work: the width
+ * is a function of how many columns the *blocks* declared, and of nothing any
+ * row brings with it. Twelve hundred rows across three groups of columns is the
+ * case that would take it away if anything did.
+ */
+describe('a chain at the size these lists actually reach', () => {
+  test('twelve hundred things are one table with the columns the blocks declared', () => {
+    chainOf(1_200)
+
+    expect(drawn()).toHaveLength(1_200)
+    /* The thing, four findings, and the decision — whatever any row carries. */
+    expect(screen.getAllByRole('columnheader')).toHaveLength(1 + 4 + 1 + BLOCKS.length)
+
+    for (const row of drawn().slice(0, 40)) {
+      expect(within(row).getAllByRole('cell')).toHaveLength(1 + 4 + 1)
+    }
+  })
+
+  test('the counters still say, before you start, how many of them are yours', () => {
+    chainOf(1_200)
+
+    expect(tab(/^All/)).toHaveTextContent('All 1200')
+    expect(tab(/^Conflicts/)).toHaveTextContent('Conflicts 1')
+    expect(screen.getByRole('button', { name: 'Accept all 1199' })).toBeInTheDocument()
+  })
+
+  /** And the conflict the fourth agent found sorts its row to the top, over eleven hundred that need nothing. */
+  test('what any agent objected to comes first, whichever agent objected', () => {
+    chainOf(1_200)
+
+    expect(drawn()[0]).toHaveAttribute('data-testid', 'outcome-row-7')
+  })
+})
+
 /* ---------------------------------------------------------------- and axe */
 
 describe('the automated accessibility pass over the table', () => {
-  test('finds nothing, opened and filtered', async () => {
-    const { user } = show()
-    await user.click(within(screen.getByTestId('outcome-row-conflicted')).getByRole('button', { name: /Default status/ }))
+  /** The two shapes this table takes: one block's, and a chain's with a header row per agent. */
+  test.each([
+    ['one block', async () => {
+      const { user } = show()
+      await user.click(within(screen.getByTestId('outcome-row-conflicted')).getByRole('button', { name: /Default status/ }))
+    }],
+    ['a chain', async () => {
+      const user = chainOf(4)
+      await user.click(within(screen.getByTestId('outcome-row-1')).getByRole('button', { name: 'Datum 1' }))
+    }],
+  ])('finds nothing on %s, opened and filtered', async (_which, open) => {
+    await open()
 
     const results = await axe.run(document.body, {
       resultTypes: ['violations'],

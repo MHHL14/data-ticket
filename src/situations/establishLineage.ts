@@ -71,11 +71,31 @@ export const establishLineage: Runnable = {
       },
     ],
 
+    /*
+      WHAT ONE ROW OF THIS ANSWER IS ABOUT.
+
+      An element declared critical. The three agents answer three questions
+      about the same list — how far its path reads, what is at the far end of
+      it, and what stands over it — which is one row with three groups of
+      columns rather than three tables of the same elements.
+    */
+    about: { column: 'Element', name: (id) => attributeById(id).name },
+
     agents: [
       {
         capabilityId: 'lineage-qa',
         reads: 'the graph behind each element you declared critical, back towards the register it comes from',
         doing: 'walking each element back',
+        /*
+          THE THREE THINGS A DOSSIER IS CHECKED ON.
+
+          How far the path goes, whether it reached the register at the end of
+          it or only ran out, and where it cannot be read through. As a sentence
+          per element those three read as one long claim; as columns a reader
+          can find the one path that stops short by looking down a strip, which
+          is what somebody assembling a dossier for a supervisor is doing.
+        */
+        columns: ['How far back', 'Where it ends', 'Where it breaks'],
         title: 'The path behind each element',
         lead: 'Every step, with the ones nobody wrote down marked as such. The gaps are in the dossier by default: a chain that quietly stops is worse than one that says where it stops.',
         emptyBecause: 'No element was declared critical, so there is no path to walk. That is the scope decision rather than a failure of the walk.',
@@ -88,23 +108,13 @@ export const establishLineage: Runnable = {
 
           const rows: ResultRow[] = walked.map((entry) => ({
             id: `path:${entry.attributeId}`,
+            about: entry.attributeId,
             says: `${attributeById(entry.attributeId).name} — ${entry.walk.steps.length} ${entry.walk.steps.length === 1 ? 'step' : 'steps'} back as the definitions stood at ${periodLabel(period)}${
               entry.walk.breaks.length === 0
                 ? ', read all the way to the register it comes from.'
                 : `, and ${entry.walk.breaks.length} of them cannot be read through.`
             }`,
-            /*
-              THE THREE THINGS A DOSSIER IS CHECKED ON.
-
-              How far the path goes, whether it reached the register at the end
-              of it or only ran out, and where it cannot be read through. As a
-              sentence per element those three read as one long claim; as
-              columns a reader can find the one path that stops short by looking
-              down a strip, which is what somebody assembling a dossier for a
-              supervisor is actually doing.
-            */
             cells: [
-              attributeById(entry.attributeId).name,
               `${entry.walk.steps.length} ${entry.walk.steps.length === 1 ? 'step' : 'steps'} back`,
               entry.walk.complete ? 'to the register it comes from' : 'as far as it could be walked',
               entry.walk.breaks.length === 0
@@ -138,7 +148,6 @@ export const establishLineage: Runnable = {
                 : broken === 0
                   ? `${walked.length} elements declared critical, and every one of their paths reads end to end. ${scopeIsTheAnswer}`
                   : `${walked.length} elements declared critical, ${broken} of whose paths cannot be read end to end. ${scopeIsTheAnswer}`,
-            columns: ['Element', 'How far back', 'Where it ends', 'Where it breaks'],
             rows,
             hands: handedOn(
               'elements walked back',
@@ -163,6 +172,13 @@ export const establishLineage: Runnable = {
         takesFrom: ['lineage-qa'],
         reads: 'the source registrations standing at that close',
         doing: 'anchoring the far end of each path',
+        /*
+          Both states of an unanchored path answered in one cell: nothing is
+          registered for it, or more than one thing is. A reader looking at a
+          dossier wants to know which of the two they are dealing with without
+          reading a paragraph per row.
+        */
+        columns: ['What is at the far end'],
         title: 'What each path is supposed to end in',
         lead: 'A chain is only evidence if both ends are anchored: a reported cell at one end and a register of record at the other. Where nothing is registered, that is what the dossier says — no requirement anywhere obliges a golden source, and one is not invented here.',
         emptyBecause: 'Every path already ends in a register of record, so there is nothing to anchor.',
@@ -192,18 +208,12 @@ export const establishLineage: Runnable = {
 
             return {
               id: `anchor:${attributeId}`,
+              about: attributeId,
               says:
                 golden.status === 'none'
                   ? `${attributeById(attributeId).name} — no register is the record for it at ${periodLabel(period)}, so this path ends nowhere in particular and the dossier says so.`
                   : `${attributeById(attributeId).name} — ${golden.candidates.length} registers claim it. Two chains lead back to two origins for one figure until somebody settles which.`,
-              /*
-                Both states of an unanchored path answered in the same two
-                cells: nothing is registered for it, or more than one thing is.
-                A reader looking at a dossier wants to know which of the two
-                they are dealing with without reading a paragraph per row.
-              */
               cells: [
-                attributeById(attributeId).name,
                 golden.status === 'none'
                   ? 'nothing is registered for it'
                   : `${golden.candidates.length} registers claim it`,
@@ -216,7 +226,6 @@ export const establishLineage: Runnable = {
 
           return {
             found: `${rows.length} of the paths ${rows.length === 1 ? 'does' : 'do'} not end in a settled register`,
-            columns: ['Element', 'What is at the far end'],
             rows,
             /*
               AND IT HANDS NOTHING ON, BECAUSE NOTHING AFTER IT READS THIS.
@@ -236,6 +245,14 @@ export const establishLineage: Runnable = {
         takesFrom: ['lineage-qa'],
         reads: 'the control framework and the checks standing over each element at that close',
         doing: 'reading what watches each step',
+        /*
+          Which regimes stand over it, and nothing else — because the *why not*
+          is a sentence rather than a value, and a column that is a phrase on
+          the rows that have one and a paragraph on the rows that do not is the
+          shape this table exists to get away from. It stays on the row's own
+          line, which is what a row opens to.
+        */
+        columns: ['What stands over it'],
         title: 'What is watching each step',
         lead: 'A drawing of a chain is not evidence. What makes it evidence is knowing where the controls sit on it — and where a critical element has nothing standing over it, saying so in the dossier rather than leaving the reader to notice.',
         emptyBecause: 'Nothing was handed to this agent, so there is no step to find a control for.',
@@ -251,19 +268,12 @@ export const establishLineage: Runnable = {
 
             return {
               id: `watch:${attributeId}`,
+              about: attributeId,
               says:
                 claims.length === 0
                   ? `${attributeById(attributeId).name} — nothing stands over it. ${why === null ? '' : estate.saysWhyNoControl(why)}`.trim()
                   : `${attributeById(attributeId).name} — ${claims.map((control) => regimeLabel(control.regime)).join(' · ')}.`,
-              /*
-                Which regimes stand over it, and nothing else — because the
-                *why not* is a sentence rather than a value, and a column that
-                is a phrase on the rows that have one and a paragraph on the
-                rows that do not is the shape this table exists to get away
-                from. It stays on the row's own line, an inch below.
-              */
               cells: [
-                attributeById(attributeId).name,
                 claims.length === 0
                   ? 'nothing stands over it'
                   : claims.map((control) => regimeLabel(control.regime)).join(' · '),
@@ -295,7 +305,6 @@ export const establishLineage: Runnable = {
                   : `${assurance.evidenced} of the ${assurance.controls} controls over these elements ${
                       assurance.evidenced === 1 ? 'has' : 'have'
                     } a pack actually assembled for ${periodLabel(period)}.`,
-            columns: ['Element', 'What stands over it'],
             rows,
           }
         },

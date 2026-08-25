@@ -374,6 +374,127 @@ const A_CHAIN: Declared = {
   }),
 }
 
+/**
+ * A CHAIN WHOSE ANSWER IS ONE TABLE, WHICH IS THE ONLY THING THAT MAKES IT ONE.
+ *
+ * Three agents that answer three questions about the same data, and a
+ * declaration that says what one row of it is about. Nothing else distinguishes
+ * it from the chain above, which draws a table per block — the shell asks the
+ * declaration what its rows are about and never asks which action it is
+ * drawing.
+ */
+const A_WHOLE_ROW: Declared = {
+  id: 'made-up-whole-row',
+  block: 'requirements',
+  trigger: 'change',
+  question: 'A chain this environment has never run, whose answer is one table',
+  button: 'Do the joined piece of work',
+  returns: 'one row per datum, carrying every agent’s finding',
+  answeredBy: null,
+  runs: chainRun({
+    about: { column: 'Datum', name: (id) => `Datum ${id.slice(1)}` },
+    bulk: 'read a term already in force and can be delivered',
+    asks: [
+      {
+        id: 'what',
+        asks: 'How many data',
+        why: 'The first agent asks for this many, and everything after it works on what survives.',
+        fields: [{ id: 'many', label: 'How many data', kind: 'text', required: true }],
+      },
+    ],
+    exportAs: 'a-joined-piece-of-work',
+    agents: [
+      {
+        capabilityId: 'intake-agent',
+        reads: 'what you wrote',
+        doing: 'writing the request down',
+        columns: ['What it rests on'],
+        title: 'The data requirements themselves',
+        lead: 'The first turn.',
+        emptyBecause: 'Nothing was asked for.',
+        answers: ({ answers, estate }) => {
+          /* Coming back with nothing is itself a finding here, and it is counted. */
+          if (Number(answers.many ?? 0) === 0) {
+            return { found: 'nothing was asked for', headline: 'You asked for no data, so there is nothing to settle.', rows: [] }
+          }
+
+          const rows = Array.from({ length: Number(answers.many ?? 0) }, (_, at) => ({
+            id: `ask-${at}`,
+            about: `d${at}`,
+            says: `Datum ${at} was asked for by this demand.`,
+            cells: ['Clause 5.1'],
+            proposal: madeUpProposal(`made-up:d${at}`),
+            resolves: [
+              { label: 'Turn it down', takes: 'reject' as const, records: 'Already covered by the quarterly return.' },
+            ],
+            notes: [],
+          }))
+
+          return {
+            found: `${rows.length} asked for`,
+            rows,
+            hands: handedOn(
+              'data',
+              ['the datum'],
+              rows
+                .filter((row) => estate.decisionFor(row.proposal.id)?.action !== 'reject')
+                .map((row) => ({ id: row.about, says: { 'the datum': row.about } })),
+            ),
+          }
+        },
+      },
+      {
+        capabilityId: 'frim-bldm-proposal',
+        takesFrom: ['intake-agent'],
+        reads: 'the lexicon',
+        doing: 'settling what each one means',
+        columns: ['The term it reads'],
+        title: 'The term behind each row',
+        lead: 'The second turn.',
+        emptyBecause: 'Nothing reached this agent.',
+        answers: (given) => ({
+          found: `${given.handed('intake-agent').items.length} settled`,
+          rows: given.handed('intake-agent').items.map((item) => ({
+            id: `term:${item.id}`,
+            about: item.id,
+            says: `${item.id} reads a term already in force.`,
+            cells: ['A term already in force'],
+            proposal: null,
+            notes: [],
+          })),
+          hands: handedOn('terms', ['the term'], given.handed('intake-agent').items),
+        }),
+      },
+      {
+        capabilityId: 'availability-readiness',
+        takesFrom: ['frim-bldm-proposal'],
+        reads: 'the store',
+        doing: 'asking whether it can be delivered',
+        columns: ['How far we have it'],
+        title: 'Whether it can be delivered',
+        lead: 'The last turn.',
+        emptyBecause: 'Nothing reached this agent.',
+        runsWhen: {
+          only: 'Runs only for what a term was settled for',
+          needed: (given) => given.handed('frim-bldm-proposal').items.length > 0,
+          otherwise: () => 'nothing was settled, so there is nothing to ask the store about.',
+        },
+        answers: (given) => ({
+          found: `${given.handed('frim-bldm-proposal').items.length} asked of the store`,
+          rows: given.handed('frim-bldm-proposal').items.map((item) => ({
+            id: `store:${item.id}`,
+            about: item.id,
+            says: `${item.id} is delivered for every entity in scope.`,
+            cells: ['Usable tomorrow'],
+            proposal: null,
+            notes: [],
+          })),
+        }),
+      },
+    ],
+  }),
+}
+
 function show(action: Declared, pace = 0) {
   const view: ViewState = { ...DEFAULT_VIEW, destination: action.block, do: 'change' }
   const user = userEvent.setup()
@@ -1353,6 +1474,151 @@ describe('a field is sized from what it has to show', () => {
     }
 
     expect(checked).toBeGreaterThan(0)
+  })
+})
+
+/* -------------------------------------------- one table for the whole chain */
+
+/**
+ * THE WHOLE JUDGEMENT ON ONE ROW.
+ *
+ * §7 asks for term · basis · critical · quality · availability · decision at a
+ * glance and without clicking, and those are the findings of four different
+ * agents about one requirement. A table per agent answers a different question:
+ * it shows one agent's reading of everything, and a person judging a single row
+ * has to hold four tables in their head.
+ *
+ * Everything below is asked of a chain this shell has never seen, which is what
+ * keeps the joining a property of the shell rather than of the eight
+ * situations. The chain above it, which declares nothing about what its rows
+ * are about, still draws a block apiece — so what decides between the two is
+ * the declaration and never the action.
+ */
+describe('a chain that says what its rows are about', () => {
+  async function joined(many: string) {
+    const user = show(A_WHOLE_ROW)
+    await user.type(screen.getByLabelText('How many data'), many)
+    await user.click(screen.getByRole('button', { name: A_WHOLE_ROW.button }))
+    await screen.findByTestId('result-chain-made-up-whole-row')
+    return user
+  }
+
+  test('draws one table for the chain rather than one per agent', async () => {
+    await joined('2')
+
+    expect(screen.getAllByRole('table')).toHaveLength(1)
+    for (const capabilityId of ['intake-agent', 'frim-bldm-proposal', 'availability-readiness']) {
+      expect(screen.queryByTestId(`result-block-${capabilityId}`)).toBeNull()
+    }
+  })
+
+  test('every agent’s finding reaches its own column, under its own name', async () => {
+    await joined('2')
+
+    for (const heading of ['Datum', 'What it rests on', 'The term it reads', 'How far we have it', 'Decision']) {
+      expect(screen.getByRole('columnheader', { name: heading })).toBeInTheDocument()
+    }
+    /* And each group of columns is attributed, with the mark that says the thing is an agent. */
+    for (const name of ['Intake agent', 'FRIM & BLDM agent', 'Availability & readiness agent']) {
+      expect(screen.getByRole('columnheader', { name: `Agent ${name}` })).toBeInTheDocument()
+    }
+
+    const row = screen.getByTestId('outcome-row-d0')
+    expect(row).toHaveTextContent('Datum 0')
+    expect(row).toHaveTextContent('Clause 5.1')
+    expect(row).toHaveTextContent('A term already in force')
+    expect(row).toHaveTextContent('Usable tomorrow')
+  })
+
+  /**
+   * THE HANDOVER RULE, SHOWN RATHER THAN STATED.
+   *
+   * *What you turn down does not reach the agents after this one.* Turn one row
+   * down and the columns after the agent that proposed it are empty for that
+   * row — and each of them says which emptiness it is, because a blank cell is
+   * the environment declining to say something it knows.
+   */
+  test('a row you turn down empties the columns after it, and they say why', async () => {
+    const user = await joined('2')
+
+    await user.click(within(screen.getByTestId('outcome-row-d0')).getByRole('button', { name: 'Turn it down' }))
+
+    const turned = screen.getByTestId('outcome-row-d0')
+    expect(turned).toHaveTextContent('You turned this down')
+    expect(turned).not.toHaveTextContent('A term already in force')
+
+    /* And the row beside it is untouched, or the rule would read as the table breaking. */
+    expect(screen.getByTestId('outcome-row-d1')).toHaveTextContent('A term already in force')
+  })
+
+  test('an agent that stood down behind its condition leaves its column saying so', async () => {
+    const user = await joined('2')
+
+    for (const about of ['d0', 'd1']) {
+      await user.click(within(screen.getByTestId(`outcome-row-${about}`)).getByRole('button', { name: 'Turn it down' }))
+    }
+
+    expect(screen.getByTestId('outcome-waiting-availability-readiness')).toHaveTextContent(
+      'Runs only for what a term was settled for — nothing was settled, so there is nothing to ask the store about.',
+    )
+    expect(screen.getByTestId('outcome-row-d0')).toHaveTextContent('It did not run')
+  })
+
+  /**
+   * AND THE SENTENCE THAT SETTLES THE REST, WHICH IS WHY THE TABLE IS ONE
+   * TABLE.
+   *
+   * The criterion conjoins what three agents found, so no single block could
+   * ever have evaluated it — and the block with something to accept is the
+   * first one, which knows none of it. Here all three are in the row.
+   */
+  test('the sentence at the top names the criterion and takes exactly the rows it is true of', async () => {
+    const user = await joined('2')
+
+    const bulk = screen.getByTestId('outcome-bulk-made-up-whole-row')
+    expect(bulk).toHaveTextContent('2 rows read a term already in force and can be delivered')
+    expect(bulk).toHaveTextContent('Those rows need nothing from you')
+
+    await user.click(within(bulk).getByRole('button', { name: 'Accept all 2' }))
+
+    for (const about of ['d0', 'd1']) {
+      expect(screen.getByTestId(`outcome-decision-${about}`)).toHaveTextContent('You accepted this')
+    }
+    expect(screen.queryByTestId('outcome-bulk-made-up-whole-row')).toBeNull()
+  })
+
+  /**
+   * AND WHERE THE CHAIN COMES BACK WITH NOTHING, BOTH HALVES OF WHY.
+   *
+   * The line the declaration wrote — an empty answer may never be an empty
+   * panel — and, where the run counted something about its own emptiness, that
+   * too. *Both sides name the same report, so every term ties by construction*
+   * is the reconciliation chain's own refusal, and it used to be drawn over the
+   * empty block. With the blocks joined it would have gone with them.
+   */
+  test('a chain that comes back with nothing says why, and says what it counted', async () => {
+    const user = show(A_WHOLE_ROW)
+    await user.type(screen.getByLabelText('How many data'), '0')
+    await user.click(screen.getByRole('button', { name: A_WHOLE_ROW.button }))
+
+    const block = await screen.findByTestId('result-chain-made-up-whole-row')
+    expect(block).toHaveTextContent('Nothing came back.')
+    expect(block).toHaveTextContent('Nothing was asked for.')
+    expect(block).toHaveTextContent('You asked for no data, so there is nothing to settle.')
+    expect(screen.queryByRole('table')).toBeNull()
+  })
+
+  /** And a row still opens to every agent's reasoning about it, one card apiece. */
+  test('a row opens to the argument of every agent that had something to say about it', async () => {
+    const user = await joined('2')
+
+    await user.click(within(screen.getByTestId('outcome-row-d0')).getByRole('button', { name: 'Datum 0' }))
+
+    const reasoning = screen.getByTestId('outcome-reasoning-d0')
+    expect(reasoning).toHaveTextContent('Datum 0 was asked for by this demand.')
+    expect(reasoning).toHaveTextContent('d0 reads a term already in force.')
+    expect(reasoning).toHaveTextContent('d0 is delivered for every entity in scope.')
+    expect(within(reasoning).getByTestId('proposal-made-up:d0')).toBeInTheDocument()
   })
 })
 
