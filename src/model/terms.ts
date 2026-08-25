@@ -364,6 +364,24 @@ if (collidingTailIds.length > 0) {
 
 export const terms: readonly Term[] = [...SPINE, ...TAIL]
 
+/**
+ * WHETHER THIS TERM IS MEASURED ON AN ACCOUNTING FRAMEWORK AT ALL.
+ *
+ * Read off the basis the definition rests on, because that is where it is
+ * already recorded: a term whose wording comes out of an accounting standard is
+ * a measure, and one whose wording comes out of a regulation or an internal
+ * policy is a classification, a flag or a count. The distinction matters
+ * exactly once — when the bank says which framework it reports on — and a term
+ * that rests on a standard the bank does not use is a term the mapping agent
+ * cannot propose without somebody looking at it.
+ *
+ * A predicate rather than a field, so that adding a term with an accounting
+ * basis puts it on the right side of this without anybody remembering to.
+ */
+export function measuredOnAnAccountingFramework(term: Term): boolean {
+  return term.basis.toLowerCase().startsWith('accounting standard')
+}
+
 export function termById(id: string): Term {
   const term = terms.find((candidate) => candidate.id === id)
   if (!term) throw new Error(`Unknown term: ${id}`)

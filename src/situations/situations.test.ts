@@ -407,7 +407,22 @@ const DEMAND: Record<string, string | string[]> = {
   granularity: 'Portfolio',
   purpose: 'Steering the book against the concentration limits, monthly.',
   wording: 'A monthly view of default status and collateral value across the book, with days past due behind it.',
-  basis: ['credit-risk-definitions-policy:cl-5-1'],
+  /*
+    THE WHOLE LIBRARY, WHICH IS WHAT A NEW REPORTING DEMAND ACTUALLY RESTS ON.
+
+    One clause was the fixture for a long time and it produced two rows — a
+    demand small enough that no agent in the chain was ever content with a row,
+    so §7's bulk sentence, the most valuable line on the whole outcome screen,
+    was true of nothing on the path a visitor walks. Widening it is not
+    manufacturing a result: a new supervisory report rests on a reporting
+    regulation, a capital regulation, a supervisory guide and the bank's own
+    policies at once, which is exactly what this library holds. Seventeen rows
+    come back and seven of them need nobody.
+
+    The internal steering clause is still in it, so the conflict this situation
+    exists to raise is still raised.
+  */
+  basis: library.flatMap((document) => document.articles.map((article) => article.id)),
   inherits: '',
   outside: '',
   /*
@@ -750,12 +765,13 @@ describe('the sentence that settles the rest', () => {
  * meets it, ask it about seventeen and seven do.
  */
 describe('the criterion the sentence names', () => {
-  /** Everything the library holds, which is the run a criterion of three clauses has something to be true of. */
-  const A_FULL_DEMAND: Record<string, string | string[]> = {
-    ...DEMAND,
-    basis: library.flatMap((document) => document.articles.map((article) => article.id)),
-    entities: ['mainbank', 'ics'],
-  }
+  /**
+   * The demand the rest of this file supplies, on the two entities the demo
+   * scopes to. It used to be a fixture of its own because the default demand
+   * rested on one clause and no row in it ever needed nobody; the default is
+   * now the whole library, so what is left here is the scope.
+   */
+  const A_FULL_DEMAND: Record<string, string | string[]> = { ...DEMAND, entities: ['mainbank', 'ics'] }
 
   /** One agent's cell on one row, by the name of the column it is under. */
   function cell(run: Runnable, outcome: ActionOutcome, capabilityId: string, about: string, column: string): string {
@@ -799,8 +815,31 @@ describe('the criterion the sentence names', () => {
 
     /* A sentence true of one row is a sentence the screen never draws. */
     expect(swept.length).toBeGreaterThan(1)
+
     expect(swept.filter((about) => !meetsIt(about))).toEqual([])
     expect(rows.filter((row) => meetsIt(row.about) && !swept.includes(row.about)).map((row) => row.about)).toEqual([])
+  })
+
+  /**
+   * AND IT IS TRUE OF THE DEMAND A VISITOR ACTUALLY WALKS.
+   *
+   * The sentence at the top of the table is §7's most valuable line and it was
+   * invisible: the demand the demo supplied rested on a single clause, came
+   * back with two rows, and no agent in the chain was content with either of
+   * them — so the line existed, was correct, and was never drawn. A criterion
+   * that is only ever true on a fixture written to make it true is a criterion
+   * nobody in the room will see.
+   */
+  test('the demand the demo supplies is one the sentence is true of', () => {
+    const { run, outcome } = work('set-up-a-use-case', DEMAND)
+
+    const swept = wholeRows(
+      run.runs.agents.map((agent) => ({ key: agent.capabilityId, takesFrom: agent.takesFrom })),
+      outcome,
+      () => null,
+    ).filter(needsNobodyOn)
+
+    expect(swept.length, 'the bulk row is invisible on the path a visitor walks').toBeGreaterThan(1)
   })
 })
 

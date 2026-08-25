@@ -1,10 +1,11 @@
 import { tallyOf, type AgentAnswer, type FieldOption, type ResultRow, type Runnable } from '../model/actions'
 import { chainRun, handedOn, type ChainInput } from '../model/chain'
 import { attributeById } from '../model/attributes'
-import { termById } from '../model/terms'
-import { useCases } from '../model/useCases'
+import { useCaseById, useCases } from '../model/useCases'
 import { periodLabel } from '../model/periods'
-import { attributeOptions, LAST_PERIOD, listOf, many, one } from '../actions/shared'
+import { ARISINGS, retrospection, type Arising } from '../model/retrospection'
+import { termById } from '../model/terms'
+import { attributeOptions, LAST_PERIOD, listOf, many, one, termOptions } from '../actions/shared'
 import { carrying, knownBy, population } from './shared'
 
 /**
@@ -24,11 +25,28 @@ import { carrying, knownBy, population } from './shared'
  * it was handed already arrive. An environment that ran it anyway would be
  * charging for a reading that could only ever come back empty.
  *
- * **What is not here yet.** §6.2's own arguments — the prospective-or-
- * retrospective test, the look-back window read off the reporting frequency
- * rather than chosen, and the framework-version diff nobody publishes — are
- * Task 10's. What is here is the chain: the delta, the terms it moves, what it
- * reaches downstream, and whether the new part of it can be delivered.
+ * ─────────────────────────────────────────────────────────────────────────
+ * WHICH WAY IT APPLIES, AND HOW FAR BACK
+ * ─────────────────────────────────────────────────────────────────────────
+ *
+ * The two questions that arrive with every change and are today answered by
+ * whoever is holding the pen. Neither is a judgement and both are asked as
+ * though they were: the direction follows a sharp test — a changed input is a
+ * change in estimate and applies forward, unless it corrects an error — and the
+ * window follows a table read off the frequency the report is filed on. Both
+ * rules are in `model/retrospection.ts`, where they can be printed and argued
+ * with; what this chain does is apply them and show its working.
+ *
+ * **Nothing on this form asks how far back to go.** That absence is the
+ * argument. The one place a person could have typed a number of periods is the
+ * one place the environment has a table for.
+ *
+ * **The framework-version diff is the honest gap.** The difference between two
+ * versions of a reporting framework is published nowhere — no release package
+ * carries one and no public tool compares them — and it is *computable*, from
+ * the annotated templates and the identical-cell maps. This estate holds
+ * neither, so the two versions are recorded and the environment says plainly
+ * that it cannot compute the diff, rather than producing one that reads well.
  */
 
 /* What the parcel carries. The last of them is what the impact agent filters on. */
@@ -100,6 +118,54 @@ export const changeAUseCase: Runnable = {
             initial: LAST_PERIOD,
             help: 'The month the change takes effect from, and the month the record is read at — what was in force then is what a change starting then has to work against.',
           },
+          {
+            id: 'versionFrom',
+            label: 'From which framework version',
+            kind: 'text',
+            placeholder: 'The version this report is filed on today',
+            help: 'Only where a new version of the framework set this off. The difference between two versions is published nowhere, so the two are recorded and the agent says what computing the diff would take.',
+          },
+          {
+            id: 'versionTo',
+            label: 'To which framework version',
+            kind: 'text',
+            placeholder: 'The version it has to be filed on',
+          },
+        ],
+      },
+      {
+        /**
+         * THE QUESTION THE TEST TURNS ON, ASKED WHERE A PERSON KNOWS THE
+         * ANSWER.
+         *
+         * §6.2 calls this field *prospective or retrospective*, and asking it in
+         * those words would put the conclusion in front of somebody who has to
+         * guess at it — the direction is a rule, and what the rule needs is
+         * where the change came from. So the options are the four branches of
+         * the test in plain words, including *I am not sure*, which is a real
+         * answer that the rule has a branch for.
+         */
+        id: 'how-far-back',
+        asks: 'Prospective or retrospective',
+        why: 'A changed input is a change in estimate and applies forward; a correction of an error reaches back. Which of the two this is decides how many closed months have to be restated, so it is a call somebody has to be able to point at afterwards.',
+        fields: [
+          {
+            id: 'arises',
+            label: 'Where this change comes from',
+            kind: 'choice',
+            required: true,
+            initial: 'changed-input',
+            options: (): FieldOption[] =>
+              ARISINGS.map((entry) => ({ value: entry.id, label: entry.label, detail: entry.detail })),
+            help: 'The direction and the look-back window follow from this. Neither is a number anybody types here: the window is a table read off how often this report is filed.',
+          },
+          {
+            id: 'interpretations',
+            label: 'Which readings this touches',
+            kind: 'multi',
+            options: termOptions,
+            help: 'The terms you believe this change moves. The mapping agent reads it against what the delta actually reaches and names the difference in both directions.',
+          },
         ],
       },
       {
@@ -159,6 +225,25 @@ export const changeAUseCase: Runnable = {
           const delta = estate.deltaFor(one(answers, 'useCase'), many(answers, 'added'), many(answers, 'dropped'), period)
           if (delta === null) return { found: 'no report by that name', rows: [] }
 
+          /*
+            HOW FAR BACK, READ OFF THE FREQUENCY THIS REPORT IS FILED ON.
+
+            The one input that is not on this form. A report filed monthly
+            restates at least six months and back to the previous year-end; one
+            filed quarterly restates four quarters; and an error reaching only
+            history older than a year has no bottom at all. Reading the cadence
+            out of the report being changed is what makes the same answers give
+            two different windows for two different reports, which is the whole
+            of the argument.
+          */
+          const filedOn = useCaseById(one(answers, 'useCase'))?.cadence ?? 'Monthly'
+          const applies = retrospection({
+            arising: (one(answers, 'arises') || 'changed-input') as Arising,
+            cadence: filedOn,
+            from: startingAt(answers, period),
+            period,
+          })
+
           const added = many(answers, 'added').filter((id) => delta.added.includes(id))
 
           /*
@@ -212,14 +297,38 @@ export const changeAUseCase: Runnable = {
             ),
           ]
 
+          const restating =
+            applies.lookBack === null
+              ? null
+              : applies.lookBack.reportingPeriods === null
+                ? 'restating every closed period this reaches'
+                : `restating ${applies.lookBack.reportingPeriods} ${
+                    applies.lookBack.reportingPeriods === 1 ? 'period' : 'periods'
+                  } back to ${periodLabel(applies.lookBack.earliest!)}`
+
           return {
             found:
-              listOf([
-                delta.unaffected.length === 0 ? null : `${delta.unaffected.length} untouched`,
-                delta.reexamine.length === 0 ? null : `${delta.reexamine.length} to re-examine`,
-                added.length === 0 ? null : `${added.length} newly asked for`,
-              ]) || 'nothing moves',
-            headline: delta.says,
+              `${
+                listOf([
+                  delta.unaffected.length === 0 ? null : `${delta.unaffected.length} untouched`,
+                  delta.reexamine.length === 0 ? null : `${delta.reexamine.length} to re-examine`,
+                  added.length === 0 ? null : `${added.length} newly asked for`,
+                ]) || 'nothing moves'
+              }, applying ${restating === null ? `forward from ${periodLabel(applies.from)}` : `back — ${restating}`}`,
+            /*
+              THE DIRECTION AND THE WINDOW, IN THE WORDS OF THE TEST THAT
+              DECIDED THEM.
+
+              Both are counted rather than chosen, and the sentence says which
+              branch of the test it took — because *forward from June* with no
+              reason beside it is exactly the answer somebody will be asked to
+              defend, and *we picked forward* is not a defence.
+            */
+            headline: `${delta.says} ${
+              restating === null
+                ? `This applies forward from ${periodLabel(applies.from)}.`
+                : `This applies back, ${restating} — ${applies.lookBack!.says}`
+            } ${applies.because}${versionNote(answers)}`,
             rows,
             hands: handedOn(
               'requirements the change touches',
@@ -266,8 +375,30 @@ export const changeAUseCase: Runnable = {
         emptyBecause: 'The delta reached this agent empty, so there is no term to settle.',
 
         answers: (given): AgentAnswer => {
-          const { estate, period } = given
+          const { answers, estate, period } = given
           const parcel = given.handed('intake-agent')
+
+          /*
+            WHAT YOU SAID IT TOUCHES, AGAINST WHAT IT ACTUALLY REACHES.
+
+            §6.2 asks which interpretations a change touches, and the useful
+            thing to do with that answer is not to record it — it is to read it
+            against the delta and name the difference **in both directions**. A
+            reading you named that the delta does not reach is a belief worth
+            correcting; a reading the delta reaches that you did not name is the
+            one that costs money, because nobody is expecting it.
+          */
+          const named = new Set(many(answers, 'interpretations'))
+          const reaches = new Set(
+            parcel.items.flatMap((item) => {
+              const attribute = attributeById(item.id)
+              return attribute.orphan ? [] : [attribute.termId]
+            }),
+          )
+
+          const expected = [...named].filter((termId) => reaches.has(termId)).length
+          const notReached = [...named].filter((termId) => !reaches.has(termId))
+          const unexpected = [...reaches].filter((termId) => !named.has(termId))
 
           const rows: ResultRow[] = parcel.items.map((item) => {
             const attribute = attributeById(item.id)
@@ -305,6 +436,20 @@ export const changeAUseCase: Runnable = {
                 : `${parcel.items.length} ${parcel.items.length === 1 ? 'requirement' : 'requirements'} settled against the lexicon, ${
                     moved.length === 0 ? 'and none of them new' : `${moved.length} of them new`
                   }`,
+            headline:
+              parcel.items.length === 0
+                ? undefined
+                : named.size === 0
+                  ? `You named no readings as touched, and this change reaches ${reaches.size} — ${listOf([...reaches].map((termId) => termById(termId).name)) || 'none of them named by a lexicon term'}.`
+                  : `You named ${named.size} ${named.size === 1 ? 'reading' : 'readings'} as touched and this change reaches ${expected} of ${named.size}. ${
+                      notReached.length === 0
+                        ? ''
+                        : `It does not reach ${listOf(notReached.map((termId) => termById(termId).name))}. `
+                    }${
+                      unexpected.length === 0
+                        ? 'Nothing it reaches went unnamed.'
+                        : `It also reaches ${listOf(unexpected.map((termId) => termById(termId).name))}, which you did not name.`
+                    }`.trim(),
             rows,
             /*
               Handed on unchanged, because what the next agent needs is which of
@@ -513,6 +658,37 @@ export const changeAUseCase: Runnable = {
       },
     ],
   }),
+}
+
+/**
+ * The month the change takes effect from, or the close being read.
+ *
+ * Both the direction and the window are read at it, so it is worked out once
+ * rather than in three places that would eventually disagree about whether an
+ * unanswered field means today or nothing.
+ */
+function startingAt(answers: Readonly<Record<string, string | string[]>>, period: string): string {
+  const asked = one(answers, 'from')
+  return asked === '' ? period : asked
+}
+
+/**
+ * THE DIFF NOBODY PUBLISHES, SAID RATHER THAN PRODUCED.
+ *
+ * Where a new version of the framework set the change off, the two versions are
+ * recorded and the environment says what it would take to compute the
+ * difference between them: the annotated templates and the identical-cell maps,
+ * neither of which this estate holds. That is §9's rule about silences applied
+ * to the one gap in this situation — and it is a better answer than a plausible
+ * list of changed cells, which is what a screen produces when it is asked to
+ * look clever about something it cannot see.
+ */
+function versionNote(answers: Readonly<Record<string, string | string[]>>): string {
+  const from = one(answers, 'versionFrom')
+  const to = one(answers, 'versionTo')
+  if (from === '' || to === '') return ''
+
+  return ` The difference between ${from} and ${to} is published nowhere — no release package carries one — and it is computable, from the annotated templates and the identical-cell maps. This estate holds neither, so the two versions are on the record and the diff is not claimed.`
 }
 
 /** The requirements this change newly asks for, out of the parcel. */

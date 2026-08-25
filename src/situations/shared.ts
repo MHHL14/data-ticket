@@ -42,6 +42,25 @@ export function chosenMany(known: Answers | undefined, fieldId: string): string[
   return value !== undefined && value.kind === 'choices' ? [...value.options] : []
 }
 
+/**
+ * ONE REGISTERED FIGURE AND THE LEVEL IT IS READ AT, OR NOTHING.
+ *
+ * A measure is a figure **and** the basis it is counted on, and both halves are
+ * this bank's. Null rather than a default where none is registered, because
+ * *this bank has set no threshold* is a real answer with real consequences —
+ * the classification falls back to a qualitative list — and a zero standing in
+ * for it would put a boundary on screen that nobody had drawn.
+ */
+export function registeredThreshold(
+  known: Answers | undefined,
+  fieldId: string,
+): { amount: number; unit: string; basis: string } | null {
+  const value = known?.[fieldId]
+  if (value === undefined || value.kind !== 'measure') return null
+  if (value.basis.trim() === '') return null
+  return { amount: value.amount, unit: value.unit, basis: value.basis }
+}
+
 /** A set of entities, named rather than keyed, for the line that says what was counted. */
 export function named(entityIds: readonly string[]): string {
   const names = entityIds.map((id) => entityById(id).name)

@@ -90,30 +90,38 @@ export const REGIME_LABELS: Record<Regime, string> = {
   exit: 'An exit',
 }
 
-/** What each regime actually asks somebody to do. */
+/**
+ * WHAT EACH REGIME ACTUALLY ASKS FOR, AS THINGS RATHER THAN AS SENTENCES.
+ *
+ * Noun phrases on purpose. They are joined into one line above the table — see
+ * `follows` — and three sentences where one clause would do is how a block's
+ * finding turns into a paragraph nobody reads. Each of them names an artefact
+ * somebody has to produce, which is the only test of whether it belongs here.
+ */
 const REQUIRES: Record<Regime, readonly string[]> = {
   material: [
-    'A risk assessment before the change takes effect, with the classification written down.',
-    'Every consumer downstream warned far enough ahead that they can object before it takes effect.',
-    'The provenance of the figure re-stated wherever it is published.',
+    'a risk assessment before it takes effect',
+    'the classification written down',
+    'every consumer downstream warned far enough ahead to object first',
   ],
-  notification: [
-    'The consumers told what is arriving and from when.',
-    'The classification written down, including the reasoning for the lighter category.',
-  ],
+  notification: ['the consumers told what is arriving and from when', 'the reasoning for the lighter category written down'],
   'change-management': [
-    'The schema change taken through the ordinary change process.',
-    'The feed definition and the delivery agreement brought back into step with each other.',
+    'the schema change through the ordinary change process',
+    'the feed definition and the delivery agreement brought back into step',
   ],
-  'service-level': [
-    'The new timing written into the service agreement, which is where timing lives.',
-    'No impact assessment: nothing about what the figure means or where it comes from has moved.',
-  ],
+  'service-level': ['the new timing written into the service agreement, which is where timing lives'],
   exit: [
-    'A tested exit strategy, rather than one written down and never run.',
-    'A named alternative source, agreed before the retirement date.',
-    'Handover of the data itself, including what has to be kept and for how long.',
+    'a tested exit strategy rather than one written down and never run',
+    'a named alternative source, agreed before the retirement date',
+    'handover of the data itself, including what has to be kept and for how long',
   ],
+}
+
+/** The list above as one clause, the way somebody would say it out loud. */
+function joined(parts: readonly string[]): string {
+  if (parts.length === 0) return ''
+  if (parts.length === 1) return parts[0]!
+  return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
 }
 
 const BECAUSE: Record<SourceChangeClass, string> = {
@@ -146,7 +154,7 @@ const REGIME_OF: Record<SourceChangeClass, Regime> = {
  * required.
  */
 const FOUR_EYES =
-  'The classification is signed four-eyes, including where the conclusion is that a criterion does not apply — the conclusion that something is out of scope is the one two people most need to have reached together.'
+  'Signed four-eyes, including where the conclusion is that a criterion does not apply.'
 
 export interface Classification {
   /** The regime, or null where the classification is refused outright. */
@@ -157,6 +165,8 @@ export interface Classification {
   because: string
   /** What actually has to be done. Empty on a refusal, because nothing follows from a refused classification. */
   requires: readonly string[]
+  /** The same list as the one line the screen prints. Empty on a refusal. */
+  follows: string
   /** Why the classification was refused, or null. */
   refused: string | null
   /** Whether an impact assessment is owed at all. */
@@ -184,14 +194,12 @@ export interface RegisteredThreshold {
  * the field.
  */
 function ladderFor(threshold: RegisteredThreshold | null): string {
-  const absent =
-    'No quantitative threshold exists anywhere in data regulation: what is required is that a threshold exists, is written down and is applied consistently.'
+  const where =
+    threshold === null
+      ? 'on the qualitative list, because this bank has registered no threshold'
+      : `against the threshold this bank registered — ${threshold.amount.toLocaleString('en-GB')} ${threshold.unit}, ${threshold.basis.replace('-', ' ')}`
 
-  if (threshold === null) {
-    return `Read on the qualitative list, because no threshold is registered. ${absent}`
-  }
-
-  return `Read against the threshold this bank registered — ${threshold.amount.toLocaleString('en-GB')} ${threshold.unit}, ${threshold.basis.replace('-', ' ')}. ${absent}`
+  return `Read ${where}: no quantitative threshold exists anywhere in data regulation, and what is required is that one exists, is written down and is applied consistently.`
 }
 
 export function classify(input: {
@@ -221,6 +229,7 @@ export function classify(input: {
       because:
         'This is one part of a larger change that is being classified separately, and one change may not be cut into smaller pieces so that each piece falls under the line.',
       requires: [],
+      follows: '',
       refused:
         'One change may not be cut into smaller pieces. Classify the whole change, once, and this piece falls out of that classification rather than carrying one of its own.',
       assessmentOwed: true,
@@ -238,6 +247,7 @@ export function classify(input: {
       ? `The class is in doubt, and in doubt the higher category holds — so this is read as ${REGIME_LABELS[LADDER[0]!].toLowerCase()} rather than as what was selected.`
       : BECAUSE[input.class],
     requires: REQUIRES[regime],
+    follows: `What follows: ${joined(REQUIRES[regime])}.`,
     refused: null,
     /* Only the service-level regime owes none, and doubt has already lifted anything doubtful off it. */
     assessmentOwed: regime !== 'service-level',

@@ -241,7 +241,7 @@ export const bankProfileFields: readonly Field[] = [
     kind: 'dropdown',
     required: true,
     readBy: ['control-quality-requirements', 'reconciliation-explanation'],
-    why: 'It is the tolerance band every comparison in this environment is judged against',
+    why: 'It is this bank’s materiality threshold, and it sets the band a difference has to fall inside to count as immaterial',
     options: {
       from: 'list',
       options: [
@@ -271,7 +271,7 @@ export const bankProfileFields: readonly Field[] = [
     kind: 'number',
     required: true,
     readBy: ['control-quality-requirements', 'smart-control-framework', 'impact-of-sourcing-change'],
-    why: 'A deviation either earns a decision or does not, and this is where that line sits',
+    why: 'A deviation either earns a decision or does not, and this is the line this bank has drawn between the two',
     options: { from: 'typed' },
     unit: 'EUR',
   },

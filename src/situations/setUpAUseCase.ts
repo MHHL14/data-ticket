@@ -1,11 +1,13 @@
 import { tallyOf, type AgentAnswer, type ResultRow, type Runnable } from '../model/actions'
 import { chainRun, handedOn, type ChainInput } from '../model/chain'
 import { attributeById } from '../model/attributes'
-import { termById } from '../model/terms'
+import { measuredOnAnAccountingFramework, termById } from '../model/terms'
 import { periodLabel } from '../model/periods'
-import { listOf, many } from '../actions/shared'
+import { bankProfileField, type BankProfileFieldId } from '../model/bankProfile'
+import { labelOf } from '../model/fields'
+import { listOf, many, one } from '../actions/shared'
 import { deriveDataRequirements } from '../actions/deriveDataRequirements'
-import { carrying, chosen, knownBy, named, population } from './shared'
+import { carrying, chosen, chosenMany, knownBy, named, population, registeredThreshold } from './shared'
 
 /**
  * SET UP A NEW USE CASE — THE LONGEST CHAIN, AND THE ONE THE OTHER SEVEN ARE
@@ -54,6 +56,17 @@ import { carrying, chosen, knownBy, named, population } from './shared'
  * block out of what it was handed, which is the difference between a chain and
  * the four-block answer that action returns in one pass.
  */
+
+/**
+ * THE GRAINS AT WHICH A REPORT IS ASKED PER INSTRUMENT.
+ *
+ * Two of the six. A loan and a contract are instruments; a portfolio, an
+ * exposure class, an aggregate and a time series are not — they are already
+ * summed over something, so a boundary read at debtor level and a figure
+ * reported at that grain are not in conflict. Written out rather than inferred
+ * because the list is short, closed and read once.
+ */
+const INSTRUMENT_GRAINS: readonly string[] = ['Loan by loan', 'Contract']
 
 /* What the parcels carry, written once so the giver and the screen agree. */
 const FROM_INTAKE = ['verbal description', 'legal reference chain', 'the question it weighed'] as const
@@ -240,14 +253,46 @@ export const setUpAUseCase: Runnable = {
         emptyBecause: 'Nothing reached this agent, so there is no term to propose and nothing to compare.',
 
         answers: (given): AgentAnswer => {
-          const { estate, period, subject } = given
+          const { estate, known, period, subject } = given
           const over = taken(given, 'intake-agent')
           const conflicts = subject === null ? [] : estate.demandConflicts(subject, period, over)
+
+          /*
+            THE FRAMEWORK THE AMOUNTS ARE MEASURED ON, WHICH §6.1 HANDS THIS
+            AGENT ALONG WITH THE GRANULARITY.
+
+            *"Institutions shall report all amounts based on the accounting
+            framework they use."* A term whose wording rests on an accounting
+            standard is a measure, and proposing one is proposing it **on a
+            framework**; a term resting on a regulation or a policy is a
+            classification and rests on no framework at all.
+
+            The boundary chosen here is the narrowest one that is genuinely
+            true: the estate's accounting-standard terms are written on the
+            international standard, so a bank that registers a national regime
+            is being handed measures it does not report on. Those rows are not
+            wrong — they are the rows where somebody has to say which of the two
+            figures this report means, and that is exactly the question the
+            mapping agent exists to put on the table rather than answer.
+
+            Register the international standard and this costs nothing, which is
+            the right shape for it: it is a boundary that only bites where it
+            should.
+          */
+          const framework = chosen(known, 'accounting-framework')
+          const onFramework = framework.startsWith('ifrs')
+
+          const measured = over.filter((attributeId) => {
+            const attribute = attributeById(attributeId)
+            return !attribute.orphan && measuredOnAnAccountingFramework(termById(attribute.termId))
+          })
+          const offFramework = onFramework ? [] : measured
 
           const rows: ResultRow[] = over.map((attributeId) => {
             const attribute = attributeById(attributeId)
             const term = attribute.orphan ? null : termById(attribute.termId)
             const conflict = conflicts.find((candidate) => candidate.attributeId === attributeId) ?? null
+            const offIt = offFramework.includes(attributeId)
 
             const agreed = term !== null && estate.approvedAsAt(term, period)
 
@@ -296,13 +341,81 @@ export const setUpAUseCase: Runnable = {
               */
               standing:
                 conflict !== null ? 'conflict'
-                : term === null || !agreed ? 'decide'
+                : term === null || !agreed || offIt ? 'decide'
                 : undefined,
-              proposal: null,
-              notes:
+              /*
+                THE CONFLICT IS SOMETHING TO SETTLE, NOT SOMETHING TO READ.
+
+                A finding a visitor can only read is a finding they read and
+                pass over, and this is the finding the whole situation exists to
+                produce. So the row carries the derivation's own proposal —
+                apply the reading already in force — and the two buttons §7
+                names, which are the two things anybody actually does about a
+                conflict once they have understood it.
+              */
+              proposal: conflict?.proposal ?? null,
+              resolves:
                 conflict === null
+                  ? undefined
+                  : [
+                      {
+                        label:
+                          conflict.follow.holder.toLowerCase() === 'the lexicon'
+                            ? 'Follow the lexicon reading'
+                            : `Follow ${conflict.follow.holder}`,
+                        takes: 'accept',
+                      },
+                      {
+                        label: 'Keep mine',
+                        takes: 'reject',
+                        records: `This report applies its own reading of ${conflict.termName.toLowerCase()} from ${periodLabel(conflict.since)}, out of ${conflict.appliesFrom}.`,
+                      },
+                    ],
+              notes: [
+                ...(conflict === null
                   ? []
-                  : [{ tone: 'conflict', says: conflict.says, detail: `Held since ${periodLabel(conflict.since)}.` }],
+                  : [
+                      {
+                        tone: 'conflict' as const,
+                        says: conflict.says,
+                        /*
+                          Dated on both ends, because both dates are the
+                          argument: since when the readings already in force
+                          have differed, and from when this one starts. A
+                          conflict with one date reads as a disagreement; with
+                          two it reads as a history.
+                        */
+                        detail: `The bank already holds ${conflict.existing.length} ${
+                          conflict.existing.length === 1 ? 'reading' : 'readings'
+                        } of ${conflict.termName.toLowerCase()} as at ${periodLabel(period)}; from ${periodLabel(conflict.since)} there is one more, out of ${conflict.appliesFrom}. The two differ in the ${conflict.differsIn.replace('-', ' ')}.`,
+                        /*
+                          AND THE REPORTS THAT STOP RECONCILING, BY NAME.
+
+                          The clause that turns a definitional argument into a
+                          number somebody has to explain to somebody else. Each
+                          of them says what it applies today and from when the
+                          two figures stop tying; the ones already failing to
+                          reconcile with each other are flagged, because they are
+                          the ones where this is the second problem rather than
+                          the first.
+                        */
+                        list: conflict.breaks.map((row) => ({
+                          what: row.useCaseName,
+                          says: row.says,
+                          flag: row.alreadyDiverging ? 'already diverging' : undefined,
+                        })),
+                      },
+                    ]),
+                ...(offIt
+                  ? [
+                      {
+                        tone: 'warn' as const,
+                        says: `Measured on an accounting standard this bank does not report on.`,
+                        detail: `${term === null ? attribute.name : term.name} rests on ${term === null ? 'no lexicon wording at all' : term.basis.toLowerCase()}, and you registered ${labelOf(bankProfileField('accounting-framework' as BankProfileFieldId), framework).toLowerCase()} as the framework the amounts are measured on. Two entities measuring one term on different frameworks report two figures, and which of them this report means is a decision rather than a mapping.`,
+                      },
+                    ]
+                  : []),
+              ],
             }
           })
 
@@ -313,6 +426,24 @@ export const setUpAUseCase: Runnable = {
                 : conflicts.length === 0
                   ? `${over.length} ${over.length === 1 ? 'term' : 'terms'}, and none of them read two ways`
                   : `${over.length} terms, ${conflicts.length} of which ${conflicts.length === 1 ? 'is' : 'are'} already read another way`,
+            /*
+              THE FRAMEWORK, COUNTED RATHER THAN PRINTED BACK.
+
+              What only this bank knows is the best argument in the demonstration
+              and it was, until this task, a block whose answers no agent read.
+              The line below is where the accounting framework earns its place in
+              this chain: how many of the terms this report asks for are measured
+              on a framework at all, and — where the bank reports on a national
+              regime — how many of those rest on a standard it does not use.
+            */
+            headline:
+              over.length === 0
+                ? undefined
+                : measured.length === 0
+                  ? `Not one of these ${over.length} terms is measured on an accounting framework: they are classifications, flags and counts, and the framework you registered does not reach them.`
+                  : offFramework.length === 0
+                    ? `${measured.length} of ${over.length} terms are measured on an accounting framework, and every one of those rests on the standard behind ${labelOf(bankProfileField('accounting-framework' as BankProfileFieldId), framework).toLowerCase()} — the framework you registered.`
+                    : `${measured.length} of ${over.length} terms are measured on an accounting framework, and ${offFramework.length} of those rest on a standard you do not report on: you registered ${labelOf(bankProfileField('accounting-framework' as BankProfileFieldId), framework).toLowerCase()}.`,
             rows,
             hands: handedOn(
               'attributes',
@@ -320,12 +451,32 @@ export const setUpAUseCase: Runnable = {
               over.map((attributeId) => {
                 const attribute = attributeById(attributeId)
                 const term = attribute.orphan ? null : termById(attribute.termId)
+                const conflict = conflicts.find((candidate) => candidate.attributeId === attributeId) ?? null
+                const settled = conflict === null ? null : estate.decisionFor(conflict.proposal.id)
 
                 return carrying(attributeId, {
                   [FROM_MAPPING[0]]: term === null ? 'no term names it' : term.name,
                   [FROM_MAPPING[1]]: `${attribute.name}${attribute.derived ? ', computed' : ', delivered'}`,
+                  /*
+                    AND WHAT PASSES IS WHAT WAS DECIDED, NOT WHAT WAS FOUND.
+
+                    A conflict settled by following the reading already in force
+                    stops being a further reading, and the agents after this one
+                    have to be told that rather than going on working against the
+                    finding. That is the whole of what deciding *between* two
+                    agents means: turn the resolution down and the parcel says so
+                    too, in the other direction.
+                  */
                   [FROM_MAPPING[2]]:
-                    term !== null && estate.approvedAsAt(term, period) ? 'agreed and in force' : 'not agreed yet',
+                    conflict === null
+                      ? term !== null && estate.approvedAsAt(term, period)
+                        ? 'agreed and in force'
+                        : 'not agreed yet'
+                      : settled === null
+                        ? `read ${conflict.ordinal} ways from ${periodLabel(conflict.since)}, and nobody has settled which one this report applies`
+                        : settled.action === 'reject'
+                          ? `this report applies its own reading from ${periodLabel(conflict.since)}, settled`
+                          : `follows the reading already in force, settled — no further reading comes into being`,
                 })
               }),
             ),
@@ -360,21 +511,76 @@ export const setUpAUseCase: Runnable = {
         emptyBecause: 'Nothing reached this agent, so there is no element to be critical and no regime to follow.',
 
         answers: (given): AgentAnswer => {
-          const { estate, period, subject } = given
+          const { answers, estate, known, period, subject } = given
           const over = taken(given, 'frim-bldm-proposal')
           const controls = subject === null ? [] : estate.demandControls(subject, period, over)
-          const critical = controls.filter((row) => row.cde)
+
+          /*
+            WHICH ROWS ARE CRITICAL, WHICH IS TWO REGISTERS AND NO FORMULA.
+
+            Nothing here computes a rating and nothing ever will: every
+            organisation that tried to build a formula for this abandoned it,
+            and §9 forbids it outright. What happens is that two registered
+            facts are read.
+
+            The estate's own critical-element registration answers for the
+            elements it has rated. Most of what a real demand asks for it has
+            not rated at all — and the bank's registered rating is what it
+            applies to those. The boundary chosen is the narrow one: **only a
+            rating of Critical pulls the unrated rows into the control regime.**
+            At Important, which is what this bank registered, the unrated rows
+            stay outside it and the figures are exactly what the estate's own
+            register gives.
+
+            That boundary is arguable, which is the point of it. Somebody who
+            believes an unrated element feeding a regulatory return is critical
+            by default changes one dropdown and watches the count move, and the
+            argument is then about the rating rather than about the code.
+          */
+          const rating = chosen(known, 'criticality')
+          const unratedAreCritical = rating === 'critical'
+          const isCritical = (row: { cde: boolean }): boolean => row.cde || unratedAreCritical
+
+          const critical = controls.filter(isCritical)
+
+          /*
+            AND THE BOUNDARY THE POPULATION IS READ AT, WHICH IS THE HALF OF THE
+            THRESHOLD NO SUPERVISORY PACKAGE CAN CONTAIN.
+
+            §5's example is not the figure — it is the figure **read at debtor
+            level rather than per instrument**. Where this report is asked at an
+            instrument grain and the boundary is read per debtor, the population
+            the threshold selects is not the population the report reports on:
+            every check drafted over these rows has to aggregate to the debtor
+            before the boundary can be applied to it, and a check written
+            straight against the instrument counts a different set of rows.
+
+            Read the boundary per instrument, or ask the report at a grain that
+            is not per instrument, and there is nothing to say — which is the
+            right shape for a boundary.
+          */
+          const boundary = registeredThreshold(known, 'thresholds')
+          const grain = one(answers, 'granularity')
+          const perInstrument = INSTRUMENT_GRAINS.includes(grain)
+          const mustAggregate = boundary !== null && boundary.basis === 'per-debtor' && perInstrument
+          const toDraft = controls.filter((row) => row.rules.length === 0)
 
           const rows: ResultRow[] = controls.map((row) => ({
             id: `quality:${row.attributeId}`,
             about: row.attributeId,
-            says: `${row.attributeName} — ${row.cde ? 'a critical data element' : 'not a critical element'}. ${row.regime}. ${
+            says: `${row.attributeName} — ${
+              row.cde
+                ? 'a critical data element'
+                : unratedAreCritical
+                  ? 'not rated by the estate, and critical on the rating you registered'
+                  : 'not a critical element'
+            }. ${row.regime}. ${
               row.rules.length === 0
                 ? 'No check stands over it today'
                 : `${row.rules.length} ${row.rules.length === 1 ? 'check stands' : 'checks stand'} over it today`
             }.`,
             cells: [
-              row.cde ? 'Critical' : 'Not critical',
+              isCritical(row) ? 'Critical' : 'Not critical',
               row.rules.length === 0
                 ? 'Nothing stands over it'
                 : `${row.rules.length} ${row.rules.length === 1 ? 'check' : 'checks'}`,
@@ -391,20 +597,43 @@ export const setUpAUseCase: Runnable = {
             */
             standing: row.rules.length === 0 ? 'decide' : undefined,
             proposal: null,
-            notes:
-              row.cde && row.rules.length === 0
+            notes: [
+              ...(isCritical(row) && row.rules.length === 0
                 ? [
                     {
-                      tone: 'warn',
+                      tone: 'warn' as const,
                       says: 'A critical element with nothing standing over it.',
-                      detail: `Nothing has been written for it as at ${periodLabel(period)}, and this report would be the first to depend on that.`,
+                      detail: `Nothing has been written for it as at ${periodLabel(period)}, and this report would be the first to depend on that.${
+                        row.cde ? '' : ` It is critical here on the rating you registered rather than on the estate's own, which has not rated it.`
+                      }`,
                     },
                   ]
-                : [],
+                : []),
+              ...(mustAggregate && row.rules.length === 0
+                ? [
+                    {
+                      tone: 'warn' as const,
+                      says: `Any check drafted for it has to aggregate to the debtor before your boundary applies.`,
+                      detail: `You registered ${boundary!.amount.toLocaleString('en-GB')} ${boundary!.unit} read per debtor, and this report is asked at ${grain.toLowerCase()} grain. The two select different populations, so a check written straight against the instrument counts a set of rows the boundary was never drawn around.`,
+                    },
+                  ]
+                : []),
+            ],
           }))
 
           /* A nought inside a double negative is a reader unpicking *0 of those have no check* twice to be told nothing is wrong. */
           const unwatched = critical.filter((row) => row.rules.length === 0).length
+
+          /*
+            The boundary as a counted clause, or nothing at all. A sentence
+            saying that nought checks have to aggregate to the debtor is a
+            sentence about no rows, which is the shape every summary line in
+            this environment is written to avoid.
+          */
+          const aggregation =
+            !mustAggregate || toDraft.length === 0
+              ? ''
+              : ` ${toDraft.length} of them ${toDraft.length === 1 ? 'has' : 'have'} no check yet, and ${toDraft.length === 1 ? 'the one drafted for it has' : 'every check drafted for them has'} to aggregate to the debtor first: your boundary is read per debtor and this report is asked at ${grain.toLowerCase()} grain.`
 
           return {
             found:
@@ -417,12 +646,12 @@ export const setUpAUseCase: Runnable = {
               controls.length === 0
                 ? undefined
                 : critical.length === 0
-                  ? `Not one of these ${controls.length} rows is registered as a critical data element.`
+                  ? `Not one of these ${controls.length} rows is registered as a critical data element.${aggregation}`
                   : `${critical.length} of ${controls.length} rows are critical, and ${
                       unwatched === 0
                         ? `every one of those has a quality check standing over it today`
                         : `${unwatched} of those ${unwatched === 1 ? 'has' : 'have'} no quality check standing over ${unwatched === 1 ? 'it' : 'them'} today`
-                    }.`,
+                    }.${aggregation}`,
             rows,
           }
         },
@@ -535,13 +764,41 @@ export const setUpAUseCase: Runnable = {
             headline:
               availability === null || reading === ''
                 ? undefined
-                : `${reading} — counted over ${named(counted)}, on the ${chosen(known, 'consolidation-basis')} perimeter.`,
+                : `${reading} — counted over ${named(counted)}, on the ${chosen(known, 'consolidation-basis')} perimeter${derogations(known)}`,
             rows,
           }
         },
       },
     ],
   }),
+}
+
+/**
+ * WHAT THE DEROGATIONS DO TO THE POPULATION, AND WHAT NOT HAVING AN INDEX
+ * COSTS.
+ *
+ * §6.1 hands this agent the entities, the basis **and** the derogations, and
+ * the reason is the one the field itself gives: a derogation takes exposures
+ * out of the population, so a coverage figure counted without it is counted
+ * over rows that were never in scope. The count moves with what the bank
+ * registered, which is what makes this a reading of the block rather than a
+ * printing of it.
+ *
+ * And the second half is the honest half. The derogations are chosen from a
+ * structured policy index nobody has built, so they arrive as sentences with no
+ * clause behind them — which means the environment can say *how many* narrow
+ * this population and cannot say *which rows* each of them removes. Coverage is
+ * therefore counted over the whole population and the line says so, rather than
+ * narrowing by a figure nobody could check.
+ */
+function derogations(known: Parameters<typeof chosenMany>[0]): string {
+  const taken = chosenMany(known, 'derogations')
+
+  if (taken.length === 0) {
+    return ', with no derogation narrowing it.'
+  }
+
+  return `, narrowed by ${taken.length} ${taken.length === 1 ? 'derogation' : 'derogations'} you registered. Neither the coverage above nor any rule written from it takes ${taken.length === 1 ? 'it' : 'them'} out of the population: ${taken.length === 1 ? 'it carries' : 'they carry'} no clause, because there is no policy index to select one from.`
 }
 
 /** The ids of what an earlier agent handed over. */

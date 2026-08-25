@@ -574,8 +574,44 @@ export interface DemandConflict {
   /** From when the new divergence holds: the first period this report is asked to serve. */
   since: Period
   breaks: ReconciliationBreak[]
+  /**
+   * THE READING WITH THE WIDEST FOLLOWING, WHICH IS THE ONE WORTH OFFERING.
+   *
+   * §7's exception carries two buttons — *Follow COREP C 08* beside *Keep
+   * mine* — and the first of them has to name something. Which reading is not
+   * a matter of taste: it is the one the most reports asking for this term
+   * already apply, counted, with the lexicon's own winning a tie because a
+   * report that has never departed is applying it by default.
+   *
+   * There is no scoring model here and none is wanted. Following the widest
+   * reading is not a claim that it is the right one; it is a claim about how
+   * much reconciliation each answer costs, which is a fact, and the person
+   * still decides.
+   */
+  follow: { holder: string; definition: string; followedBy: number }
+  /**
+   * The resolution, as a proposal like every other decision in this
+   * environment: apply the reading already in force, or decline and keep this
+   * report's own. Produced here rather than in a screen, because only the thing
+   * that found the conflict knows what following the existing reading means.
+   */
+  proposal: Proposal
   /** The sentence a visitor reads. */
   says: string
+}
+
+/** What the two actions on a conflict are called, which is not accept and reject. */
+const READING_WORDING = {
+  accept: 'Follow the reading in force',
+  adjust: 'Word it differently',
+  reject: 'Keep this report’s own reading',
+  askAdjust: 'What should this report’s reading of the term say instead?',
+  askReject: 'Why does this report need a reading of its own?',
+  decided: {
+    accept: 'You followed the reading already in force',
+    adjust: 'You settled the reading on your own wording',
+    reject: 'You kept this report’s own reading',
+  },
 }
 
 /**
@@ -689,6 +725,35 @@ export function demandConflicts(
       }
     })
 
+    /*
+      WHICH READING THE MOST REPORTS ALREADY APPLY, COUNTED OFF THE BREAKS.
+
+      A report that holds no variant of its own is applying the lexicon's
+      wording, so the lexicon's following is every consumer that has not
+      departed. The counting runs over the reports actually asking for this term
+      at this period rather than over every variant ever recorded, because a
+      reading nobody applies any more is not a reading anybody stops
+      reconciling with.
+    */
+    const following = existing.map((reading) => ({
+      reading,
+      followedBy: breaks.filter((row) =>
+        reading.useCaseId === null ? row.theirsSince === null : row.useCaseId === reading.useCaseId,
+      ).length,
+    }))
+
+    /* The lexicon is first in `existing`, so a tie is settled in its favour by the strict comparison. */
+    const widest = following.reduce(
+      (best, candidate) => (candidate.followedBy > best.followedBy ? candidate : best),
+      following[0]!,
+    )
+
+    const follow = {
+      holder: widest.reading.holder,
+      definition: widest.reading.definition,
+      followedBy: widest.followedBy,
+    }
+
     result.push({
       termId: term.id,
       termName: term.name,
@@ -700,11 +765,99 @@ export function demandConflicts(
       differsIn: departure.differsIn,
       since: demand.scope.fromPeriod,
       breaks,
+      follow,
+      proposal: readingProposalFor(demand, term.id, attributeId, {
+        ordinal,
+        existing,
+        follow,
+        applies: departure.says,
+        appliesFrom: departure.article,
+        differsIn: departure.differsIn,
+        breaks,
+        since: demand.scope.fromPeriod,
+        period,
+      }),
       says: `You have just created the ${ordinalWord(ordinal)} definition of ${term.name.toLowerCase()}.`,
     })
   }
 
   return result
+}
+
+/**
+ * THE CONFLICT AS SOMETHING A PERSON CAN SETTLE.
+ *
+ * A finding a visitor can only read is a finding they read and pass over, and
+ * this is the finding this whole situation exists to produce. So it is a
+ * proposal, decided through the same card as everything else, with the three
+ * actions renamed to what they actually are here: follow the reading in force,
+ * word it differently, or keep this report's own.
+ *
+ * **Rejecting it is a perfectly ordinary answer.** An internal steering report
+ * genuinely may need its own reading of default, and an environment that made
+ * *keep mine* feel like a refusal would be arguing for consistency at the
+ * expense of the thing the report is for. What the environment is entitled to
+ * insist on is that the choice is made once, on the record, with the cost of it
+ * named — which is what the basis below carries.
+ */
+function readingProposalFor(
+  demand: RaisedDemand,
+  termId: string,
+  attributeId: string,
+  found: {
+    ordinal: number
+    existing: ExistingReading[]
+    follow: { holder: string; definition: string; followedBy: number }
+    applies: string
+    appliesFrom: string
+    differsIn: DefinitionDifference
+    breaks: ReconciliationBreak[]
+    since: Period
+    period: Period
+  },
+): Proposal {
+  const term = termById(termId)
+  const alreadyDiverging = found.breaks.filter((row) => row.alreadyDiverging).length
+
+  return {
+    id: `reading:${demand.id}:${attributeId}`,
+    proposes: `Apply the reading ${found.follow.holder.toLowerCase() === 'the lexicon' ? 'the lexicon already holds' : `${found.follow.holder} applies`} for ${term.name.toLowerCase()}, rather than the ${ordinalWord(found.ordinal)} reading this report would bring into being.`,
+    basis: [
+      {
+        what: `The reading with the widest following`,
+        detail: `${found.follow.holder} — ${found.follow.definition} Applied by ${found.follow.followedBy} of the ${found.breaks.length} ${found.breaks.length === 1 ? 'report' : 'reports'} asking for this term at ${periodLabel(found.period)}.`,
+      },
+      {
+        what: `What this report would apply instead · ${found.appliesFrom}`,
+        detail: `${found.applies} The two differ in the ${found.differsIn.replace('-', ' ')}, from ${periodLabel(found.since)}.`,
+      },
+      {
+        what: 'What stops reconciling',
+        detail:
+          found.breaks.length === 0
+            ? `No other report asks for this term at ${periodLabel(found.period)}.`
+            : `${found.breaks.map((row) => row.useCaseName).join(' · ')}${
+                alreadyDiverging === 0
+                  ? ''
+                  : ` — ${alreadyDiverging} of ${found.breaks.length} already fail to reconcile with each other.`
+              }`,
+      },
+    ],
+    confidence: {
+      level: 'medium',
+      because:
+        'The environment can say that the readings differ, since when, and which reports stop tying because of it. Whether they are the same concept worded differently is a judgement, and it is not one a machine takes.',
+    },
+    openQuestion: `Is ${term.name.toLowerCase()} as ${found.appliesFrom} reads it the same concept as the reading in force, worded differently — or a genuinely different measure that this report needs?`,
+    wouldChange: {
+      hinges: `${found.appliesFrom} departs from the wording the lexicon holds.`,
+      otherwise: `Raised on a clause that restates the lexicon, or on the definitions of a report that already exists, this demand would bring no further reading into being at all.`,
+      turnsOn: `term:${termId}`,
+    },
+    settles: { question: SETTLES.meaning, desk: DESKS.lexicon },
+    effect: { kind: 'settle-reading', demandId: demand.id, attributeId, termId },
+    wording: READING_WORDING,
+  }
 }
 
 /* --------------------------------------------------- step 6 · availability */

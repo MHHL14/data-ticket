@@ -335,6 +335,18 @@ function readEffect(value: unknown): ProposalEffect | null {
     return { kind: 'amend-agreement', entityId: value.entityId, attributeId: value.attributeId }
   }
 
+  if (value.kind === 'settle-reading') {
+    if (typeof value.demandId !== 'string' || value.demandId === '') return null
+    if (typeof value.attributeId !== 'string' || value.attributeId === '') return null
+    if (typeof value.termId !== 'string' || value.termId === '') return null
+    return {
+      kind: 'settle-reading',
+      demandId: value.demandId,
+      attributeId: value.attributeId,
+      termId: value.termId,
+    }
+  }
+
   if (value.kind === 'settle-mapping') {
     if (typeof value.attributeId !== 'string' || value.attributeId === '') return null
     if (typeof value.productId !== 'string' || value.productId === '') return null

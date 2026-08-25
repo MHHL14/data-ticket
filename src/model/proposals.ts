@@ -123,6 +123,23 @@ export type ProposalEffect =
    * stops one decision settling five checks at once.
    */
   | { kind: 'settle-check'; attributeId: string; category: string }
+  /**
+   * SETTLE WHICH READING OF A TERM ONE REPORT APPLIES.
+   *
+   * The eighth kind, and the only one whose whole value is in being *declined*
+   * as readily as taken. A demand raised under a clause that departs from the
+   * lexicon wording brings a further reading of that term into being; the
+   * proposal is to apply the reading already in force instead, and rejecting it
+   * is the perfectly ordinary answer that an internal report needs its own.
+   *
+   * It names the demand as well as the term because the reading is a fact about
+   * *this report* rather than about the lexicon — approving it changes nothing
+   * about what the term means to anybody else, which is precisely why it is not
+   * an `approve-term` in disguise. And it names the attribute because the row
+   * this is decided on is a datum, and a decision that named only the term
+   * would settle every requirement reading it in one click.
+   */
+  | { kind: 'settle-reading'; demandId: string; attributeId: string; termId: string }
 
 /**
  * WHAT THE THREE ACTIONS ARE CALLED HERE.

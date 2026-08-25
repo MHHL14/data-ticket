@@ -1,0 +1,479 @@
+import { estateWith } from '../derive/withSession'
+import { EMPTY_SESSION, withDecision, withDemand, type Session } from '../model/session'
+import { decide } from '../model/proposals'
+import { CURRENT_PERIOD, periodLabel, periods } from '../model/periods'
+import { library } from '../model/policyLibrary'
+import { lineageNodeId } from '../model/nodeIds'
+import { sources } from '../model/sources'
+import { useCaseById, useCases } from '../model/useCases'
+import { attributes } from '../model/attributes'
+import { lookBackWindow, retrospection } from '../model/retrospection'
+import { classify } from '../model/sourceChangeClass'
+import type { ActionOutcome, ResultRow, Runnable } from '../model/actions'
+import { situationRunFor } from './index'
+
+/**
+ * THE THREE ARGUMENTS THE CHANGE GROUP EXISTS TO MAKE.
+ *
+ * Everything else about these four situations is pinned by the sweeps in
+ * `situations.test.ts` — that they run, that their agents are their chain, that
+ * a count in a summary line counts the rows underneath it. What is here is
+ * narrower and more important: the three claims somebody will make out loud in
+ * a room, checked as behaviour rather than as copy.
+ *
+ * Each of them is a property of the *outcome* rather than of a sentence in it.
+ * A test that read the wording would pass over a screen that said the right
+ * thing and did the wrong one, which is the single failure this file exists to
+ * make impossible.
+ */
+
+const AT = CURRENT_PERIOD
+
+function work(
+  situationId: string,
+  answers: Record<string, string | string[]> = {},
+  start: Session = EMPTY_SESSION,
+): { run: Runnable; session: Session; subject: string | null; outcome: ActionOutcome } {
+  const run = situationRunFor(situationId)!
+  let session = start
+
+  const subject =
+    run.runs.commit === undefined
+      ? null
+      : run.runs.commit(answers, {
+          estate: estateWith(session),
+          raiseDemand: (demand) => {
+            session = withDemand(session, demand)
+          },
+          period: AT,
+        })
+
+  const known = run.runs.knows?.prefill(estateWith(session).bankProfile()) ?? {}
+
+  return {
+    run,
+    session,
+    subject,
+    outcome: run.runs.run({ answers, known, estate: estateWith(session), period: AT, subject }),
+  }
+}
+
+function rowsOf(outcome: ActionOutcome, capabilityId: string): readonly ResultRow[] {
+  return outcome[capabilityId]?.rows ?? []
+}
+
+/* ========================================================================= */
+/*  ONE · A DEMAND THAT READS AN EXISTING TERM DIFFERENTLY SAYS SO, THERE     */
+/* ========================================================================= */
+
+/**
+ * The payload of the whole first situation. Raise an internal steering report
+ * under the internal steering clause — the reasonable thing for an internal
+ * report to do — and a further reading of a term the bank already holds comes
+ * into being. That fact arrives here, at intake, instead of arriving two years
+ * later as two returns that will not tie.
+ *
+ * Four things have to be true of it and each is a separate failure. It has to
+ * be **on the row that caused it**, because a finding at the bottom of a panel
+ * is a finding nobody reads. It has to be **dated**, because *since March 2023*
+ * is a far stronger statement than *these two disagree*. It has to **name the
+ * reports that stop reconciling**, because that is what turns a definitional
+ * argument into a number somebody has to explain. And it has to offer the
+ * resolving action beside keeping your own, because a conflict a person can
+ * only read is a conflict they will read and pass over.
+ */
+describe('a demand that reads an existing term another way', () => {
+  const DEMAND: Record<string, string | string[]> = {
+    name: 'Internal credit risk MI — concentration and early warning',
+    kind: 'internal',
+    cadence: 'Monthly',
+    granularity: 'Portfolio',
+    purpose: 'Steering the book against the concentration limits, monthly.',
+    wording: 'A monthly view of default status and collateral value across the book, with days past due behind it.',
+    /* Every clause the library holds, which is what a new reporting demand actually rests on. */
+    basis: library.flatMap((document) => document.articles.map((article) => article.id)),
+    inherits: '',
+    outside: '',
+    entities: ['mainbank', 'ics'],
+    portfolios: [],
+    from: AT,
+    listName: '',
+    listRows: '',
+  }
+
+  /** The mapping agent's rows that came back carrying a conflict. */
+  function conflicted(outcome: ActionOutcome): readonly ResultRow[] {
+    return rowsOf(outcome, 'frim-bldm-proposal').filter((row) =>
+      row.notes.some((note) => note.tone === 'conflict'),
+    )
+  }
+
+  test('the demo demand raises at least one, or there is no argument to make', () => {
+    const { outcome } = work('set-up-a-use-case', DEMAND)
+    expect(conflicted(outcome).length).toBeGreaterThan(0)
+  })
+
+  test('it is raised on the row that caused it, by the agent that found it', () => {
+    const { outcome } = work('set-up-a-use-case', DEMAND)
+
+    for (const row of conflicted(outcome)) {
+      expect(row.about).not.toBeUndefined()
+      /* And the intake, which ran before anything was compared, does not claim the finding. */
+      const intake = rowsOf(outcome, 'intake-agent').find((candidate) => candidate.about === row.about)
+      expect(intake?.notes.some((note) => note.tone === 'conflict')).toBe(false)
+    }
+  })
+
+  test('it is dated, with a month this record holds', () => {
+    const { outcome } = work('set-up-a-use-case', DEMAND)
+
+    for (const row of conflicted(outcome)) {
+      const note = row.notes.find((entry) => entry.tone === 'conflict')!
+      const dated = periods.filter((period) => `${note.says} ${note.detail ?? ''}`.includes(periodLabel(period)))
+      expect(dated.length, 'the conflict carries no month at all').toBeGreaterThan(0)
+    }
+  })
+
+  /**
+   * The clause that makes it a finding rather than an opinion. A reader has to
+   * be able to see *which* returns stop tying, by name, without opening
+   * anything — and each of those names has to be a report this estate actually
+   * holds rather than a plausible string.
+   */
+  test('it names the reports that stop reconciling', () => {
+    const { outcome } = work('set-up-a-use-case', DEMAND)
+
+    for (const row of conflicted(outcome)) {
+      const note = row.notes.find((entry) => entry.tone === 'conflict')!
+      expect(note.list ?? [], 'the conflict names no report at all').not.toEqual([])
+
+      for (const named of note.list ?? []) {
+        expect(
+          useCases.map((useCase) => useCase.name),
+          `${named.what} is not a report this estate holds`,
+        ).toContain(named.what)
+      }
+    }
+  })
+
+  /**
+   * §7'S OWN SENTENCE ABOUT EXCEPTIONS: *Follow COREP C 08* BESIDE *Keep mine*.
+   *
+   * Two actions, and the first of them is the one that resolves the conflict
+   * rather than records it. A row that offered only *keep mine* would be
+   * offering the visitor the conflict again under a different name.
+   */
+  test('it offers following the existing reading beside keeping your own', () => {
+    const { outcome } = work('set-up-a-use-case', DEMAND)
+
+    for (const row of conflicted(outcome)) {
+      /* The shell draws an exception's buttons only where there is something to decide. */
+      expect(row.proposal, 'a conflict with nothing to decide draws no buttons at all').not.toBeNull()
+      expect(row.resolves ?? []).toHaveLength(2)
+
+      const [follow, mine] = row.resolves!
+      expect(follow!.label.toLowerCase()).toContain('follow')
+      expect(follow!.takes).toBe('accept')
+      expect(mine!.label.toLowerCase()).toContain('keep')
+      expect(mine!.takes).toBe('reject')
+      expect(mine!.records?.trim() ?? '').not.toBe('')
+    }
+  })
+
+  /**
+   * AND THE RESOLVING ACTION CHANGES WHAT THE AGENTS AFTER IT ARE HANDED.
+   *
+   * The difference between a decision and a note. Following the existing
+   * reading is the resolution of the conflict, so what the mapping agent passes
+   * on about that requirement has to stop saying the report applies a reading
+   * of its own.
+   */
+  test('following the existing reading changes what is handed on', () => {
+    const before = work('set-up-a-use-case', DEMAND)
+    const row = conflicted(before.outcome)[0]!
+
+    /*
+      The same demand, not a second one. Raising it again would give it an id of
+      its own and the decision would name a proposal on a report nobody was
+      looking at — which is a fault in the test rather than in the chain, and one
+      that would have read as the handover working.
+    */
+    const settled = withDecision(before.session, decide(row.proposal!, 'accept', {}, AT))
+    const after = before.run.runs.run({
+      answers: DEMAND,
+      known: before.run.runs.knows!.prefill(estateWith(settled).bankProfile()),
+      estate: estateWith(settled),
+      period: AT,
+      subject: before.subject,
+    })
+
+    const said = (outcome: ActionOutcome) =>
+      outcome['frim-bldm-proposal']?.hands?.items.find((item) => item.id === row.about)?.says ?? {}
+
+    expect(said(after)).not.toEqual(said(before.outcome))
+  })
+})
+
+/* ========================================================================= */
+/*  TWO · WHICH WAY A CHANGE APPLIES, AND HOW FAR BACK                       */
+/* ========================================================================= */
+
+/**
+ * The rule itself is pinned in `model/retrospection.test.ts`. What is pinned
+ * here is that the situation **applies** it: that the answer on screen is the
+ * rule's answer, and that the window is never something the visitor supplied.
+ */
+describe('the change situation applies the prospective-or-retrospective test', () => {
+  const A_REPORT = 'anacredit'
+  const CRITICAL = attributes.filter((attribute) => attribute.cde && !attribute.orphan).slice(0, 2).map((a) => a.id)
+
+  function changing(over: Record<string, string | string[]> = {}) {
+    return work('change-a-use-case', {
+      useCase: A_REPORT,
+      trigger: 'internal',
+      from: AT,
+      added: CRITICAL,
+      dropped: [],
+      arises: 'changed-input',
+      interpretations: [],
+      ...over,
+    })
+  }
+
+  test('the answer on screen is the rule’s answer, on every branch of the test', () => {
+    for (const arising of ['changed-input', 'error', 'q-and-a-earlier-wrong', 'unsure'] as const) {
+      const { outcome } = changing({ arises: arising })
+      const said = `${outcome['intake-agent']?.found ?? ''} ${outcome['intake-agent']?.headline ?? ''}`
+      const rule = retrospection({ arising, cadence: useCaseById(A_REPORT).cadence, from: AT, period: AT })
+
+      expect(said.toLowerCase(), `the ${arising} branch`).toContain(
+        rule.direction === 'retrospective' ? 'back' : 'forward',
+      )
+    }
+  })
+
+  /**
+   * THE WINDOW COMES OFF THE FREQUENCY, WHICH IS THE WHOLE ARGUMENT.
+   *
+   * AnaCredit is filed monthly, so an error reaches back at least six months
+   * and to the previous year-end — and the figure on screen is that one and not
+   * a rounder one somebody preferred.
+   */
+  test('the look-back window is the one the reporting frequency gives', () => {
+    const { outcome } = changing({ arises: 'error' })
+    const window = lookBackWindow(useCaseById(A_REPORT).cadence, AT, AT)
+
+    expect(outcome['intake-agent']?.headline ?? '').toContain(periodLabel(window.earliest!))
+    expect(outcome['intake-agent']?.headline ?? '').toContain(String(window.reportingPeriods))
+  })
+
+  /** A report filed quarterly reaches back four quarters, and the same run says so. */
+  test('a differently filed report gets a different window from the same answers', () => {
+    const monthly = changing({ arises: 'error' }).outcome['intake-agent']?.headline ?? ''
+    const quarterly = changing({ arises: 'error', useCase: 'corep-credit' }).outcome['intake-agent']?.headline ?? ''
+
+    expect(quarterly).not.toBe(monthly)
+    expect(quarterly).toContain('4')
+  })
+
+  /**
+   * AND NOTHING THE VISITOR SUPPLIES IS A WINDOW.
+   *
+   * The failure this replaces is a box somebody types *12* into. Nowhere in
+   * this situation's questions is there a field a person could answer with a
+   * number of periods.
+   */
+  test('nothing on the form asks how far back to go', () => {
+    const run = situationRunFor('change-a-use-case')!
+
+    for (const question of run.runs.asks) {
+      for (const field of question.fields) {
+        expect(field.kind, `${field.id} takes a figure`).not.toBe('number')
+      }
+    }
+  })
+
+  test('a forward-looking change restates nothing, and says so without a window', () => {
+    const { outcome } = changing({ arises: 'changed-input' })
+    const headline = outcome['intake-agent']?.headline ?? ''
+
+    expect(headline.toLowerCase()).toContain('forward')
+    expect(headline.toLowerCase()).not.toContain('restat')
+  })
+})
+
+/* ========================================================================= */
+/*  THREE · THE CLASS DRIVES THE TIER                                        */
+/* ========================================================================= */
+
+/**
+ * The rule is pinned in `model/sourceChangeClass.test.ts`. What is pinned here
+ * is that the situation reads it — that changing the class changes the answer,
+ * that a change cut into slices is refused on the screen and not merely in a
+ * function, and that doubt resolves upward where a person can see it.
+ */
+describe('the source-change situation reads the classification', () => {
+  const A_SOURCE = lineageNodeId('source', sources[0]!.id)
+
+  function impacting(over: Record<string, string | string[]> = {}) {
+    return work('define-source-impact', {
+      origin: A_SOURCE,
+      class: 'another-source',
+      from: AT,
+      doubt: 'certain',
+      part: 'whole',
+      ...over,
+    })
+  }
+
+  /** The block the classification lands in: the agent that walks the graph from the register. */
+  const IMPACT = 'impact-of-sourcing-change'
+
+  test('the class changes the answer rather than only the wording of the question', () => {
+    const material = impacting({ class: 'another-source' }).outcome[IMPACT]?.headline ?? ''
+    const lighter = impacting({ class: 'more-or-fresher' }).outcome[IMPACT]?.headline ?? ''
+    const timing = impacting({ class: 'timing' }).outcome[IMPACT]?.headline ?? ''
+    const retiring = impacting({ class: 'retire' }).outcome[IMPACT]?.headline ?? ''
+
+    expect(new Set([material, lighter, timing, retiring]).size).toBe(4)
+    expect(material).toContain(classify({ class: 'another-source', partOfALargerChange: false, inDoubt: false, threshold: null }).label)
+  })
+
+  /** No impact assessment at all — it is a property of the service agreement. */
+  test('a timing change says it owes no impact assessment', () => {
+    const timing = impacting({ class: 'timing' }).outcome[IMPACT]?.headline ?? ''
+    expect(timing.toLowerCase()).toContain('no impact assessment')
+  })
+
+  test('splitting a change to duck the threshold is refused on the screen', () => {
+    const { outcome } = impacting({ class: 'more-or-fresher', part: 'part' })
+    const said = `${outcome[IMPACT]?.found ?? ''} ${outcome[IMPACT]?.headline ?? ''}`.toLowerCase()
+
+    expect(said).toContain('smaller pieces')
+    /* And it is refused rather than classified: the lighter tier is not offered as the answer. */
+    expect(said).not.toContain('a notification')
+  })
+
+  test('doubt resolves upward, and says that it did', () => {
+    const { outcome } = impacting({ class: 'more-or-fresher', doubt: 'unsure' })
+    const said = `${outcome[IMPACT]?.headline ?? ''}`.toLowerCase()
+
+    expect(said).toContain('doubt')
+    expect(said).toContain('material')
+  })
+
+  /** Four eyes, including on the class that owes nothing else. */
+  test('every classification is signed by two people, including the one that owes no assessment', () => {
+    for (const which of ['another-source', 'more-or-fresher', 'schema', 'timing', 'retire']) {
+      const { outcome } = impacting({ class: which })
+      const said = `${outcome[IMPACT]?.headline ?? ''}`.toLowerCase()
+      expect(said, `${which} is signed by nobody`).toContain('four-eyes')
+    }
+  })
+
+  /**
+   * AND THE ENVIRONMENT SAYS WHERE THE RULES ARE SILENT.
+   *
+   * There is no quantitative threshold anywhere in data regulation and no
+   * notice period for warning a consumer. Both silences are §9's, and showing
+   * them is more honest than filling them in.
+   */
+  test('it says that no quantitative threshold exists rather than supplying one', () => {
+    const { outcome } = impacting()
+    const said = `${outcome[IMPACT]?.headline ?? ''}`.toLowerCase()
+    expect(said).toContain('no quantitative threshold')
+  })
+})
+
+/* ========================================================================= */
+/*  AND THE SIX REGISTERED FACTS MOVE FIGURES                                */
+/* ========================================================================= */
+
+/**
+ * Four of the eight are this task's: the accounting framework, the derogations,
+ * the thresholds and the criticality rating. Each of them arrives with a
+ * sentence naming the agent that cannot work without it, and until now no chain
+ * read any of them — which made the block the design calls its best argument a
+ * block that changed nothing.
+ *
+ * What is checked is the only thing worth checking: **change the registered
+ * answer and a figure moves**. Not that the answer is printed back.
+ */
+describe('what only this bank knows moves a figure', () => {
+  const DEMAND: Record<string, string | string[]> = {
+    name: 'Internal credit risk MI — concentration and early warning',
+    kind: 'internal',
+    cadence: 'Monthly',
+    granularity: 'Loan by loan',
+    purpose: 'Steering the book against the concentration limits, monthly.',
+    wording: 'A monthly view of default status and collateral value across the book, with days past due behind it.',
+    basis: library.flatMap((document) => document.articles.map((article) => article.id)),
+    inherits: '',
+    outside: '',
+    entities: ['mainbank', 'ics'],
+    portfolios: [],
+    from: AT,
+    listName: '',
+    listRows: '',
+  }
+
+  /** The same run, with one of the eight answered differently. */
+  function withProfile(field: string, value: Parameters<typeof withCorrection>[1]) {
+    return work('set-up-a-use-case', DEMAND, withCorrection(field, value))
+  }
+
+  function withCorrection(field: string, value: { kind: string } & Record<string, unknown>): Session {
+    return { ...EMPTY_SESSION, bankProfile: { [field]: value } } as Session
+  }
+
+  test('the accounting framework changes what the mapping agent says about the terms it proposes', () => {
+    const ifrs = withProfile('accounting-framework', { kind: 'choice', option: 'ifrs-endorsed' })
+    const gaap = withProfile('accounting-framework', { kind: 'choice', option: 'ngaap-banking' })
+
+    expect(gaap.outcome['frim-bldm-proposal']?.headline).not.toBe(ifrs.outcome['frim-bldm-proposal']?.headline)
+  })
+
+  test('the derogations change the population availability answers over', () => {
+    const two = withProfile('derogations', {
+      kind: 'choices',
+      options: ['Waiver applied to intragroup exposures inside the perimeter'],
+    })
+    const none = withProfile('derogations', { kind: 'choices', options: [] })
+
+    expect(two.outcome['availability-readiness']?.headline).not.toBe(
+      none.outcome['availability-readiness']?.headline,
+    )
+  })
+
+  test('the level the threshold is read at changes what the quality generator asks for', () => {
+    const debtor = withProfile('thresholds', { kind: 'measure', amount: 25_000, unit: 'EUR', basis: 'per-debtor' })
+    const instrument = withProfile('thresholds', {
+      kind: 'measure',
+      amount: 25_000,
+      unit: 'EUR',
+      basis: 'per-instrument',
+    })
+
+    expect(debtor.outcome['control-quality-requirements']?.headline).not.toBe(
+      instrument.outcome['control-quality-requirements']?.headline,
+    )
+  })
+
+  test('the criticality rating changes how many rows the control regime stands over', () => {
+    const important = withProfile('criticality', { kind: 'choice', option: 'important' })
+    const critical = withProfile('criticality', { kind: 'choice', option: 'critical' })
+
+    const rated = (outcome: ActionOutcome) =>
+      rowsOf(outcome, 'control-quality-requirements').filter((row) => row.cells?.[0] === 'Critical').length
+
+    expect(rated(critical.outcome)).toBeGreaterThan(rated(important.outcome))
+  })
+
+  /** And none of it is computed: every one of the four is read, never derived. */
+  test('nothing computes the criticality rating', () => {
+    const run = situationRunFor('set-up-a-use-case')!
+    const criticality = run.runs.knows!.fields.find((field) => field.id === 'criticality')!
+
+    expect(criticality.warning ?? '').toContain('No formula')
+  })
+})

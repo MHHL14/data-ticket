@@ -73,6 +73,13 @@ const WHERE: Record<Decision['effect']['kind'], TriggerId> = {
   'amend-agreement': 'change',
   'settle-mapping': 'change',
   'settle-check': 'change',
+  /*
+    Which reading of a term one report applies is settled inside a change to
+    that report, and it answers the same question the lexicon queue answers —
+    which is why it shares a `settles` class with a term approval and not a
+    trigger with one.
+  */
+  'settle-reading': 'change',
 }
 
 const TERM_SAID: Record<ProposalAction, string> = {
@@ -109,6 +116,12 @@ const MAPPING_SAID: Record<ProposalAction, string> = {
   accept: 'took the mapping as it was proposed',
   adjust: 'took it on different terms',
   reject: 'left it unmapped',
+}
+
+const READING_SAID: Record<ProposalAction, string> = {
+  accept: 'followed the reading already in force',
+  adjust: 'settled the reading on your own wording',
+  reject: 'kept this report’s own reading',
 }
 
 const CHECK_SAID: Record<ProposalAction, string> = {
@@ -167,6 +180,16 @@ export function acts(session: Session): Act[] {
         what: `${attributeById(decision.effect.attributeId).name} in the delivery agreement of ${entityById(decision.effect.entityId).name}`,
         said: AGREEMENT_SAID[decision.action],
         where: WHERE['amend-agreement'],
+      }
+    }
+
+    if (decision.effect.kind === 'settle-reading') {
+      const demand = demandById(session, decision.effect.demandId)
+      return {
+        ...base,
+        what: `Which reading of ${termById(decision.effect.termId).name} ${demand?.name ?? 'a report you raised'} applies`,
+        said: READING_SAID[decision.action],
+        where: WHERE['settle-reading'],
       }
     }
 

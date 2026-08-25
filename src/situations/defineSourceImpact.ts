@@ -6,7 +6,8 @@ import { lineageNodeId } from '../model/nodeIds'
 import { periodLabel } from '../model/periods'
 import { sources } from '../model/sources'
 import { LAST_PERIOD, one } from '../actions/shared'
-import { carrying, chosenMany, knownBy } from './shared'
+import { SOURCE_CHANGE_CLASSES, classify, type SourceChangeClass } from '../model/sourceChangeClass'
+import { carrying, chosenMany, knownBy, registeredThreshold } from './shared'
 
 /**
  * DEFINE THE IMPACT OF A CHANGING SOURCE — THE CHAIN RUN BACKWARDS.
@@ -23,15 +24,24 @@ import { carrying, chosenMany, knownBy } from './shared'
  * how much of it you use is a notification. Retiring a source is a different
  * regime altogether rather than a heavier version of the same one, and a timing
  * change asks for no impact assessment at all and shows up as a property of the
- * service level. Those consequences are Task 10's; the class is asked here
- * because the chain cannot be read without it.
+ * service level. The rule itself is in `model/sourceChangeClass.ts`, where it
+ * can be printed and argued with; this chain applies it and shows its working.
  *
  * **The threshold is the most honest field of the eight and the environment
  * says so.** Nowhere in data regulation is there a quantitative threshold. What
  * is required is that the threshold exists, is written down, is applied
  * consistently, and that the classification is signed by two people — including
  * when the conclusion is that a criterion does *not* apply. It is registered
- * with the other seven facts only this bank knows, which is where it belongs.
+ * with the other seven facts only this bank knows, and it is read here: the
+ * classification says which of the two levels it was made on, and names the
+ * figure this bank set.
+ *
+ * **Two rules come with it and both are refusals rather than features.** One
+ * change may not be cut into smaller pieces so that each piece falls under the
+ * line, so a change declared as one part of a larger one is refused rather than
+ * classified. And in doubt the higher category holds, which is why the doubt
+ * question is asked at all: an environment with no way to say *I am not certain
+ * which of these it is* records a guess as a judgement.
  */
 
 const AFFECTED = ['the attribute', 'why it is affected', 'whether it is regulatory'] as const
@@ -74,8 +84,31 @@ export const defineSourceImpact: Runnable = {
             kind: 'choice',
             required: true,
             placeholder: 'Choose the kind…',
-            options: (): FieldOption[] => CLASSES.map((entry) => ({ value: entry.id, label: entry.label })),
+            options: (): FieldOption[] =>
+              SOURCE_CHANGE_CLASSES.map((entry) => ({ value: entry.id, label: entry.label })),
             help: 'Where it comes from is material; how much of it you use is a notification. Retiring is a different regime rather than a heavier one, and a timing change is a property of the service level.',
+          },
+          {
+            id: 'doubt',
+            label: 'How sure are you which of those it is',
+            kind: 'choice',
+            initial: 'certain',
+            options: (): FieldOption[] => [
+              { value: 'certain', label: 'Certain' },
+              { value: 'unsure', label: 'Not certain', detail: 'In doubt, the higher category holds.' },
+            ],
+            help: 'A question worth asking, because the answer changes the classification: doubt resolves upward rather than downward.',
+          },
+          {
+            id: 'part',
+            label: 'Is this the whole change',
+            kind: 'choice',
+            initial: 'whole',
+            options: (): FieldOption[] => [
+              { value: 'whole', label: 'The whole change' },
+              { value: 'part', label: 'One part of a larger change being classified separately' },
+            ],
+            help: 'One change may not be cut into smaller pieces so that each piece falls under the threshold. A change declared as a part is refused rather than classified.',
           },
           {
             id: 'from',
@@ -83,6 +116,17 @@ export const defineSourceImpact: Runnable = {
             kind: 'period',
             initial: LAST_PERIOD,
             help: 'The month the change takes effect, and the month the graph is read at.',
+          },
+          {
+            id: 'depth',
+            label: 'How far downstream to walk',
+            kind: 'choice',
+            initial: 'all',
+            options: (): FieldOption[] => [
+              { value: 'direct', label: 'Direct consumers only' },
+              { value: 'all', label: 'Everything downstream' },
+            ],
+            help: 'The lineage agent walks as far as this. Direct consumers is the fast answer; everything downstream is the one a material change needs.',
           },
         ],
       },
@@ -124,8 +168,25 @@ export const defineSourceImpact: Runnable = {
         emptyBecause:
           'Nothing in the estate is registered against this register as at that month, so nothing depends on it. That is an answer rather than a failure to look.',
 
-        answers: ({ answers, estate, period }): AgentAnswer => {
+        answers: ({ answers, estate, known, period }): AgentAnswer => {
           const impact = estate.changeImpact(one(answers, 'origin'), period)
+
+          /*
+            THE CLASSIFICATION, WHICH IS THIS SITUATION'S OTHER HALF.
+
+            The blast radius answers *who feels it*; the classification answers
+            *what regime this falls under*, and the second is the one that
+            decides whether anybody has to do anything about the first. Both are
+            this agent's, so both are in its block — the radius counted off the
+            graph, the regime read off the class, the two answers about how the
+            change was framed, and the threshold this bank registered.
+          */
+          const classification = classify({
+            class: (one(answers, 'class') || 'another-source') as SourceChangeClass,
+            partOfALargerChange: one(answers, 'part') === 'part',
+            inDoubt: one(answers, 'doubt') === 'unsure',
+            threshold: registeredThreshold(known, 'thresholds'),
+          })
 
           /*
             THE BLAST RADIUS OF ONE ELEMENT RATHER THAN OF THE WHOLE REGISTER.
@@ -204,7 +265,20 @@ export const defineSourceImpact: Runnable = {
                             : `${impact.regulatoryCount} of them regulatory`
                         }`
                   }`,
-            headline: impact.says,
+            /*
+              FIVE SENTENCES, AND EVERY ONE OF THEM IS THE FINDING RATHER THAN
+              AN EXPLANATION OF IT.
+
+              What regime this falls under, why that one, what follows from it,
+              which of the two levels the threshold put it on, and the
+              signature. The blast radius is not repeated here: it is the line
+              this block reports as it finishes, which the screen already draws
+              above the table.
+            */
+            headline:
+              classification.refused !== null
+                ? `${classification.label}. ${classification.refused} ${classification.ladder} ${classification.fourEyes}`
+                : `${classification.label}. ${classification.because} ${classification.follows} ${classification.ladder} ${classification.fourEyes}`,
             rows,
             hands: handedOn(
               'attributes this register feeds',
@@ -255,10 +329,21 @@ export const defineSourceImpact: Runnable = {
         },
 
         answers: (given): AgentAnswer => {
-          const { estate, period } = given
+          const { answers, estate, period } = given
+          /*
+            HOW FAR THE WALK GOES, WHICH IS A QUESTION AND NOT A CONSTANT.
+
+            §6.4 offers two depths and they are two different products. Direct
+            consumers is the answer somebody wants in the first five minutes;
+            everything downstream is the one a material change actually needs,
+            and it is slower and longer. A walk stopped at the first step says
+            so — `complete` is false and the row's own line reports it — so the
+            shorter answer never passes itself off as the whole one.
+          */
+          const depth = one(answers, 'depth') === 'direct' ? 1 : Number.POSITIVE_INFINITY
           const walked = affected(given).map((attributeId) => ({
             attributeId,
-            walk: estate.walk(lineageNodeId('attribute', attributeId), 'downstream', period),
+            walk: estate.walk(lineageNodeId('attribute', attributeId), 'downstream', period, depth),
           }))
 
           const rows: ResultRow[] = walked.map((entry) => ({
@@ -438,17 +523,3 @@ const KIND_NAMES: Record<string, string> = {
   report: 'Report',
 }
 
-/**
- * The five classes of source change, from §6.4.
- *
- * Written out here rather than derived, because they come from a draft
- * technical standard rather than from anything in this estate — and where a
- * list comes from outside, saying so is the point.
- */
-const CLASSES: readonly { id: string; label: string }[] = [
-  { id: 'another-source', label: 'A different source — internal, external or pooled' },
-  { id: 'more-or-fresher', label: 'More, or more recent, out of the same source' },
-  { id: 'schema', label: 'A change to the schema' },
-  { id: 'timing', label: 'A change to the timing' },
-  { id: 'retire', label: 'Retiring the source' },
-]
