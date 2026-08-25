@@ -19,7 +19,6 @@ import {
 } from '../model/fields'
 import { capabilityById } from '../model/capabilities'
 import { AgentName, SituationName } from './icons'
-import { registerById } from '../model/registers'
 import { isPeriod, periodLabel, periods, type Period } from '../model/periods'
 import { asksAPeriod, periodAsked, type ViewState } from '../routes'
 import { useSession } from './SessionContext'
@@ -543,11 +542,41 @@ export function Action({
       {/* -------------------------------------------------------- 2 · what you supply */}
       <section className="action__supply" data-testid="action-stage-supply">
         <h2 className="action__section-title">What you supply</h2>
-        <p className="action__lead">
-          Only what those agents need, and all of it before any of them runs. Everything below the button was derived
-          from exactly this and nothing else — which is what makes it something you can argue with rather than something
-          you have to believe.
-        </p>
+        {/*
+          AND NOTHING UNDER THAT HEADING SAYING WHAT SUPPLYING IS.
+
+          A lead stood here explaining that only what the agents need is asked
+          for and that everything below the button was derived from exactly
+          this. Both halves are true and neither is legible from a paragraph a
+          reader meets before they have seen a single field — the first is shown
+          by the form being short, the second by every derived row naming what
+          put it there. See `Action.test.tsx` on cutting elements rather than
+          words: this screen carried eleven hundred of them before its own
+          button, and the six hundred that were the screen describing itself are
+          the six hundred that went.
+        */}
+
+        {/*
+          THE FORTY PER CENT NO SUPERVISORY PACKAGE CONTAINS, ASKED FIRST.
+
+          It used to be asked last, which put the strongest argument in the
+          whole demonstration two and a half screens below the question it
+          belongs to — under five sub-questions and twenty-two policy chips, in
+          a place no single frame could hold together with the chain. Asking it
+          first is also the truer order: this is the block that arrives
+          answered, so a reader meets what the bank has already registered about
+          itself and only then says what they want. Nothing else about the two
+          halves changes; what a person supplies still comes before any agent
+          runs, which is the rule that actually matters.
+        */}
+        {declaration.knows !== undefined && (
+          <Known
+            knows={declaration.knows}
+            answers={known}
+            settled={run !== null}
+            onSet={(fieldId, value) => setKnown((current) => ({ ...current, [fieldId]: value }))}
+          />
+        )}
 
         {declaration.asks.map((ask) => (
           <Ask
@@ -581,15 +610,6 @@ export function Action({
             settled={run !== null}
           />
         ))}
-
-        {declaration.knows !== undefined && (
-          <Known
-            knows={declaration.knows}
-            answers={known}
-            settled={run !== null}
-            onSet={(fieldId, value) => setKnown((current) => ({ ...current, [fieldId]: value }))}
-          />
-        )}
       </section>
 
       {/* ------------------------------------------------ 3 · the name of the work */}
@@ -634,46 +654,29 @@ export function Action({
                   {agent.title}
                 </h2>
                 {/*
-                  Attribution on the block rather than under the whole answer.
+                  ATTRIBUTION ON THE BLOCK RATHER THAN UNDER THE WHOLE ANSWER.
+
                   Four agents produced four different kinds of suggestion about
                   one requirement, and a page that credited "the agents" for all
-                  of it would have thrown away the one property that makes any of
-                  it checkable.
+                  of it would have thrown away the one property that makes any
+                  of it checkable.
+
+                  THE NAME AND THE MARK, AND NOT THE REGISTERS AGAIN.
+
+                  This line used to name every register the capability reads and
+                  then count how many of them are still to be built — three
+                  dense lines, once per block, four times down one page, over
+                  lists that mostly repeat because agents in one chain read
+                  overlapping records. A reader learns to skip a paragraph that
+                  looks the same each time, and that paragraph held the only
+                  admission on the screen. It is said once now, under the agents
+                  doing the reading; see `AgentRun`. What each agent read in its
+                  own words is on its own row of the run, which is where a
+                  reader watching it work is already looking.
                 */}
                 <p className="action__block-by">
                   <AgentName capabilityId={agent.capabilityId} />
                   {capability.status === 'to-build' && <ToBuild />}
-                  <span className="action__block-reads">
-                    {/*
-                      EACH REGISTER SAYS FOR ITSELF WHETHER IT IS THERE.
-
-                      The list was seven names and the sentence under it said
-                      "1 of those does not exist today", which is a count a
-                      reader cannot check against the thing it is counting —
-                      seven names, one of them missing, and nothing to say
-                      which. On the screen whose entire claim is that the
-                      working is shown, an unattributable count is the worst
-                      possible shape for it. The mark is words rather than
-                      colour, on the rule `TO BUILD` follows everywhere else.
-                    */}
-                    Read {agent.reads} —{' '}
-                    {capability.reads
-                      .map((id) => {
-                        const register = registerById(id)
-                        return register.status === 'to-build' ? `${register.name} (to build)` : register.name
-                      })
-                      .join(' · ')}
-                    .{' '}
-                    {/*
-                      And then said as a sentence rather than as a count with a
-                      nought in it. "of which 0 do not exist today" is a double
-                      negative over an empty set, and a reader has to stop and
-                      work out that it means everything is there.
-                    */}
-                    {missingRegisters(capability.reads) === 0
-                      ? 'All of those exist today.'
-                      : `${missingRegisters(capability.reads)} of those ${missingRegisters(capability.reads) === 1 ? 'does' : 'do'} not exist today.`}
-                  </span>
                 </p>
                 <p className="action__lead">{agent.lead}</p>
 
@@ -776,12 +779,19 @@ export function Action({
             argument being lost on its own screen.
           */}
           <h2 className="action__section-title">What your decisions have moved</h2>
-          <p className="action__lead">
-            Counted twice over the same period — once from the record as it shipped, once through what you decided —
-            rather than remembered. A figure that moved on one screen and not on the one beside it would be the single
-            contradiction this environment cannot survive. It counts every decision you have taken in this session,
-            whichever action you took it in, because the estate does not have one arithmetic per screen.
-          </p>
+          {/*
+            AND NOT A PARAGRAPH SAYING HOW THE TABLE UNDER IT IS COUNTED.
+
+            Sixty-eight words stood here explaining that the figures are counted
+            twice over the same period rather than remembered, and that they
+            count every decision taken anywhere in the session. The first half
+            is a property of the code that a reader cannot check from a sentence
+            claiming it; the second is visible the moment somebody decides
+            something on one screen and sees it here on another. Both are still
+            said where they can be checked — the workbook's cover carries the
+            first, because a file leaves the room without the screen beside it,
+            and the empty state below carries the second.
+          */}
 
           {decided.moved.length === 0 ? (
             /*
@@ -845,10 +855,7 @@ export function Action({
       {finished && declaration.seeAlso !== undefined && (
         <section className="action__onward" data-testid="action-stage-onward">
           <h2 className="action__section-title">Where this goes on to</h2>
-          <p className="action__lead">
-            The same chain, entered somewhere else. Each of these is a different question about the same estate rather
-            than a longer version of this one.
-          </p>
+          {/* Every door under this heading already says where it goes. */}
           <div className="action__onward-list">
             {declaration.seeAlso.map((onward) => (
               <section className="action__onward-door" key={onward.label}>
@@ -876,18 +883,25 @@ export function Action({
       {finished && (
         <section className="action__export" data-testid="action-stage-export">
           <h2 className="action__section-title">Take it away</h2>
+          {/*
+            AND NOT AN INVENTORY OF THE COLUMNS BEFORE THE TWO BUTTONS.
+
+            Seventy words described what is in the file — every row, every
+            agent, what it read, where it was unsure, what would have changed
+            its mind — to a reader standing in front of the two controls that
+            produce it, one of which counts the rows in its own label. The file
+            is the description of the file.
+
+            What survives is the two things a reader cannot see from the
+            buttons. The file is not what the open tab is showing — it is every
+            row, and a reader who filtered to three and exported twenty-four
+            would find that out from the file rather than from the screen. And a
+            block nobody is behind is in there too, under a name that is not an
+            agent's: the same gap the screen admits, in the artefact that leaves
+            the room without the screen beside it.
+          */}
           <p className="action__lead">
-            Every row every agent returned — whichever tab you are looking at — with the agent that returned it, what
-            it read, where it was unsure, what would have changed its mind and what you decided. As columns, or as a
-            workbook with a tab per agent, a cover saying what you asked and on what grounds, and what your decisions
-            moved. Synthetic throughout, which both files say.
-            {/*
-              The file has to admit the same gap the screen does. A block drawn
-              here and missing from the export reads as something somebody took
-              out; a block in the export under a tab that looks like an agent's
-              is worse, because the file is the thing that leaves the room and
-              gets quoted without the screen beside it.
-            */}
+            Every row every agent returned, whichever tab you are looking at.
             {counted.length > 0 &&
               ` The rows nobody is behind are in both files as well, attributed to ${NOBODY} rather than to an agent.`}
           </p>
@@ -942,11 +956,6 @@ function said(value: string | string[] | undefined, field: ActionField): string 
     .join(' · ')
 }
 
-/** How many of the registers a capability reads are still to be built. */
-function missingRegisters(reads: readonly string[]): number {
-  return reads.filter((id) => registerById(id).status === 'to-build').length
-}
-
 /* ------------------------------------------------------------ what you supply */
 
 function initialAnswers(declaration: ActionRun, view: ViewState): Record<string, string | string[]> {
@@ -997,7 +1006,17 @@ function Ask({
   return (
     <fieldset className="action__ask" data-testid={`action-ask-${ask.id}`} disabled={settled}>
       <legend className="action__ask-title">{ask.asks}</legend>
-      <p className="action__ask-why">{ask.why}</p>
+      {/*
+        AND NOT A PARAGRAPH UNDER IT SAYING WHAT THE QUESTION IS FOR.
+
+        `ask.why` is still declared, and it still earns its keep: it is what a
+        panel describing the form would say, and it is what somebody writing a
+        new declaration reads to work out whether their sub-question is one
+        question or two. What it is not is something a person filling the form
+        in needs between the legend and the first box. Six of them stood on the
+        longest of these screens and they were a fifth of everything a reader
+        had to get past before the button.
+      */}
 
       <div className="action__fields">
         {ask.fields.map((field) => (
@@ -1123,23 +1142,36 @@ function KnownField({
     </>
   )
 
-  /* The sentence under every one of them: why the agent cannot work without it. */
-  const why = (
-    <p className="action__field-help" id={`${id}-help`}>
-      {field.why}
-      {field.warning !== undefined && (
-        <span className="action__field-warning" data-testid={`warning-${field.id}`}>
-          {field.warning}
-        </span>
-      )}
-    </p>
-  )
+  /**
+   * WHAT ANSWERING IT WRONGLY COSTS — AND ON SIX OF THE EIGHT, NOTHING AT ALL.
+   *
+   * Every registered fact used to carry the reason an agent could not work
+   * without it, which put eight paragraphs on the one block the design
+   * describes as the part you do **not** have to fill in. The reason is still
+   * declared and still held to a standard — `problemsWith` fails a fact with no
+   * reason on it, or with a reason that runs to two sentences — and that is the
+   * right place for it: a fact about the field, wherever fields are described.
+   *
+   * The warning is a different kind of sentence and it stays. Declaring more
+   * precision than you hold manufactures failures; a criticality rating no
+   * formula produces is a judgement somebody has to defend. Those are prices,
+   * not commentary, and a reader who skips one uses the screen wrongly — which
+   * is exactly the test everything else here failed.
+   */
+  const cost =
+    field.warning === undefined ? null : (
+      <p className="action__field-warning" id={`${id}-help`} data-testid={`warning-${field.id}`}>
+        {field.warning}
+      </p>
+    )
+
+  /* Nothing is described by a paragraph that is not drawn. */
+  const describedBy = field.warning === undefined ? undefined : `${id}-help`
 
   if (field.kind === 'multi') {
     return (
       <div className="action__field action__field--wide" role="group" aria-label={field.label}>
         <span className="action__field-label">{label}</span>
-        {why}
         <div className="action__chips">
           {options.map((option) => (
             <button
@@ -1183,6 +1215,7 @@ function KnownField({
               </button>
             ))}
         </div>
+        {cost}
       </div>
     )
   }
@@ -1197,16 +1230,25 @@ function KnownField({
         } as CSSProperties
       }
     >
+      {/*
+        THE PRICE UNDER THE CONTROL, NOT BETWEEN THE LABEL AND IT.
+
+        It used to sit where the reason it was being asked used to sit, which
+        was above the box. With the reason gone that reads as the field's
+        description — and it laid the row out badly besides, because a
+        four-line warning above one select pushed that select four lines below
+        the two beside it. A warning is about the answer somebody is giving, so
+        it belongs after the thing they give it in.
+      */}
       <label className="action__field-label" htmlFor={id}>
         {label}
       </label>
-      {why}
       {field.kind === 'dropdown' ? (
         <select
           className="arch__select"
           id={id}
           value={value !== undefined && value.kind === 'choice' ? value.option : ''}
-          aria-describedby={`${id}-help`}
+          aria-describedby={describedBy}
           onChange={(event) => onSet({ kind: 'choice', option: event.target.value })}
         >
           <option value="">—</option>
@@ -1228,7 +1270,7 @@ function KnownField({
             className="action__input"
             id={id}
             inputMode="numeric"
-            aria-describedby={`${id}-help`}
+            aria-describedby={describedBy}
             value={value !== undefined && value.kind === 'measure' ? String(value.amount) : ''}
             onChange={(event) =>
               onSet({
@@ -1267,7 +1309,7 @@ function KnownField({
             className="action__input"
             id={id}
             inputMode="numeric"
-            aria-describedby={`${id}-help`}
+            aria-describedby={describedBy}
             value={value !== undefined && value.kind === 'amount' ? String(value.amount) : ''}
             onChange={(event) => onSet({ kind: 'amount', amount: Number(event.target.value), unit: field.unit ?? '' })}
           />
@@ -1277,11 +1319,12 @@ function KnownField({
         <input
           className="action__input"
           id={id}
-          aria-describedby={`${id}-help`}
+          aria-describedby={describedBy}
           value={value !== undefined && value.kind === 'text' ? value.text : ''}
           onChange={(event) => onSet({ kind: 'text', text: event.target.value })}
         />
       )}
+      {cost}
     </div>
   )
 }
@@ -1302,12 +1345,17 @@ function Field({
   const text = Array.isArray(value) ? '' : value
   const chosen = Array.isArray(value) ? value : []
   /*
-    The help sentence is described-by rather than inside the label, and that is
-    not a nicety: a label carrying its own explanation makes the accessible name
-    of the box the label *and* the paragraph, so a screen reader announces forty
-    words where the visible label is three.
+    NO HELP SENTENCE, WHICH IS ALSO WHY THERE IS NOTHING TO BE DESCRIBED BY.
+
+    This used to point the control at a paragraph under its label through
+    `aria-describedby`, so that the accessible name stayed three words while the
+    explanation was still announced. The explanation itself is what went: eleven
+    of them stood on the longest of these forms, and a box that describes itself
+    at the moment somebody is trying to fill it in is the screen explaining
+    itself rather than being used. `field.help` is still declared and still
+    reaches the panel that describes the form; it does not reach the gap between
+    a label and its box.
   */
-  const describedBy = field.help === undefined ? undefined : `${id}-help`
 
   /**
    * A multi-choice is chips rather than a list box, and the reason is the
@@ -1323,7 +1371,6 @@ function Field({
     return (
       <div className="action__field action__field--wide" role="group" aria-label={field.label}>
         <span className="action__field-label">{field.label}</span>
-        {field.help !== undefined && <p className="action__field-help">{field.help}</p>}
 
         {groups.map((group) => (
           <div className="action__group" key={group || 'ungrouped'}>
@@ -1358,7 +1405,6 @@ function Field({
           id={id}
           rows={3}
           value={text}
-          aria-describedby={describedBy}
           placeholder={field.placeholder}
           onChange={(event) => onSet(event.target.value)}
         />
@@ -1367,7 +1413,6 @@ function Field({
           className="arch__select"
           id={id}
           value={text}
-          aria-describedby={describedBy}
           onChange={(event) => onSet(event.target.value)}
         >
           {/*
@@ -1389,7 +1434,6 @@ function Field({
           id={id}
           inputMode={field.kind === 'number' ? 'numeric' : undefined}
           value={text}
-          aria-describedby={describedBy}
           placeholder={field.placeholder}
           onChange={(event) => onSet(event.target.value)}
         />
@@ -1471,11 +1515,6 @@ function Labelled({
       <label className="action__field-label" htmlFor={id}>
         {field.label}
       </label>
-      {field.help !== undefined && (
-        <p className="action__field-help" id={`${id}-help`}>
-          {field.help}
-        </p>
-      )}
       {children}
     </div>
   )

@@ -1,4 +1,5 @@
 import { capabilityById } from '../model/capabilities'
+import { registerById } from '../model/registers'
 import type { ActionAgent, ActionOutcome, Handover } from '../model/actions'
 import { AgentName } from './icons'
 
@@ -83,6 +84,18 @@ export function AgentRun({
   const stoodDown = agents.filter((agent) => outcome[agent.capabilityId]?.waiting !== undefined).length
   const answered = agents.length - stoodDown
 
+  /**
+   * EVERY RECORD THIS RUN READS, ONCE, WITH NOTHING COUNTED TWICE.
+   *
+   * Agents in one chain read overlapping registers — the lexicon and the policy
+   * library turn up under nearly all of them — so a roll-call that walked the
+   * capabilities in order would name the same record four times and then count
+   * fourteen where there are eight. The set is what a reader is being told
+   * about, so the set is what is counted.
+   */
+  const read = [...new Set(agents.flatMap((agent) => capabilityById(agent.capabilityId).reads))].map(registerById)
+  const missing = read.filter((register) => register.status === 'to-build')
+
   return (
     <section className="agentrun" data-testid="action-stage-agents" aria-labelledby="agentrun-title">
       <h2 className="agentrun__title" id="agentrun-title">
@@ -92,9 +105,24 @@ export function AgentRun({
             ? `${agents.length} ${agents.length === 1 ? 'agent' : 'agents'} worked on this, in turn`
             : `${answered} of ${agents.length} agents ran — ${stoodDown} had nothing to do`}
       </h2>
-      <p className="agentrun__lead">
-        Each one takes its turn on what the one before it handed over. Nothing here is fetched and no model is called —
-        the reasoning is prepared and the working is shown, which is what makes it something you can argue with.
+      {/*
+        THE ADMISSION, IN ONE LINE, ON SCREEN FROM THE MOMENT THE RUN STARTS.
+
+        This opened with a paragraph saying nothing was fetched and no model was
+        called, and closed with a second saying none of these agents exists
+        today — about a hundred words making the same admission twice, on all
+        eight situations, which is eight readings of something a visitor
+        understood the first time. Neither the admission nor its position is
+        optional: the paragraphs were.
+
+        It is one line and it is not gated on the run having finished. What is
+        not built is not a conclusion the run reaches; it is true before the
+        first agent starts, and a reader watching four names light up in
+        sequence is exactly the reader who needs to know it.
+      */}
+      <p className="agentrun__lead" data-testid="agentrun-nothing-is-built">
+        {agents.length === 1 ? 'This agent does not exist today' : 'None of these agents exists today'}, and no model
+        is called: what runs is arithmetic over a synthetic estate, arranged the way they would arrange it.
       </p>
 
       {/*
@@ -245,19 +273,31 @@ export function AgentRun({
         </ol>
       </div>
 
-      {!running && (
-        <p className="agentrun__note">
-          Every one of these is a capability that does not exist today —{' '}
-          {agents.map((agent, index) => (
-            <span key={agent.capabilityId}>
-              {index > 0 && <span aria-hidden="true"> · </span>}
-              <AgentName capabilityId={agent.capabilityId} />
-            </span>
-          ))}
-          . What ran is arithmetic over a synthetic estate, arranged the way those agents would arrange it, so that the
-          shape of the answer can be argued about before anybody has paid for the agent that would produce it.
-        </p>
-      )}
+      {/*
+        AND WHICH OF THE RECORDS THEY READ DO NOT EXIST EITHER — ONCE.
+
+        Every result block below used to print the full list of registers its
+        own agent reads and then count how many were still to be built. Three
+        dense lines, four times down one page, over lists that largely repeat
+        because agents in one chain read overlapping records — which teaches a
+        reader to skip the one paragraph on the screen carrying an admission.
+
+        Once, here, under the agents doing the reading. And the missing ones by
+        name rather than as a count: "3 of those do not exist today" over
+        fourteen names is a figure nobody can check against the thing it counts,
+        which on the screen whose whole claim is that the working is shown is
+        the worst possible shape for it. Where nothing is missing it is said in
+        the positive, because a nought inside a negative is a reader working out
+        twice over that everything is there.
+      */}
+      <p className="agentrun__note" data-testid="agentrun-registers">
+        Between them they read {read.length} {read.length === 1 ? 'register' : 'registers'}
+        {missing.length === 0
+          ? `, and all of ${read.length === 1 ? 'it exists' : 'them exist'} today.`
+          : ` — ${missing.length} of those ${missing.length === 1 ? 'does' : 'do'} not exist today: ${missing
+              .map((register) => register.name)
+              .join(' · ')}.`}
+      </p>
     </section>
   )
 }

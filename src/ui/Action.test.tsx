@@ -144,6 +144,7 @@ const FIVE_SUB_QUESTIONS: Declared = {
             id: 'basis',
             label: 'Articles',
             kind: 'multi',
+            help: 'Pick as many as apply, and read this sentence nowhere near the chips.',
             options: () => [
               { value: 'a', label: 'Article 178', group: 'Capital requirements' },
               { value: 'b', label: 'Clause 5.1', group: 'Group credit risk policy' },
@@ -497,6 +498,71 @@ describe('what a person supplies', () => {
   })
 })
 
+/* ------------------------------------------------- the form is the form */
+
+/**
+ * A SCREEN THAT EXPLAINS ITSELF IS A SCREEN NOBODY REACHES THE BOTTOM OF.
+ *
+ * The arriving form carried eleven hundred words before the button, and six
+ * hundred of them were the screen describing itself: a paragraph under each
+ * sub-question saying what that sub-question was for, a paragraph under each
+ * field saying why an agent needed it, and a lead over the whole block saying
+ * that everything below the button came from everything above it. Three and a
+ * half screens of reading before anything could be run.
+ *
+ * The rule this is held to is **cut elements, not words**, because the same
+ * feedback had been answered four times by rewriting sentences shorter and the
+ * problem was never sentence length. Two questions decide it. Would a reader
+ * who skipped this still use the screen correctly? Is it the screen, or is it
+ * something explaining the screen? A legend is the screen. A field label is the
+ * screen. A paragraph telling you what the fieldset above it is for is not, and
+ * the reason an agent needs a datum is a fact about the field that belongs
+ * wherever fields are described rather than between the label and the box.
+ *
+ * **What does not go** is the honesty. What a figure rests on, what is not
+ * built, and what answering a question wrongly costs are claims rather than
+ * commentary — they survive as single lines, and the two tests below the ones
+ * here pin the two that carry a price.
+ */
+describe('the form is the form', () => {
+  test('a sub-question is its legend and its fields, with nothing between them', () => {
+    show(FIVE_SUB_QUESTIONS)
+
+    const ask = screen.getByTestId('action-ask-three')
+    expect(ask).toHaveTextContent('The basis')
+    expect(ask).not.toHaveTextContent('What it rests on.')
+  })
+
+  test('and a field is its label and its control', () => {
+    show(FIVE_SUB_QUESTIONS)
+
+    const supply = screen.getByTestId('action-stage-supply')
+    expect(supply).not.toHaveTextContent('Pick as many as apply')
+    /* And the box does not point at a paragraph that is no longer drawn. */
+    expect(screen.getByLabelText('Describe it')).not.toHaveAttribute('aria-describedby')
+  })
+
+  test('and the block of them does not open by saying what a block of fields is', () => {
+    show(FIVE_SUB_QUESTIONS)
+    expect(screen.getByTestId('action-stage-supply')).not.toHaveTextContent('Only what those agents need')
+  })
+
+  /**
+   * The forty per cent no supervisory package contains is the strongest thing
+   * on this screen, and it was two and a half screens down — below five
+   * sub-questions and twenty-two policy chips, where it could not appear in the
+   * same frame as the question it belongs to. It is asked first because it is
+   * the part that arrives answered: a reader meets what the bank already
+   * registered, and then says what they want.
+   */
+  test('what only you know is the first thing on the form rather than the last', () => {
+    show(A_CHAIN)
+
+    const supply = screen.getByTestId('action-stage-supply')
+    expect(supply.querySelector('fieldset')).toBe(screen.getByTestId('action-known'))
+  })
+})
+
 /* -------------------------------------------------------------- the gate */
 
 describe('the sub-questions gate the run', () => {
@@ -590,6 +656,32 @@ describe('the agents run visibly, and audibly', () => {
     /* Nothing has come back, so no block claims an answer yet. */
     expect(screen.queryByTestId('result-block-intake-agent')).toBeNull()
     expect(screen.getByTestId('agent-step-intake-agent')).toHaveTextContent(/reading/)
+  })
+
+  /**
+   * AND WHAT IS NOT BUILT IS ONE LINE, NOT TWO PARAGRAPHS.
+   *
+   * The run opened with a paragraph saying nothing was fetched and no model was
+   * called, and closed with another saying none of these agents exists today —
+   * about a hundred words of the same admission, on all eight situations, which
+   * is eight times a reader who has already understood it. The admission is not
+   * optional and the paragraphs were: one line carries both halves, and it is
+   * on screen from the moment the run starts rather than arriving with the
+   * answer.
+   */
+  test('and it admits in one line that none of this is built and no model is called', async () => {
+    const user = show(FIVE_SUB_QUESTIONS, 5_000)
+    await user.type(screen.getByLabelText('What is it called'), 'A report')
+    await user.selectOptions(screen.getByLabelText('Entities'), 'x')
+    await user.click(screen.getByRole('button', { name: FIVE_SUB_QUESTIONS.button }))
+
+    const said = screen.getByTestId('agentrun-nothing-is-built')
+    expect(said).toHaveTextContent('no model is called')
+    expect(said).toHaveTextContent(/exists? today/)
+    expect(screen.getByTestId('action-stage-agents')).not.toHaveTextContent('Nothing here is fetched')
+    expect(screen.getByTestId('action-stage-agents')).not.toHaveTextContent(
+      'before anybody has paid for the agent that would produce it',
+    )
   })
 })
 
@@ -742,12 +834,31 @@ describe('the block of registered facts', () => {
     expect(screen.queryByTestId('must-supply-legal-entities')).toBeNull()
   })
 
-  test('and every one of them says why the agent cannot work without it', () => {
+  /**
+   * AND THE REASON IT IS BEING ASKED IS NOT PRINTED BETWEEN THE LABEL AND THE
+   * BOX.
+   *
+   * Eight registered facts each carried a sentence saying why an agent could
+   * not work without it, and eight sentences is a screen of prose over the one
+   * block the design describes as the part you do not have to fill in. The
+   * reason is still declared and still held to a standard — every field in
+   * `bankProfile` is put through `problemsWith`, which fails a fact with no
+   * reason on it or a reason that runs to two sentences — and that is where the
+   * claim belongs. What a reader needs beside the box is the label, the answer
+   * that arrived in it, and the price of getting it wrong.
+   */
+  test('and the reason each one is asked does not stand between the label and the box', () => {
     show(A_CHAIN)
 
-    expect(screen.getByTestId('action-known')).toHaveTextContent(
+    expect(screen.getByTestId('action-known')).not.toHaveTextContent(
       'Availability, quality and delivery are each answered per entity',
     )
+  })
+
+  /** What the mark means is the one thing on this block a reader cannot work out by looking. */
+  test('but the mark still says what it means', () => {
+    show(A_CHAIN)
+    expect(screen.getByTestId('action-known')).toHaveTextContent('A * marks what still has to be supplied')
   })
 
   test('clearing one marks it and closes the gate', async () => {
@@ -1044,26 +1155,48 @@ describe('a row that is its own proposal', () => {
 
 describe('what an agent read', () => {
   /**
-   * The block used to list every register the capability reads and then say
-   * "1 of those does not exist today" — a count a reader cannot check against
-   * the names beside it. On the screen whose whole claim is that the working is
-   * shown, an unattributable count is the worst possible shape for one.
+   * WHICH REGISTERS ARE NOT THERE YET IS SAID ONCE, FOR THE WHOLE RUN.
+   *
+   * Every block used to print the full list of registers its own agent reads —
+   * three dense lines, four times on one page, and mostly the same names each
+   * time, because four agents in one chain read overlapping records. A list
+   * repeated four times is not four times as informative; it is the page
+   * teaching a reader to skip a paragraph that contains the only admission on
+   * the screen. So the roll-call happens once, under the agents that are doing
+   * the reading, and the blocks below carry their agent's name and its mark.
+   *
+   * The count is still attributable, which is the part that must not be lost.
+   * "3 of those do not exist today" over a list of fourteen names is a figure a
+   * reader cannot check against the thing it is counting, so the ones that are
+   * missing are the ones that are named.
    */
-  test('marks the registers that do not exist yet, by name', async () => {
+  test('names the registers that do not exist yet, once, under the agents', async () => {
+    const user = show(SAYS_ITS_OWN_PROPOSAL)
+    await user.type(screen.getByLabelText('The term'), 'default status')
+    await user.click(screen.getByRole('button', { name: SAYS_ITS_OWN_PROPOSAL.button }))
+
+    const run = await screen.findByTestId('action-stage-agents')
+    const reads = capabilityById('frim-bldm-proposal').reads.map((id) => registerById(id))
+    const missing = reads.filter((register) => register.status === 'to-build')
+
+    expect(missing.length).toBeGreaterThan(0)
+    for (const register of missing) expect(run).toHaveTextContent(register.name)
+    expect(run).toHaveTextContent(`${missing.length} of those do${missing.length === 1 ? 'es' : ''} not exist today`)
+  })
+
+  test('and the block under them does not print the list again', async () => {
     const user = show(SAYS_ITS_OWN_PROPOSAL)
     await user.type(screen.getByLabelText('The term'), 'default status')
     await user.click(screen.getByRole('button', { name: SAYS_ITS_OWN_PROPOSAL.button }))
 
     const block = await screen.findByTestId('result-block-frim-bldm-proposal')
-    const reads = capabilityById('frim-bldm-proposal').reads.map((id) => registerById(id))
-    const missing = reads.filter((register) => register.status === 'to-build')
+    const missing = capabilityById('frim-bldm-proposal')
+      .reads.map((id) => registerById(id))
+      .filter((register) => register.status === 'to-build')
 
-    expect(missing.length).toBeGreaterThan(0)
-    for (const register of missing) expect(block).toHaveTextContent(`${register.name} (to build)`)
-    for (const register of reads.filter((candidate) => candidate.status === 'exists')) {
-      expect(block).not.toHaveTextContent(`${register.name} (to build)`)
-    }
-    expect(block).toHaveTextContent(`${missing.length} of those do${missing.length === 1 ? 'es' : ''} not exist today.`)
+    for (const register of missing) expect(block).not.toHaveTextContent(register.name)
+    /* The agent's own name and its mark stay: the attribution is the point of the block. */
+    expect(block).toHaveTextContent('FRIM & BLDM agent')
   })
 })
 

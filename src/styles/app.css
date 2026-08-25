@@ -4097,15 +4097,10 @@
 }
 
 .action__lead,
-.action__ask-why,
-.action__field-help {
+.action__ask-why {
   max-width: 86ch;
   font-size: var(--fs-body-sm);
   color: var(--text-body);
-}
-
-.action__field-help {
-  color: var(--text-muted);
 }
 
 .action__supply,
@@ -4165,9 +4160,15 @@
 }
 
 /* And the line that says what answering this wrongly costs. Two of the eight
-   carry one and neither is optional. */
+   carry one and neither is optional — they were the only sentences on this
+   block that survived the pass which took the other eight out, because a reader
+   who skips one of these uses the screen wrongly rather than merely uninformed.
+   It used to sit inside the reason as a span; with the reason gone it is a
+   paragraph of its own and carries the measure the reason used to give it. */
 .action__field-warning {
   display: block;
+  max-width: 86ch;
+  font-size: var(--fs-body-sm);
   margin-top: var(--space-2xs);
   padding-left: var(--space-xs);
   border-left: var(--border-strong) solid var(--yellow);
