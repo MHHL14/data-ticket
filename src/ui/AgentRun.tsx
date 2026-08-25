@@ -291,7 +291,8 @@ export function AgentRun({
         twice over that everything is there.
       */}
       <p className="agentrun__note" data-testid="agentrun-registers">
-        Between them they read {read.length} {read.length === 1 ? 'register' : 'registers'}
+        {agents.length === 1 ? 'It reads' : 'Between them they read'} {read.length}{' '}
+        {read.length === 1 ? 'register' : 'registers'}
         {missing.length === 0
           ? `, and all of ${read.length === 1 ? 'it exists' : 'them exist'} today.`
           : ` — ${missing.length} of those ${missing.length === 1 ? 'does' : 'do'} not exist today: ${missing

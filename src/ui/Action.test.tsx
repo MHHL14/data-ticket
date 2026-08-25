@@ -683,6 +683,25 @@ describe('the agents run visibly, and audibly', () => {
       'before anybody has paid for the agent that would produce it',
     )
   })
+
+  /**
+   * AND THE ROLL-CALL OF RECORDS READS AS ENGLISH AT ONE AGENT.
+   *
+   * Two of the fifteen run a single agent, and *between them they read* is a
+   * plural over one thing — the same failure the sentence naming the agents
+   * above it was already fixed for. Both counts in the line are read off the
+   * set of records the run actually reaches, so neither can be a plural over a
+   * singular by arithmetic; what has to be got right is the verb.
+   */
+  test('and it names the records the run reads, once, in the number there are', async () => {
+    const user = show(ONE_SUB_QUESTION)
+    await user.type(screen.getByLabelText('The datum'), 'collateral value')
+    await user.click(screen.getByRole('button', { name: ONE_SUB_QUESTION.button }))
+
+    const said = await screen.findByTestId('agentrun-registers')
+    expect(said).toHaveTextContent(/^It reads \d+ registers?/)
+    expect(said).not.toHaveTextContent('Between them')
+  })
 })
 
 /* ------------------------------------------------------- the three states */
