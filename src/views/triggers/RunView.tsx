@@ -248,9 +248,35 @@ function FromThePeriod({ view, onOpen }: { view: ViewState; onOpen: (deviation: 
             ))}
           </tbody>
         </table>
-        <p className="callout__requires">
-          Requires · {capabilityAt(touchpoints, 'run-view:arrivals').name}
-          <ToBuild />
+        {/*
+          THE ONE PANEL ON THIS SCREEN WITH NOTHING BEHIND IT, SAID RATHER THAN
+          FILLED IN.
+
+          This footer read "Requires · Sourcing agreement (DSA) agent". The
+          declaration behind it had been inherited from *delivery monitoring*
+          when the catalogue was cut, on the argument that what turned up read
+          against what was signed is the agreement one step later in time. The
+          argument holds; the owners' decision is the thing it has to answer
+          to, and they modelled watching deliveries as an entry of its own and
+          then did not select it. Naming the agreement agent here credited it
+          with half a dropped capability's work, on a build its owner sized M,
+          and left the count of places saying the selection had cost nothing.
+
+          The declaration is gone from `runTouchpoints.ts` and the table stays
+          exactly as it was, with an absence stated under it. That is the same
+          choice Integration & Products makes about its missing Run action, for
+          the same reason: a name with no agent behind it costs more than an
+          admitted gap, because a room that later finds out one name was
+          decorative stops believing the ones that were not.
+        */}
+        <p className="change__note">
+          Every day and every percentage above is read out of records this environment already holds — and read by
+          nobody until somebody opens this page in the week the close is being struck. Watching arrivals was scoped as
+          a capability of its own and then left out of the thirteen, so a book that has not turned up stays something
+          a person discovers rather than something anybody is told.
+        </p>
+        <p className="callout__requires" data-testid="arrivals-unanswered">
+          Requires · nothing on the selected list
         </p>
       </section>
 

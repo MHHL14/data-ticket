@@ -43,9 +43,11 @@ export const integrationTouchpoints: Touchpoint[] = [
     artefact, no signed scope and no agreement, so there is nothing in it for
     an agent that holds one arrangement consistent across the documents it is
     written in. It landed on a drafting agent because it had nowhere else to
-    go, and it was one of the two inherited places that took that agent to
+    go, and it was one of the four inherited places that took that agent to
     eight and to second most needed in the whole environment, on a build its
-    owner sized M.
+    owner sized M. All four have since gone the same way this one did — the
+    other two read as agreement work and were not, because the owners had
+    modelled watching deliveries as a capability and then not selected it.
 
     The question itself did not stop being real: the bank measures no such
     split today, which is why a lead time gets attributed whole to whichever

@@ -58,30 +58,52 @@ describe('touchpoints', () => {
    * can argue away — then dropping five capabilities has to cost something in
    * it. A total that does not move is a total that was being kept level.
    *
-   * Two of the re-homings were the ones that could not be defended. Delivery
-   * monitoring watched a delivery series *month after month, with the patterns
-   * in it*, and that sentence went nowhere: the agreement agent holds one
-   * arrangement across the artefacts it is written in, and nothing in that
-   * watches a series, so `entity-drawer:history` — that the same close slips
-   * every year — was answered by an agent that has never looked at a second
-   * month. `integration-view:lead-time` was worse: how much of a close was
-   * spent waiting and how much computing involves no artefact, no signed scope
-   * and no agreement at all. It landed on a document-drafting agent because it
-   * had nowhere else to go, and it took that agent to eight places and second
-   * place in the whole environment on a build the owners sized M.
+   * ALL FOUR OF DELIVERY MONITORING'S PLACES WENT, AND THEY WENT IN TWO
+   * PASSES, BECAUSE ONLY TWO OF THEM LOOKED WRONG AT FIRST.
    *
-   * Both screens still draw those figures and both now say plainly that
-   * nothing in the catalogue is being built to answer them — the same move the
-   * integration block already makes about its missing Run action. The absence
-   * is the finding. This pins it, because the cheapest way to make a ranking
-   * look healthy is to hand an orphaned question to whichever survivor is
-   * nearest.
+   * The first two were indefensible on sight. Delivery monitoring watched a
+   * delivery series *month after month, with the patterns in it*, and that
+   * sentence went nowhere: the agreement agent holds one arrangement across
+   * the artefacts it is written in, and nothing in that watches a series, so
+   * `entity-drawer:history` — that the same close slips every year — was
+   * answered by an agent that has never looked at a second month.
+   * `integration-view:lead-time` was worse: how much of a close was spent
+   * waiting and how much computing involves no artefact, no signed scope and
+   * no agreement at all. It landed on a document-drafting agent because it had
+   * nowhere else to go.
+   *
+   * The other two are the ones worth reading, because they read as defensible
+   * and that is what made them expensive. A delivery arriving short of the
+   * scope it was signed for (`sourcing-view:delivery`) and what turned up
+   * against what was promised for a period (`run-view:arrivals`) really are
+   * the agreement one step later in time, which is why the agreement agent's
+   * purpose grew a clause to hold them. But the owners had already modelled
+   * that work as a capability of its own, and then did not select it.
+   * Crediting half of a dropped capability to a survivor took an agent that
+   * had declared three places of its own to eight — four of them delivery
+   * monitoring's — and near the top of the most-needed list, on a build its
+   * owner sized M and on scope nobody signed off. Drop has to mean drop, and
+   * the count has to feel it.
+   *
+   * All four figures are still drawn, and each of the four screens now says
+   * plainly that nothing on the selected list answers the question under it —
+   * the same move the integration block already makes about its missing Run
+   * action. The absence is the finding. This pins it, because the cheapest way
+   * to make a ranking look healthy is to hand an orphaned question to
+   * whichever survivor is nearest.
    */
   test('a question its capability lost is left unanswered rather than re-homed onto a survivor', () => {
     const declared = touchpoints.map((touchpoint) => touchpoint.place)
 
-    for (const abandoned of ['entity-drawer:history', 'integration-view:lead-time']) {
-      expect(declared, `${abandoned} was answered by the capability the owners dropped`).not.toContain(abandoned)
+    const abandoned = [
+      'entity-drawer:history',
+      'integration-view:lead-time',
+      'sourcing-view:delivery',
+      'run-view:arrivals',
+    ]
+
+    for (const place of abandoned) {
+      expect(declared, `${place} was answered by the capability the owners dropped`).not.toContain(place)
     }
   })
 

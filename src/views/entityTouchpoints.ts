@@ -58,5 +58,12 @@ export const touchpoints: Touchpoint[] = [
     is what the selection cost, arriving in the one figure this environment
     says is a fact — and a total that came out of a five-capability cut at
     exactly the number it went in at was a total being kept level by hand.
+
+    This was one of the first two of delivery monitoring's four to go, and all
+    four have gone since — including the two that read as
+    agreement-versus-arrival. Those are in `sourcingTouchpoints.ts` and
+    `triggers/runTouchpoints.ts`, and they went for the harder reason: they
+    were defensible as agreement work and were still work the owners had
+    scoped separately and then declined.
   */
 ]

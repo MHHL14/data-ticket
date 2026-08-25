@@ -9,7 +9,7 @@ import { sourcesAsAt, contestedAttributeIds } from '../model/sources'
 import { sourcingGapCount, dependencyOnSource } from '../derive/sourcing'
 import { entities, deliversIn, stillOnboarding } from '../model/entities'
 import { domains } from '../model/domains'
-import { capabilityById } from '../model/capabilities'
+import { capabilities, capabilityById } from '../model/capabilities'
 
 /**
  * Two tabs in one block, because "where does it originate" and "who sends it
@@ -294,6 +294,32 @@ describe('SourcingView', () => {
 
     expect(rows.length).toBeGreaterThan(0)
     expect(rows.length).toBeLessThan(sourcesAsAt('2026-06').length)
+  })
+
+  /**
+   * THE ONE FIGURE ON THIS SCREEN WITH NOBODY BEHIND IT, PINNED.
+   *
+   * A book delivering less than the scope it signed for used to be a declared
+   * place here, against an agreement agent that had inherited it from the
+   * capability the owners modelled for watching deliveries and then did not
+   * select. `touchpoints.test.ts` pins that the declaration did not simply
+   * move on to the next nearest survivor. Nothing pinned the other half of the
+   * decision: this finding could go back to reporting its fraction and saying
+   * nothing about who would notice it, and the screen would stop showing what
+   * the selection cost without a single assertion going red.
+   *
+   * The claim is pinned rather than the wording. Nothing on the selected list
+   * answers this, so no capability in the catalogue may be named here and
+   * there is nothing to click through to — a link would be this environment
+   * offering a way through to something nobody is building.
+   */
+  test('the books delivering short of what they signed say nothing on the selected list finds them', () => {
+    render(<SourcingView view={ENTITIES_2026} onChange={() => {}} />)
+    const unanswered = screen.getByTestId('delivery-unanswered')
+
+    expect(unanswered).toHaveTextContent(/nothing on the selected list/i)
+    expect(within(unanswered).queryAllByRole('button')).toHaveLength(0)
+    for (const capability of capabilities) expect(unanswered).not.toHaveTextContent(capability.name)
   })
 
   /**

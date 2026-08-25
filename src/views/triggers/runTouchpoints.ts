@@ -9,26 +9,31 @@ import type { Touchpoint } from '../../model/types'
  * in the view module puts the environment in an import cycle.
  *
  * Each entry names the block whose *question* is being asked rather than the
- * screen the pixels are on — which is why "did the deliveries arrive" is a
- * Sourcing touchpoint and "what does this break reach" is a Quality one, though
- * both are drawn here.
+ * screen the pixels are on — which is why "which reports did a missed run
+ * cost" is an Integration touchpoint and "what does this break reach" is a
+ * Quality one, though both are drawn here.
  *
  * **Nothing here inflates.** The deliveries, the rebuilds, the runs and the
  * deviations are all records this environment already holds, and none of them
- * is declared. What is declared is the four places Run asks a question no
- * register in the bank answers today: nobody is watching whether a delivery
- * turned up, nobody can say which report a failed run cost, nobody sees the
- * movement no rule was written for, and nothing keeps what was decided about a
- * break where the next person to meet it will find it.
+ * is declared. What is declared is the three places Run asks a question no
+ * register in the bank answers today: nobody can say which report a failed run
+ * cost, nobody sees the movement no rule was written for, and nothing keeps
+ * what was decided about a break where the next person to meet it will find
+ * it.
+ *
+ * IT WAS FOUR, AND THE FOURTH WAS *WHETHER WHAT WAS PROMISED ACTUALLY TURNED
+ * UP, AND ON WHICH DAY*.
+ *
+ * Nobody is watching that either, and that has not changed. What changed is
+ * who was being counted as about to. The place was declared against the
+ * sourcing agreement agent, which had picked it up when *delivery monitoring*
+ * was dropped from the catalogue — and the owners had modelled watching
+ * arrivals as a capability of its own before deciding not to buy it. A place
+ * handed to the nearest survivor is a dropped capability costing the count
+ * nothing, which is the one thing the count exists to show. The arrivals table
+ * on the screen says in words what this file no longer says in a declaration.
  */
 export const touchpoints: Touchpoint[] = [
-  {
-    capabilityId: 'sourcing-agreement-consistency',
-    blockId: 'sourcing',
-    triggerId: 'run',
-    place: 'run-view:arrivals',
-    need: 'Whether what was promised actually turned up, and on which day — noticed by the system rather than by whoever happens to open the file, which is what makes a late delivery a warning instead of a post-mortem.',
-  },
   {
     capabilityId: 'impact-of-sourcing-change',
     blockId: 'integration',

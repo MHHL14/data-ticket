@@ -39,11 +39,22 @@ export const touchpoints: Touchpoint[] = [
     place: 'sourcing-view:gaps',
     need: 'How many attributes are modelled and agreed with no register of record behind them at all.',
   },
-  {
-    capabilityId: 'sourcing-agreement-consistency',
-    blockId: 'sourcing',
-    triggerId: 'run',
-    place: 'sourcing-view:delivery',
-    need: 'That a delivery arrived short of what the agreement asks for, or after the deadline it sets — noticed by the system rather than by whoever happens to open the file.',
-  },
+  /*
+    AND A FOURTH USED TO SIT HERE: THAT A DELIVERY ARRIVED SHORT OF WHAT WAS
+    SIGNED FOR, OR AFTER THE DAY THE AGREEMENT SET.
+
+    It was declared against the sourcing agreement agent, which had inherited
+    it when *delivery monitoring* was dropped — on the argument that reading an
+    arrival against a signed scope is checking the agreement is honoured. The
+    argument is a good one and it is not the owners'. They modelled that work
+    as a capability of its own and then did not select it, so crediting half of
+    it to a survivor had this agent doing work nobody scoped, on a build its
+    owner sized M, and made the one figure in this environment that is a fact
+    say the selection cost nothing.
+
+    The figure is still on the entities tab, where it is counted from what
+    arrived against the agreement in force. What is gone is the claim that
+    anybody is being funded to notice it, and the tab says so in its own words
+    beside the finding.
+  */
 ]

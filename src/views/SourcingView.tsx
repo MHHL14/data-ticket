@@ -39,7 +39,7 @@ import { useEstate } from '../ui/SessionContext'
 /**
  * What these two tables cannot answer on their own.
  *
- * Four, and the restraint is the point. This screen shows a dozen figures and
+ * Three, and the restraint is the point. This screen shows a dozen figures and
  * most of them come straight out of registers the bank already keeps — how
  * many attributes a register is the record for, when an entity onboarded, how
  * many months it has delivered, how many amendments its agreement carries.
@@ -50,8 +50,19 @@ import { useEstate } from '../ui/SessionContext'
  *
  * What is declared is what genuinely has no answer today: that two registers
  * claim one attribute, that the paperwork describing a delivery disagrees with
- * itself, how many attributes have no register at all, and that a delivery
- * arrived short of what was signed for without anybody noticing.
+ * itself, and how many attributes have no register at all.
+ *
+ * A FOURTH WAS DECLARED UNTIL THE SELECTION WAS COUNTED PROPERLY.
+ *
+ * That a book delivered less than the scope it signed for, and that nobody
+ * notices until somebody opens the file. It is still true of the bank and the
+ * fraction is still counted below, from what arrived against the agreement in
+ * force. What went was the capability behind it: the owners modelled watching
+ * deliveries as an entry of its own, did not select it, and the cut handed its
+ * places to the agent that keeps the delivery paperwork consistent — which
+ * left the count of places saying that dropping a capability cost nothing.
+ * `sourcingTouchpoints.ts` carries the reasoning where the declaration was,
+ * and the finding says the same thing in the reader's own words.
  */
 export { touchpoints } from './sourcingTouchpoints'
 
@@ -397,7 +408,31 @@ function EntitiesTab({ view, onChange, tabs, query }: TabProps) {
           id: 'finding-below-standard',
           what: `Delivering less than they signed up to, as at ${periodLabel(period)}`,
           figure: `${below.length} of ${live.length}`,
-          note: 'Counted by reading what arrived against the completeness the agreement asks for, as amended — not against a target anybody wrote down beside the delivery.',
+          /*
+            THE ONE FINDING ON THIS SCREEN WITH NOBODY BEHIND IT, AND IT SAYS
+            SO RATHER THAN LEAVING THE READER TO ASSUME OTHERWISE.
+
+            This fraction used to be a declared place, against the agent that
+            holds the delivery paperwork consistent with itself — which had
+            inherited it from the capability the owners modelled for watching
+            deliveries and then did not select. Reading an arrival against a
+            signed scope is a defensible thing to call agreement work, and it
+            is still not what the owners bought. So the declaration went, and
+            without a sentence here the fraction would have gone back to
+            looking like a figure somebody is already funded to act on.
+          */
+          note: (
+            <>
+              Counted by reading what arrived against the completeness the agreement asks for, as amended — not
+              against a target anybody wrote down beside the delivery.{' '}
+              <span data-testid="delivery-unanswered">
+                Counted here, and watched nowhere: a book arriving short of the scope it signed for is found by
+                whoever opens this screen in the week it matters. Nothing on the selected list changes that — the
+                capability the owners modelled to read every arrival against its agreement was not among the
+                thirteen, and the agent that keeps the paperwork consistent has never been asked what turned up.
+              </span>
+            </>
+          ),
         },
         {
           id: 'finding-late',

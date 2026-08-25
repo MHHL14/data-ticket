@@ -68,21 +68,34 @@ describe('the agent ladder', () => {
    * places to an agreement agent that writes a change through three documents.
    * A capability is filed at the deepest rung it reaches, so those places
    * moved up the ladder in decisions that were not about risk at all, and the
-   * bottom two rungs came out one place short of half.
+   * bottom two rungs came out one place short of a majority.
    *
-   * TWO OF DELIVERY MONITORING'S FOUR HAVE SINCE GONE RATHER THAN MOVED, AND
+   * ALL FOUR OF DELIVERY MONITORING'S HAVE SINCE GONE RATHER THAN MOVED, AND
    * THE ARITHMETIC IS WORTH FOLLOWING.
    *
-   * Watching a series month after month and instrumenting a close are not
-   * things the agreement agent does, and the two places asking for them are
-   * declared nowhere now — see `touchpoints.test.ts`. So nine places moved up
-   * rather than eleven, out of fifty-nine rather than sixty-one, and the
-   * bottom two rungs are back over half by half a place: thirty of fifty-nine.
-   * Which is precisely why the assertion below is still the one it was: a
-   * majority that one further declaration anywhere above rung 2 would take
-   * away is not a sentence to put in front of a management team, and loosening
-   * or tightening a comparison to track a figure across the halfway line is
-   * how a test stops meaning anything.
+   * Watching a series month after month, instrumenting a close, and reading an
+   * arrival against the scope it was signed for are not things the agreement
+   * agent does. The owners had modelled that work as a capability of its own
+   * and then not selected it, so all four places asking for it are declared
+   * nowhere now — see `touchpoints.test.ts`. Seven places moved up the ladder
+   * rather than eleven, out of fifty-seven rather than sixty-one, and the
+   * bottom two rungs hold a majority with a place to spare: thirty of
+   * fifty-seven.
+   *
+   * A MAJORITY RATHER THAN HALF, AND THE CONVENTION IS PICKED ON PURPOSE.
+   *
+   * Thirty of sixty-one is half a place short of half and one place short of a
+   * majority, and the two readings put a different sign in front of the same
+   * figure — which is how the paragraph above once said *short of half* about
+   * one line and *over half* about the next. Half is arithmetic. A majority is
+   * the claim somebody would actually make out loud about a ranking, and it is
+   * the harder of the two to hold, so both sentences above are written in it.
+   *
+   * Which is also why the assertion below is still the one it was: a majority
+   * that three further declarations anywhere above rung 2 would take away is
+   * not a sentence to put in front of a management team, and loosening or
+   * tightening a comparison to track a figure across that line is how a test
+   * stops meaning anything.
    *
    * The claim that survived is pinned instead — and certainly rather than
    * filing either capability at its shallower half, which is what the ladder

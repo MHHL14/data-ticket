@@ -6,7 +6,7 @@ import { BlockActions } from '../../ui/BlockActions'
 import { declaredTouchpoints } from '../touchpointDeclarations'
 import { SessionProvider } from '../../ui/SessionContext'
 import { DEFAULT_VIEW, type ViewState } from '../../routes'
-import { capabilityById } from '../../model/capabilities'
+import { capabilities, capabilityById } from '../../model/capabilities'
 
 /**
  * RUN IS SOMETHING YOU ACT IN, NOT A DASHBOARD.
@@ -178,6 +178,31 @@ describe('the handling', () => {
 })
 
 describe('what it cannot answer on its own', () => {
+  /**
+   * THE PANEL THAT NAMES NOBODY, AND A SENTENCE IS ALL THAT HOLDS IT UP.
+   *
+   * What arrived and on which day used to be a declared place, against an
+   * agreement agent that had inherited it from the capability the owners
+   * modelled for watching deliveries and then did not select.
+   * `touchpoints.test.ts` pins that the declaration was not handed on to the
+   * next nearest survivor. Nothing pinned the other half: this panel could go
+   * back to a footer naming an agent, or to no footer at all, and the one
+   * screen where a visitor meets the arrivals question would stop admitting
+   * that nobody is being funded to answer it.
+   *
+   * The claim is pinned rather than the wording: no capability in the
+   * catalogue may be named as answering this, and there is nothing to click
+   * through to, because there is nothing on the other end.
+   */
+  test('what arrived says nothing on the selected list is watching it', () => {
+    renderRun()
+    const unanswered = screen.getByTestId('arrivals-unanswered')
+
+    expect(unanswered).toHaveTextContent(/nothing on the selected list/i)
+    expect(within(unanswered).queryAllByRole('button')).toHaveLength(0)
+    for (const capability of capabilities) expect(unanswered).not.toHaveTextContent(capability.name)
+  })
+
   test('declares its touchpoints, and every one names a capability that exists', () => {
     expect(touchpoints.length).toBeGreaterThan(0)
 

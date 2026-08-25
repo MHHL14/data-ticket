@@ -27,13 +27,14 @@ import type { Rung } from './types'
  *
  * That sentence used to read *the bottom two rungs carry most of it*, and the
  * August selection is what changed it. Coverage analysis compared and nothing
- * else; delivery monitoring compared and nothing else; their owners folded
- * both into capabilities that also draft — a control framework that writes an
- * evidence pack, an agreement agent that writes a change through three
- * documents — and a capability is filed at the deepest rung it reaches. So
- * eleven places moved up the ladder in two decisions that were not about risk
- * at all. The figures moved and the sentence moved with them, which is the
- * whole reason the screen prints figures.
+ * else; its owner folded it into a control framework that also drafts an
+ * evidence pack, and a capability is filed at the deepest rung it reaches, so
+ * seven places moved up the ladder in a decision that was not about risk at
+ * all. Delivery monitoring compared and nothing else too, in four more places
+ * — and those did not move up, they left. The owners did not select it, and a
+ * dropped capability's questions are declared nowhere rather than handed to
+ * whichever survivor stands nearest. The figures moved and the sentence moved
+ * with them, which is the whole reason the screen prints figures.
  *
  * **Rung 6 is empty, and being able to say so is most of why the ladder is
  * here.** *Does it change anything by itself?* is the first question a

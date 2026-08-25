@@ -400,7 +400,7 @@ export const capabilities: readonly Capability[] = [
     id: 'sourcing-agreement-consistency',
     name: 'Sourcing agreement (DSA) agent',
     purpose:
-      'Holds one delivery arrangement across the artefacts it is recorded in: writes a proposed change through all of them, reports where two of them already contradict each other today, and reports where what actually arrived contradicts what was signed — short of scope, or after the day the agreement set.',
+      'Holds one delivery arrangement across the artefacts it is recorded in: writes a proposed change through all of them, and reports where two of them already contradict each other today.',
     kind: 'agent',
     // Writing the change through consistently is automation. Spotting that two
     // artefacts already diverged is not — that is the half nobody has today.
@@ -419,17 +419,36 @@ export const capabilities: readonly Capability[] = [
     ],
     writes: ['data-sharing-agreement', 'provenance-log'],
     humanDecision:
-      'The agreement owner approves a change before it is written through, and rules on every divergence the agent surfaces. A delivery that arrived short is the delivery manager’s call — run the period on it or hold the period — and that call is recorded against the period rather than remembered.',
+      'The agreement owner approves a change before it is written through, and rules on every divergence the agent surfaces.',
     initiativeIds: ['sourcing'],
     dependsOn: [],
-    // THE FIRST OF THE TWO THINGS THE SELECTION COST, AND IT IS UNDER THIS
-    // AGENT'S BEST SENTENCE.
+    // THE FOLD THIS ROW ASSERTED, AND WHY THE PURPOSE ABOVE IS A CLAUSE
+    // SHORTER THAN IT WAS.
     //
-    // Watching arrivals against an agreement is a fold rather than an
-    // addition: the catalogue used to carry *delivery monitoring* as its own
-    // entry, and it was always the same artefact administration one step later
-    // in time — what was signed, read against what turned up. It is in the
-    // purpose above and the places that used to name it now name this.
+    // The catalogue used to carry *delivery monitoring* as its own entry. When
+    // it was cut this row absorbed it, on an argument that reads well: what
+    // was signed, read against what turned up, is the same artefact
+    // administration one step later in time. So the purpose above grew a third
+    // clause about arrivals, the human decision grew a delivery manager to
+    // take the call, and all four of delivery monitoring's declared places
+    // moved here. With a fifth arriving from the structured register named
+    // below, that took a row which had declared three places of its own to
+    // eight, and to near the top of the most-needed list, on a build its owner
+    // sized M.
+    //
+    // The argument was never the owners'. They had modelled watching
+    // deliveries as a capability, put it in front of the room, and not
+    // selected it; crediting half of its work to a survivor made the one
+    // figure in this environment that is a fact — the count of places the
+    // screens declare — say that dropping five capabilities had cost nothing,
+    // which is the single thing that count exists to show. All four places are
+    // declared nowhere now and the clause has gone with them, so this row
+    // stands at four: the three it declared before the cut, and
+    // `entity-drawer:meaning`, which came across from the structured register
+    // named below and is a question about the three documents rather than
+    // about a delivery. `touchpoints.test.ts` pins the four that went, and the
+    // four screens still drawing those figures say in words that nothing on
+    // the selected list answers them.
     //
     // What is not a fold is the register underneath. *Machine-readable
     // sourcing agreements* would have held the delivery arrangement, the
