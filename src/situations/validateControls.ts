@@ -338,7 +338,11 @@ export const validateControls: Runnable = {
               ],
               standing: walk.breaks.length === 0 ? undefined : 'uncited',
               proposal: null,
-              notes: walk.breaks.map((broken) => ({ tone: 'warn' as const, says: broken.label, detail: broken.says })),
+              notes: walk.breaks.map((broken) => ({
+                tone: 'warn' as const,
+                says: `Cannot be read through ${broken.label}.`,
+                detail: broken.says,
+              })),
             }
           })
 

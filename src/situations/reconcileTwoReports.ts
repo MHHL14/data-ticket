@@ -295,7 +295,11 @@ export const reconcileTwoReports: Runnable = {
                   ]),
                 },
               },
-              ...entry.breaks.map((broken) => ({ tone: 'warn' as const, says: broken.label, detail: broken.says })),
+              ...entry.breaks.map((broken) => ({
+                tone: 'warn' as const,
+                says: `Cannot be read through ${broken.label}.`,
+                detail: broken.says,
+              })),
             ],
           }))
 

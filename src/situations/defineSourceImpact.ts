@@ -378,9 +378,19 @@ export const defineSourceImpact: Runnable = {
             ],
             standing: entry.walk.breaks.length === 0 ? undefined : 'uncited',
             proposal: null,
+            /*
+              A BREAK'S OWN NAME IS NOT A FINDING, AND THE ROW PRINTS IT AS ONE.
+
+              The label a break carries is the name of the thing the chain
+              cannot be read through — a step, a product, an extract — and shut,
+              the row draws every note's line as a flag beside the element's
+              name. Four bare names stacked under a row read as a list of
+              something rather than as four places a path stops, which is
+              exactly what they are.
+            */
             notes: entry.walk.breaks.map((broken) => ({
               tone: 'warn' as const,
-              says: broken.label,
+              says: `Cannot be read through ${broken.label}.`,
               detail: broken.says,
             })),
           }))

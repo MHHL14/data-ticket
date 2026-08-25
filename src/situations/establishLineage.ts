@@ -125,7 +125,7 @@ export const establishLineage: Runnable = {
             proposal: null,
             notes: entry.walk.breaks.map((broken) => ({
               tone: 'warn' as const,
-              says: broken.label,
+              says: `Cannot be read through ${broken.label}.`,
               detail: broken.says,
             })),
           }))
