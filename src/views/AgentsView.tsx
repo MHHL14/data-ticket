@@ -1,6 +1,7 @@
 import { agents, agentsUnder } from '../model/agents'
 import { blocks } from '../model/blocks'
 import { entranceById } from '../model/destinations'
+import { AgentName } from '../ui/icons'
 
 /**
  * THE SECOND OF THE TWO WAYS IN: THE TWELVE, ONE AT A TIME.
@@ -75,7 +76,7 @@ export function AgentsView() {
           <ul className="agents__list">
             {agentsUnder(block.id).map((agent) => (
               <li className="agents__row" key={agent.id} data-testid="agent">
-                <span className="agents__name">{agent.name}</span>
+                <AgentName capabilityId={agent.id} className="agents__name" />
               </li>
             ))}
           </ul>

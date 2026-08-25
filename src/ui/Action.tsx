@@ -8,6 +8,7 @@ import type {
   SubQuestion,
 } from '../model/actions'
 import { capabilityById } from '../model/capabilities'
+import { AgentName } from './icons'
 import { registerById } from '../model/registers'
 import { isPeriod, periodLabel, periods, type Period } from '../model/periods'
 import { periodAsked, type ViewState } from '../routes'
@@ -383,8 +384,23 @@ export function Action({
         <p className="action__question">“{action.question}”</p>
         <p className="list__caption">
           {declaration.agents.length} {declaration.agents.length === 1 ? 'agent' : 'agents'} will work on this —{' '}
-          {declaration.agents.map((agent) => capabilityById(agent.capabilityId).name).join(' · ')}. What comes back is{' '}
-          {action.returns}.
+          {/*
+            THE NAMES ONE BY ONE RATHER THAN JOINED INTO A STRING.
+
+            This was a `.join(' · ')`, and on the two actions that run a single
+            agent the joined string was that agent's name — marked or unmarked
+            depending on how many agents the action happened to have, which is
+            the one thing a mark may never depend on. Each name is its own now,
+            and each carries the robot, so this line and the run below it name
+            the same things the same way.
+          */}
+          {declaration.agents.map((agent, index) => (
+            <span key={agent.capabilityId}>
+              {index > 0 && <span aria-hidden="true"> · </span>}
+              <AgentName capabilityId={agent.capabilityId} />
+            </span>
+          ))}
+          . What comes back is {action.returns}.
           {/*
             AND WHERE PART OF IT HAS NOBODY BEHIND IT, THAT IS SAID HERE RATHER
             THAN DISCOVERED HALFWAY DOWN.
@@ -493,7 +509,7 @@ export function Action({
                   it checkable.
                 */}
                 <p className="action__block-by">
-                  {capability.name}
+                  <AgentName capabilityId={agent.capabilityId} />
                   {capability.status === 'to-build' && <ToBuild />}
                   <span className="action__block-reads">
                     {/*

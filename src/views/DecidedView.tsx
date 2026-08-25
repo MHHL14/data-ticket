@@ -12,6 +12,7 @@ import { toCsv } from '../ui/csv'
 import { month, type Cell, type Sheet } from '../ui/workbook'
 import { useSession } from '../ui/SessionContext'
 import { ToBuild } from '../ui/ObjectDrawer'
+import { AgentName } from '../ui/icons'
 
 /**
  * WHAT YOU DECIDED, WHAT IT DID, AND WHAT YOU WOULD BE TAKING ON.
@@ -209,7 +210,7 @@ export function DecidedView({ view, onChange }: { view: ViewState; onChange: (ne
                   type="button"
                   onClick={() => onChange({ ...view, destination: 'to-be-built', selected: row.capability.id })}
                 >
-                  {row.capability.name}
+                  <AgentName capabilityId={row.capability.id} />
                 </button>
                 <ToBuild />
                 {!row.owned && <span className="tag tag--bad">nobody owns it</span>}

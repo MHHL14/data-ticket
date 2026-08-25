@@ -1,5 +1,5 @@
 import type { ActionAgent, ActionOutcome } from '../model/actions'
-import { capabilityById } from '../model/capabilities'
+import { AgentName } from './icons'
 
 /**
  * THE AGENTS RUNNING, WHERE A PERSON CAN WATCH THEM DO IT.
@@ -63,7 +63,6 @@ export function AgentRun({
         <ol className="agentrun__steps">
           {agents.map((agent, index) => {
             const finished = index < done
-            const capability = capabilityById(agent.capabilityId)
             const answer = outcome[agent.capabilityId]
 
             return (
@@ -73,7 +72,7 @@ export function AgentRun({
                 data-testid={`agent-step-${agent.capabilityId}`}
                 data-state={finished ? 'done' : 'reading'}
               >
-                <span className="agentrun__name">{capability.name}</span>
+                <AgentName capabilityId={agent.capabilityId} className="agentrun__name" />
                 <span className="agentrun__reads">
                   {finished ? 'read' : 'reading'} {agent.reads}
                 </span>
@@ -98,9 +97,14 @@ export function AgentRun({
       {!working && (
         <p className="agentrun__note">
           Every one of these is a capability that does not exist today —{' '}
-          {agents.map((agent) => capabilityById(agent.capabilityId).name).join(' · ')}. What ran is arithmetic over a
-          synthetic estate, arranged the way those agents would arrange it, so that the shape of the answer can be
-          argued about before anybody has paid for the agent that would produce it.
+          {agents.map((agent, index) => (
+            <span key={agent.capabilityId}>
+              {index > 0 && <span aria-hidden="true"> · </span>}
+              <AgentName capabilityId={agent.capabilityId} />
+            </span>
+          ))}
+          . What ran is arithmetic over a synthetic estate, arranged the way those agents would arrange it, so that the
+          shape of the answer can be argued about before anybody has paid for the agent that would produce it.
         </p>
       )}
     </section>

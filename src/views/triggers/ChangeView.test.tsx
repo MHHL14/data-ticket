@@ -330,6 +330,19 @@ describe('what it declares', () => {
     renderChange()
     await supplyAndRaise(user)
 
-    expect(screen.getByText(/Requires · /)).toBeInTheDocument()
+    /*
+      Asked of the whole line rather than of its opening words. "Requires ·" and
+      the agent's name are separate nodes now — the name carries a robot beside
+      it and is therefore an element of its own — so a text query over the two
+      together finds nothing. What the test is about is unchanged: the panel
+      says which capability its answer would need, and now says that it is an
+      agent.
+    */
+    const requires = document.querySelectorAll('.callout__requires')
+    expect(requires.length).toBeGreaterThan(0)
+    for (const line of requires) {
+      expect(line).toHaveTextContent(/^Requires · /)
+      expect(within(line as HTMLElement).getByRole('img', { name: 'Agent' })).toBeInTheDocument()
+    }
   })
 })

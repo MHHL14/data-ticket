@@ -263,7 +263,13 @@ describe('CapabilityDrawer', () => {
     const user = userEvent.setup()
     const onOpen = vi.fn()
     render(<CapabilityDrawer capabilityId="structured-lexicon-index" onClose={() => {}} onOpen={onOpen} />)
-    await user.click(screen.getByRole('button', { name: capabilityById('lineage-qa').name }))
+/*
+      The robot sits inside the button, so the control is named for the mark and
+      then for the agent — see `ui/icons.tsx`. A register in the same position
+      carries no mark and is named by its name alone, which is the distinction
+      being made rather than an inconsistency.
+    */
+    await user.click(screen.getByRole('button', { name: `Agent ${capabilityById('lineage-qa').name}` }))
     expect(onOpen).toHaveBeenCalledWith('lineage-qa')
   })
 

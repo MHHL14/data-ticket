@@ -265,7 +265,8 @@ describe('AttributeDrawer', () => {
       />,
     )
 
-    const name = capabilityById('frim-bldm-proposal').name
+    /* Named for the robot and then the agent — see `ui/icons.tsx`. */
+    const name = `Agent ${capabilityById('frim-bldm-proposal').name}`
     expect(screen.getAllByRole('button', { name })).toHaveLength(1)
     expect(within(screen.getByTestId('conflict')).queryByRole('button', { name })).not.toBeInTheDocument()
 
@@ -284,7 +285,7 @@ describe('AttributeDrawer', () => {
         onOpenCapability={onOpenCapability}
       />,
     )
-    await user.click(screen.getByRole('button', { name: capabilityById('frim-bldm-proposal').name }))
+    await user.click(screen.getByRole('button', { name: `Agent ${capabilityById('frim-bldm-proposal').name}` }))
     expect(onOpenCapability).toHaveBeenCalledWith('frim-bldm-proposal')
   })
 

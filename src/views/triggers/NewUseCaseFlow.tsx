@@ -20,6 +20,7 @@ import { ProposalCard } from '../../ui/ProposalCard'
 import { Queue } from '../../ui/Queue'
 import { useSession } from '../../ui/SessionContext'
 import { capabilityAt, ToBuild} from '../../ui/ObjectDrawer'
+import { AgentName } from '../../ui/icons'
 import { ordinalWord } from '../../model/demand'
 import { registerById } from '../../model/registers'
 import { touchpoints } from './changeTouchpoints'
@@ -1421,7 +1422,7 @@ function Panel({
       {children}
       {capability !== null && (
         <p className="callout__requires">
-          Requires · {capability.name}
+          Requires · <AgentName capabilityId={capability.id} />
           {capability.status === 'to-build' && <ToBuild />}
           <span className="change__reads">
             Reads {capability.reads.map((id) => registerById(id).name).join(' · ')} — of which{' '}

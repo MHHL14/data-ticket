@@ -3,6 +3,7 @@ import { useRef } from 'react'
 import type { BlockId } from '../model/types'
 import type { ViewState } from '../routes'
 import { blockById, blocks } from '../model/blocks'
+import { AgentName } from '../ui/icons'
 import { capabilities, capabilityById, ownedCapabilities, unownedCapabilities } from '../model/capabilities'
 import { initiativeById, initiatives } from '../model/initiatives'
 import { touchpointCount } from '../model/touchpoints'
@@ -65,7 +66,14 @@ function Recorded({ recorded }: { recorded: boolean }) {
   )
 }
 
-/** A capability's name, and the way through to what it would cost and who waits on it. */
+/**
+ * A capability's name, and the way through to what it would cost and who waits
+ * on it.
+ *
+ * A thin wrapper over `AgentName` rather than a button of its own: the name and
+ * the robot beside it are one component everywhere in this environment — see
+ * `ui/icons.tsx` — and this keeps the local name the rest of the file reads by.
+ */
 function Reach({
   capabilityId,
   onOpen,
@@ -73,15 +81,7 @@ function Reach({
   capabilityId: string
   onOpen: (capabilityId: string) => void
 }) {
-  return (
-    <button
-      className="prov__capability prov__capability--link"
-      type="button"
-      onClick={() => onOpen(capabilityId)}
-    >
-      {capabilityById(capabilityId).name}
-    </button>
-  )
+  return <AgentName capabilityId={capabilityId} onOpenCapability={onOpen} />
 }
 
 export function InitiativeView({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {

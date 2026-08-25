@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Touchpoint } from '../model/types'
 import { capabilityById } from '../model/capabilities'
+import { AgentName } from './icons'
 import { registerById } from '../model/registers'
 
 /**
@@ -132,36 +133,16 @@ export function capabilityAt(touchpoints: Touchpoint[], place: string) {
   return capabilityById(touchpoint.capabilityId)
 }
 
-/**
- * The capability's name, and a way through to it.
- *
- * A button only when somebody is listening. A visitor who can go from an answer
- * to the thing that would produce it is the point of naming it at all — but a
- * control that looks pressable and does nothing costs more than plain text
- * would have, in a drawer whose whole argument is that what it says can be
- * checked.
- */
-export function CapabilityName({
-  capabilityId,
-  name,
-  onOpenCapability,
-}: {
-  capabilityId: string
-  name: string
-  onOpenCapability?: (capabilityId: string) => void
-}) {
-  if (!onOpenCapability) return <span className="prov__capability">{name}</span>
+/*
+  A CAPABILITY'S NAME USED TO BE DRAWN HERE, AND IS DRAWN IN `ui/icons.tsx` NOW.
 
-  return (
-    <button
-      className="prov__capability prov__capability--link"
-      type="button"
-      onClick={() => onOpenCapability(capabilityId)}
-    >
-      {name}
-    </button>
-  )
-}
+  It was `CapabilityName`, and it was this file's because the provenance footer
+  was the first thing that needed it. It is every screen's now: a name reaches
+  the screen with a robot beside it where the capability is one of the twelve
+  agents, and that mark is not something a caller may forget, so the name and
+  the mark are one component and it lives with the marks. `AgentName` is what
+  the footer below calls, and it is what everything else calls too.
+*/
 
 /**
  * Title, sub-line and the way out.
@@ -221,7 +202,7 @@ function ProducedBy({
     <footer className="prov" data-testid={`produced-by-${section}`}>
       <p className="prov__line">
         <span className="prov__label">Produced by · </span>
-        <CapabilityName capabilityId={capability.id} name={capability.name} onOpenCapability={onOpenCapability} />
+        <AgentName capabilityId={capability.id} onOpenCapability={onOpenCapability} />
         {capability.status === 'to-build' && <ToBuild />}
       </p>
       <p className="prov__line">

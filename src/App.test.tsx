@@ -630,7 +630,13 @@ describe('App', () => {
   test('an attribute answer leads to the capability behind it', async () => {
     const user = await enter()
     await user.click(screen.getByRole('button', { name: /Default status of the instrument/ }))
-    await user.click(screen.getByRole('button', { name: capabilityById('frim-bldm-proposal').name }))
+/*
+      The robot sits inside the button, so the control is named for the mark and
+      then for the agent — see `ui/icons.tsx`. A register in the same position
+      carries no mark and is named by its name alone, which is the distinction
+      being made rather than an inconsistency.
+    */
+    await user.click(screen.getByRole('button', { name: `Agent ${capabilityById('frim-bldm-proposal').name}` }))
 
     expect(window.location.hash).toContain('to-be-built')
     expect(window.location.hash).toContain('sel=frim-bldm-proposal')

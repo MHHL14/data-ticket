@@ -14,7 +14,8 @@ import { PROVENANCE_LABELS } from '../model/provenance'
 */
 import { DOMAIN_LABELS } from '../model/domains'
 import type { AvailabilityBasis } from '../derive/availability'
-import { CapabilityName, capabilityAt, DrawerHead, ObjectDrawer } from '../ui/ObjectDrawer'
+import { capabilityAt, DrawerHead, ObjectDrawer } from '../ui/ObjectDrawer'
+import { AgentName } from '../ui/icons'
 import { Assurance } from './Assurance'
 import { BuildChain, chainSummary } from './BuildChain'
 import { useEstate } from '../ui/SessionContext'
@@ -294,7 +295,7 @@ export function AttributeDrawer({
                   */}
                   <p className="callout__requires">
                     <span>Requires · </span>
-                    <CapabilityName capabilityId={conflictDetection.id} name={conflictDetection.name} />
+                    <AgentName capabilityId={conflictDetection.id} />
                   </p>
                 </div>
               )}

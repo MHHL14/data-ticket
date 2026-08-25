@@ -1704,8 +1704,13 @@
   quiet link it is — this is a footer to an answer, not a call to action — but
   unmistakably pressable, because a name nobody realises they can follow is
   the same as no route at all.
+
+  Named for the component rather than for the footer it started in: the same
+  button is now the drawer's route to a capability, the lineage panel's, and
+  the attribute drawer's, and a class called after one of the four would leave
+  the other three styled by a rule that does not mention them.
 */
-.prov__capability--link {
+.named--link {
   font: inherit;
   font-weight: var(--fw-bold);
   color: var(--green-dark);
@@ -1717,13 +1722,37 @@
   text-align: left;
 }
 
-.prov__capability--link:hover {
+.named--link:hover {
   border-bottom-color: var(--green);
 }
 
-.prov__capability--link:focus-visible {
+.named--link:focus-visible {
   outline: var(--border-strong) solid var(--green);
   outline-offset: 2px;
+}
+
+/* ================================================ THE ROBOT AND THE STAR
+   Two marks, two meanings: a robot wherever one agent is named, a star
+   wherever a situation is. See `ui/icons.tsx` for the rule about where each
+   one belongs — this is only how they sit on the line.
+
+   Inline rather than a flex box, so that the mark stays in the text flow and
+   keeps the baseline it is standing on. A flex wrapper would take the name out
+   of the sentence around it, which matters on the lines where a name follows a
+   label: "Requires ·" and its agent have to read as one line, not as a label
+   and a chip.
+
+   The gap between a mark and its name is a non-breaking space in the markup —
+   see `ui/icons.tsx`, which needs it there so that the two do not run together
+   in an accessible name and so that a line cannot break between them. What is
+   left for the stylesheet is the small extra air an icon wants beside a letter
+   that a word space does not give it.
+*/
+.mark {
+  display: inline-block;
+  vertical-align: -0.15em;
+  margin-right: 0.1em;
+  flex: none;
 }
 
 /* ==================================================== CONSUMERS, IN A DRAWER

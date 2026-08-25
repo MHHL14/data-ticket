@@ -1,5 +1,5 @@
-import { capabilityById } from '../model/capabilities'
 import { entranceById } from '../model/destinations'
+import { AgentName, SituationName } from '../ui/icons'
 import { situationGroups, situations, situationsIn } from '../model/situations'
 
 /**
@@ -77,7 +77,20 @@ export function SituationsView() {
           <ul className="situations__list">
             {situationsIn(group.id).map((situation) => (
               <li className="situations__row" key={situation.id} data-testid="situation">
-                <p className="situations__title">{situation.title}</p>
+                {/*
+                  THE STAR ON THE TITLE, THE ROBOTS ON THE CHAIN, AND THE TWO
+                  TOGETHER SAY WHAT A SITUATION IS WITHOUT A WORD OF EXPLANATION.
+
+                  A row here is one starred thing with several robots under it —
+                  which *is* the definition of a situation, drawn rather than
+                  written. It is also the only place in the environment where a
+                  visitor sees the two marks in one glance, and the reason the
+                  intro above no longer has to say that a situation is a chain
+                  of agents: the row says it.
+                */}
+                <p className="situations__title">
+                  <SituationName situationId={situation.id} />
+                </p>
                 {/*
                   The chain reads as a sentence with arrows in it rather than as
                   a numbered list, because the order is the only thing about it
@@ -88,7 +101,7 @@ export function SituationsView() {
                   {situation.chain.map((capabilityId, index) => (
                     <span key={capabilityId}>
                       {index > 0 && <span aria-hidden="true"> → </span>}
-                      <span data-testid="chain-step">{capabilityById(capabilityId).name}</span>
+                      <AgentName capabilityId={capabilityId} />
                     </span>
                   ))}
                 </p>

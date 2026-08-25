@@ -3,6 +3,7 @@ import type { Capability } from '../model/types'
 import type { Register, RegisterLayer } from '../model/registers'
 import type { ViewState } from '../routes'
 import { bandById, bands } from '../model/bands'
+import { AgentName } from '../ui/icons'
 import {
   existingRegisters,
   infrastructureRegisterIds,
@@ -135,7 +136,7 @@ function CapabilityNode({
         onClick={() => onSelect(capability.id)}
       >
         <span className="arch__cap-mark" aria-hidden="true" />
-        {capability.name}
+        <AgentName capabilityId={capability.id} />
       </button>
     </li>
   )
@@ -199,9 +200,7 @@ function RegisterBox({
 
       {buildsIt !== undefined && (
         <p className="arch__register-builds">
-          <button className="prov__capability prov__capability--link" type="button" onClick={() => onSelect(buildsIt.id)}>
-            {buildsIt.name}
-          </button>{' '}
+          <AgentName capabilityId={buildsIt.id} onOpenCapability={onSelect} />{' '}
           is what would build it
         </p>
       )}

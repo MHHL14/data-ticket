@@ -10,7 +10,8 @@ import { termById } from '../model/terms'
 /* Consumers come through the session layer: a raised report is a consumer. */
 import { capabilityById } from '../model/capabilities'
 import type { LineageBreakKind, LineageDirection, LineageNodeKind, LineageWalk } from '../derive/lineage'
-import { CapabilityName, ToBuild } from '../ui/ObjectDrawer'
+import { ToBuild } from '../ui/ObjectDrawer'
+import { AgentName } from '../ui/icons'
 import { Graph, type GraphEdge, type GraphNode } from '../ui/Graph'
 import { lineageNodeId, parseLineageNodeId } from '../model/nodeIds'
 import type { Estate } from '../derive/withSession'
@@ -254,10 +255,7 @@ export function LineageView({
           </ul>
           <p className="callout__requires">
             <span>Requires · </span>
-            <CapabilityName
-              capabilityId={capabilityById('lineage-qa').id}
-              name={capabilityById('lineage-qa').name}
-            />
+            <AgentName capabilityId="lineage-qa" />
             <ToBuild />
           </p>
         </section>
@@ -423,7 +421,7 @@ function Reconciliation({ view, anchor }: { view: ViewState; anchor: string }) {
       </table>
       <p className="callout__requires">
         <span>Requires · </span>
-        <CapabilityName capabilityId={reconciliation.id} name={reconciliation.name} />
+        <AgentName capabilityId={reconciliation.id} />
         <ToBuild />
       </p>
     </section>

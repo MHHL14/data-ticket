@@ -2,6 +2,7 @@ import { CURRENT_PERIOD } from '../model/periods'
 import type { CapabilityKind, Lever } from '../model/types'
 import type { ViewState } from '../routes'
 import { capabilitiesOnUnbuiltGround, capabilityById } from '../model/capabilities'
+import { AgentName } from '../ui/icons'
 import { initiativeById } from '../model/initiatives'
 import { touchpoints } from '../model/touchpoints'
 import { blocks, builtBlocks } from '../model/blocks'
@@ -166,11 +167,7 @@ function Ladder({
                     return (
                       <li key={summary.capabilityId}>
                         <button
-                          className={
-                            selected === summary.capabilityId
-                              ? 'prov__capability prov__capability--link ladder__on'
-                              : 'prov__capability prov__capability--link'
-                          }
+                          className={selected === summary.capabilityId ? 'named--link ladder__on' : 'named--link'}
                           type="button"
                           data-testid="ladder-capability"
                           aria-label={`${capability.name} — rung ${group.ladder.rung}, ${group.ladder.name.toLowerCase()}, needed in ${summary.places} ${
@@ -178,7 +175,7 @@ function Ladder({
                           }`}
                           onClick={() => onSelect(summary.capabilityId)}
                         >
-                          {capability.name}
+                          <AgentName capabilityId={summary.capabilityId} />
                         </button>
                         <span className="table__sub">{summary.places}</span>
                       </li>
@@ -395,7 +392,7 @@ export function ToBeBuiltView({ view, onChange }: { view: ViewState; onChange: (
                 }
                 onClick={() => onChange({ ...view, selected: summary.capabilityId })}
               >
-                {capability.name}
+                <AgentName capabilityId={summary.capabilityId} />
               </button>
             </td>
             <td>
@@ -478,13 +475,37 @@ export function ToBeBuiltView({ view, onChange }: { view: ViewState; onChange: (
                 <span className="table__none">Nothing ahead of it</span>
               ) : (
                 <>
+                  {/*
+                    EACH NAME ON ITS OWN RATHER THAN JOINED INTO ONE STRING.
+
+                    This was `.join(' · ')`, which is a single run of text that
+                    happens to contain names — and a run of text carries no
+                    mark, by the rule in `ui/icons.tsx`. That was tolerable
+                    while a name was only a name; it is not now, because with
+                    one blocker the joined string *is* a name and with two it
+                    is not, so the same list would have been marked or unmarked
+                    depending on how many things were in it. Separated, each is
+                    a thing standing on the screen and says what kind of thing
+                    it is.
+                  */}
                   {summary.blockedBy.length > 0 && (
                     <span className="blocked" data-testid="blocked">
-                      {summary.blockedBy.map((id) => capabilityById(id).name).join(' · ')}
+                      {summary.blockedBy.map((id, index) => (
+                        <span key={id}>
+                          {index > 0 && <span aria-hidden="true"> · </span>}
+                          <AgentName capabilityId={id} />
+                        </span>
+                      ))}
                     </span>
                   )}
                   {capability.unbuiltDependencies.length > 0 && (
                     <>
+                      {/*
+                        And these stay a joined run, because they are not
+                        capabilities at all: an unbuilt dependency is something
+                        the owners took *off* the list, so it has no id, no
+                        panel and nothing to mark. See `UnbuiltDependency`.
+                      */}
                       <span className="blocked blocked--unbuilt" data-testid="unbuilt">
                         {capability.unbuiltDependencies.map((missing) => missing.name).join(' · ')}
                       </span>

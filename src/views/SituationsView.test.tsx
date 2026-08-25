@@ -58,10 +58,37 @@ describe('SituationsView', () => {
 
     for (const situation of situations) {
       const chain = screen.getByTestId(`chain-${situation.id}`)
+      /*
+        Found by the robot beside each step rather than by a test id of its
+        own. Two claims in one query, and the second is the one that used to
+        be missing: these are the agents, in this order, *and* every one of
+        them is marked as an agent. See `ui/icons.tsx` — a step that lost its
+        mark would still be a correctly named step, and would still be wrong.
+      */
       const named = within(chain)
-        .getAllByTestId('chain-step')
-        .map((step) => step.textContent)
+        .getAllByRole('img', { name: 'Agent' })
+        .map((mark) => mark.parentElement?.textContent?.trim())
       expect(named).toEqual(situation.chain.map((id) => capabilityById(id).name))
+    }
+  })
+
+  /**
+   * A ROW IS ONE STARRED THING WITH SEVERAL ROBOTS UNDER IT, WHICH IS WHAT A
+   * SITUATION IS.
+   *
+   * The screen used to carry a sentence explaining that a situation is a chain
+   * of agents working in turn. The marks say it without the sentence, which is
+   * the whole argument for having marks — so this pins that the two are drawn
+   * in that relation rather than merely both present somewhere on the page.
+   */
+  test('a situation is starred and the agents under it are not', () => {
+    render(<SituationsView />)
+
+    for (const situation of situations) {
+      const row = screen.getByText(situation.title).closest('li')
+      expect(row).not.toBeNull()
+      expect(within(row!).getAllByRole('img', { name: 'Situation' })).toHaveLength(1)
+      expect(within(row!).getAllByRole('img', { name: 'Agent' })).toHaveLength(situation.chain.length)
     }
   })
 })

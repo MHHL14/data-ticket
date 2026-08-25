@@ -269,7 +269,8 @@ describe('ObjectDrawer', () => {
       build: { body: <p>How it was made.</p> },
       assurance: { body: <p>Whether it can be proved.</p> },
     }
-    const name = capabilityById('frim-bldm-proposal').name
+    /* Named for the robot and then the agent — see `ui/icons.tsx`. */
+    const name = `Agent ${capabilityById('frim-bldm-proposal').name}`
 
     const { rerender } = renderDrawer({ answers })
     expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
@@ -299,7 +300,13 @@ describe('ObjectDrawer', () => {
       },
     })
 
-    await user.click(screen.getByRole('button', { name: capabilityById('frim-bldm-proposal').name }))
+/*
+      The robot sits inside the button, so the control is named for the mark and
+      then for the agent — see `ui/icons.tsx`. A register in the same position
+      carries no mark and is named by its name alone, which is the distinction
+      being made rather than an inconsistency.
+    */
+    await user.click(screen.getByRole('button', { name: `Agent ${capabilityById('frim-bldm-proposal').name}` }))
     expect(onOpenCapability).toHaveBeenCalledWith('frim-bldm-proposal')
   })
 

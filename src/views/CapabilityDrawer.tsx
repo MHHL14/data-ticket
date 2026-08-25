@@ -9,6 +9,7 @@ import {
 import { WRITE_BACK, ladder, rungByNumber } from '../model/agentLadder'
 import { blockById, blocks, builtBlocks } from '../model/blocks'
 import { registerById } from '../model/registers'
+import { AgentName } from '../ui/icons'
 import { initiativeById } from '../model/initiatives'
 import { touchpointsFor } from '../model/touchpoints'
 import { useEstate } from '../ui/SessionContext'
@@ -110,22 +111,12 @@ function Bar({
   )
 }
 
-/** A capability's name, and the way through to it. The graph is only walkable if every edge is a control. */
-function Reach({
-  capabilityId,
-  name,
-  onOpen,
-}: {
-  capabilityId: string
-  name: string
-  onOpen: (capabilityId: string) => void
-}) {
-  return (
-    <button className="prov__capability prov__capability--link" type="button" onClick={() => onOpen(capabilityId)}>
-      {name}
-    </button>
-  )
-}
+/*
+  A capability's name and the way through to it used to be a `Reach` of this
+  file's own. It is `AgentName` now, in `ui/icons.tsx`, because a name that
+  reaches the screen carries a robot where the capability is an agent, and that
+  mark is not something each screen may draw its own version of.
+*/
 
 function findCapability(capabilityId: string) {
   return capabilities.find((candidate) => candidate.id === capabilityId) ?? null
@@ -188,7 +179,16 @@ export function CapabilityDrawer({
     <aside className="drawer" aria-label={capability.name}>
       <header className="drawer__head">
         <div className="drawer__ident">
-          <h2 className="drawer__title">{capability.name}</h2>
+          {/*
+          The mark on the title, so that a visitor who arrived here from a
+          shared link learns what kind of thing they have opened before they
+          read its name. Six of the nineteen panels this component draws are
+          registers and open with no mark at all, which is the same statement
+          made the other way round.
+        */}
+        <h2 className="drawer__title">
+          <AgentName capabilityId={capability.id} />
+        </h2>
           <p className="drawer__sub">
             {KIND_LABELS[capability.kind]} · {LEVER_LABELS[capability.lever]}
           </p>
@@ -582,7 +582,7 @@ export function CapabilityDrawer({
 
                 return (
                   <li key={partId}>
-                    <Reach capabilityId={partId} name={part.name} onOpen={onOpen} />
+                    <AgentName capabilityId={partId} onOpenCapability={onOpen} />
                     {part.status === 'to-build' && <ToBuild />}
                     <span className="table__sub">wave {estate.investmentFor(partId).wave}</span>
                   </li>
@@ -611,7 +611,7 @@ export function CapabilityDrawer({
 
               return (
                 <li key={dependencyId}>
-                  <Reach capabilityId={dependencyId} name={dependency.name} onOpen={onOpen} />
+                  <AgentName capabilityId={dependencyId} onOpenCapability={onOpen} />
                   {dependency.status === 'to-build' && <ToBuild />}
                   <span className="table__sub">
                     {inTheWay
@@ -671,7 +671,7 @@ export function CapabilityDrawer({
           <p className="drawer__meta">
             It is one of the parts of{' '}
             {partOf.map((parent) => (
-              <Reach key={parent.id} capabilityId={parent.id} name={parent.name} onOpen={onOpen} />
+              <AgentName key={parent.id} capabilityId={parent.id} onOpenCapability={onOpen} />
             ))}
             , whose own count of places is none: this one’s places belong here.
           </p>
@@ -687,7 +687,7 @@ export function CapabilityDrawer({
             <ul className="prov__registers">
               {dependents.map((dependent) => (
                 <li key={dependent.id}>
-                  <Reach capabilityId={dependent.id} name={dependent.name} onOpen={onOpen} />
+                  <AgentName capabilityId={dependent.id} onOpenCapability={onOpen} />
                   <span className="table__sub">wave {estate.investmentFor(dependent.id).wave}</span>
                 </li>
               ))}
