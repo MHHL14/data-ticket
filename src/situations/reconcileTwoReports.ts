@@ -136,6 +136,24 @@ export const reconcileTwoReports: Runnable = {
               entry.parted === null
                 ? `${termById(entry.termId).name} — both read it the same way as at ${periodLabel(period)}. It carries no difference into the bridge.`
                 : `${termById(entry.termId).name} — they part company in ${entry.parted.divergences[0]!.where}: ${entry.parted.divergences[0]!.says}`,
+            /*
+              A BRIDGE IS A TABLE, AND IT WAS BEING WRITTEN OUT AS PROSE.
+
+              Every term the two reports share, whether they read it the same
+              way, where they part and since when — four columns, and the
+              question the whole situation asks is answered by reading down the
+              second of them. The divergence's own sentence is not a cell: it is
+              an argument about one term and it is where arguments go, on the
+              row that opens.
+            */
+            cells: [
+              termById(entry.termId).name,
+              entry.parted === null ? 'Both read it the same way' : 'Read two ways',
+              entry.parted === null ? 'nowhere' : entry.parted.divergences[0]!.where,
+              entry.parted === null || entry.parted.since === null
+                ? 'nothing dates it'
+                : periodLabel(entry.parted.since),
+            ],
             standing: entry.parted === null ? 'ready' : 'decide',
             proposal: null,
             notes: (entry.parted?.divergences ?? []).slice(1).map((divergence) => ({
@@ -159,6 +177,7 @@ export const reconcileTwoReports: Runnable = {
                 : parted.length === 0
                   ? `${shared.length} terms are asked for by both, and the two read every one of them the same way — ${nowhere}.`
                   : `${shared.length} terms are asked for by both. ${parted.length} of them ${parted.length === 1 ? 'is' : 'are'} read differently — ${nowhere}.`,
+            columns: ['Term', 'Do they agree', 'Where they part', 'Since'],
             rows,
             hands: handedOn(
               'terms the two read differently',
@@ -207,6 +226,21 @@ export const reconcileTwoReports: Runnable = {
                 says: `${attributeById(attributeId).name} — ${walk.steps.length} ${walk.steps.length === 1 ? 'step' : 'steps'} back${
                   walk.breaks.length === 0 ? ', read all the way' : `, with ${walk.breaks.length} of them unreadable`
                 }.`,
+                /*
+                  AND THE TERM IS A COLUMN, BECAUSE THE ROW HAD LOST IT.
+
+                  These rows are flat-mapped out of the disputed terms, so a
+                  block walking two chains behind each of three terms printed
+                  six sentences with nothing on any of them saying which term
+                  the chain belonged to. A reader could not group them, which is
+                  the one thing they are there to be grouped by.
+                */
+                cells: [
+                  termById(termId).name,
+                  attributeById(attributeId).name,
+                  `${walk.steps.length} ${walk.steps.length === 1 ? 'step' : 'steps'} back`,
+                  walk.breaks.length === 0 ? 'reads all the way' : `${walk.breaks.length} unreadable`,
+                ],
                 standing: walk.breaks.length === 0 ? undefined : 'uncited',
                 proposal: null,
                 notes: walk.breaks.map((broken) => ({ tone: 'warn' as const, says: broken.label, detail: broken.says })),
@@ -218,6 +252,7 @@ export const reconcileTwoReports: Runnable = {
             found: `${rows.length} ${rows.length === 1 ? 'chain' : 'chains'} walked behind ${disputed(given).length} disputed ${
               disputed(given).length === 1 ? 'term' : 'terms'
             }`,
+            columns: ['Term in dispute', 'Attribute', 'How far back', 'Where it breaks'],
             rows,
             hands: handedOn(
               'terms whose chains were walked',
@@ -258,6 +293,18 @@ export const reconcileTwoReports: Runnable = {
                   ? `the lexicon wording is in force at ${periodLabel(period)} and at least one of these two departs from it.`
                   : `nobody has agreed a wording for it at all, so neither report is departing from anything.`
               }`,
+              /*
+                Two cells and no more, because there are two facts: the term,
+                and whether the lexicon has a wording in force for it at all.
+                The block could be left as a sentence at that width; it is a
+                table because it is the third block of a chain whose other two
+                are, and a reader who has learned to read across should not have
+                to change how they read halfway down one answer.
+              */
+              cells: [
+                term.name,
+                estate.approvedAsAt(term, period) ? 'In force, and departed from' : 'Nobody has agreed one',
+              ],
               standing: 'decide',
               proposal: estate.proposalById(`term-approval:${termId}`, period),
               notes: [],
@@ -266,6 +313,7 @@ export const reconcileTwoReports: Runnable = {
 
           return {
             found: rows.length === 0 ? 'no reading left to settle' : `${rows.length} ${rows.length === 1 ? 'reading' : 'readings'} to settle`,
+            columns: ['Term', 'The lexicon wording'],
             rows,
           }
         },

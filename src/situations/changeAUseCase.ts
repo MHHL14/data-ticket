@@ -35,6 +35,19 @@ import { carrying, knownBy, population } from './shared'
 const DELTA = ['the requirement', 'why it moves', 'what the change does to it'] as const
 
 /** The two things a change can do to a requirement, in the words the parcel carries. */
+/**
+ * The four kinds of thing a change reaches, named rather than described.
+ *
+ * The downstream list is heterogeneous and *which kind* is the axis a reader
+ * scans it on, so it is a column — and a column holds a name.
+ */
+const DOWNSTREAM_KIND: Record<string, string> = {
+  attribute: 'Element',
+  'data-product': 'Data product',
+  'consumer-data-set': 'Consumer data set',
+  report: 'Report',
+}
+
 const NEWLY_ASKED = 'newly asked for'
 const RE_EXAMINED = 're-examined'
 
@@ -118,6 +131,25 @@ export const changeAUseCase: Runnable = {
               (row): ResultRow => ({
                 id: `reexamine:${row.attributeId}`,
                 says: `${row.attributeName} — ${row.why}`,
+                /*
+                  WHICH HALF OF THE DELTA A ROW IS IN, WHICH THE ROW NEVER SAID.
+
+                  Two lists are concatenated here — what has to be looked at
+                  again, and what would stop being asked for — and both were
+                  drawn as *name — sentence*, so a reader had to infer from the
+                  sentence which of the two kinds of thing they were looking at.
+                  A delta is a change somebody has to be able to size, and the
+                  first thing to size is how much of it is each. So it is a
+                  column, said in the words the block's own lead uses.
+
+                  *Why* is not a second column. It is a sentence about one
+                  requirement — "it reads days past due, which this change also
+                  touches, so whatever is settled about that term settles under
+                  this row too" — and a cell holding a sentence is a card
+                  wearing a table's markup. It is on the row's own line, which
+                  is where an argument goes.
+                */
+                cells: [row.attributeName, 'To be looked at again'],
                 proposal: null,
                 notes: [],
               }),
@@ -126,6 +158,7 @@ export const changeAUseCase: Runnable = {
               (row): ResultRow => ({
                 id: `removed:${row.attributeId}`,
                 says: `${row.attributeName} — ${row.says}`,
+                cells: [row.attributeName, 'No longer asked for here'],
                 proposal: null,
                 notes: [],
               }),
@@ -142,6 +175,7 @@ export const changeAUseCase: Runnable = {
                 added.length === 0 ? null : `${added.length} newly asked for`,
               ]) || 'nothing moves',
             headline: delta.says,
+            columns: ['Requirement', 'What the change does to it'],
             rows,
             hands: handedOn(
               'requirements the change touches',
@@ -197,6 +231,23 @@ export const changeAUseCase: Runnable = {
                     }, ${
                       estate.approvedAsAt(term, period) ? 'agreed and in force' : 'proposed and not yet agreed'
                     } as at ${periodLabel(period)}. ${item.says[DELTA[2]] === NEWLY_ASKED ? 'It arrives with this change.' : 'It was already here and moves with it.'}`,
+              /*
+                The three questions this agent settles about each requirement,
+                and the fourth is the one the parcel already carries: whether
+                this one arrives with the change or was here before it. That
+                last is what makes the block readable as a delta rather than as
+                a list of terms.
+              */
+              cells: [
+                attribute.name,
+                term === null ? 'no term names it' : term.name,
+                term === null
+                  ? 'never settled by anybody'
+                  : estate.approvedAsAt(term, period)
+                    ? 'Agreed and in force'
+                    : 'Proposed, not agreed',
+                item.says[DELTA[2]] === NEWLY_ASKED ? 'Arrives with this change' : 'Was already here',
+              ],
               proposal: null,
               notes: [],
             }
@@ -211,6 +262,7 @@ export const changeAUseCase: Runnable = {
                 : `${parcel.items.length} ${parcel.items.length === 1 ? 'requirement' : 'requirements'} settled against the lexicon, ${
                     moved.length === 0 ? 'and none of them new' : `${moved.length} of them new`
                   }`,
+            columns: ['Attribute', 'The term it reads', 'The wording', 'In this change'],
             rows,
             /*
               Handed on unchanged, because what the next agent needs is which of
@@ -260,6 +312,12 @@ export const changeAUseCase: Runnable = {
           const rows: ResultRow[] = (delta?.downstream ?? []).map((row) => ({
             id: `downstream:${row.kind}:${row.id}`,
             says: `${row.name} — ${row.why}`,
+            /*
+              A blast radius is four kinds of thing, and *which kind* is what a
+              reader sorts it by. Why each one moves is a sentence and stays
+              one, on the row's own line.
+            */
+            cells: [row.name, DOWNSTREAM_KIND[row.kind] ?? row.kind, row.regulatory ? 'Regulatory' : 'Not regulatory'],
             proposal: null,
             notes: row.regulatory
               ? [
@@ -284,6 +342,7 @@ export const changeAUseCase: Runnable = {
               rows.length === 0
                 ? undefined
                 : `${rows.length} ${rows.length === 1 ? 'thing' : 'things'} downstream of what this change adds, ${regulatoryClause}.`,
+            columns: ['What it reaches', 'What kind of thing', 'Obligation'],
             rows,
           }
         },
@@ -310,6 +369,19 @@ export const changeAUseCase: Runnable = {
             return {
               id: `availability:${item.id}`,
               says: `${attributeById(item.id).name} — ${estate.availabilityLabel(basis.degree).toLowerCase()} as at ${periodLabel(period)}.`,
+              /*
+                The same three headings the other chains' availability blocks
+                use, read at the month the change starts rather than at today's
+                close. What it would take is not a column: the shell draws the
+                standing at the end of every row.
+              */
+              cells: [
+                attributeById(item.id).name,
+                estate.availabilityLabel(basis.degree),
+                basis.weakest === null
+                  ? 'nothing delivering'
+                  : `${basis.weakest.entityName} at ${Math.round(basis.weakest.fraction * 100)}%`,
+              ],
               standing:
                 estate.whatItWouldTake(basis.degree) === 'agreement' ? 'sourcing'
                 : estate.whatItWouldTake(basis.degree) === 'decision' ? 'decide'
@@ -331,6 +403,7 @@ export const changeAUseCase: Runnable = {
                       ? 'none of them needing a delivery agreement'
                       : `${tally.sourcing} of them needing a delivery agreement`
                   }`,
+            columns: ['Attribute', 'How far we have it', 'The weakest entity in scope'],
             rows,
           }
         },

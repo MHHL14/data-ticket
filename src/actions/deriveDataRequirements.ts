@@ -9,6 +9,7 @@ import type { BasisSelection } from '../model/policyLibrary'
 import type { UseCaseKind } from '../model/types'
 import { USE_CASE_KINDS, demandId } from '../model/demand'
 import { articleById } from '../model/policyLibrary'
+import { PILE_LABELS } from '../model/demand'
 import { attributeById } from '../model/attributes'
 import { periodLabel } from '../model/periods'
 import { termById } from '../model/terms'
@@ -294,6 +295,22 @@ export const deriveDataRequirements: ActionRun = {
     const requirements: ResultRow[] = derived.map((row) => ({
       id: row.id,
       says: `${row.attributeName} — ${row.because}`,
+      /*
+        THE SAME THREE COLUMNS THE CHAIN DRAWS, BECAUSE IT IS THE SAME ANSWER.
+
+        This action and `situations/setUpAUseCase` ask one question two ways —
+        four blocks in one pass here, four agents in turn there — and a reader
+        who has met one of them should not have to learn a second shape to read
+        the other. `because` stays off the cell for the reason it does there: it
+        reads "…settles the meaning of X, so a report raised under it is asking
+        for it" on every row, which is one clause of difference wrapped in
+        twenty words of the same.
+      */
+      cells: [
+        row.attributeName,
+        row.citations.map((citation) => citation.label).join(' · ') || 'your own words',
+        PILE_LABELS[row.pile],
+      ],
       proposal: estate.requirementProposalById(row.id, period),
       notes: [],
     }))
@@ -343,6 +360,16 @@ export const deriveDataRequirements: ActionRun = {
                   ? 'The wording is agreed and in force.'
                   : 'The wording is proposed and nobody has agreed it yet.'
               }`,
+        cells: [
+          row.attributeName,
+          row.termId === null ? 'no term names it' : (row.termName ?? 'no term names it'),
+          attribute.derived ? 'Computed' : 'Delivered',
+          row.termId === null
+            ? 'Never settled by anybody'
+            : estate.approvedAsAt(termById(row.termId), period)
+              ? 'Agreed and in force'
+              : 'Proposed, not agreed',
+        ],
         proposal,
         notes,
       }
@@ -387,6 +414,18 @@ export const deriveDataRequirements: ActionRun = {
         says: `${row.attributeName} — ${row.cde ? 'a critical data element' : 'not a critical element'}. ${row.regime}. ${
           row.rules.length === 0 ? 'No check stands over it today' : `${row.rules.length} ${row.rules.length === 1 ? 'check stands' : 'checks stand'} over it today`
         }.`,
+        /*
+          The regime is not a third column here for the reason it is not one in
+          the chain: where a framework claims the datum it is a list of names
+          and fits, and where none does the record answers in a sentence — and a
+          column that is a phrase on five rows and a paragraph on the sixth is
+          the shape this table exists to get away from.
+        */
+        cells: [
+          row.attributeName,
+          row.cde ? 'Critical' : 'Not critical',
+          row.rules.length === 0 ? 'Nothing stands over it' : `${row.rules.length} ${row.rules.length === 1 ? 'check' : 'checks'}`,
+        ],
         proposal: null,
         notes,
       }
@@ -415,6 +454,13 @@ export const deriveDataRequirements: ActionRun = {
           ? `Nothing was delivering for it as at ${periodLabel(period)}.`
           : `Settled on ${row.basis.weakest.entityName} at ${Math.round(row.basis.weakest.fraction * 100)}% — the weakest entity in scope decides, never the average.`
       }`,
+      cells: [
+        row.attributeName,
+        row.degreeLabel,
+        row.basis.weakest === null
+          ? 'nothing was delivering'
+          : `${row.basis.weakest.entityName} at ${Math.round(row.basis.weakest.fraction * 100)}%`,
+      ],
       proposal: null,
       notes:
         row.basis.onboarding.length > 0
@@ -458,6 +504,7 @@ export const deriveDataRequirements: ActionRun = {
               ? `Not one of them can be cited to a clause: ${uncited === 1 ? 'it rests' : 'they rest'} on your own words and ${uncited === 1 ? 'says' : 'say'} so.`
               : `${citable} can be cited to a clause; the other ${uncited} ${uncited === 1 ? 'rests' : 'rest'} on your own words and ${uncited === 1 ? 'says' : 'say'} so.`
         }`,
+        columns: ['Datum', 'What it rests on', 'Where the meaning stands'],
         rows: requirements,
       },
       'frim-bldm-proposal': {
@@ -469,6 +516,7 @@ export const deriveDataRequirements: ActionRun = {
           conflicts.length === 0
             ? 'Every term this report asks for, it asks for on a reading the bank already holds.'
             : `${conflicts.length} ${conflicts.length === 1 ? 'term' : 'terms'} would carry a further reading from ${periodLabel(demand.scope.fromPeriod)}.`,
+        columns: ['Attribute', 'The term it reads', 'Delivered or computed', 'The wording'],
         rows: terms,
       },
       'control-quality-requirements': {
@@ -484,11 +532,13 @@ export const deriveDataRequirements: ActionRun = {
                   ? 'every one of those has a quality check standing over it today'
                   : `${unwatched} of those ${unwatched === 1 ? 'has' : 'have'} no quality check standing over ${unwatched === 1 ? 'it' : 'them'} today`
               }.`,
+        columns: ['Datum', 'Critical', 'Checks standing today'],
         rows: quality,
       },
       'availability-readiness': {
         found: costs === '' ? 'nothing to ask about' : costs,
         headline: reading === '' ? undefined : `${reading}.`,
+        columns: ['Datum', 'How far we have it', 'The weakest entity in scope'],
         rows: degrees,
       },
     }

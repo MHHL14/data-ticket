@@ -9,7 +9,7 @@ import { controls } from '../model/controls'
 import { lineageNodeId } from '../model/nodeIds'
 import { sources } from '../model/sources'
 import { agents } from '../model/agents'
-import { tallyOf, type ActionOutcome, type RowStanding, type Runnable } from '../model/actions'
+import { standingOf, tallyOf, type ActionOutcome, type RowStanding, type Runnable } from '../model/actions'
 import { isAnswered, problemsWith } from '../model/fields'
 import { SITUATION_RUNS, situationRunFor } from './index'
 
@@ -515,6 +515,154 @@ describe('what a block says about itself', () => {
         const line = `${outcome[agent.capabilityId]?.found ?? ''} ${outcome[agent.capabilityId]?.headline ?? ''}`
         expect(line, `${situation.id} · ${agent.capabilityId}`).not.toMatch(/\b1 (?:of these )?are\b/)
         expect(line, `${situation.id} · ${agent.capabilityId}`).not.toMatch(/\b1 (?:of these )?need\b/)
+      }
+    }
+  })
+})
+
+/**
+ * THE WHOLE JUDGEMENT PER ROW, WITHOUT CLICKING.
+ *
+ * §7 asks for term · basis · critical · quality · availability at a glance, and
+ * every block in this environment answered it with one prose cell holding all
+ * of it. One cell is the right shape for four rows and the wrong shape for the
+ * number these lists actually reach: nobody scans a thousand sentences for the
+ * word *critical*, and a table whose only column is a paragraph is a stack of
+ * cards wearing a table's markup.
+ *
+ * So a block with more than one thing to say per row declares what its columns
+ * are called and hands each row one short cell per column. What is pinned here
+ * is the invariant that keeps that from going wrong quietly — a row with fewer
+ * cells than the block declared draws blanks in the last columns, and a row
+ * with more silently loses them, because `OutcomeTable` reads the cells against
+ * the columns rather than off the row. It has to: a row that could add a column
+ * of its own halfway down a thousand is what takes this table over the right
+ * edge of the narrowest screen this environment states.
+ */
+describe('the whole judgement per row', () => {
+  test('every block that declares columns gives every row exactly that many cells, all of them said', () => {
+    let checked = 0
+
+    for (const situation of situations) {
+      const { run, outcome } = work(situation.id, supplied[situation.id] ?? {})
+
+      for (const agent of run.runs.agents) {
+        const answer = outcome[agent.capabilityId]
+        if (answer?.columns === undefined) continue
+
+        checked += 1
+        expect(answer.columns.length, `${situation.id} · ${agent.capabilityId}`).toBeGreaterThan(1)
+
+        for (const row of answer.rows) {
+          expect(row.cells, `${situation.id} · ${agent.capabilityId} · ${row.id}`).toHaveLength(
+            answer.columns.length,
+          )
+          for (const cell of row.cells ?? []) {
+            expect(cell.trim(), `${situation.id} · ${agent.capabilityId} · ${row.id}`).not.toBe('')
+          }
+        }
+      }
+    }
+
+    expect(checked).toBeGreaterThan(0)
+  })
+
+  /**
+   * The longest chain is the one the other seven are read against, and it is
+   * the one whose blocks each answer a different question about the same six
+   * rows. Every one of them has dimensions rather than a sentence.
+   */
+  test('and the chain that sets up a new use case draws every one of its blocks in columns', () => {
+    const { outcome } = work('set-up-a-use-case', supplied['set-up-a-use-case'] ?? {})
+
+    for (const capabilityId of [
+      'intake-agent',
+      'frim-bldm-proposal',
+      'control-quality-requirements',
+      'availability-readiness',
+    ]) {
+      expect(outcome[capabilityId]?.columns, capabilityId).toBeDefined()
+      expect(outcome[capabilityId]!.rows.length, capabilityId).toBeGreaterThan(0)
+    }
+  })
+
+  /**
+   * A CELL IS A CELL AND NOT A PARAGRAPH THAT HAPPENED TO BE SHORT.
+   *
+   * The whole gain of the columns is that a row can be read across rather than
+   * read through, and one block quietly putting its old sentence into the first
+   * cell would take that back for the rows nobody checked. The bound is
+   * generous on purpose — a regime is a list of framework names and a degree is
+   * a phrase — and what it catches is a sentence.
+   */
+  test('and no cell in any of them is a paragraph', () => {
+    for (const situation of situations) {
+      const { run, outcome } = work(situation.id, supplied[situation.id] ?? {})
+
+      for (const agent of run.runs.agents) {
+        const answer = outcome[agent.capabilityId]
+        if (answer?.columns === undefined) continue
+
+        for (const row of answer.rows) {
+          for (const cell of row.cells ?? []) {
+            expect(cell.length, `${situation.id} · ${agent.capabilityId} · ${row.id} · “${cell}”`).toBeLessThan(90)
+          }
+        }
+      }
+    }
+  })
+})
+
+/**
+ * THE SENTENCE THAT SETTLES THE REST, AND THE CONDITION UNDER WHICH A ROW MAY
+ * CLAIM TO NEED NOBODY.
+ *
+ * §7's bulk row — *"19 rows refer to an existing term, are covered by a check
+ * that already runs, and are present for every entity. Those rows need nothing
+ * from you."* with a button that takes exactly those — is what makes a
+ * thousand-row outcome workable, and `OutcomeTable` has already taken the
+ * arithmetic out of a declaration's hands: the criterion is declared, and the
+ * count, the sentence's subject and the button's target are one derived set, so
+ * it cannot say nineteen and take eighteen.
+ *
+ * What is left to get wrong is the criterion, and the failure it protects
+ * against is quieter than a wrong number. The set the button takes is *rows
+ * that are ready and still carry a proposal* — a row an agent has marked as
+ * needing nobody while there is still something on it to accept. That
+ * combination is a claim, not a state: everywhere else in this environment a
+ * row with nothing to settle carries no proposal at all, and `standingOf`
+ * derives exactly that. So a row may be both only where its block has said, in
+ * its own words, what makes those rows need nobody — and where a block has said
+ * it, there have to be rows it is true of, or the sentence is a caption over
+ * nothing.
+ *
+ * Both halves are asserted over every block in all eight chains, which is why
+ * this is not a test that waits for somebody to write the first one.
+ */
+describe('the sentence that settles the rest', () => {
+  test('a row needs nobody and still carries something to accept only where the block says why', () => {
+    for (const situation of situations) {
+      const { run, outcome } = work(situation.id, supplied[situation.id] ?? {})
+
+      for (const agent of run.runs.agents) {
+        const answer = outcome[agent.capabilityId]
+        if (answer === undefined) continue
+
+        const settled = answer.rows.filter(
+          (row) => standingOf(row, false) === 'ready' && row.proposal !== null,
+        )
+        const where = `${situation.id} · ${agent.capabilityId}`
+
+        if (answer.bulk === undefined) {
+          expect(settled.map((row) => row.id), where).toEqual([])
+          continue
+        }
+
+        /* Two, not one: at one the shell draws nothing and the plural does not read. */
+        expect(settled.length, where).toBeGreaterThan(1)
+        /* "19 rows {bulk}." — so no capital at the front and no stop at the end. */
+        expect(answer.bulk[0], where).toBe(answer.bulk[0]!.toLowerCase())
+        expect(answer.bulk.trim().endsWith('.'), where).toBe(false)
       }
     }
   })

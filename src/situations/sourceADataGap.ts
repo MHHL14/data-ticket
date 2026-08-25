@@ -112,6 +112,23 @@ export const sourceADataGap: Runnable = {
                 ? ', with nothing delivering for it'
                 : `, settled on ${entry.basis.weakest.entityName} at ${Math.round(entry.basis.weakest.fraction * 100)}%`
             }.`,
+            /*
+              THE THREE THINGS A SEVEN-DEGREE ANSWER HAS, WHICH A SENTENCE HIDES.
+
+              Which degree, and which book decided it — read down two columns
+              rather than through one sentence per datum that opens the same way
+              every time. What it would take is not a fourth column: the shell
+              draws the standing at the end of every row, and two columns saying
+              one thing is the contradiction this environment cannot afford on
+              its own screen.
+            */
+            cells: [
+              attributeById(entry.attributeId).name,
+              estate.availabilityLabel(entry.basis.degree),
+              entry.basis.weakest === null
+                ? 'nothing delivering'
+                : `${entry.basis.weakest.entityName} at ${Math.round(entry.basis.weakest.fraction * 100)}%`,
+            ],
             standing: entry.takes === 'usable' ? 'ready' : 'sourcing',
             proposal: null,
             notes: [],
@@ -135,6 +152,7 @@ export const sourceADataGap: Runnable = {
                 : gaps.length === 0
                   ? `all ${read.length} can be answered at home`
                   : `${gaps.length} of ${read.length} cannot be answered at home`,
+            columns: ['Datum', 'How far we have it', 'The weakest entity in scope'],
             headline:
               read.length === 0
                 ? undefined
@@ -208,6 +226,21 @@ export const sourceADataGap: Runnable = {
                 : entry.golden.status === 'contested'
                   ? `${attributeById(entry.attributeId).name} — ${entry.golden.candidates.length} registers both claim to be the record for it. That is a contest, not a choice.`
                   : `${attributeById(entry.attributeId).name} — ${entry.golden.source!.name} is the register of record as at ${periodLabel(period)}.`,
+            /*
+              THE REGISTER OF RECORD, AND HOW MANY THINK THEY ARE IT.
+
+              Three states told as three different sentences read as three
+              different findings; as two cells they read as one question asked
+              of every datum, which is what it is. A contest is one register in
+              the second column and two in the third, and it can be found by
+              looking down the column rather than by reading for the word
+              *contest*.
+            */
+            cells: [
+              attributeById(entry.attributeId).name,
+              entry.golden.source?.name ?? 'nothing is registered for it',
+              `${entry.golden.candidates.length} ${entry.golden.candidates.length === 1 ? 'register claims it' : 'registers claim it'}`,
+            ],
             standing: entry.golden.status === 'registered' ? undefined : 'conflict',
             proposal: estate.goldenSourceProposal(entry.attributeId, period),
             notes: [],
@@ -220,6 +253,7 @@ export const sourceADataGap: Runnable = {
               registered === 0
                 ? `not one of ${found.length} has a register of record`
                 : `${registered} of ${found.length} already ${registered === 1 ? 'has' : 'have'} a register of record`,
+            columns: ['Datum', 'The register of record', 'What claims it'],
             rows,
             hands: handedOn(
               'data with a source to agree',
@@ -280,6 +314,29 @@ export const sourceADataGap: Runnable = {
               : entry.draft.changes.length === 0
                 ? `${entityById(entry.entityId).name} already provides for ${attributeById(entry.attributeId).name.toLowerCase()} from ${periodLabel(period)}. There is nothing here to sign.`
                 : `${entityById(entry.entityId).name} — ${entry.draft.changes.length} ${entry.draft.changes.length === 1 ? 'change' : 'changes'} across ${entry.draft.touches.length} of the three documents that describe its delivery would make ${attributeById(entry.attributeId).name.toLowerCase()} provided for from ${periodLabel(period)}.`,
+            /*
+              ONE ROW PER SUPPLIER PER DATUM, WHICH IS THE CASE A SENTENCE
+              SERVES WORST.
+
+              Six suppliers against four data is twenty-four rows whose
+              sentences differ in two words each — the supplier's name and a
+              number — and a reader looking for the arrangements that would have
+              to change is reading twenty-four near-identical paragraphs to find
+              them. As columns the supplier is a column, the datum is a column,
+              and the answer is a number.
+            */
+            cells: [
+              entityById(entry.entityId).name,
+              attributeById(entry.attributeId).name,
+              !entry.draft.inForce
+                ? 'no agreement in force'
+                : entry.draft.changes.length === 0
+                  ? 'nothing to sign'
+                  : `${entry.draft.changes.length} ${entry.draft.changes.length === 1 ? 'change' : 'changes'}`,
+              !entry.draft.inForce || entry.draft.changes.length === 0
+                ? 'none of the three'
+                : `${entry.draft.touches.length} of the three`,
+            ],
             proposal: entry.amendment,
             notes: [],
           }))
@@ -297,6 +354,7 @@ export const sourceADataGap: Runnable = {
                 : toSign === 0
                   ? `Every one of these ${drafted.length} supplier arrangements already provides for what came through, so there is nothing here to sign.`
                   : `${toSign} of ${drafted.length} supplier arrangements would change from ${periodLabel(period)}. None of it is signed here: what a decision does is put the draft on a desk.`,
+            columns: ['Supplier', 'Datum', 'What would change', 'Documents touched'],
             rows,
           }
         },

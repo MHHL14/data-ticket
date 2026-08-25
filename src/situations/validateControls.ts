@@ -158,6 +158,18 @@ export const validateControls: Runnable = {
               (deviation): ResultRow => ({
                 id: `deviation:${deviation.ruleId}:${deviation.entityId}`,
                 says: `${attributeById(deviation.attributeId).name} at ${entityById(deviation.entityId).name} — ${deviation.recordsDeviating} of ${deviation.recordsChecked} records deviated, since ${periodLabel(deviation.deviatingSince)}.`,
+              /*
+                The same four headings the month's own quality check uses, on
+                purpose: a deviation is a deviation whichever door somebody came
+                through, and a reader who has read one of these tables should
+                not have to learn a second shape to read the other.
+              */
+              cells: [
+                attributeById(deviation.attributeId).name,
+                entityById(deviation.entityId).name,
+                `${deviation.recordsDeviating} of ${deviation.recordsChecked}`,
+                periodLabel(deviation.deviatingSince),
+              ],
                 proposal: null,
                 notes: [],
               }),
@@ -187,6 +199,7 @@ export const validateControls: Runnable = {
                             : `${assurance.evidenced} of those with a pack actually assembled`
                         }`
                   }.`,
+            columns: ['What was checked', 'Where', 'Records', 'Since'],
             rows:
               rows.length > 0
                 ? rows
@@ -194,8 +207,28 @@ export const validateControls: Runnable = {
                     {
                       id: 'nothing-deviated',
                       says: `Nothing under this control deviated at ${periodLabel(period)}. Passing the checks is not evidence that the figure is right: part of any published rule set is deactivated and part is not machine-enforceable.`,
+                      /*
+                        A CLEAN MONTH TAKES THE SAME COLUMNS AND KEEPS ITS
+                        CAVEAT WHERE IT CAN BE SEEN.
+
+                        The row is the good answer, and the sentence beside it
+                        is the reason the good answer is not proof — which is
+                        the whole argument of this situation and may not go
+                        behind a click. So the four cells say the clean month
+                        and the caveat moves to the row's own note, which the
+                        table prints under the first cell without anybody
+                        opening anything.
+                      */
+                      cells: ['Nothing deviated', 'nowhere', 'none deviated', periodLabel(period)],
                       proposal: null,
-                      notes: [],
+                      notes: [
+                        {
+                          tone: 'plain',
+                          says: 'Passing the checks is not evidence that the figure is right.',
+                          detail:
+                            'Part of any published rule set is deactivated and part is not machine-enforceable, so a month with nothing deviating is a month in which what was checked did not deviate.',
+                        },
+                      ],
                     },
                   ],
           }
@@ -229,6 +262,12 @@ export const validateControls: Runnable = {
               says: `${attributeById(attributeId).name} — ${walk.steps.length} ${walk.steps.length === 1 ? 'step' : 'steps'} back, ${claims.length} ${claims.length === 1 ? 'control claims' : 'controls claim'} it${
                 walk.breaks.length === 0 ? ', and the path reads all the way.' : `, and ${walk.breaks.length} of the steps cannot be read through.`
               }`,
+              cells: [
+                attributeById(attributeId).name,
+                `${walk.steps.length} ${walk.steps.length === 1 ? 'step' : 'steps'} back`,
+                `${claims.length} ${claims.length === 1 ? 'control' : 'controls'}`,
+                walk.breaks.length === 0 ? 'reads all the way' : `${walk.breaks.length} cannot be read through`,
+              ],
               standing: walk.breaks.length === 0 ? undefined : 'uncited',
               proposal: null,
               notes: walk.breaks.map((broken) => ({ tone: 'warn' as const, says: broken.label, detail: broken.says })),
@@ -241,6 +280,7 @@ export const validateControls: Runnable = {
             found: `${rows.length} ${rows.length === 1 ? 'chain' : 'chains'} walked, ${
               broken === 0 ? 'and every step of them is written down' : `${broken} with a step nobody wrote down`
             }`,
+            columns: ['Element', 'How far back', 'Controls claiming it', 'Where it breaks'],
             rows,
           }
         },

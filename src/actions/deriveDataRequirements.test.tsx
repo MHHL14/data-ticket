@@ -123,6 +123,37 @@ describe('a person states a demand and four agents answer it', () => {
     expect(availability).toHaveTextContent('Availability & readiness agent')
   })
 
+  /**
+   * THE WHOLE JUDGEMENT PER ROW, IN COLUMNS THE BLOCK NAMED.
+   *
+   * §7 asks for it at a glance and without clicking, and every block answered
+   * with one prose cell holding all of it — which is the right shape for four
+   * rows and the wrong one for the number a requirement register reaches. What
+   * is pinned here is the split between who names what: the columns are the
+   * block's, because only a block knows what it has to say per row, and the
+   * last one is the shell's on every outcome in the environment, because a
+   * declaration that had to remember to ask for *Decision* would be fifteen
+   * chances to leave it off.
+   */
+  test('and each block draws its judgement across columns it named itself', async () => {
+    const user = await open('#/requirements?do=change')
+    await state(user)
+    await user.click(screen.getByRole('button', { name: 'Derive data requirements' }))
+
+    const quality = await screen.findByTestId('result-block-control-quality-requirements', undefined, SETTLED)
+    expect(within(quality).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
+      'Datum',
+      'Critical',
+      'Checks standing today',
+      'Decision',
+    ])
+
+    /* And a cell under each of them, rather than one sentence spanning the lot. */
+    const rows = within(quality).getAllByRole('row').filter((row) => row.hasAttribute('data-row-standing'))
+    expect(rows.length).toBeGreaterThan(0)
+    for (const row of rows) expect(within(row).getAllByRole('cell')).toHaveLength(4)
+  })
+
   test('and what each read is announced, not only drawn', async () => {
     const user = await open('#/requirements?do=change')
     await state(user)

@@ -1387,6 +1387,21 @@ describe('the shape of the agent panel and what follows it', () => {
    * hairlines, which reads as a region that failed to load rather than as a
    * separation.
    */
+  /**
+   * AND A COLUMN HEADING A BLOCK DECLARED IS READ WHOLE.
+   *
+   * Every table in this environment holds its headings on one line, which is
+   * right for the ones the shell writes — *Decision*, *Was*, *Now* — and wrong
+   * the moment a block names its own. A fixed layout divides the width by the
+   * number of columns a block declared, so a heading that will not wrap is a
+   * heading that gets cut: *Delivered or compute*, on the block whose whole
+   * point is that the judgement can be read at a glance. It wraps here and
+   * nowhere else, because nowhere else is the heading a declaration's to write.
+   */
+  test('a column heading a block declared wraps rather than being cut', () => {
+    expect(declaredIn('.outcome__table thead th', 'white-space')).toBe('normal')
+  })
+
   test('the first block under the agents does not draw the rule the section has already drawn', () => {
     expect(declaredIn('.action__results > .action__block:first-child', 'border-top')).toBe('0')
     expect(declaredIn('.action__results > .action__block:first-child', 'padding-top')).toBe('0')

@@ -4620,6 +4620,18 @@
   overflow-wrap: anywhere;
 }
 
+/* AND THE HEADING WRAPS, BECAUSE HERE IT IS THE BLOCK'S TO WRITE.
+
+   Every other table in this environment keeps its headings on one line, which
+   is right for the ones the shell writes — Decision, Was, Now — and wrong the
+   moment a block names its own. The layout is fixed and divides the width by
+   the number of columns declared, so a heading that will not wrap is a heading
+   that gets cut: "Delivered or compute", on the one block whose whole claim is
+   that the judgement can be read at a glance. */
+.outcome__table thead th {
+  white-space: normal;
+}
+
 /* The first column is the one somebody reads down and the last is the one they
    act in, so neither takes an equal sixth. Set on the header cells because a
    fixed layout takes its widths from the first row it meets — everything else

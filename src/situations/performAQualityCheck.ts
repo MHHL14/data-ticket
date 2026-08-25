@@ -128,6 +128,25 @@ export const performAQualityCheck: Runnable = {
                 ? 'and this is the first month it has done so'
                 : `and it has been doing so since ${periodLabel(deviation.deviatingSince)}`
             }.`,
+            /*
+              THE FOUR THINGS A BREAK HAS, AND THE TWO KINDS OF ROW SHARE THEM.
+
+              What fell, where, how much of the book it fell on, and since when.
+              A month of checks over six books is the longest list in this
+              environment and the one where a sentence per row costs most — and
+              the row that *could not run* answers the same four questions with
+              a different answer to each, so it takes the same columns rather
+              than a table of its own. A book that was not delivering did not
+              fail its checks; putting the two side by side under one set of
+              headings is what makes the difference legible instead of
+              rhetorical.
+            */
+            cells: [
+              attributeById(deviation.attributeId).name,
+              entityById(deviation.entityId).name,
+              `${deviation.recordsDeviating} of ${deviation.recordsChecked}`,
+              deviation.deviatingSince === period ? 'this month, for the first time' : periodLabel(deviation.deviatingSince),
+            ],
             proposal: estate.deviationProposalById(estate.deviationId(deviation), period),
             notes: [],
           }))
@@ -135,6 +154,12 @@ export const performAQualityCheck: Runnable = {
           const couldNotRun: ResultRow[] = missed.map((run) => ({
             id: `not-run:${run.ruleId}:${run.entityId}`,
             says: `${attributeById(ruleById(run.ruleId).attributeId).name} at ${entityById(run.entityId).name} — did not run. ${run.note}`,
+            cells: [
+              attributeById(ruleById(run.ruleId).attributeId).name,
+              entityById(run.entityId).name,
+              'the check did not run',
+              periodLabel(period),
+            ],
             /*
               It needs somebody rather than being ready, and it is not a
               deviation: a book that was not there did not fail anything.
@@ -177,6 +202,7 @@ export const performAQualityCheck: Runnable = {
                 : `${summary.deviated} of ${summary.checked} checks that ran at ${periodLabel(period)} deviated.${
                     summary.notRun === 0 ? '' : ` ${summary.notRun} could not run at all — ${notRunSays}.`
                   }`,
+            columns: ['What fell', 'Where', 'Records', 'Since'],
             rows: [...rows, ...couldNotRun],
             hands: handedOn(
               'attributes a check fell on',
@@ -228,6 +254,23 @@ export const performAQualityCheck: Runnable = {
                   ? 'nothing was standing over it at that close'
                   : `${standing.length} ${standing.length === 1 ? 'check was' : 'checks were'} in force over it at that close`
               }, and ${drafts.length === 0 ? 'the record asks for nothing further' : `${drafts.length} further ${drafts.length === 1 ? 'check follows' : 'checks follow'} from the definition`}.`,
+              /*
+                The two directions the block's own lead names, one column each:
+                what was already standing over this at that close, and what the
+                definition would ask for on top of it. *Already covered by a
+                check that runs* is the answer this agent exists to be able to
+                give, and it should be findable by looking rather than by
+                reading.
+              */
+              cells: [
+                attributeById(attributeId).name,
+                standing.length === 0
+                  ? 'nothing was standing over it'
+                  : `${standing.length} ${standing.length === 1 ? 'check' : 'checks'}`,
+                drafts.length === 0
+                  ? 'the record asks for nothing further'
+                  : `${drafts.length} further ${drafts.length === 1 ? 'check' : 'checks'}`,
+              ],
               proposal: null,
               notes:
                 drafts.length === 0
@@ -255,6 +298,7 @@ export const performAQualityCheck: Runnable = {
               covered === 0
                 ? `not one of ${rows.length} ${rows.length === 1 ? 'break was' : 'breaks was'} already covered by a check in force`
                 : `${covered} of ${rows.length} ${rows.length === 1 ? 'break was' : 'breaks were'} already covered by a check in force`,
+            columns: ['What fell', 'Already standing over it', 'What the definition asks for'],
             rows,
           }
         },
@@ -296,6 +340,13 @@ export const performAQualityCheck: Runnable = {
                   ? ', and the path reads all the way to the register it comes from'
                   : `, and the path cannot be read through ${walk.breaks.length} of them`
               }.`,
+              cells: [
+                attributeById(attributeId).name,
+                `${walk.steps.length} ${walk.steps.length === 1 ? 'step' : 'steps'} back`,
+                walk.breaks.length === 0
+                  ? 'reads all the way'
+                  : `${walk.breaks.length} cannot be read through`,
+              ],
               standing: walk.breaks.length === 0 ? undefined : 'uncited',
               proposal: null,
               notes: walk.breaks.map((broken) => ({ tone: 'warn' as const, says: broken.label, detail: broken.says })),
@@ -308,6 +359,7 @@ export const performAQualityCheck: Runnable = {
             found: `${rows.length} ${rows.length === 1 ? 'chain' : 'chains'} walked back, ${
               broken === 0 ? 'and every step of them is written down' : `${broken} of them with a step nobody wrote down`
             }`,
+            columns: ['What fell', 'How far back', 'Where it breaks'],
             rows,
           }
         },

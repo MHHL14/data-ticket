@@ -105,6 +105,16 @@ export const defineSourceImpact: Runnable = {
             (row): ResultRow => ({
               id: `${row.kind}:${row.id}`,
               says: `${row.name} — ${KIND[row.kind]}${row.regulatory ? ', and it is a regulatory obligation' : ''}.`,
+              /*
+                A HETEROGENEOUS LIST IS THE CASE A TABLE WAS INVENTED FOR.
+
+                Four kinds of thing in one list, and the question a reader
+                arrives with is *how far does this reach and how much of it is
+                somebody's obligation*. Both are columns; neither is findable by
+                reading down a column of sentences that each begin with a
+                different name.
+              */
+              cells: [row.name, KIND_NAMES[row.kind] ?? row.kind, row.regulatory ? 'Regulatory' : 'Not regulatory'],
               standing: row.regulatory ? 'decide' : undefined,
               proposal: null,
               notes: [],
@@ -125,6 +135,7 @@ export const defineSourceImpact: Runnable = {
                         }`
                   }`,
             headline: impact.says,
+            columns: ['What it reaches', 'What kind of thing', 'Obligation'],
             rows,
             hands: handedOn(
               'attributes this register feeds',
@@ -176,6 +187,26 @@ export const defineSourceImpact: Runnable = {
                 ? ''
                 : ` — and ${entry.walk.takingAnExtract.length} more taking an extract nobody models`
             }.`,
+            /*
+              FOUR COUNTS PER PATH, WHICH IS WHAT A WALK COMES BACK WITH.
+
+              How far it goes, who is at the end of it, how many of those are on
+              an extract nobody models, and how much of it cannot be read
+              through. The last of those is the one the sentence never said —
+              the standing was set from the breaks and the line beside it did
+              not mention them — so a reader could see *uncited* against a row
+              whose own words gave no count to check it against.
+            */
+            cells: [
+              attributeById(entry.attributeId).name,
+              `${entry.walk.steps.length} ${entry.walk.steps.length === 1 ? 'step' : 'steps'}`,
+              `${entry.walk.consumers.length} ${entry.walk.consumers.length === 1 ? 'consumer' : 'consumers'}${
+                entry.walk.takingAnExtract.length === 0 ? '' : `, ${entry.walk.takingAnExtract.length} on an extract`
+              }`,
+              entry.walk.breaks.length === 0
+                ? 'reads all the way'
+                : `${entry.walk.breaks.length} cannot be read through`,
+            ],
             standing: entry.walk.breaks.length === 0 ? undefined : 'uncited',
             proposal: null,
             notes: entry.walk.breaks.map((broken) => ({
@@ -194,6 +225,7 @@ export const defineSourceImpact: Runnable = {
                 : `${walked.length} ${walked.length === 1 ? 'path' : 'paths'} walked, ${
                     broken === 0 ? 'and not one of them breaks' : `${broken} of them with a break in them`
                   }`,
+            columns: ['Attribute', 'Steps downstream', 'Who is served', 'Where it breaks'],
             rows,
             hands: handedOn(
               'attributes whose path was walked',
@@ -240,6 +272,19 @@ export const defineSourceImpact: Runnable = {
                   ? ', and its three documents agree with each other'
                   : `, and its three documents already disagree in ${drift.length} ${drift.length === 1 ? 'place' : 'places'}`
               }.`,
+              /*
+                One row per supplier, and the two numbers on it are what the
+                row is for: how much of the change that supplier already
+                provides for, and how far its own three documents have already
+                drifted from each other before this change touches them.
+              */
+              cells: [
+                entityById(entityId).name,
+                `${provided} of ${parcel.items.length}`,
+                drift.length === 0
+                  ? 'they agree'
+                  : `${drift.length} ${drift.length === 1 ? 'place' : 'places'}`,
+              ],
               standing: drift.length === 0 ? undefined : 'decide',
               proposal: null,
               notes:
@@ -267,6 +312,7 @@ export const defineSourceImpact: Runnable = {
             found: `${scope.length} supplier ${scope.length === 1 ? 'arrangement' : 'arrangements'} read, ${
               drifting === 0 ? 'and every one of them internally consistent' : `${drifting} already inconsistent`
             }`,
+            columns: ['Supplier', 'Already provided for', 'Where its own documents disagree'],
             rows,
           }
         },
@@ -285,6 +331,21 @@ const KIND: Record<string, string> = {
   'data-product': 'a data product built on it',
   'consumer-data-set': 'a consumer data set drawing on it',
   report: 'a report served through it',
+}
+
+/**
+ * The same four, named rather than described.
+ *
+ * A blast radius is a list of four different kinds of thing, and *which kind*
+ * is the axis a reader scans it on — so it is a column, and a column holds a
+ * name. The sentence above stays because it is the sentence: it says what the
+ * relation to this register is, which is what the row is claiming.
+ */
+const KIND_NAMES: Record<string, string> = {
+  attribute: 'Element',
+  'data-product': 'Data product',
+  'consumer-data-set': 'Consumer data set',
+  report: 'Report',
 }
 
 /**
