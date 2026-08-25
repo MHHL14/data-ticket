@@ -447,7 +447,7 @@ export function App() {
               where.id === 'situations' ? (
                 <SituationsView />
               ) : (
-                <AgentsView />
+                <AgentsView view={view} onChange={change} />
               )
             ) : where.kind === 'closing' ? (
               /*

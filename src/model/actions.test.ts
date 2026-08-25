@@ -1,4 +1,5 @@
-import { ACTIONS, actionById, actionsForBlock, actionsForTrigger } from './actions'
+import { ACTIONS, actionById, actionsForBlock, actionsForTrigger, actionsRunning, soloActionsFor } from './actions'
+import { agents } from './agents'
 import { blocks } from './blocks'
 import { capabilities } from './capabilities'
 
@@ -135,5 +136,82 @@ describe('a result block with nobody behind it', () => {
         expect(said.trim()).not.toBe('')
       }
     }
+  })
+})
+
+/**
+ * WHICH OF THE TWELVE CAN BE SET GOING ON ITS OWN, AND THE THREE ANSWERS THE
+ * QUESTION ACTUALLY HAS.
+ *
+ * The agent list is a door for somebody who has already decided which single
+ * piece of work they want doing, and what it should open is an action in which
+ * that agent is the whole of the work. Asking the fifteen that question turns
+ * out to give three different answers rather than a yes and a no, and none of
+ * the three may be smoothed into either of the others:
+ *
+ * - a handful have exactly one action that runs them alone, and that is the
+ *   destination;
+ * - one has *two*, which is not a destination but is not a gap either;
+ * - most appear only where other agents run beside them, and one appears in no
+ *   declared action at all.
+ *
+ * These are pinned as counts rather than as lists of ids, so that an action
+ * gaining or losing an agent shows up here as a number that moved. The screen
+ * reads the same two functions, which is what stops it saying a row opens
+ * something the declarations do not.
+ */
+describe('running one agent on its own', () => {
+  test('an agent runs alone only where the action it is in runs nothing else', () => {
+    for (const action of soloActionsFor('dq-monitoring')) {
+      expect(action.runs?.agents).toHaveLength(1)
+    }
+    expect(soloActionsFor('dq-monitoring').map((action) => action.id)).toEqual(['run-the-checks'])
+  })
+
+  test('three of the twelve have exactly one action of their own, and one has two', () => {
+    const alone = agents().map((agent) => soloActionsFor(agent.id).length)
+
+    expect(alone.filter((count) => count === 1)).toHaveLength(3)
+    expect(alone.filter((count) => count > 1)).toHaveLength(1)
+  })
+
+  /**
+   * THE ONE WITH TWO IS NOT TIE-BROKEN, HERE OR ANYWHERE.
+   *
+   * `model/agents.ts` sets out at length what a tie-break costs when a heading
+   * is chosen by whichever block came first in a list. A destination chosen the
+   * same way would be worse, because it would actually run something. So the
+   * function hands back both and the screen offers both.
+   */
+  test('the one with two hands back both rather than picking one', () => {
+    expect(soloActionsFor('lineage-qa').map((action) => action.id)).toEqual([
+      'explain-this-transformation',
+      'show-the-build-chain',
+    ])
+  })
+
+  /**
+   * EIGHT ROWS THAT GO NOWHERE, AND THE TWO REASONS ARE DIFFERENT REASONS.
+   *
+   * Seven of the twelve are run by an action and never alone — the intake
+   * agent has one action and it runs four agents, and there is no smaller
+   * question in this environment to hand it. The eighth is the sourcing impact
+   * agent, which appears in no declared action at all, and that is the
+   * capability whose blast radius depends on lineage work nobody selected. A
+   * screen that drew those two the same way would hide the second inside the
+   * first.
+   */
+  test('seven run only alongside others, and one is in no action at all', () => {
+    const stranded = agents().filter((agent) => soloActionsFor(agent.id).length === 0)
+
+    expect(stranded.filter((agent) => actionsRunning(agent.id).length > 0)).toHaveLength(7)
+    expect(stranded.filter((agent) => actionsRunning(agent.id).length === 0).map((agent) => agent.id)).toEqual([
+      'impact-of-sourcing-change',
+    ])
+  })
+
+  /** And the workflow is not an agent, so nothing here is claiming a row for it. */
+  test('the integrated workflow is never offered as something to run on its own', () => {
+    expect(soloActionsFor('one-integrated-workflow')).toEqual([])
   })
 })

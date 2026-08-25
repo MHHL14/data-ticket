@@ -642,6 +642,47 @@ export function actionById(id: string): Action | null {
   return ACTIONS.find((action) => action.id === id) ?? null
 }
 
+/**
+ * EVERY DECLARED ACTION THAT WOULD PUT THIS AGENT TO WORK.
+ *
+ * Read off the declarations rather than listed anywhere, because a second list
+ * of which agent runs where is a second thing to keep in step with the
+ * fifteen — and the day an agent joins an action, a hand-written list goes on
+ * saying it does not.
+ */
+export function actionsRunning(capabilityId: string): Action[] {
+  return ACTIONS.filter((action) => action.runs?.agents.some((agent) => agent.capabilityId === capabilityId) === true)
+}
+
+/**
+ * THE ACTIONS THAT RUN THIS AGENT AND NOTHING ELSE — WHICH IS WHAT "RUN IT ON
+ * ITS OWN" HAS TO MEAN, AND WHY IT IS A LIST RATHER THAN AN ANSWER.
+ *
+ * The agent list is a door for somebody who has decided which single piece of
+ * work they want doing, so the thing it should open is an action in which that
+ * agent is the whole of the work. An action that runs four agents is a
+ * perfectly good destination for a *situation*; offered from a row that names
+ * one agent it would set three others going that nobody asked for, and the
+ * screen would have quietly answered a wider question than it was asked.
+ *
+ * **It returns however many there are, and that is the point.** Of the twelve,
+ * three have exactly one such action, one has two, seven appear only in
+ * actions that run other agents beside them, and one appears in no action at
+ * all. Collapsing that spread into a single nullable answer would mean picking
+ * for the agent with two — and `model/agents.ts` has already set out at length
+ * what a tie-break costs: a destination chosen by whichever action happens to
+ * be declared first is a destination chosen by nobody. So the caller is handed
+ * the truth and draws it.
+ *
+ * There is deliberately no invented action here for the seven and the one.
+ * A row with nowhere to go says so on the screen; a row pointed at an action
+ * written to fill it would be the environment claiming a capability it has
+ * not been given.
+ */
+export function soloActionsFor(capabilityId: string): Action[] {
+  return actionsRunning(capabilityId).filter((action) => action.runs?.agents.length === 1)
+}
+
 /** The action a block answers with a given trigger, where it has one. */
 export function actionFor(blockId: BlockId, trigger: TriggerId): Action | null {
   return ACTIONS.find((action) => action.block === blockId && action.trigger === trigger) ?? null

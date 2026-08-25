@@ -1,5 +1,5 @@
 import type { BlockId, Capability } from './types'
-import { capabilities } from './capabilities'
+import { capabilities, capabilityById } from './capabilities'
 
 /**
  * THE TWELVE YOU CAN RUN ON THEIR OWN — THE SECOND OF THE TWO WAYS IN.
@@ -84,4 +84,20 @@ export function listedUnder(agentId: string): BlockId {
 
 export function agentsUnder(blockId: BlockId): Capability[] {
   return agents().filter((agent) => listedUnder(agent.id) === blockId)
+}
+
+/**
+ * WHAT A PERSON DOES WITH THIS AGENT, IN THE OWNERS' OWN IMPERATIVE LINE.
+ *
+ * Throws rather than defaulting, for the reason `listedUnder` does. The field
+ * is optional on the catalogue because seven entries there are preconditions
+ * nobody does anything with — but every one of the twelve has a line, and an
+ * agent that arrived without one would otherwise be drawn with an empty
+ * second column, which on a list somebody is choosing from is the one row
+ * they cannot choose.
+ */
+export function whatYouDoWith(agentId: string): string {
+  const line = capabilityById(agentId).whatYouDoWithIt
+  if (line === undefined) throw new Error(`No line saying what you do with: ${agentId}`)
+  return line
 }

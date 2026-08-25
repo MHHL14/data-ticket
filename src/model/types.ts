@@ -205,6 +205,36 @@ export interface Capability {
   name: string
   /** One sentence, in plain words, about what it does. */
   purpose: string
+  /**
+   * WHAT A PERSON DOES WITH IT, IN ONE IMPERATIVE LINE — AND WHY THAT IS NOT
+   * `purpose` SAID SHORTER.
+   *
+   * `purpose` answers *what is this capability*: at length, in the third
+   * person, for a room deciding whether to fund it. It is the right sentence
+   * on an investment list and the wrong one on a list somebody is choosing
+   * from, because a reader scanning twelve rows is not asking what each thing
+   * is — they are asking which of them does the thing they came to do. So this
+   * is in the second person and starts with a verb: *Find the authoritative
+   * source of a datum*, not *proposes the authoritative register with its
+   * reasoning*. The two are different sentences about the same capability and
+   * neither can be derived from the other, which is why this is a field rather
+   * than a truncation.
+   *
+   * The wording is the owners' own, off §1.1 of the agent-processes design.
+   * Nothing here is a paraphrase, because a paraphrase of an owner's line is
+   * how a catalogue comes to describe a use case in words its owner does not
+   * recognise — which this catalogue has already paid for once.
+   *
+   * **Absent on seven of the nineteen, and the absence is the statement.** The
+   * five registers and agent orchestration are the shared preconditions: they
+   * are built, they are read, and nobody *does* anything with one — a person
+   * does something with the agent that reads it. And *one integrated workflow*
+   * is deliberately not a thing you click; it is the environment. Making this
+   * required on the type would have forced a line to be invented for all
+   * seven, and an invented line beside twelve genuine ones is worse than a
+   * blank, because a reader cannot tell which is which.
+   */
+  whatYouDoWithIt?: string
   kind: CapabilityKind
   lever: Lever
   status: 'exists' | 'to-build'

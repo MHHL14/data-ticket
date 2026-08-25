@@ -31,6 +31,25 @@ describe('SituationsView', () => {
     expect(headings).toEqual(situationGroups.map((group) => group.label))
   })
 
+  /**
+   * THE LINE UNDER EACH GROUP HEADING HAS GONE, AND THIS IS WHAT REPLACED IT.
+   *
+   * Change · Run · Govern is the bank's own vocabulary and lands without help.
+   * A sentence underneath told a reader who had already understood the word
+   * what the word meant — the screen explaining its heading rather than being
+   * the screen — and cost three lines on a screen whose whole argument is that
+   * all eight situations are visible at once. So a group is a heading and the
+   * situations under it, and nothing else at all.
+   */
+  test('no group heading carries a line explaining it', () => {
+    render(<SituationsView />)
+
+    for (const group of situationGroups) {
+      const section = screen.getByTestId(`group-${group.id}`)
+      expect([...section.children].map((child) => child.tagName)).toEqual(['H2', 'UL'])
+    }
+  })
+
   test('each situation sits under its own group', () => {
     render(<SituationsView />)
 

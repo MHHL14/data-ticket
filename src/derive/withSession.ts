@@ -966,13 +966,16 @@ export function estateWith(session: Session): Estate {
     /* ------------------------------------- the estate, plus what was raised */
 
     /**
-     * THE FIGURE IN THE NAV BESIDE THE REQUIREMENTS BLOCK.
+     * A BLOCK'S FIGURE, WITH WHAT THIS VISITOR RAISED FOLDED IN.
      *
      * It counted the register alone, and the browser caught it: the intake
-     * said 560 requirements raised while the nav two inches to the left said
-     * 558. A nav figure that disagrees with the screen behind it is the single
-     * contradiction this environment cannot survive, and it is the first number
-     * a visitor sees.
+     * said 560 requirements raised while the figure beside the block said 558.
+     * A figure that disagrees with the screen behind it is the single
+     * contradiction this environment cannot survive, wherever the two are
+     * printed. The four blocks left the nav when the two ways in replaced it,
+     * and the disagreement did not go with them: the dashboard tile and the
+     * block screen still print this, so it still has to be the number the rows
+     * add up to.
      *
      * Only the requirements block moves. A visitor's report adds demand; it
      * onboards no entity, stands up no data product and writes no quality rule,

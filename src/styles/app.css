@@ -4363,14 +4363,15 @@
   color: var(--text-heading);
 }
 
-/* The group's own question, in the voice the blocks use: quiet, and never a
-   second heading competing with the one above it. */
-.situations__group-question,
-.agents__group-question {
-  font-size: var(--fs-body-sm);
-  color: var(--text-muted);
-  margin-top: 2px;
-}
+/* WHERE THE LINE UNDER EACH HEADING WENT.
+
+   Both screens drew a quiet subtitle under every group heading — the group's
+   own question on one, the block's on the other. Seven lines in all, and every
+   one of them explained a heading that is the bank's own vocabulary and lands
+   without help. They also cost seven lines of height on two screens whose
+   argument is that everything is visible at once. The block subtitles are
+   still drawn on the home tiles, where a block is being introduced rather than
+   used as a shelf label. */
 
 .situations__list,
 .agents__list {
@@ -4390,6 +4391,68 @@
   font-size: var(--fs-body);
   font-weight: var(--fw-bold);
   color: var(--text-body);
+}
+
+/* THREE COLUMNS, AND THE FIRST OF THEM IS A SET WIDTH RATHER THAN A MEASURED
+   ONE.
+
+   Every one of the twelve italic lines has to start at the same x, because a
+   reader scanning for what they came to do is reading down that second column
+   and a ragged left edge makes them read the names instead. A row is its own
+   grid — the twelve are split across four lists under four headings — so
+   nothing here is shared between rows and `max-content` would measure each row
+   on its own. Hence a width, set wide enough for the longest of the twelve and
+   checked against the real stylesheet rather than guessed: a name that no
+   longer fits wraps, and a wrapped name costs the row a second line.
+
+   Baseline alignment rather than centre, because the three cells are set at
+   two different sizes and a centred row makes the italic sit visibly above the
+   name it belongs to. */
+.agents__row {
+  display: grid;
+  grid-template-columns: 34ch minmax(0, 1fr) max-content;
+  align-items: baseline;
+  column-gap: var(--space-md);
+}
+
+/* What you do with it, in the owners' own imperative. Italic because it is the
+   agent's own line rather than the screen's sentence about it, and set at the
+   quieter size so the name still leads the row. */
+.agents__does {
+  font-size: var(--fs-body-sm);
+  font-style: italic;
+  color: var(--text-body);
+}
+
+.agents__opens {
+  display: flex;
+  gap: var(--space-sm);
+  font-size: var(--fs-body-sm);
+}
+
+/* The way in, where there is one. Text rather than a button: the row is a line
+   in a list and a control with a box round it would be the one thing this pair
+   of screens has ruled out from the start. */
+.agents__open {
+  font: inherit;
+  color: var(--green-dark);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.agents__open:hover {
+  color: var(--green);
+}
+
+/* And where there is none. Muted and unpressable, so that the difference
+   between a row you can open and a row you cannot is visible before it is
+   read — and said in words as well, because a difference carried by colour
+   alone is a difference half the room cannot see. */
+.agents__nowhere {
+  color: var(--text-muted);
 }
 
 /* The chain, and the one place these two screens differ. It sits under the

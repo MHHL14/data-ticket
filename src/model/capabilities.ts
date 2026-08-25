@@ -168,6 +168,7 @@ export const capabilities: readonly Capability[] = [
     name: 'Intake agent',
     purpose:
       'Helps the requester turn a loose question — arriving by mail or in a meeting, in whatever form it first took — into the use case stated properly: business requirements, CDEs, data quality requirements, entity scope, and every requirement definition set against the policy or the article of regulation it has to rest on, quoted rather than paraphrased. It does not answer questions about a request — it helps someone write a request worth answering, and one whose definitions are never merely somebody’s wording.',
+    whatYouDoWithIt: 'Create a new data requirements request',
     kind: 'agent',
     lever: 'ai',
     status: 'to-build',
@@ -218,6 +219,7 @@ export const capabilities: readonly Capability[] = [
     name: 'FRIM & BLDM agent',
     purpose:
       'Proposes the FRIM term and the BLDM attribute for each requirement and, where the figure is derived, the expression that calculates it — written out, and tested against real data rather than asserted. The same comparison that finds the attribute finds the near-duplicate: a proposed term that closely resembles one already agreed, or an agreed term that two reports have quietly been reading differently, and from which month. Where a term is genuinely new it prepares the approval dossier — the proposal, the impact, the reports that would stop reconciling, and comparable earlier decisions — so that approving becomes a decision rather than an investigation.',
+    whatYouDoWithIt: 'Map requirements to FRIM terms and BLDM attributes',
     kind: 'agent',
     lever: 'ai',
     status: 'to-build',
@@ -288,6 +290,7 @@ export const capabilities: readonly Capability[] = [
     name: 'Availability & readiness agent',
     purpose:
       'Answers whether a mapped requirement can actually be delivered: is the attribute modelled in the physical data model, is the data present in the data store — for which entities, with how much history, at what quality — and, when it is not modelled here, has the customer or credit domain already done it. It reports near matches rather than a yes or no: available, but at a different granularity, or available for Basel but not for this report.',
+    whatYouDoWithIt: 'Check what data and history is available per entity',
     kind: 'agent',
     lever: 'ai',
     status: 'to-build',
@@ -352,6 +355,7 @@ export const capabilities: readonly Capability[] = [
     name: 'PDM functional mapping agent',
     purpose:
       'Proposes the mapping from the requirement to the physical data model, and where in the products already being built it would land. Closes the gap between knowing which attribute you need and knowing where it physically lives.',
+    whatYouDoWithIt: 'Map requirements to the physical model and draft the SQL',
     kind: 'agent',
     lever: 'ai',
     status: 'to-build',
@@ -379,6 +383,7 @@ export const capabilities: readonly Capability[] = [
     name: 'Golden source agent',
     purpose:
       'Says where a datum genuinely originates rather than where it also happens to sit, and where two candidates contradict each other. It does not resolve the contradiction — it puts it on the table inside a minute, instead of inside a fortnight of asking around.',
+    whatYouDoWithIt: 'Find the authoritative source of a datum',
     kind: 'agent',
     lever: 'ai',
     status: 'to-build',
@@ -401,6 +406,7 @@ export const capabilities: readonly Capability[] = [
     name: 'Sourcing agreement (DSA) agent',
     purpose:
       'Holds one delivery arrangement across the artefacts it is recorded in: writes a proposed change through all of them, and reports where two of them already contradict each other today.',
+    whatYouDoWithIt: 'Change or create a delivery sourcing agreement',
     kind: 'agent',
     // Writing the change through consistently is automation. Spotting that two
     // artefacts already diverged is not — that is the half nobody has today.
@@ -479,6 +485,7 @@ export const capabilities: readonly Capability[] = [
     name: 'Sourcing impact agent',
     purpose:
       'Says what breaks downstream when a source system changes what it sends — which data products, which figures, which consumers, and by when. Asked before a provider is asked for anything, rather than after.',
+    whatYouDoWithIt: 'Analyse impact when a source or data product changes',
     kind: 'agent',
     lever: 'ai',
     status: 'to-build',
@@ -516,6 +523,7 @@ export const capabilities: readonly Capability[] = [
     name: 'Data Quality Generator',
     purpose:
       'Says which quality requirements follow from the definition and the CDE status, and which control regime comes with them — delivered as draft checks, so that nobody has to think them up from nothing at the moment a requirement is written.',
+    whatYouDoWithIt: 'Generate data quality requirements and checks',
     kind: 'agent',
     lever: 'ai',
     status: 'to-build',
@@ -551,6 +559,7 @@ export const capabilities: readonly Capability[] = [
     name: 'DQ Monitoring & Anomaly Detection',
     purpose:
       'Watches a period’s data: runs the agreed quality rules over it and reports what failed, on what volume and against which agreed threshold — and, beside that, looks at how each figure has behaved before and flags the movement nobody ever wrote a rule for, before it lands in a report.',
+    whatYouDoWithIt: 'Monitor data quality and detect anomalies',
     kind: 'agent',
     // Their owners' own word. Running an agreed catalogue over a month's
     // records is automation and the movement nobody wrote a rule for is not,
@@ -588,6 +597,7 @@ export const capabilities: readonly Capability[] = [
     name: 'Smart Control Framework',
     purpose:
       'Reads the control framework against what is actually there and reports both halves of it: the evidence pack behind a sign-off — what ran, on what data, with what result, over what chain, and why that suffices — and the population nothing is watching at all, which is every critical element with no control or a weak one, every attribute with no rule, every requirement with nothing sourced behind it, and every place where controls are stacking up on the same thing.',
+    whatYouDoWithIt: 'Collect and validate control evidence',
     kind: 'agent',
     // Assembling a pack out of runs, chains and thresholds needs a model.
     // Counting what nothing is watching is set arithmetic over registers the
@@ -646,6 +656,7 @@ export const capabilities: readonly Capability[] = [
     name: 'Reconciliation agent',
     purpose:
       'One concept, two reports, a different figure. Traces the difference back and points at the place where the two part company: a different definition, a different cut-off, a different population.',
+    whatYouDoWithIt: 'Reconcile one or more reports',
     kind: 'agent',
     lever: 'ai',
     status: 'to-build',
@@ -673,6 +684,7 @@ export const capabilities: readonly Capability[] = [
     name: 'Lineage Q&A agent',
     purpose:
       'Answers “where does this come from, and what happens to it on the way?” in ordinary language, across business and technical lineage at once — reading out what each step does to the data, tied back to the FRIM term and the attribute, and saying where the chain stops: a step nobody wrote down, a manual handling in between, a figure with nothing recorded behind it, something that goes on outside the platform altogether.',
+    whatYouDoWithIt: 'Understand where the data comes from',
     kind: 'agent',
     lever: 'ai',
     status: 'to-build',

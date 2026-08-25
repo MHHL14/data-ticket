@@ -230,17 +230,26 @@ them have it, but not like this."*
 
 ### Six bare numbers over six different populations
 
-The nav prints 558, 6, 14, 179, 25, 4 with nothing beside them saying what any
-of them counts. Read against the dashboard, whose sourcing tile is headed *13
-registers of record*, the 6 in the nav looks like the same quantity counted a
-second way — which is the one thing this environment cannot be caught doing.
+On the walk, the nav printed 558, 6, 14, 179, 25, 4 with nothing beside them
+saying what any of them counted. Read against the dashboard, whose sourcing tile
+is headed *13 registers of record*, the 6 in the nav looked like the same
+quantity counted a second way — which is the one thing this environment cannot
+be caught doing.
 
 They stay bare on the screen, because the nav was cut back to labels and figures
 on purpose. What they carry now is the noun, for anybody who hovers and for
-everybody reading with a screen reader, who otherwise hears *"Sourcing, 6"*. The
-noun lives beside the arithmetic in `derive/counts.ts`, so the two cannot drift
-apart, and it is read through the session layer like every other figure in that
-nav.
+everybody reading with a screen reader, who otherwise hears a label and a bare
+figure and nothing at all to say which population it counts. The noun lives
+beside the arithmetic in `derive/counts.ts`, so the two cannot drift apart, and
+it is read through the session layer like every other figure in that nav.
+
+Four of those six have since left the nav altogether. The four blocks stopped
+being navigation when the two ways in replaced them, and their figures moved to
+the dashboard tile and the block screen, where the same rule holds and the same
+noun is read from the same place. What the nav prints now is the two ways in,
+what is still to be built and the four initiatives — and the two ways in are the
+sharper version of the problem this item is about, because eight and twelve sit
+one above the other and both are about agents.
 
 Writing it down caught a second thing: the integration figure is fourteen and
 would have been labelled *data products*, when it is eleven data products and

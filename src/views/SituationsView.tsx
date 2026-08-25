@@ -71,8 +71,17 @@ export function SituationsView() {
 
       {situationGroups.map((group) => (
         <section className="situations__group" key={group.id} data-testid={`group-${group.id}`}>
+          {/*
+            The heading and nothing under it. Each of these carried a line —
+            *something new is arriving, or something has moved* under Change,
+            and the equivalents under Run and Govern — and each was the screen
+            explaining its own heading. Change · Run · Govern is the bank's own
+            vocabulary and lands without help; a line underneath told a reader
+            who had already understood the word what the word meant, and cost
+            three lines on a screen whose argument is that all eight are
+            visible at once.
+          */}
           <h2 className="situations__group-title">{group.label}</h2>
-          <p className="situations__group-question">{group.question}</p>
 
           <ul className="situations__list">
             {situationsIn(group.id).map((situation) => (

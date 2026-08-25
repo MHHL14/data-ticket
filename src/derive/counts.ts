@@ -89,8 +89,8 @@ export function termTotalAsAt(period: Period, overlay?: TermOverlay): number {
 }
 
 /**
- * The number the nav shows beside a block, or null when there is nothing to
- * count yet.
+ * The number a block is headed with — on its dashboard tile and on the block
+ * screen itself — or null when there is nothing to count yet.
  *
  * Integration & Products carried a hardcoded 14 here once, flagged in a
  * comment as stated rather than counted, and then a null while the block had
@@ -108,12 +108,14 @@ export function termTotalAsAt(period: Period, overlay?: TermOverlay): number {
  * ALL FOUR MOVE WITH THE PERIOD, AND SOURCING DID NOT. It answered
  * `entities.length` in all 54 months while the screen it leads to showed two
  * rows in January 2022 and a caption reading "2 of the 6 entities were
- * delivering as at Jan 2022". A nav figure that disagrees with its own screen
- * is the contradiction this environment cannot afford, one level up from the
- * screens — and it is the first number a visitor sees. It counts the entities
- * delivering as at the period now, which is exactly the population the table
- * behind it lists: an entity that had not onboarded has no row there, so it has
- * no place in the count either.
+ * delivering as at Jan 2022". A figure that disagrees with its own screen is
+ * the contradiction this environment cannot afford, and it was caught while
+ * these four were printed in the nav. They are not any more — the two ways in
+ * took that place — but the tile and the block screen still print them, so the
+ * rule is unchanged and only the wall it hung on has moved. It counts the
+ * entities delivering as at the period now, which is exactly the population
+ * the table behind it lists: an entity that had not onboarded has no row
+ * there, so it has no place in the count either.
  *
  * The return type keeps its null. Nothing answers null today, and the moment a
  * block does the nav has to show a dash rather than a zero — a block with

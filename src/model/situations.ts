@@ -51,14 +51,25 @@ export type SituationGroup = 'change' | 'run' | 'govern'
 export interface SituationGroupRecord {
   id: SituationGroup
   label: string
-  /** What a visitor is holding when they arrive in this group, in their own words. */
-  question: string
 }
 
+/**
+ * WHERE THE LINE UNDER EACH GROUP WENT.
+ *
+ * Each of these carried a `question` — *something new is arriving, or
+ * something has moved* under Change, and the equivalents under Run and
+ * Govern — drawn under the heading on the entrance screen. It was the screen
+ * explaining its own heading: Change · Run · Govern is the bank's own
+ * vocabulary and needs no gloss, and three glosses cost three lines on a
+ * screen whose whole argument is that all eight situations are visible at
+ * once. The field goes with the line rather than staying behind unread,
+ * because a field nothing draws is a field the next person has to work out
+ * whether they may change.
+ */
 export const situationGroups: readonly SituationGroupRecord[] = [
-  { id: 'change', label: 'Change', question: 'something new is arriving, or something has moved' },
-  { id: 'run', label: 'Run', question: 'the cycle came round again' },
-  { id: 'govern', label: 'Govern', question: 'somebody has to be shown that it holds' },
+  { id: 'change', label: 'Change' },
+  { id: 'run', label: 'Run' },
+  { id: 'govern', label: 'Govern' },
 ]
 
 export interface Situation {
