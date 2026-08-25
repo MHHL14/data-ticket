@@ -540,6 +540,16 @@ describe('what a block says about itself', () => {
         const line = `${outcome[agent.capabilityId]?.found ?? ''} ${outcome[agent.capabilityId]?.headline ?? ''}`
         expect(line, `${situation.id} · ${agent.capabilityId}`).not.toMatch(/\b1 (?:of these )?are\b/)
         expect(line, `${situation.id} · ${agent.capabilityId}`).not.toMatch(/\b1 (?:of these )?need\b/)
+        /*
+          And the form these lines actually take once a block starts counting a
+          subset of what it was handed: *1 of 17 terms are measured*. The two
+          above only catch a bare "1", which is the shape the first of these
+          faults happened to have; a count of one against a total is the shape
+          every one since has had.
+        */
+        expect(line, `${situation.id} · ${agent.capabilityId}`).not.toMatch(
+          /\b1 of \d+ \w+ (?:are|rest|have|need|carry)\b/,
+        )
       }
     }
   })

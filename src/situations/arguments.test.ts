@@ -1,5 +1,7 @@
 import { estateWith } from '../derive/withSession'
-import { EMPTY_SESSION, withDecision, withDemand, type Session } from '../model/session'
+import { EMPTY_SESSION, withBankProfileValue, withDecision, withDemand, type Session } from '../model/session'
+import type { BankProfileFieldId } from '../model/bankProfile'
+import type { FieldValue } from '../model/fields'
 import { decide } from '../model/proposals'
 import { CURRENT_PERIOD, periodLabel, periods } from '../model/periods'
 import { library } from '../model/policyLibrary'
@@ -557,14 +559,38 @@ describe('what only this bank knows moves a figure', () => {
     listRows: '',
   }
 
-  /** The same run, with one of the eight answered differently. */
-  function withProfile(field: string, value: Parameters<typeof withCorrection>[1]) {
-    return work('set-up-a-use-case', DEMAND, withCorrection(field, value))
+  /**
+   * The same run with one of the eight answered differently, set the way a
+   * visitor sets it — through the session's own writer, which checks the value
+   * against its field. A correction assembled by hand would be dropped in
+   * silence by `profileWith` if it did not fit, and the test would then be
+   * comparing two identical runs and passing.
+   */
+  function withProfile(field: BankProfileFieldId, value: FieldValue) {
+    const session = withBankProfileValue(EMPTY_SESSION, field, value)
+    expect(estateWith(session).bankProfile()[field], `${field} was not taken`).toEqual(value)
+    return work('set-up-a-use-case', DEMAND, session)
   }
 
-  function withCorrection(field: string, value: { kind: string } & Record<string, unknown>): Session {
-    return { ...EMPTY_SESSION, bankProfile: { [field]: value } } as Session
-  }
+  /**
+   * AND THE LINE READS AS ENGLISH AT ONE AS IT DOES AT THREE.
+   *
+   * The sweep in `situations.test.ts` only ever sees the counts the demo
+   * fixture happens to produce, and this clause reaches one only on a demand
+   * narrow enough that nobody would write a fixture for it. One article that
+   * settles exactly one accounting measure is that demand.
+   */
+  test('the framework clause reads correctly where exactly one term is measured on one', () => {
+    const narrow = work('set-up-a-use-case', {
+      ...DEMAND,
+      wording: 'The carrying amount before any loss allowance.',
+      basis: ['statistical-credit-reporting:art-11'],
+    })
+
+    const headline = narrow.outcome['frim-bldm-proposal']?.headline ?? ''
+    expect(headline).toMatch(/\b1 of \d+ terms is measured\b/)
+    expect(headline).not.toMatch(/\b1 of \d+ terms are\b/)
+  })
 
   test('the accounting framework changes what the mapping agent says about the terms it proposes', () => {
     const ifrs = withProfile('accounting-framework', { kind: 'choice', option: 'ifrs-endorsed' })

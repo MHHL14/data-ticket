@@ -408,7 +408,7 @@ export const sourceADataGap: Runnable = {
                 ? undefined
                 : `${
                     nowhere === 0
-                      ? `Every one of these ${found.length} has a register claiming it, so nothing here has to be sourced from nothing.`
+                      ? `${found.length === 1 ? 'The one that came through has' : `Every one of these ${found.length} has`} a register claiming it, so nothing here has to be sourced from nothing.`
                       : `${nowhere} of ${found.length} ${nowhere === 1 ? 'has' : 'have'} no register of record at all. ${
                           proxyAllowed
                             ? `A proxy is acceptable for ${nowhere === 1 ? 'it' : 'them'}, so what is on the table is something adjacent with its limitations recorded.`

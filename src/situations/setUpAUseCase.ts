@@ -486,7 +486,7 @@ export const setUpAUseCase: Runnable = {
                       {
                         tone: 'warn' as const,
                         says: `Measured on an accounting standard this bank does not report on.`,
-                        detail: `${term === null ? attribute.name : term.name} rests on ${term === null ? 'no lexicon wording at all' : term.basis.toLowerCase()}, and you registered ${labelOf(bankProfileField('accounting-framework' as BankProfileFieldId), framework).toLowerCase()} as the framework the amounts are measured on. Two entities measuring one term on different frameworks report two figures, and which of them this report means is a decision rather than a mapping.`,
+                        detail: `${term === null ? attribute.name : term.name} rests on ${term === null ? 'no lexicon wording at all' : term.basis.toLowerCase()}, and you registered ${registeredFramework(framework)} as the framework the amounts are measured on. Two entities measuring one term on different frameworks report two figures, and which of them this report means is a decision rather than a mapping.`,
                       },
                     ]
                   : []),
@@ -515,10 +515,10 @@ export const setUpAUseCase: Runnable = {
               over.length === 0
                 ? undefined
                 : (measured.length === 0
-                  ? `Not one of these ${over.length} terms is measured on an accounting framework: they are classifications, flags and counts, and the framework you registered does not reach them.`
+                  ? `Not one of these ${over.length} ${over.length === 1 ? 'terms is' : 'terms are'} measured on an accounting framework: ${over.length === 1 ? 'it is a classification, a flag or a count' : 'they are classifications, flags and counts'}, and the framework you registered does not reach ${over.length === 1 ? 'it' : 'them'}.`
                   : offFramework.length === 0
-                    ? `${measured.length} of ${over.length} terms are measured on an accounting framework, and every one of those rests on the standard behind ${labelOf(bankProfileField('accounting-framework' as BankProfileFieldId), framework).toLowerCase()} — the framework you registered.`
-                    : `${measured.length} of ${over.length} terms are measured on an accounting framework, and ${offFramework.length} of those rest on a standard you do not report on: you registered ${labelOf(bankProfileField('accounting-framework' as BankProfileFieldId), framework).toLowerCase()}.`) +
+                    ? `${measured.length} of ${over.length} ${measured.length === 1 ? 'terms is' : 'terms are'} measured on an accounting framework, and every one of those rests on the standard behind ${registeredFramework(framework)} — the framework you registered.`
+                    : `${measured.length} of ${over.length} ${measured.length === 1 ? 'terms is' : 'terms are'} measured on an accounting framework, and ${offFramework.length} of those ${offFramework.length === 1 ? 'rests' : 'rest'} on a standard you do not report on: you registered ${registeredFramework(framework)}.`) +
                   (outside.length === 0
                     ? ''
                     : ` ${outside.length} of them ${outside.length === 1 ? 'arrives' : 'arrive'} in a domain this agent was not allowed to search, so ${outside.length === 1 ? 'it was' : 'they were'} not matched against the lexicon at all.`),
@@ -893,6 +893,18 @@ export const setUpAUseCase: Runnable = {
       },
     ],
   }),
+}
+
+/**
+ * The framework this bank registered, in the words the block prints beside it.
+ *
+ * Written once because it is said three times in this file — twice in the
+ * summary line and once on every row the boundary bites — and a label composed
+ * separately in three places is three chances for the screen to name the
+ * registered answer differently from the block a visitor filled in.
+ */
+function registeredFramework(chosenId: string): string {
+  return labelOf(bankProfileField('accounting-framework' as BankProfileFieldId), chosenId).toLowerCase()
 }
 
 /**
