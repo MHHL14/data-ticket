@@ -266,19 +266,20 @@ export const defineSourceImpact: Runnable = {
                         }`
                   }`,
             /*
-              FIVE SENTENCES, AND EVERY ONE OF THEM IS THE FINDING RATHER THAN
-              AN EXPLANATION OF IT.
+              WHAT DEPENDS ON IT, AND THEN WHAT REGIME THAT PUTS IT UNDER.
 
-              What regime this falls under, why that one, what follows from it,
-              which of the two levels the threshold put it on, and the
-              signature. The blast radius is not repeated here: it is the line
-              this block reports as it finishes, which the screen already draws
-              above the table.
+              Both halves are this agent's and both belong above its table. The
+              radius answers the question the block's own title asks; the
+              classification answers whether anybody has to do anything about
+              it, and it is five sentences because §6.4 is five sentences —
+              which regime, why that one, what follows from it, which of the two
+              levels the threshold put it on, and the signature that is owed
+              even where nothing else is.
             */
             headline:
               classification.refused !== null
-                ? `${classification.label}. ${classification.refused} ${classification.ladder} ${classification.fourEyes}`
-                : `${classification.label}. ${classification.because} ${classification.follows} ${classification.ladder} ${classification.fourEyes}`,
+                ? `${impact.says} ${classification.label}. ${classification.refused} ${classification.ladder} ${classification.fourEyes}`
+                : `${impact.says} ${classification.label}. ${classification.because} ${classification.follows} ${classification.ladder} ${classification.fourEyes}`,
             rows,
             hands: handedOn(
               'attributes this register feeds',
@@ -311,7 +312,8 @@ export const defineSourceImpact: Runnable = {
           could see *no citation* against a row whose own words gave no count to
           check it against.
         */
-        columns: ['Steps downstream', 'Who is served', 'Where it breaks'],
+        /* Short enough to survive a fifteen-per-cent column: at this width the layout breaks a long word mid-word. */
+        columns: ['Steps down', 'Who is served', 'Where it breaks'],
         title: 'The paths that run through this, and where they break',
         lead: 'A path with an undocumented step in it is a path nobody can explain to somebody outside the department — which is exactly what a source change forces you to do. The breaks are marked rather than smoothed over.',
         emptyBecause: 'Nothing was handed to this agent, so there is no path to walk.',
@@ -413,7 +415,7 @@ export const defineSourceImpact: Runnable = {
           opens to — with, beside each, how far its own three documents have
           already drifted from each other before this change touches them.
         */
-        columns: ['Suppliers providing it'],
+        columns: ['Already supply it'],
         title: 'What each supplier arrangement would have to say',
         lead: 'An arrangement is per supplier, so each element here is read against every one of them. There is no published notice period for warning a consumer that a source is changing — one precedent says ten working days, and the functional test is better than any number: long enough that they can object before it takes effect.',
         emptyBecause: 'No supplier is in the perimeter you registered, so there is no arrangement to read.',

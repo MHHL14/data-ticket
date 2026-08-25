@@ -192,7 +192,16 @@ export const changeAUseCase: Runnable = {
       are empty for exactly those rows — which is the same rule that empties the
       row you turn down, showing rather than stating.
     */
-    about: { column: 'Requirement', name: (id) => attributeById(id).name },
+    /*
+      *Datum* rather than *requirement*, and the reason is the width. The
+      column that names the thing takes fifteen per cent of a joined table, and
+      at that width the layout breaks a single long word mid-word: the heading
+      came back reading ⟨REQUIREMEN / T⟩, which a reader takes for a typo before
+      they take it for a column. It is the same thing the first chain names, and
+      naming it the same thing in both is worth more than the shade of
+      difference between a datum and a requirement for one.
+    */
+    about: { column: 'Datum', name: (id) => attributeById(id).name },
 
     agents: [
       {
@@ -327,7 +336,7 @@ export const changeAUseCase: Runnable = {
             headline: `${delta.says} ${
               restating === null
                 ? `This applies forward from ${periodLabel(applies.from)}.`
-                : `This applies back, ${restating} — ${applies.lookBack!.says}`
+                : `This applies back: ${applies.lookBack!.says}`
             } ${applies.because}${versionNote(answers)}`,
             rows,
             hands: handedOn(
@@ -440,15 +449,15 @@ export const changeAUseCase: Runnable = {
               parcel.items.length === 0
                 ? undefined
                 : named.size === 0
-                  ? `You named no readings as touched, and this change reaches ${reaches.size} — ${listOf([...reaches].map((termId) => termById(termId).name)) || 'none of them named by a lexicon term'}.`
+                  ? `You named no readings as touched. This change reaches ${reaches.size} of them, ${reaches.size === 1 ? 'named' : 'each named'} against ${reaches.size === 1 ? 'its' : 'their'} own row below.`
                   : `You named ${named.size} ${named.size === 1 ? 'reading' : 'readings'} as touched and this change reaches ${expected} of ${named.size}. ${
                       notReached.length === 0
                         ? ''
-                        : `It does not reach ${listOf(notReached.map((termId) => termById(termId).name))}. `
+                        : `It does not reach ${listOf(notReached.slice(0, 3).map((termId) => termById(termId).name))}${notReached.length > 3 ? ` and ${notReached.length - 3} more` : ''}. `
                     }${
                       unexpected.length === 0
                         ? 'Nothing it reaches went unnamed.'
-                        : `It also reaches ${listOf(unexpected.map((termId) => termById(termId).name))}, which you did not name.`
+                        : `It also reaches ${unexpected.length} you did not name, ${unexpected.length === 1 ? 'named' : 'each named'} against ${unexpected.length === 1 ? 'its' : 'their'} own row below.`
                     }`.trim(),
             rows,
             /*

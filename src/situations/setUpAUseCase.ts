@@ -920,7 +920,7 @@ function derogations(known: Parameters<typeof chosenMany>[0]): string {
     return ', with no derogation narrowing it.'
   }
 
-  return `, narrowed by ${taken.length} ${taken.length === 1 ? 'derogation' : 'derogations'} you registered. Neither the coverage above nor any rule written from it takes ${taken.length === 1 ? 'it' : 'them'} out of the population: ${taken.length === 1 ? 'it carries' : 'they carry'} no clause, because there is no policy index to select one from.`
+  return `, narrowed by ${taken.length} ${taken.length === 1 ? 'derogation' : 'derogations'} that ${taken.length === 1 ? 'carries' : 'carry'} no clause — there is no policy index to select one from, so nothing below takes ${taken.length === 1 ? 'it' : 'them'} out of the population.`
 }
 
 /** The ids of what an earlier agent handed over. */
