@@ -1,5 +1,5 @@
 import { investmentFor, rankedToBuild, loadBearing, waveFor, waves, unblocked, blockedBy, inheritedPlaces } from './investment'
-import { capabilities, capabilitiesToBuild, capabilityById } from '../model/capabilities'
+import { capabilities, capabilitiesToBuild, capabilityById, ownedCapabilities } from '../model/capabilities'
 
 describe('investmentFor', () => {
   test('reports how many places need it, and across how many blocks and triggers', () => {
@@ -109,6 +109,69 @@ describe('waves', () => {
       for (const dependencyId of capability.dependsOn) {
         expect(waveFor(capability.id)).toBeGreaterThanOrEqual(waveFor(dependencyId))
       }
+    }
+  })
+
+  /**
+   * THE ONE FIGURE IN A WAVE'S SENTENCE, AND IT USED TO BE TYPED INTO IT.
+   *
+   * The first wave's `why` is rendered — a management team reads it off the
+   * screen — and it ended *six of the thirteen cannot start without one of
+   * them*, both numbers stored. This file's own opening paragraph is that the
+   * counted and the estimated must never be allowed to look alike, and a
+   * stored count is the worst of both: it reads as counted and behaves as
+   * authored, so it goes on being quoted long after the graph underneath it
+   * has moved. It is derived now, and this asserts that it still is.
+   */
+  test('the first wave says how much of the programme rests on it, counted from the graph', () => {
+    const foundation = waves[0]!.capabilityIds
+    const resting = ownedCapabilities().filter((capability) =>
+      capability.dependsOn.some((dependencyId) => foundation.includes(dependencyId)),
+    )
+
+    expect(resting.length).toBeGreaterThan(0)
+    expect(waves[0]!.why).toContain(`${resting.length} of the ${ownedCapabilities().length} use cases`)
+  })
+
+  /**
+   * THE ORDERING *INSIDE* A WAVE, WHICH USED TO BE DECORATION AND IS NOW
+   * LOAD-BEARING.
+   *
+   * The test above compares wave numbers, and a wave number is all it can see:
+   * four capabilities that all sit in wave 4 satisfy it in any order at all.
+   * That was harmless while a wave held at most one dependency edge within
+   * itself. The selection changed the shape — the trust-and-evidence wave now
+   * holds four of them, the generator before the monitor before the framework,
+   * with the stores threaded in — and both the wave's `why` and the comments
+   * beside its entries read the array as a sequence: "both of which come before
+   * it inside it" is a claim about `indexOf`, not about `waveFor`.
+   *
+   * So the order is asserted rather than left to whoever next edits the list.
+   * A reordering that put the monitoring agent above the generator it reads
+   * would leave every wave assertion green and quietly make three sentences
+   * false, which is the failure this whole environment argues against.
+   *
+   * The second assertion is there because the first is vacuously true of a
+   * catalogue with no dependency edge inside any wave, and a test that passes
+   * by having nothing to check is a test that has stopped watching.
+   */
+  test('inside a wave, a capability comes after anything in the same wave it depends on', () => {
+    const edgesWithin = waves.flatMap((wave) =>
+      wave.capabilityIds.flatMap((id) =>
+        capabilityById(id).dependsOn.filter((dependencyId) => wave.capabilityIds.includes(dependencyId)),
+      ),
+    )
+    expect(edgesWithin.length).toBeGreaterThan(0)
+
+    for (const wave of waves) {
+      wave.capabilityIds.forEach((id, index) => {
+        for (const dependencyId of capabilityById(id).dependsOn) {
+          const dependencyAt = wave.capabilityIds.indexOf(dependencyId)
+          if (dependencyAt === -1) continue
+
+          expect(dependencyAt, `wave ${wave.number}: ${id} depends on ${dependencyId}`).toBeLessThan(index)
+        }
+      })
     }
   })
 

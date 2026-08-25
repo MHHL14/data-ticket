@@ -1489,7 +1489,7 @@
 /* ====================================================================== BARS
    Three things in the capability drawer are drawn rather than written, because
    a letter cannot carry a comparison: an M says nothing about where it sits
-   among the other twenty-four, and a bar against the same scale says it without
+   among the other eighteen, and a bar against the same scale says it without
    a sentence.
 
    The counted bar and the estimated ones are deliberately different shapes.
@@ -1571,7 +1571,7 @@
 }
 
 /* The two estimates, each a letter, a bar and the count of how many of the
-   twenty-five sit above it — the comparison in words beside the comparison in
+   nineteen sit above it — the comparison in words beside the comparison in
    shape, because one of the two survives being printed in black and white and
    the other survives being read aloud. */
 .sized {
@@ -2232,7 +2232,7 @@
 }
 
 /* align-items: start, or a grid row stretches every box to the height of the
-   tallest thing in it — and the provenance log has twenty-one capabilities
+   tallest thing in it — and the provenance log has fifteen capabilities
    against the evidence store's three, which left three empty boxes the height
    of a viewport standing beside it. */
 .arch__layer-registers {

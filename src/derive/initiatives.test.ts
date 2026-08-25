@@ -49,7 +49,7 @@ describe('initiativeSummaries', () => {
    * What survives is the invariant the test exists for — a zero counts rather
    * than dropping out of a sum — and it is now asserted where the zero actually
    * is: agent orchestration, which nothing has reached for yet and which nobody
-   * owns. That the last undeclared thing in the catalogue is one of the five
+   * owns. That the last undeclared thing in the catalogue is one of the six
    * with no name beside it is not a coincidence worth hiding.
    */
   test('every initiative gets a summary, and an undeclared capability counts zero rather than dropping out', () => {

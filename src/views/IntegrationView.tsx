@@ -53,7 +53,7 @@ import type { Estate } from '../derive/withSession'
  */
 
 /**
- * Two, and the restraint is the argument.
+ * One, and the restraint is the argument.
  *
  * This screen prints a great many figures and nearly all of them come out of
  * registers the bank already keeps: what a product holds, when it last
@@ -62,17 +62,28 @@ import type { Estate } from '../derive/withSession'
  * case nobody in the room can argue away, and it stays that way by not being
  * padded with things somebody could already go and look up.
  *
- * What is declared is the two genuinely unanswerable ones. How many of the
+ * What is declared is the one genuinely unanswerable one. How many of the
  * steps between a register and a published figure nobody has written down —
  * a number that today requires reading the code of every job in the estate.
- * And where a close actually went: nothing measures the split between waiting
- * for a delivery and computing, so the whole of a lead time gets attributed to
- * whichever half the room was already talking about.
  *
- * They are written one file down, and `integrationTouchpoints.ts` says why:
- * this is the first screen that both declares what it cannot answer and counts
- * the total, and one module cannot do both without an import cycle whose
- * behaviour depends on which page loaded first.
+ * IT DECLARED TWO UNTIL THE SELECTION WAS COUNTED PROPERLY.
+ *
+ * The second was where a close actually went: nothing measures the split
+ * between waiting for a delivery and computing, so the whole of a lead time
+ * gets attributed to whichever half the room was already talking about. That
+ * is still true of the bank and it is still on the screen, computed here from
+ * the deliveries and the durations — but the capability that stood behind it
+ * was delivery monitoring, which the owners did not select, and the cut handed
+ * the place to a document-drafting agent that has nothing to do with
+ * instrumenting a run. A question whose capability was dropped is a question
+ * with nothing behind it, and the honest thing is to stop counting it rather
+ * than to find it a new home. `integrationTouchpoints.ts` carries the
+ * reasoning where the declaration used to be.
+ *
+ * They are written one file down, and that file says why: this is the first
+ * screen that both declares what it cannot answer and counts the total, and
+ * one module cannot do both without an import cycle whose behaviour depends on
+ * which page loaded first.
  */
 export { integrationTouchpoints as touchpoints } from './integrationTouchpoints'
 
@@ -429,6 +440,17 @@ function PeriodTab({ view, onChange, tabs, query }: TabProps) {
             on: one half is a conversation with a supplier and a contract
             change, the other is the build itself, and they are not paid for by
             the same people.
+
+            AND THE LAST SENTENCE IS THERE BECAUSE THE DECLARATION IS NOT.
+
+            This split used to be one of the two questions this screen declared
+            it could not answer, against the capability that watched deliveries
+            month after month. The owners did not select it, and the cut moved
+            the declaration onto an agent that drafts documents rather than
+            instrumenting runs — which made the count of places say the
+            selection cost nothing. The declaration is gone; the split is still
+            derived here and still measured nowhere else, so the screen says so
+            in words instead of counting a place it has no agent for.
           */
           id: 'caption-lead-time',
           body:
@@ -440,7 +462,9 @@ function PeriodTab({ view, onChange, tabs, query }: TabProps) {
                 landing to the last product publishing: <strong>{days(lead.waitingDays)} waiting</strong> — from{' '}
                 {entityById(lead.firstEntityId).name} on working day {lead.firstDeliveryDay} to{' '}
                 {entityById(lead.lastEntityId).name} on day {lead.lastDeliveryDay} — and{' '}
-                <strong>{days(lead.computingDays)} computing</strong> once everything had arrived.
+                <strong>{days(lead.computingDays)} computing</strong> once everything had arrived. Derived here from
+                when the deliveries landed and what the runs took — nothing outside this environment measures the
+                split, and nothing on the selected list is being built to measure it.
               </>
             ),
         },

@@ -9,7 +9,7 @@ import { useCases } from '../model/useCases'
 import { deliveryWindow } from '../model/rebuilds'
 import { ONBOARDING_RAMP_MONTHS } from '../model/deliveries'
 import type { TimelinessRow } from '../derive/timeliness'
-import { CapabilityName, capabilityAt, DrawerHead, ObjectDrawer } from '../ui/ObjectDrawer'
+import { DrawerHead, ObjectDrawer } from '../ui/ObjectDrawer'
 import { useEstate } from '../ui/SessionContext'
 
 /**
@@ -35,10 +35,16 @@ import { useEstate } from '../ui/SessionContext'
  */
 
 /**
- * Two, in one section each, and nothing on the two sections that answer from
- * what the bank already holds. When an entity onboarded and what its agreement
- * says are facts somebody can look up today; whether its history is deep
- * enough to model on, and whether anything is watching what arrives, are not.
+ * Three, one on each section but *how it gets built*, which answers entirely
+ * from what the bank already holds: how an entity delivers and when it
+ * onboarded are facts somebody can look up today.
+ *
+ * A fourth stood on the history strip and no longer does. It asked whether
+ * anything is watching the series — whether the same close slips every year
+ * rather than whether this month was late — and it belonged to a capability
+ * the owners did not select. The strip still draws the pattern and now says
+ * out loud that nothing on the list is being built to watch it; the reasoning
+ * is in `entityTouchpoints.ts` and beside the callout itself.
  */
 export { touchpoints } from './entityTouchpoints'
 
@@ -216,8 +222,6 @@ export function EntityDrawer({
       .filter((drift) => drift.kind === 'authorised-source-withdrawn')
       .map((drift) => drift.sourceId),
   )
-
-  const monitoring = capabilityAt(touchpoints, 'entity-drawer:history')
 
   return (
     <ObjectDrawer
@@ -446,15 +450,36 @@ export function EntityDrawer({
                 <p className="callout__note">
                   Found by reading the deliveries rather than written down beside them, which is why every month it
                   names can be checked against the strip above. Nothing today watches the series: whether a close slips
-                  every year is a thing somebody happens to remember.
+                  every year is a thing somebody happens to remember. Nothing on the selected list will either: the
+                  capability that watched a delivery series month after month was not among the thirteen, and the one
+                  agent that does read a history reads the figures in the store rather than the arrivals against an
+                  agreement.
                 </p>
-                <p className="callout__requires">
-                  <span>Requires · </span>
-                  <CapabilityName
-                    capabilityId={monitoring.id}
-                    name={monitoring.name}
-                    onOpenCapability={onOpenCapability}
-                  />
+                {/*
+                  THE ONE PLACE IN THIS DRAWER WITH NO AGENT BEHIND IT, SAID
+                  RATHER THAN FILLED IN.
+
+                  This line read "Requires · Sourcing agreement (DSA) agent",
+                  and it was the only sentence on the screen making that claim.
+                  It came from a declared touchpoint that the DSA agent had
+                  inherited from delivery monitoring, which the owners did not
+                  select — and the half of delivery monitoring that watched a
+                  series month after month did not come with it. An agent that
+                  holds one arrangement consistent across three documents has
+                  never looked at a second month, so naming it here would have
+                  been this environment answering a question by pointing at
+                  whoever was standing nearest.
+
+                  The declaration is gone from `entityTouchpoints.ts` and the
+                  question stays on the screen with nothing under it. That is
+                  the same choice Integration & Products makes about its
+                  missing Run action, for the same reason: a name with no agent
+                  behind it costs more than an admitted absence, because a room
+                  that later discovers the name was decorative stops believing
+                  the ones that were not.
+                */}
+                <p className="callout__requires" data-testid="patterns-unanswered">
+                  Requires · nothing on the selected list
                 </p>
               </div>
 

@@ -1,5 +1,5 @@
 import type { BlockId, Capability, Rung, Size, TriggerId } from '../model/types'
-import { capabilitiesToBuild, capabilityById } from '../model/capabilities'
+import { capabilitiesToBuild, capabilityById, ownedCapabilities } from '../model/capabilities'
 import { ladder, type LadderRung } from '../model/agentLadder'
 import { initiativeById } from '../model/initiatives'
 import { blocksFor, touchpointCount, triggersFor } from '../model/touchpoints'
@@ -57,12 +57,41 @@ export interface Wave {
   capabilityIds: string[]
 }
 
+/**
+ * The three the whole schedule stands on, named once so that the sentence
+ * about them and the wave that contains them cannot come apart.
+ */
+const FOUNDATION = ['provenance-log', 'structured-lexicon-index', 'structured-policy-index']
+
+/**
+ * HOW MANY OF THE USE CASES CANNOT START UNTIL THE FOUNDATION IS THERE —
+ * COUNTED, BECAUSE THE PARAGRAPH AT THE TOP OF THIS FILE SAYS IT MUST BE.
+ *
+ * The first wave's sentence ended *six of the thirteen cannot start without one
+ * of them*, with both figures typed. They were right on the day they were
+ * typed, which is the most dangerous state for a stored number to be in: this
+ * whole file exists to keep the counted apart from the estimated, and a stored
+ * count reads as a counted one while behaving like an authored one. Rename a
+ * dependency, add a fourteenth use case, move the policy index and the
+ * sentence goes on saying six with nothing to notice it.
+ *
+ * The preconditions are excluded from the denominator on purpose rather than
+ * by accident of the filter: *the thirteen* is what the owners selected, and
+ * agent orchestration waiting on the provenance log is the floor resting on
+ * the floor, which is not the fact this sentence is making.
+ */
+function useCasesResting(on: readonly string[]): number {
+  return ownedCapabilities().filter((capability) => capability.dependsOn.some((id) => on.includes(id))).length
+}
+
 export const waves: readonly Wave[] = [
   {
     number: 1,
     name: 'Foundation',
-    why: 'The provenance log is cheap now and expensive later, and without it nothing above it is accountable to anybody. The two indexes are the same argument about content: until the lexicon and the policy library can be searched rather than read, every question about what a term means or what a requirement rests on is somebody opening documents. Six of the thirteen cannot start without one of them.',
-    capabilityIds: ['provenance-log', 'structured-lexicon-index', 'structured-policy-index'],
+    why: `The provenance log is cheap now and expensive later, and without it nothing above it is accountable to anybody. The two indexes are the same argument about content: until the lexicon and the policy library can be searched rather than read, every question about what a term means or what a requirement rests on is somebody opening documents. ${useCasesResting(
+      FOUNDATION,
+    )} of the ${ownedCapabilities().length} use cases cannot start without one of them.`,
+    capabilityIds: [...FOUNDATION],
   },
   {
     number: 2,

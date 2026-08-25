@@ -282,11 +282,16 @@ export function InitiativeView({ view, onChange }: { view: ViewState; onChange: 
           </h2>
 
           {/*
-            The sentence that makes the section worth reading. Two of these were
-            agreed with the owners in August; the rest came out of the same
-            rules applied to the whole model, which is the difference between a
-            screen that repeats what a room already knows and one that tells it
-            something.
+            The sentence that makes the section worth reading. One of these was
+            agreed with the owners in August — the availability agent, asked at
+            intake and answered in sourcing; the rest came out of the same rules
+            applied to the whole model, which is the difference between a screen
+            that repeats what a room already knows and one that tells it
+            something. There were two until the selection took the other one
+            away: a crossing needs two owners, and the lineage work the sourcing
+            impact agent leaned on is nobody's now, so it is an unbuilt
+            dependency rather than a crossing. Both halves of the sentence below
+            are counted, so neither moves by hand.
           */}
           <p className="own__claim">
             Found by rule rather than listed: a capability whose places land outside its initiative’s home block, and a

@@ -58,23 +58,36 @@ describe('the agent ladder', () => {
    * one figure in this model that is a fact: the places the screens declare.
    *
    * IT USED TO READ *THE BOTTOM TWO RUNGS CARRY MOST OF IT*, AND THE SELECTION
-   * IS WHY IT DOES NOT.
+   * IS WHY IT DOES NOT SAY SO ANY MORE.
    *
    * Coverage analysis compared and did nothing else — set arithmetic over
    * registers the bank already keeps, needed in seven places. Delivery
    * monitoring compared and did nothing else, in four more. Their owners
-   * folded both into capabilities that also *draft*: a control framework that
-   * writes an evidence pack a supervisor reads, and an agreement agent that
-   * writes a change through three documents. A capability is filed at the
-   * deepest rung it reaches, so eleven places moved up the ladder in two
-   * decisions that were not about risk at all, and the bottom two rungs came
-   * out one place short of half.
+   * folded coverage analysis into a control framework that also *drafts* an
+   * evidence pack a supervisor reads, and the cut handed delivery monitoring's
+   * places to an agreement agent that writes a change through three documents.
+   * A capability is filed at the deepest rung it reaches, so those places
+   * moved up the ladder in decisions that were not about risk at all, and the
+   * bottom two rungs came out one place short of half.
    *
-   * The honest repair is to pin the claim that survived rather than to loosen
-   * the comparison until the old sentence passes — and certainly rather than
-   * to file either capability at its shallower half, which is what the ladder
-   * exists to stop anybody doing. Retrieving still carries more than any other
-   * rung, by a wide margin, and that is the sentence a room needs.
+   * TWO OF DELIVERY MONITORING'S FOUR HAVE SINCE GONE RATHER THAN MOVED, AND
+   * THE ARITHMETIC IS WORTH FOLLOWING.
+   *
+   * Watching a series month after month and instrumenting a close are not
+   * things the agreement agent does, and the two places asking for them are
+   * declared nowhere now — see `touchpoints.test.ts`. So nine places moved up
+   * rather than eleven, out of fifty-nine rather than sixty-one, and the
+   * bottom two rungs are back over half by a single place. Which is precisely
+   * why the assertion below is still the one it was: a majority that one
+   * further declaration anywhere above rung 2 would take away is not a
+   * sentence to put in front of a management team, and loosening or tightening
+   * a comparison to track a figure across the halfway line is how a test stops
+   * meaning anything.
+   *
+   * The claim that survived is pinned instead — and certainly rather than
+   * filing either capability at its shallower half, which is what the ladder
+   * exists to stop anybody doing. Retrieving carries more than any other rung,
+   * by a wide margin, and that is the sentence a room needs.
    */
   test('more of what the environment needs sits on the rung that changes nothing than on any other', () => {
     const places = (rung: number) =>

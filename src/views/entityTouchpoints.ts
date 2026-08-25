@@ -39,11 +39,24 @@ export const touchpoints: Touchpoint[] = [
     place: 'entity-drawer:assurance',
     need: 'Whether what this entity sends, and how far back it goes, is enough to build the thing somebody is asking for — the question a model team asks before a development sample is drawn.',
   },
-  {
-    capabilityId: 'sourcing-agreement-consistency',
-    blockId: 'sourcing',
-    triggerId: 'run',
-    place: 'entity-drawer:history',
-    need: 'That the same close slips every year, rather than that this month was late — nobody is watching the series, so the pattern is found by whoever happens to remember it.',
-  },
+  /*
+    THREE, AND THE FOURTH IS GONE RATHER THAN MOVED.
+
+    A fourth stood here — `entity-drawer:history`: that the same close slips
+    every year, rather than that this month was late. It belonged to *delivery
+    monitoring*, whose own purpose said it watched the arrivals "month after
+    month, with the patterns in it", and the owners did not select delivery
+    monitoring. When the catalogue was cut the place was handed to the
+    sourcing agreement agent, which was the nearest survivor and not the right
+    one: that agent holds one delivery arrangement across the artefacts it is
+    written in, and nothing in that has ever looked at a second month. The
+    sentence about patterns was not carried over with the place, which is the
+    tell.
+
+    So the place is gone, and the strip on the screen still draws the pattern
+    and now says that nothing in the catalogue is being built to watch it. That
+    is what the selection cost, arriving in the one figure this environment
+    says is a fact — and a total that came out of a five-capability cut at
+    exactly the number it went in at was a total being kept level by hand.
+  */
 ]

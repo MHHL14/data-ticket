@@ -48,6 +48,44 @@ describe('touchpoints', () => {
   })
 
   /**
+   * WHAT A CAPABILITY THE OWNERS DID NOT SELECT TAKES AWAY WITH IT.
+   *
+   * When the catalogue was cut to the thirteen, every place a dropped
+   * capability had been declared at was handed to a survivor, and the total
+   * came out at exactly the number it went in at. That is the one outcome the
+   * cut could not honestly produce. If the count of places is a fact rather
+   * than a claim — and it is the only figure in this model nobody in the room
+   * can argue away — then dropping five capabilities has to cost something in
+   * it. A total that does not move is a total that was being kept level.
+   *
+   * Two of the re-homings were the ones that could not be defended. Delivery
+   * monitoring watched a delivery series *month after month, with the patterns
+   * in it*, and that sentence went nowhere: the agreement agent holds one
+   * arrangement across the artefacts it is written in, and nothing in that
+   * watches a series, so `entity-drawer:history` — that the same close slips
+   * every year — was answered by an agent that has never looked at a second
+   * month. `integration-view:lead-time` was worse: how much of a close was
+   * spent waiting and how much computing involves no artefact, no signed scope
+   * and no agreement at all. It landed on a document-drafting agent because it
+   * had nowhere else to go, and it took that agent to eight places and second
+   * place in the whole environment on a build the owners sized M.
+   *
+   * Both screens still draw those figures and both now say plainly that
+   * nothing in the catalogue is being built to answer them — the same move the
+   * integration block already makes about its missing Run action. The absence
+   * is the finding. This pins it, because the cheapest way to make a ranking
+   * look healthy is to hand an orphaned question to whichever survivor is
+   * nearest.
+   */
+  test('a question its capability lost is left unanswered rather than re-homed onto a survivor', () => {
+    const declared = touchpoints.map((touchpoint) => touchpoint.place)
+
+    for (const abandoned of ['entity-drawer:history', 'integration-view:lead-time']) {
+      expect(declared, `${abandoned} was answered by the capability the owners dropped`).not.toContain(abandoned)
+    }
+  })
+
+  /**
    * The first of the two crossings, and the one that needs touchpoints before
    * it can be stated at all: a capability whose initiative owns one block and
    * whose touchpoints land in another. The availability & readiness agent is

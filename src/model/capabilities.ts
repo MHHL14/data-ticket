@@ -298,12 +298,28 @@ export const capabilities: readonly Capability[] = [
     //
     // Its owner puts a figure on it as well as a letter — a benefit of L and
     // between half a million and a million euro of it. The letter is what the
-    // model carries, because every other row carries a letter and a column
-    // where one row is money and twelve are t-shirts cannot be read down.
+    // model carries, because two rows on the owners' sheet are money and the
+    // other eleven are t-shirts, and a column mixing the two cannot be read
+    // down at all.
+    //
+    // AND THE LETTER IS L, WHICH IT HAD NOT BEEN UNTIL THE SHEET WAS ACTUALLY
+    // READ DOWN.
+    //
+    // This row carried XL from before the selection, when the sizes here were
+    // authored rather than collected, and the cut whose whole point was to
+    // reset every size to the owners' sheet left it standing. The proof that
+    // it is wrong is the other money row, further down this file and written
+    // in the same pass: the Data Quality Generator's nought-to-half-a-million
+    // is priced M *because* it is "the band below the availability agent's,
+    // whose owner priced an L at half a million to a million". Two rows
+    // translating one scale, disagreeing about where the scale starts. The
+    // generator's reasoning is the sound half — this is the row that moves.
     build: 'L',
-    materiality: 'XL',
-    // Retrieving. It looks in three places and reports what it found, including the near miss. It changes nothing, and it
-    // carries the highest materiality in the catalogue — which is the ladder's argument in one row.
+    materiality: 'L',
+    // Retrieving. It looks in three places and reports what it found, including the near miss. It changes nothing and
+    // asserts nothing, and its owner still puts half a million to a million euro against it — which is the ladder's
+    // argument in one row. The two rows above it in the materiality column are the intake and the FRIM & BLDM agent,
+    // both a rung deeper and both proposing; this one earns its money without touching anything.
     rung: 1,
     reads: [
       'store',

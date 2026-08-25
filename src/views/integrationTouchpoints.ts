@@ -31,11 +31,30 @@ export const integrationTouchpoints: Touchpoint[] = [
     place: 'integration-view:undocumented',
     need: 'How many of the steps between a register and a published product nobody ever wrote down, and which chains run through one — a count that today means reading the code of every job in the estate.',
   },
-  {
-    capabilityId: 'sourcing-agreement-consistency',
-    blockId: 'integration',
-    triggerId: 'run',
-    place: 'integration-view:lead-time',
-    need: 'How much of a period’s close was spent waiting for a delivery and how much computing. Nothing measures the split, so the whole of the lead time gets attributed to whichever half the room was already discussing.',
-  },
+  /*
+    ONE, AND IT USED TO BE TWO.
+
+    `integration-view:lead-time` stood here — how much of a period's close was
+    spent waiting for a delivery and how much computing. It belonged to
+    *delivery monitoring*, which the owners did not select, and the cut handed
+    it to the sourcing agreement agent along with everything else that
+    capability had declared. It does not belong there and it does not belong
+    anywhere: splitting a close into waiting and computing involves no
+    artefact, no signed scope and no agreement, so there is nothing in it for
+    an agent that holds one arrangement consistent across the documents it is
+    written in. It landed on a drafting agent because it had nowhere else to
+    go, and it was one of the two inherited places that took that agent to
+    eight and to second most needed in the whole environment, on a build its
+    owner sized M.
+
+    The question itself did not stop being real: the bank measures no such
+    split today, which is why a lead time gets attributed whole to whichever
+    half the room was already discussing. What stopped being real is an agent
+    on the selected list that answers it. The period caption still prints the
+    split — this environment derives it from when the deliveries landed and
+    what the runs took — and it now ends by saying, in words, that nothing
+    outside here measures it and nothing on the list is being built to. Which
+    is the finding this block already makes about its missing Run action: a
+    name with no agent behind it is worse than an admitted absence.
+  */
 ]

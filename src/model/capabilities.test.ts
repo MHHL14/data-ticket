@@ -671,7 +671,7 @@ describe('the thirteen, as their owners name them', () => {
       { id: 'one-integrated-workflow', name: 'One integrated workflow', lever: 'automation', build: 'XL', materiality: 'L', submittedBy: 'Willem Klomp' },
       { id: 'intake-agent', name: 'Intake agent', lever: 'ai', build: 'L', materiality: 'XL', submittedBy: 'Willem Klomp' },
       { id: 'frim-bldm-proposal', name: 'FRIM & BLDM agent', lever: 'ai', build: 'L', materiality: 'XL', submittedBy: 'Willem Klomp' },
-      { id: 'availability-readiness', name: 'Availability & readiness agent', lever: 'ai', build: 'L', materiality: 'XL', submittedBy: 'Willem Klomp' },
+      { id: 'availability-readiness', name: 'Availability & readiness agent', lever: 'ai', build: 'L', materiality: 'L', submittedBy: 'Willem Klomp' },
       { id: 'pdm-functional-mapping', name: 'PDM functional mapping agent', lever: 'ai', build: 'L', materiality: 'L', submittedBy: 'Willem Klomp, with Frits' },
     ],
     sourcing: [
@@ -711,6 +711,52 @@ describe('the thirteen, as their owners name them', () => {
       }
     })
   }
+})
+
+/**
+ * THE TWO ROWS THE OWNERS PRICED IN MONEY, READ AGAINST EACH OTHER.
+ *
+ * Eleven of the thirteen carry a letter and two carry a figure: the
+ * availability & readiness agent at half a million to a million, the Data
+ * Quality Generator at nought to half a million. A column where one row is
+ * money and twelve are t-shirts cannot be read down, so both are carried as
+ * letters — and the moment that translation is done by hand in two places it
+ * can be done inconsistently, which is exactly what happened. The generator's
+ * band was translated by reference to the availability agent's — the band
+ * below the one an owner priced at half a million to a million, therefore M —
+ * while the availability agent itself was left at the XL it had been carrying
+ * since before the owners' sheet arrived. One sheet, one scale, two answers.
+ *
+ * The repair is not a bigger letter for the generator, because the reasoning
+ * written beside it is the sound half. It is that the higher of the two bands
+ * is L, and that the lower sits one step under it. Pinned as a relation rather
+ * than as two letters, because two letters is what drifted.
+ */
+describe('the money bands and the letters say the same thing', () => {
+  test('the band an owner priced at half a million to a million is L', () => {
+    expect(capabilityById('availability-readiness').materiality).toBe('L')
+  })
+
+  test('the band below it is one step below it, and never the same letter', () => {
+    const scale = ['S', 'M', 'L', 'XL']
+    const higher = scale.indexOf(capabilityById('availability-readiness').materiality)
+    const lower = scale.indexOf(capabilityById('control-quality-requirements').materiality)
+
+    expect(lower).toBe(higher - 1)
+  })
+
+  /**
+   * And the consequence, which is the part a room hears: the top of the
+   * materiality column is the intake and the FRIM & BLDM agent, both of them
+   * proposing agents in the translation initiative. Not a retrieval agent, and
+   * not two.
+   */
+  test('the catalogue carries exactly two rows at maximum materiality, and they are the owners’ two', () => {
+    expect(capabilities.filter((capability) => capability.materiality === 'XL').map((capability) => capability.id)).toEqual([
+      'intake-agent',
+      'frim-bldm-proposal',
+    ])
+  })
 })
 
 /**
