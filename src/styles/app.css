@@ -862,6 +862,41 @@
   margin-top: var(--space-sm);
 }
 
+/* ------------------------------------------- AND ONE LINE EVERYWHERE ELSE
+   The same note, shortened to the half of it that a reader who came for the
+   screen underneath still has to be told — see `ui/FirstVisit.tsx` for why it
+   shrinks rather than disappears. Same green, same accent bar, same control:
+   what changes is the room it takes.
+
+   A row rather than a stack, and no 78ch limit on it. The sentence and the
+   control do not both fit inside 78 characters, so a narrow box would wrap the
+   button under the line and the note would quietly be two lines tall again —
+   which is the thing it was shortened to stop being.
+
+   Measured in Chrome at a true 1440x900, on a first visit: the 314 pixels of
+   note and margin above the agent list become 68, the 741-pixel list has 786
+   to sit in rather than 540, and the five agents that were below the fold are
+   back on the screen with 45 pixels to spare.
+   ------------------------------------------------------------------------ */
+.firstvisit--brief {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  max-width: none;
+  padding: var(--space-xs) var(--space-md);
+}
+
+.firstvisit__brief {
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+}
+
+/* At the end of the line rather than under it, which is where the room went. */
+.firstvisit--brief .firstvisit__dismiss {
+  margin-top: 0;
+  margin-left: auto;
+}
+
 /* =============================================================== PLACEHOLDER
    What a block shows before it has a screen. Deliberately not styled as a
    warning: an unbuilt block is a statement of where the work is, not a fault,

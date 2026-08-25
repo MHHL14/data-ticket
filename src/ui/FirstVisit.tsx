@@ -1,4 +1,5 @@
 import { CURRENT_PERIOD, periodLabel } from '../model/periods'
+import { isHome } from '../model/destinations'
 import { useState } from 'react'
 import type { ViewState } from '../routes'
 
@@ -23,6 +24,30 @@ import type { ViewState } from '../routes'
  * component, because "after that, never again" has to survive a reload, and a
  * second visit that opened with the same explanation would be the environment
  * failing to remember the one thing the visitor told it.
+ *
+ * **THE WHOLE OF IT ON THE FRONT DOOR, ONE LINE EVERYWHERE ELSE.**
+ *
+ * All of the above is worth 290 pixels on the screen a visitor lands on. It is
+ * not worth 290 pixels on top of a screen they came to read: 314 of note and
+ * its margin over 741 of agent list, in the 854 pixels an untouched 1440x900
+ * browser leaves for the estate, put five of the twelve agents below the fold
+ * — on a first visit, which is the state every shared link produces for its
+ * first reader. The
+ * screen that is supposed to say what a person can do here said it about seven
+ * twelfths of the work.
+ *
+ * The tempting fix is to show the note on the front door alone, and it is the
+ * wrong one. **A deep link is a normal way to share this.** Somebody sends the
+ * agent list, or a chain, or a single drawer; the reader who opens it never
+ * passes the front door, and a screen full of percentages with nothing saying
+ * they were invented is precisely the failure this note exists to prevent. So
+ * it never disappears — it gets out of the way. Away from the front door it is
+ * one line and the way to put it away: the load-bearing half of the note, in a
+ * sentence written for that job rather than cut off the front of the paragraph
+ * above, because a truncation reads as a fragment and this is the first thing
+ * a stranger reads. One line and one control, and nothing else — a link back
+ * to the full explanation would be how a one-line note becomes a three-line
+ * one, and the rule on every screen here is to cut elements, not words.
  */
 
 export const WELCOME_KEY = 'fr-data-ecosystem:welcomed'
@@ -91,6 +116,18 @@ const STARTS: { label: string; says: string; go: (view: ViewState) => ViewState 
   },
 ]
 
+/**
+ * The front door, and nothing reached from it.
+ *
+ * The provenance page is not the front door either, and that is deliberate
+ * rather than an oversight of the flag: it is a screen a visitor chose to open
+ * and is already reading, so it is in exactly the position of every other
+ * screen here — something they came for, with the note above it.
+ */
+function isFrontDoor(view: ViewState): boolean {
+  return isHome(view.destination) && !view.about
+}
+
 export function FirstVisit({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
   const [welcomed, setWelcomed] = useState(hasBeenWelcomed)
   if (welcomed) return null
@@ -99,6 +136,24 @@ export function FirstVisit({ view, onChange }: { view: ViewState; onChange: (nex
     rememberWelcome()
     setWelcomed(true)
   }
+
+  if (!isFrontDoor(view))
+    return (
+      /*
+        The same note, and it says so: the same green, the same accent bar, the
+        same control, so that a reader who met the whole of it on the front door
+        recognises what has shrunk rather than meeting a second thing. No
+        heading, because a heading over a single sentence is a label on a label.
+      */
+      <section className="firstvisit firstvisit--brief" data-testid="first-visit" role="note">
+        <p className="firstvisit__brief" data-testid="first-visit-brief">
+          <strong>Every figure in here is invented</strong> — the structure is real, the numbers are not.
+        </p>
+        <button className="button button--quiet firstvisit__dismiss" type="button" onClick={dismiss}>
+          Start looking — don’t show this again
+        </button>
+      </section>
+    )
 
   return (
     /*

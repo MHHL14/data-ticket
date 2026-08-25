@@ -11,7 +11,7 @@ import { capabilityById } from '../model/capabilities'
 import { AgentName } from './icons'
 import { registerById } from '../model/registers'
 import { isPeriod, periodLabel, periods, type Period } from '../model/periods'
-import { periodAsked, type ViewState } from '../routes'
+import { asksAPeriod, periodAsked, type ViewState } from '../routes'
 import { useSession } from './SessionContext'
 import { AgentRun } from './AgentRun'
 import { SuggestionRow } from './SuggestionRow'
@@ -400,7 +400,24 @@ export function Action({
               <AgentName capabilityId={agent.capabilityId} />
             </span>
           ))}
-          . What comes back is {action.returns}.
+          . What comes back is {action.returns}
+          {/*
+            AND WHERE THE QUESTION HAS NO MONTH IN IT, THE ANSWER SAYS WHICH
+            CLOSE IT WAS COUNTED AT.
+
+            Run and Prove ask a month and draw the control that asks it, so the
+            month is on the screen and in the sentence a reader hears when they
+            read the control aloud. Explore and Change ask none — what *is* is
+            not a question about a month — and every figure they come back with
+            is still counted at the latest close. Until now those screens named
+            it nowhere: the only month on them came from the first-visit note
+            above, which is to say a reader who had dismissed it once, or who
+            came back tomorrow, was left to work out which close a figure
+            belonged to from a control that is not there. The rule in
+            `routes.ts` has always said such a screen names the close in its own
+            sentence; this is that sentence.
+          */}
+          {asksAPeriod(view) ? '.' : `, as at ${periodLabel(periodAsked(view))}.`}
           {/*
             AND WHERE PART OF IT HAS NOBODY BEHIND IT, THAT IS SAID HERE RATHER
             THAN DISCOVERED HALFWAY DOWN.
