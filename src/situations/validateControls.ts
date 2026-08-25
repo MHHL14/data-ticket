@@ -4,8 +4,8 @@ import { attributeById } from '../model/attributes'
 import { controlById, controlsForAttribute, regimeLabel } from '../model/controls'
 import { entityById } from '../model/entities'
 import { lineageNodeId } from '../model/nodeIds'
-import { periodLabel } from '../model/periods'
-import { controlOptions, LAST_PERIOD, one } from '../actions/shared'
+import { periodLabel, type Period } from '../model/periods'
+import { controlOptions, LAST_PERIOD, listOf, one } from '../actions/shared'
 import { carrying, knownBy } from './shared'
 
 /**
@@ -120,7 +120,8 @@ export const validateControls: Runnable = {
           ]
 
           return {
-            found: `${pack.passed} passed, ${pack.deviated} deviated, ${pack.notRun} could not run at ${periodLabel(period)}`,
+            /* Only the outcomes anything actually landed in: *0 deviated, 0 could not run* is the clean pack read as two absences. */
+            found: ranAt(pack, period),
             headline: `${regimeLabel(control.regime)} over ${pack.attributeName}, read at ${periodLabel(period)}. For a supervisor this pack is not the deliverable: the inspection team has a right to the systems and derives the figure again itself.`,
             rows,
             hands: handedOn(
@@ -164,8 +165,16 @@ export const validateControls: Runnable = {
           )
 
           return {
-            found: `${assurance.rules} checks in force, ${assurance.deviations} deviations at that close`,
-            headline: `${assurance.rules} ${assurance.rules === 1 ? 'check stood' : 'checks stood'} over this at ${periodLabel(period)}, and ${assurance.controls} ${assurance.controls === 1 ? 'control claims' : 'controls claim'} it — ${assurance.evidenced} of those with a pack actually assembled.`,
+            found: `${assurance.rules} ${assurance.rules === 1 ? 'check' : 'checks'} in force, ${
+              assurance.deviations === 0
+                ? 'and nothing deviated at that close'
+                : `${assurance.deviations} ${assurance.deviations === 1 ? 'deviation' : 'deviations'} at that close`
+            }`,
+            headline: `${assurance.rules} ${assurance.rules === 1 ? 'check stood' : 'checks stood'} over this at ${periodLabel(period)}, and ${assurance.controls} ${assurance.controls === 1 ? 'control claims' : 'controls claim'} it — ${
+              assurance.evidenced === 0
+                ? 'not one of them with a pack actually assembled'
+                : `${assurance.evidenced} of those with a pack actually assembled`
+            }.`,
             rows:
               rows.length > 0
                 ? rows
@@ -217,13 +226,33 @@ export const validateControls: Runnable = {
           const broken = rows.filter((row) => row.standing === 'uncited').length
 
           return {
-            found: `${rows.length} chains walked, ${broken} with a step nobody wrote down`,
+            found: `${rows.length} ${rows.length === 1 ? 'chain' : 'chains'} walked, ${
+              broken === 0 ? 'and every step of them is written down' : `${broken} with a step nobody wrote down`
+            }`,
             rows,
           }
         },
       },
     ],
   }),
+}
+
+/**
+ * What the month's runs under this control did, as a line naming only the
+ * outcomes anything landed in.
+ *
+ * A pack where everything passed is the good pack, and it used to read *13
+ * passed, 0 deviated, 0 could not run* — the finding buried between two counts
+ * of nothing.
+ */
+function ranAt(pack: { passed: number; deviated: number; notRun: number }, period: Period): string {
+  const said = listOf([
+    pack.passed === 0 ? null : `${pack.passed} passed`,
+    pack.deviated === 0 ? null : `${pack.deviated} deviated`,
+    pack.notRun === 0 ? null : `${pack.notRun} could not run`,
+  ])
+
+  return said === '' ? `nothing ran at ${periodLabel(period)}` : `${said} at ${periodLabel(period)}`
 }
 
 /** The elements the control being evidenced stands over, out of the parcel. */

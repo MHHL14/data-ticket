@@ -4,7 +4,7 @@ import { attributeById } from '../model/attributes'
 import { termById } from '../model/terms'
 import { useCases } from '../model/useCases'
 import { periodLabel } from '../model/periods'
-import { attributeOptions, LAST_PERIOD, many, one } from '../actions/shared'
+import { attributeOptions, LAST_PERIOD, listOf, many, one } from '../actions/shared'
 import { carrying, knownBy, population } from './shared'
 
 /**
@@ -135,7 +135,12 @@ export const changeAUseCase: Runnable = {
           const added = many(answers, 'added').filter((id) => delta.added.includes(id))
 
           return {
-            found: `${delta.unaffected.length} untouched, ${delta.reexamine.length} to re-examine, ${added.length} newly asked for`,
+            found:
+              listOf([
+                delta.unaffected.length === 0 ? null : `${delta.unaffected.length} untouched`,
+                delta.reexamine.length === 0 ? null : `${delta.reexamine.length} to re-examine`,
+                added.length === 0 ? null : `${added.length} newly asked for`,
+              ]) || 'nothing moves',
             headline: delta.says,
             rows,
             hands: handedOn(
@@ -181,10 +186,15 @@ export const changeAUseCase: Runnable = {
 
             return {
               id: `term:${item.id}`,
+              /* Where the attribute and the lexicon term are one name there is no mapping to state, so the row states what there is. */
               says:
                 term === null
                   ? `${attribute.name} is in the store under no lexicon term, so this change settles nothing about what it means.`
-                  : `${attribute.name} reads ${term.name}, ${
+                  : `${
+                      term.name === attribute.name
+                        ? `${attribute.name} carries the lexicon term of its own name`
+                        : `${attribute.name} reads ${term.name}`
+                    }, ${
                       estate.approvedAsAt(term, period) ? 'agreed and in force' : 'proposed and not yet agreed'
                     } as at ${periodLabel(period)}. ${item.says[DELTA[2]] === NEWLY_ASKED ? 'It arrives with this change.' : 'It was already here and moves with it.'}`,
               proposal: null,
@@ -257,12 +267,16 @@ export const changeAUseCase: Runnable = {
 
           const regulatory = (delta?.downstream ?? []).filter((row) => row.regulatory).length
 
+          /* *0 of them regulatory* is the good news said as a nought; said in the positive it is the same fact and reads. */
+          const regulatoryClause =
+            regulatory === 0 ? 'none of them regulatory' : `${regulatory} of them regulatory`
+
           return {
-            found: `${rows.length} things downstream, ${regulatory} of them regulatory`,
+            found: `${rows.length} ${rows.length === 1 ? 'thing' : 'things'} downstream, ${regulatoryClause}`,
             headline:
               rows.length === 0
                 ? undefined
-                : `${rows.length} ${rows.length === 1 ? 'thing' : 'things'} downstream of what this change adds, ${regulatory} of them regulatory.`,
+                : `${rows.length} ${rows.length === 1 ? 'thing' : 'things'} downstream of what this change adds, ${regulatoryClause}.`,
             rows,
           }
         },
@@ -302,7 +316,11 @@ export const changeAUseCase: Runnable = {
           const tally = tallyOf(rows)
 
           return {
-            found: `${rows.length} read at ${periodLabel(period)}, ${tally.sourcing} of them needing a delivery agreement`,
+            found: `${rows.length} read at ${periodLabel(period)}, ${
+              tally.sourcing === 0
+                ? 'none of them needing a delivery agreement'
+                : `${tally.sourcing} of them needing a delivery agreement`
+            }`,
             rows,
           }
         },

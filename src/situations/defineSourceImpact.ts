@@ -112,7 +112,13 @@ export const defineSourceImpact: Runnable = {
           )
 
           return {
-            found: `${impact.attributes.length} attributes, ${impact.reports.length} reports, ${impact.regulatoryCount} of them regulatory`,
+            found: `${impact.attributes.length} ${impact.attributes.length === 1 ? 'attribute' : 'attributes'}, ${
+              impact.reports.length === 0
+                ? 'and no report among them'
+                : `${impact.reports.length} ${impact.reports.length === 1 ? 'report' : 'reports'}, ${
+                    impact.regulatoryCount === 0 ? 'none of them regulatory' : `${impact.regulatoryCount} of them regulatory`
+                  }`
+            }`,
             headline: impact.says,
             rows,
             hands: handedOn(
@@ -177,7 +183,9 @@ export const defineSourceImpact: Runnable = {
           const broken = walked.filter((entry) => entry.walk.breaks.length > 0).length
 
           return {
-            found: `${walked.length} paths walked, ${broken} of them with a break in them`,
+            found: `${walked.length} ${walked.length === 1 ? 'path' : 'paths'} walked, ${
+              broken === 0 ? 'and not one of them breaks' : `${broken} of them with a break in them`
+            }`,
             rows,
             hands: handedOn(
               'attributes whose path was walked',
@@ -248,7 +256,9 @@ export const defineSourceImpact: Runnable = {
           const drifting = scope.filter((entityId) => estate.agreementDrift(entityId, period).length > 0).length
 
           return {
-            found: `${scope.length} supplier ${scope.length === 1 ? 'arrangement' : 'arrangements'} read, ${drifting} already inconsistent`,
+            found: `${scope.length} supplier ${scope.length === 1 ? 'arrangement' : 'arrangements'} read, ${
+              drifting === 0 ? 'and every one of them internally consistent' : `${drifting} already inconsistent`
+            }`,
             rows,
           }
         },

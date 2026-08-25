@@ -146,12 +146,19 @@ export const reconcileTwoReports: Runnable = {
 
           const parted = compared.filter((entry) => entry.parted !== null)
 
+          /* Two reports agreeing on everything they share is the good ending, and it is not *0 of them read two ways*. */
+          const nowhere = `and no validation rule anywhere links these two reports, so this comparison is the bank's own control and nobody else's`
+
           return {
-            found: `${shared.length} shared terms, ${parted.length} of them read two ways`,
+            found: `${shared.length} shared ${shared.length === 1 ? 'term' : 'terms'}, ${
+              parted.length === 0 ? 'and none of them read two ways' : `${parted.length} of them read two ways`
+            }`,
             headline:
               shared.length === 0
                 ? undefined
-                : `${shared.length} terms are asked for by both. ${parted.length} of them are read differently — and no validation rule anywhere links these two reports, so this comparison is the bank's own control and nobody else's.`,
+                : parted.length === 0
+                  ? `${shared.length} terms are asked for by both, and the two read every one of them the same way — ${nowhere}.`
+                  : `${shared.length} terms are asked for by both. ${parted.length} of them ${parted.length === 1 ? 'is' : 'are'} read differently — ${nowhere}.`,
             rows,
             hands: handedOn(
               'terms the two read differently',
@@ -206,7 +213,9 @@ export const reconcileTwoReports: Runnable = {
           )
 
           return {
-            found: `${rows.length} chains walked behind ${disputed(given).length} disputed terms`,
+            found: `${rows.length} ${rows.length === 1 ? 'chain' : 'chains'} walked behind ${disputed(given).length} disputed ${
+              disputed(given).length === 1 ? 'term' : 'terms'
+            }`,
             rows,
             hands: handedOn(
               'terms whose chains were walked',
@@ -254,7 +263,7 @@ export const reconcileTwoReports: Runnable = {
           })
 
           return {
-            found: `${rows.length} ${rows.length === 1 ? 'reading' : 'readings'} to settle`,
+            found: rows.length === 0 ? 'no reading left to settle' : `${rows.length} ${rows.length === 1 ? 'reading' : 'readings'} to settle`,
             rows,
           }
         },

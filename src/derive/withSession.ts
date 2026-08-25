@@ -106,7 +106,7 @@ import {
   requirementProposalById,
   requirementProposals,
 } from './intake'
-import { changeImpact, deltaFor, impactOrigins, isRegulatory } from './change'
+import { changeImpact, deltaFor, impactOrigins, isRegulatory, reaches } from './change'
 import { acts, handovers, takingOn } from './decided'
 import {
   deviationId,
@@ -1169,7 +1169,13 @@ export function estateWith(session: Session): Estate {
         ...impact,
         reports,
         regulatoryCount,
-        says: `${impact.attributes.length} attributes, ${impact.products.length} data products, ${impact.dataSets.length} consumer data sets and ${reports.length} reports, ${regulatoryCount} of them regulatory.`,
+        says: reaches(
+          impact.attributes.length,
+          impact.products.length,
+          impact.dataSets.length,
+          reports.length,
+          regulatoryCount,
+        ),
       }
     },
 

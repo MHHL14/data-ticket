@@ -8,7 +8,7 @@ import { lineageNodeId } from '../model/nodeIds'
 import { periodLabel, type Period } from '../model/periods'
 import type { QualitySummary } from '../derive/quality'
 import type { Estate } from '../derive/withSession'
-import { LAST_PERIOD, one } from '../actions/shared'
+import { LAST_PERIOD, listOf, one } from '../actions/shared'
 import { carrying, chosenMany, knownBy } from './shared'
 
 /**
@@ -144,9 +144,34 @@ export const performAQualityCheck: Runnable = {
             notes: [],
           }))
 
+          /*
+            THE CLEAN MONTH IS AN ANSWER, AND IT IS NOT THREE NOUGHTS.
+
+            *N checks ran, 0 deviated, 0 could not run* is the good month
+            written as two counts of nothing, and it reads as though the line
+            had been generated rather than said. Each of the three is left out
+            where it is empty, and where everything is empty the sentence says
+            the one thing that is true instead.
+          */
+          const ran = listOf([
+            `${summary.checked} ${summary.checked === 1 ? 'check' : 'checks'} ran`,
+            summary.deviated === 0 ? null : `${summary.deviated} deviated`,
+            summary.notRun === 0 ? null : `${summary.notRun} could not run`,
+          ])
+
+          const notRunSays =
+            'an entity that was not delivering did not fail, it did not run'
+
           return {
-            found: `${summary.checked} checks ran, ${summary.deviated} deviated, ${summary.notRun} could not run`,
-            headline: `${summary.deviated} of ${summary.checked} checks that ran at ${periodLabel(period)} deviated. ${summary.notRun} could not run at all — an entity that was not delivering did not fail, it did not run.`,
+            found: summary.deviated === 0 && summary.notRun === 0 ? `${ran}, and every one of them passed` : ran,
+            headline:
+              summary.deviated === 0
+                ? `Every one of the ${summary.checked} checks that ran at ${periodLabel(period)} passed.${
+                    summary.notRun === 0 ? '' : ` ${summary.notRun} could not run at all — ${notRunSays}.`
+                  }`
+                : `${summary.deviated} of ${summary.checked} checks that ran at ${periodLabel(period)} deviated.${
+                    summary.notRun === 0 ? '' : ` ${summary.notRun} could not run at all — ${notRunSays}.`
+                  }`,
             rows: [...rows, ...couldNotRun],
             hands: handedOn(
               'attributes a check fell on',
@@ -221,7 +246,10 @@ export const performAQualityCheck: Runnable = {
           ).length
 
           return {
-            found: `${covered} of ${rows.length} breaks were already covered by a check in force`,
+            found:
+              covered === 0
+                ? `not one of ${rows.length} ${rows.length === 1 ? 'break was' : 'breaks was'} already covered by a check in force`
+                : `${covered} of ${rows.length} ${rows.length === 1 ? 'break was' : 'breaks were'} already covered by a check in force`,
             rows,
           }
         },
@@ -272,7 +300,9 @@ export const performAQualityCheck: Runnable = {
           const broken = rows.filter((row) => row.standing === 'uncited').length
 
           return {
-            found: `${rows.length} chains walked back, ${broken} of them with a step nobody wrote down`,
+            found: `${rows.length} ${rows.length === 1 ? 'chain' : 'chains'} walked back, ${
+              broken === 0 ? 'and every step of them is written down' : `${broken} of them with a step nobody wrote down`
+            }`,
             rows,
           }
         },

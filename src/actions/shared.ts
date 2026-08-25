@@ -17,6 +17,28 @@ import { periods } from '../model/periods'
  * the second one would be the one somebody demonstrated from.
  */
 
+/**
+ * THE CLAUSES THAT ARE ABOUT SOMETHING, AS ONE ENGLISH LIST.
+ *
+ * A summary line is a handful of counts, and the ones that come back at nought
+ * are counts of nothing: *"1 of these are usable tomorrow, 5 need a decision,
+ * and 0 need a delivery agreement"* spends a reader's attention on a clause
+ * that turns out to be about no rows at all, and the third time that happens
+ * they stop reading the line. So a caller writes each clause and passes `null`
+ * where there is nothing to say, and what comes back is only what is left —
+ * joined the way somebody would say it out loud, with an *and* before the last.
+ *
+ * Empty is empty rather than a sentence about emptiness: a line with no clauses
+ * left in it has nothing to print, and the caller decides what stands in its
+ * place, because *nothing was asked about* and *everything came back clean* are
+ * different findings and only the caller knows which one it is holding.
+ */
+export function listOf(clauses: readonly (string | null | undefined)[]): string {
+  const said = clauses.filter((clause): clause is string => clause !== null && clause !== undefined && clause !== '')
+  if (said.length <= 1) return said[0] ?? ''
+  return `${said.slice(0, -1).join(', ')} and ${said[said.length - 1]}`
+}
+
 /** Every article in the library, grouped by the document it sits in. */
 export function articleOptions(): FieldOption[] {
   return library.flatMap((document) =>

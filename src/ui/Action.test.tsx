@@ -1142,3 +1142,62 @@ describe('a result block with no agent behind it', () => {
     )
   })
 })
+
+/**
+ * A CONTROL IS AS WIDE AS WHAT IT ARRIVES HOLDING.
+ *
+ * *Internal management reportin*. *Internal credit risk MI — concentratio*.
+ * *…the concentration limits, monthl*. Three controls on the first screen of
+ * the longest chain, each cut mid-word by its own box — and on a form whose
+ * whole argument is that everything below the button was derived from exactly
+ * what is above it, a question you cannot read is the worst place in the
+ * environment to save a hundred pixels.
+ *
+ * Every one of them was a box laid out at a fixed width with the content put in
+ * afterwards, so the fix is the other way round: the room a field takes is
+ * counted from the longest thing that field has to show — its placeholder, or
+ * the longest option in its list — and the stylesheet lays it out from that.
+ * Pinned as a number rather than as a rendering, because jsdom has no layout:
+ * what is checked is that the figure the component hands the stylesheet is
+ * genuinely large enough for the text underneath it.
+ */
+describe('a field is sized from what it has to show', () => {
+  /** Everything one field must be able to display without cutting: its placeholder and every option. */
+  function mustShow(field: HTMLElement): string[] {
+    const shown: string[] = []
+    for (const box of Array.from(field.querySelectorAll('input, textarea'))) {
+      const placeholder = box.getAttribute('placeholder')
+      if (placeholder !== null) shown.push(placeholder)
+    }
+    for (const option of Array.from(field.querySelectorAll('option'))) shown.push(option.textContent ?? '')
+    return shown
+  }
+
+  test('no control is asked to hold more than it was given room for', () => {
+    const declared = ACTIONS.find((action) => action.id === 'derive-data-requirements')!
+    show(declared as Declared)
+
+    const fields = Array.from(document.querySelectorAll<HTMLElement>('.action__field'))
+    expect(fields.length).toBeGreaterThan(0)
+
+    let checked = 0
+    for (const field of fields) {
+      const room = field.style.getPropertyValue('--field-ch')
+      const shown = mustShow(field)
+      /* A field of chips has neither, and takes the whole line anyway. */
+      if (shown.length === 0) continue
+
+      const longest = shown.reduce((most, text) => Math.max(most, text.length), 0)
+      /* A paragraph in a textarea wraps rather than clipping, and is not asked to fit on one line. */
+      if (field.querySelector('textarea') !== null) continue
+
+      checked += 1
+      expect(room, `${field.textContent?.slice(0, 40)} — ${longest} characters to show`).not.toBe('')
+      expect(Number.parseInt(room, 10), `${shown.find((text) => text.length === longest)}`).toBeGreaterThanOrEqual(
+        longest,
+      )
+    }
+
+    expect(checked).toBeGreaterThan(0)
+  })
+})

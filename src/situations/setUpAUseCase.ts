@@ -3,7 +3,7 @@ import { chainRun, handedOn, type ChainInput } from '../model/chain'
 import { attributeById } from '../model/attributes'
 import { termById } from '../model/terms'
 import { periodLabel } from '../model/periods'
-import { many } from '../actions/shared'
+import { listOf, many } from '../actions/shared'
 import { deriveDataRequirements } from '../actions/deriveDataRequirements'
 import { carrying, chosen, knownBy, named, population } from './shared'
 
@@ -115,12 +115,29 @@ export const setUpAUseCase: Runnable = {
             ]
           })
 
+          /*
+            *The rest* were nought of them, and it still had a clause of its own
+            — *6 can be cited to a clause; the rest rest on your own words and
+            say so*, over six rows all of which are cited. A count of nought is
+            said in the positive here or it is not said: every one of them, or
+            not one of them, or the two numbers where both are real.
+          */
+          const uncited = derived.length - citable
+
           return {
-            found: `${derived.length} data ${derived.length === 1 ? 'requirement' : 'requirements'}, ${citable} of them citable down to an article`,
+            found: `${derived.length} data ${derived.length === 1 ? 'requirement' : 'requirements'}, ${
+              uncited === 0 ? 'every one of them citable' : `${citable} of them citable`
+            } down to an article`,
             headline:
               derived.length === 0
                 ? undefined
-                : `${derived.length} ${derived.length === 1 ? 'row' : 'rows'} out of what you supplied. ${citable} can be cited to a clause; the rest rest on your own words and say so.`,
+                : `${derived.length} ${derived.length === 1 ? 'row' : 'rows'} out of what you supplied. ${
+                    uncited === 0
+                      ? 'Every one of them can be cited to a clause.'
+                      : citable === 0
+                        ? `Not one of them can be cited to a clause: ${uncited === 1 ? 'it rests' : 'they rest'} on your own words and ${uncited === 1 ? 'says' : 'say'} so.`
+                        : `${citable} can be cited to a clause; the other ${uncited} ${uncited === 1 ? 'rests' : 'rest'} on your own words and ${uncited === 1 ? 'says' : 'say'} so.`
+                  }`,
             rows,
             hands: handedOn('requirements', [...FROM_INTAKE], passed),
           }
@@ -148,10 +165,27 @@ export const setUpAUseCase: Runnable = {
 
             return {
               id: `term:${attributeId}`,
+              /*
+                *X reads X* IS NOT A SENTENCE, IT IS A COLLAPSED ONE.
+
+                The clause earns its place where the attribute in the store and
+                the term in the lexicon are two different names — that is the
+                mapping, and it is what this agent is for. Where they are one
+                name there is nothing being read as anything else, and saying it
+                anyway put four rows of *Collateral value at reporting date
+                reads Collateral value at reporting date* on the block, which is
+                how the two rows that did say something got read as more of the
+                same. So the identical case says the thing that is actually true
+                about it and the rest of the row goes on unchanged.
+              */
               says:
                 term === null
                   ? `${attribute.name} arrives in the store and no lexicon term names it. The attribute is the only thing there is; the meaning has never been settled by anybody.`
-                  : `${attribute.name} reads ${term.name}${attribute.derived ? ', which is computed rather than delivered' : ''}. ${
+                  : `${
+                      term.name === attribute.name
+                        ? `${attribute.name} carries the lexicon term of its own name${attribute.derived ? ', and is computed rather than delivered' : ''}.`
+                        : `${attribute.name} reads ${term.name}${attribute.derived ? ', which is computed rather than delivered' : ''}.`
+                    } ${
                       estate.approvedAsAt(term, period)
                         ? 'The wording is agreed and in force.'
                         : 'The wording is proposed and nobody has agreed it yet.'
@@ -225,12 +259,24 @@ export const setUpAUseCase: Runnable = {
                 : [],
           }))
 
+          /* A nought inside a double negative is a reader unpicking *0 of those have no check* twice to be told nothing is wrong. */
+          const unwatched = critical.filter((row) => row.rules.length === 0).length
+
           return {
-            found: `${critical.length} of ${controls.length} rows are critical data elements`,
+            found:
+              critical.length === 0
+                ? `not one of ${controls.length} rows is a critical data element`
+                : `${critical.length} of ${controls.length} rows are critical data elements`,
             headline:
               controls.length === 0
                 ? undefined
-                : `${critical.length} of ${controls.length} rows are critical, and ${critical.filter((row) => row.rules.length === 0).length} of those have no quality check standing over them today.`,
+                : critical.length === 0
+                  ? `Not one of these ${controls.length} rows is registered as a critical data element.`
+                  : `${critical.length} of ${controls.length} rows are critical, and ${
+                      unwatched === 0
+                        ? `every one of those has a quality check standing over it today`
+                        : `${unwatched} of those ${unwatched === 1 ? 'has' : 'have'} no quality check standing over ${unwatched === 1 ? 'it' : 'them'} today`
+                    }.`,
             rows,
           }
         },
@@ -297,19 +343,32 @@ export const setUpAUseCase: Runnable = {
 
           const tally = tallyOf(rows)
 
+          /*
+            Only the answers anything actually came back in. *0 need a delivery
+            agreement* is a clause about no rows at all, and the three-way split
+            is at its most useful when two of the three are absent — that is the
+            whole finding.
+          */
+          const costs = listOf([
+            tally.ready === 0 ? null : `${tally.ready} usable tomorrow`,
+            tally.decide === 0 ? null : `${tally.decide} needing a decision`,
+            tally.sourcing === 0 ? null : `${tally.sourcing} needing a delivery agreement`,
+          ])
+
+          const reading = listOf([
+            tally.ready === 0 ? null : `${tally.ready} ${tally.ready === 1 ? 'is' : 'are'} usable tomorrow`,
+            tally.decide === 0 ? null : `${tally.decide} ${tally.decide === 1 ? 'needs' : 'need'} a decision`,
+            tally.sourcing === 0
+              ? null
+              : `${tally.sourcing} ${tally.sourcing === 1 ? 'needs' : 'need'} a delivery agreement`,
+          ])
+
           return {
-            found:
-              availability === null
-                ? 'nothing to ask about'
-                : `${tally.ready} usable tomorrow, ${tally.decide} needing a decision, ${tally.sourcing} needing a delivery agreement`,
+            found: availability === null || costs === '' ? 'nothing to ask about' : costs,
             headline:
-              availability === null
+              availability === null || reading === ''
                 ? undefined
-                : `${tally.ready} of these ${tally.ready === 1 ? 'is' : 'are'} usable tomorrow, ${tally.decide} ${
-                    tally.decide === 1 ? 'needs' : 'need'
-                  } a decision, and ${tally.sourcing} ${
-                    tally.sourcing === 1 ? 'needs' : 'need'
-                  } a delivery agreement. Counted over ${named(counted)}, on the ${chosen(known, 'consolidation-basis')} perimeter.`,
+                : `${reading} — counted over ${named(counted)}, on the ${chosen(known, 'consolidation-basis')} perimeter.`,
             rows,
           }
         },

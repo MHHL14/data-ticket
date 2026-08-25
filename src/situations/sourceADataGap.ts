@@ -118,13 +118,29 @@ export const sourceADataGap: Runnable = {
           }))
 
           const gaps = read.filter((entry) => entry.takes !== 'usable')
+          const athome = read.length - gaps.length
+          const over = `${scope.length} ${scope.length === 1 ? 'entity' : 'entities'}`
 
+          /*
+            Both halves of this reach nought and both used to print it: *0 of 2
+            cannot be answered at home*, and *0 are not, and only those go on* —
+            a sentence promising that a set of nothing goes on to the next
+            agent. Each end is said in the positive instead, which is also the
+            answer a reader wants: everything is here, or none of it is.
+          */
           return {
-            found: `${gaps.length} of ${read.length} cannot be answered at home`,
+            found:
+              gaps.length === 0
+                ? `all ${read.length} can be answered at home`
+                : `${gaps.length} of ${read.length} cannot be answered at home`,
             headline:
               read.length === 0
                 ? undefined
-                : `${read.length - gaps.length} of ${read.length} are already answerable over ${scope.length} ${scope.length === 1 ? 'entity' : 'entities'}. ${gaps.length} are not, and only those go on.`,
+                : gaps.length === 0
+                  ? `All ${read.length} of these are already answerable over ${over}, so nothing goes on from here.`
+                  : athome === 0
+                    ? `Not one of these ${read.length} can be answered over ${over}, so all of them go on.`
+                    : `${athome} of ${read.length} are already answerable over ${over}. The other ${gaps.length} ${gaps.length === 1 ? 'is' : 'are'} not, and only those go on.`,
             rows,
             /*
               THE PARCEL IS THE GAP, WHICH IS WHAT MAKES THE NEXT CONDITION
@@ -196,7 +212,10 @@ export const sourceADataGap: Runnable = {
           const registered = found.filter((entry) => entry.golden.status === 'registered').length
 
           return {
-            found: `${registered} of ${found.length} already have a register of record`,
+            found:
+              registered === 0
+                ? `not one of ${found.length} has a register of record`
+                : `${registered} of ${found.length} already ${registered === 1 ? 'has' : 'have'} a register of record`,
             rows,
             hands: handedOn(
               'data with a source to agree',
@@ -264,11 +283,16 @@ export const sourceADataGap: Runnable = {
           const toSign = drafted.filter((entry) => entry.amendment !== null).length
 
           return {
-            found: `${toSign} of ${drafted.length} ${drafted.length === 1 ? 'agreement' : 'agreements'} would have to change`,
+            found:
+              toSign === 0
+                ? `not one of ${drafted.length} ${drafted.length === 1 ? 'agreement' : 'agreements'} would have to change`
+                : `${toSign} of ${drafted.length} ${drafted.length === 1 ? 'agreement' : 'agreements'} would have to change`,
             headline:
               drafted.length === 0
                 ? undefined
-                : `${toSign} of ${drafted.length} supplier arrangements would change from ${periodLabel(period)}. None of it is signed here: what a decision does is put the draft on a desk.`,
+                : toSign === 0
+                  ? `Every one of these ${drafted.length} supplier arrangements already provides for what came through, so there is nothing here to sign.`
+                  : `${toSign} of ${drafted.length} supplier arrangements would change from ${periodLabel(period)}. None of it is signed here: what a decision does is put the draft on a desk.`,
             rows,
           }
         },

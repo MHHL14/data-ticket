@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import type {
   ActionField,
   ActionKnows,
@@ -1188,7 +1188,15 @@ function KnownField({
   }
 
   return (
-    <div className="action__field">
+    <div
+      className="action__field"
+      /* The same rule as the asked fields: a registered answer is shown back whole or it is not shown back. */
+      style={
+        {
+          '--field-ch': `${field.kind === 'dropdown' || field.kind === 'measure' ? roomFor(options.map((option) => option.label), ARROW) : NARROWEST}ch`,
+        } as CSSProperties
+      }
+    >
       <label className="action__field-label" htmlFor={id}>
         {label}
       </label>
@@ -1343,7 +1351,7 @@ function Field({
   }
 
   return (
-    <Labelled field={field} id={id}>
+    <Labelled field={field} id={id} room={roomOf(field)}>
       {field.kind === 'longtext' ? (
         <textarea
           className="proposal__field"
@@ -1390,6 +1398,19 @@ function Field({
   )
 }
 
+/**
+ * The room one asked field needs: a box holds its placeholder, a list holds its
+ * longest option, and a paragraph wraps rather than cutting so it keeps the
+ * width every field had before.
+ */
+function roomOf(field: ActionField): number {
+  if (field.kind === 'longtext') return NARROWEST
+  if (field.kind === 'choice' || field.kind === 'period') {
+    return roomFor([field.placeholder, ...optionsFor(field).map((option) => option.label)], ARROW)
+  }
+  return roomFor([field.placeholder])
+}
+
 /** The record's own months, where a field asks for one. Never a free-text date. */
 function optionsFor(field: ActionField): { value: string; label: string }[] {
   if (field.kind === 'period') {
@@ -1398,9 +1419,55 @@ function optionsFor(field: ActionField): { value: string; label: string }[] {
   return field.options?.() ?? []
 }
 
-function Labelled({ field, id, children }: { field: ActionField; id: string; children: ReactNode }) {
+/**
+ * HOW MUCH ROOM A CONTROL NEEDS, WHICH IS A PROPERTY OF WHAT IT HAS TO SHOW.
+ *
+ * The form arrived with three of its own controls cutting their own contents
+ * mid-word — *Internal management reportin*, *Internal credit risk MI —
+ * concentratio*, *…the concentration limits, monthl*. Every one of them was a
+ * box laid out at one fixed width with the text put in afterwards, which works
+ * for four of the five fields in a row and fails for the one carrying a
+ * sentence. On a form arguing that everything below the button came from
+ * exactly what is above it, a question you cannot read is the worst place in
+ * the environment to save a hundred pixels.
+ *
+ * So the width is counted from the content instead: the longest thing this
+ * control has to display — its placeholder, or the longest option in its list —
+ * and the stylesheet lays the row out from that. The two bounds are what keep
+ * it a layout rather than a free-for-all. Nothing goes below the width every
+ * other field already had, so a row of short fields is unchanged; nothing goes
+ * above a width the form still has room for at the narrowest screen this
+ * environment states, so one long placeholder cannot push the page off its own
+ * right-hand edge. A placeholder longer than the upper bound fails the test
+ * that pins this rather than quietly going back to being cut: a question nobody
+ * can read whole is a question to shorten, and that is a decision for whoever
+ * wrote it.
+ */
+const NARROWEST = 28
+const WIDEST = 64
+
+function roomFor(shows: readonly (string | undefined)[], chrome = 0): number {
+  const longest = shows.reduce((most, text) => Math.max(most, text?.length ?? 0), 0)
+  if (longest === 0) return NARROWEST
+  return Math.min(Math.max(NARROWEST, longest + 1 + chrome), WIDEST)
+}
+
+/** A select carries its own arrow, and the text has to clear it. */
+const ARROW = 4
+
+function Labelled({
+  field,
+  id,
+  room,
+  children,
+}: {
+  field: ActionField
+  id: string
+  room: number
+  children: ReactNode
+}) {
   return (
-    <div className="action__field">
+    <div className="action__field" style={{ '--field-ch': `${room}ch` } as CSSProperties}>
       <label className="action__field-label" htmlFor={id}>
         {field.label}
       </label>

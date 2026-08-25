@@ -19,6 +19,7 @@ import {
   articleOptions,
   entityOptions,
   inheritableOptions,
+  listOf,
   many,
   one,
   portfolioOptions,
@@ -287,6 +288,8 @@ export const deriveDataRequirements: ActionRun = {
     /* ------------------------------------------------------ the intake agent */
 
     const citable = derived.filter((row) => row.citations.some((citation) => citation.citable)).length
+    /* A clause about the rows resting on your own words is not printed where there are none of them. */
+    const uncited = derived.length - citable
 
     const requirements: ResultRow[] = derived.map((row) => ({
       id: row.id,
@@ -327,10 +330,15 @@ export const deriveDataRequirements: ActionRun = {
 
       return {
         id: `term:${row.id}`,
+        /* *X reads X* is not a sentence: where the attribute and the term carry one name there is nothing being read as anything else. */
         says:
           row.termId === null
             ? `${row.attributeName} arrives in the store and no lexicon term names it. The attribute is the only thing there is; the meaning has never been settled by anybody.`
-            : `${row.attributeName} reads ${row.termName}${attribute.derived ? ', which is computed rather than delivered' : ''}. ${
+            : `${
+                row.termName === row.attributeName
+                  ? `${row.attributeName} carries the lexicon term of its own name${attribute.derived ? ', and is computed rather than delivered' : ''}.`
+                  : `${row.attributeName} reads ${row.termName}${attribute.derived ? ', which is computed rather than delivered' : ''}.`
+              } ${
                 estate.approvedAsAt(termById(row.termId), period)
                   ? 'The wording is agreed and in force.'
                   : 'The wording is proposed and nobody has agreed it yet.'
@@ -343,6 +351,8 @@ export const deriveDataRequirements: ActionRun = {
     /* -------------------------------------------------- the quality agent */
 
     const critical = controls.filter((row) => row.cde)
+    /* *0 of those have no quality check* is a nought inside a double negative, which is read twice to learn nothing is wrong. */
+    const unwatched = critical.filter((row) => row.rules.length === 0).length
 
     const quality: ResultRow[] = controls.map((row) => {
       const attribute = attributeById(row.attributeId)
@@ -421,14 +431,33 @@ export const deriveDataRequirements: ActionRun = {
     /* Counted off the rows the table will draw, which is the only place it can be counted from. */
     const degreeTally = tallyOf(degrees)
 
+    /* And named only where something landed in it: a clause about no rows is a clause about nothing. */
+    const costs = listOf([
+      degreeTally.ready === 0 ? null : `${degreeTally.ready} usable tomorrow`,
+      degreeTally.decide === 0 ? null : `${degreeTally.decide} needing a decision`,
+      degreeTally.sourcing === 0 ? null : `${degreeTally.sourcing} needing a delivery agreement`,
+    ])
+
+    const reading = listOf([
+      degreeTally.ready === 0 ? null : `${degreeTally.ready} ${degreeTally.ready === 1 ? 'is' : 'are'} usable tomorrow`,
+      degreeTally.decide === 0 ? null : `${degreeTally.decide} ${degreeTally.decide === 1 ? 'needs' : 'need'} a decision`,
+      degreeTally.sourcing === 0
+        ? null
+        : `${degreeTally.sourcing} ${degreeTally.sourcing === 1 ? 'needs' : 'need'} a delivery agreement`,
+    ])
+
     return {
       'intake-agent': {
-        found: `${derived.length} data ${derived.length === 1 ? 'requirement' : 'requirements'}, ${citable} of them citable down to an article`,
-        headline: `${derived.length} ${derived.length === 1 ? 'row' : 'rows'} out of what you supplied. ${citable} can be cited to a clause; ${
-          derived.length - citable === 1
-            ? '1 rests on your own words and says so'
-            : `${derived.length - citable} rest on your own words and say so`
-        }.`,
+        found: `${derived.length} data ${derived.length === 1 ? 'requirement' : 'requirements'}, ${
+          uncited === 0 ? 'every one of them citable' : `${citable} of them citable`
+        } down to an article`,
+        headline: `${derived.length} ${derived.length === 1 ? 'row' : 'rows'} out of what you supplied. ${
+          uncited === 0
+            ? 'Every one of them can be cited to a clause.'
+            : citable === 0
+              ? `Not one of them can be cited to a clause: ${uncited === 1 ? 'it rests' : 'they rest'} on your own words and ${uncited === 1 ? 'says' : 'say'} so.`
+              : `${citable} can be cited to a clause; the other ${uncited} ${uncited === 1 ? 'rests' : 'rest'} on your own words and ${uncited === 1 ? 'says' : 'say'} so.`
+        }`,
         rows: requirements,
       },
       'frim-bldm-proposal': {
@@ -443,15 +472,23 @@ export const deriveDataRequirements: ActionRun = {
         rows: terms,
       },
       'control-quality-requirements': {
-        found: `${critical.length} of ${controls.length} rows are critical data elements`,
-        headline: `${critical.length} of ${controls.length} rows are critical, and ${critical.filter((row) => row.rules.length === 0).length} of those have no quality check standing over them today.`,
+        found:
+          critical.length === 0
+            ? `not one of ${controls.length} rows is a critical data element`
+            : `${critical.length} of ${controls.length} rows are critical data elements`,
+        headline:
+          critical.length === 0
+            ? `Not one of these ${controls.length} rows is registered as a critical data element.`
+            : `${critical.length} of ${controls.length} rows are critical, and ${
+                unwatched === 0
+                  ? 'every one of those has a quality check standing over it today'
+                  : `${unwatched} of those ${unwatched === 1 ? 'has' : 'have'} no quality check standing over ${unwatched === 1 ? 'it' : 'them'} today`
+              }.`,
         rows: quality,
       },
       'availability-readiness': {
-        found: `${degreeTally.ready} usable tomorrow, ${degreeTally.decide} needing a decision, ${degreeTally.sourcing} needing a delivery agreement`,
-        headline: `${degreeTally.ready} of these ${degreeTally.ready === 1 ? 'is' : 'are'} usable tomorrow, ${degreeTally.decide} ${
-          degreeTally.decide === 1 ? 'needs' : 'need'
-        } a decision, and ${degreeTally.sourcing} ${degreeTally.sourcing === 1 ? 'needs' : 'need'} a delivery agreement.`,
+        found: costs === '' ? 'nothing to ask about' : costs,
+        headline: reading === '' ? undefined : `${reading}.`,
         rows: degrees,
       },
     }

@@ -193,10 +193,27 @@ export function deltaFor(
     added: added.filter((id) => findAttribute(id) !== null),
     removed: removals,
     downstream,
+    /*
+      A clause about nothing is left out rather than printed at nought: *0 need
+      re-examining, and 0 things downstream are affected* is two counts of no
+      rows, and the sentence reads as though something had been found.
+    */
     says:
       touched.length === 0
         ? `You have changed nothing yet, so nothing has to be re-examined and nothing downstream moves. All ${existing.length} requirements of ${useCaseName} stand as they were.`
-        : `${unaffected.length} of ${existing.length} requirements are untouched. ${reexamine.length} need re-examining, and ${downstream.length} things downstream are affected.`,
+        : `${
+            unaffected.length === 0
+              ? `Not one of the ${existing.length} requirements is untouched`
+              : `${unaffected.length} of ${existing.length} requirements are untouched`
+          }. ${
+            reexamine.length === 0 && downstream.length === 0
+              ? 'Nothing has to be re-examined and nothing downstream moves'
+              : reexamine.length === 0
+                ? `Nothing has to be re-examined, and ${downstream.length} ${downstream.length === 1 ? 'thing' : 'things'} downstream ${downstream.length === 1 ? 'is' : 'are'} affected`
+                : downstream.length === 0
+                  ? `${reexamine.length} ${reexamine.length === 1 ? 'needs' : 'need'} re-examining, and nothing downstream moves`
+                  : `${reexamine.length} ${reexamine.length === 1 ? 'needs' : 'need'} re-examining, and ${downstream.length} ${downstream.length === 1 ? 'thing' : 'things'} downstream ${downstream.length === 1 ? 'is' : 'are'} affected`
+          }.`,
   }
 }
 
@@ -394,9 +411,41 @@ export function changeImpact(originId: string, period: Period): ChangeImpact {
     says:
       down.steps.length === 0
         ? `Nothing in the estate reads this as at ${periodLabel(period)}, so a change to it reaches nothing — which is an answer, and worth having before anybody spends a fortnight assuming otherwise.`
-        : `${attributes.length} attributes, ${products.length} data products, ${dataSets.length} consumer data sets and ${reports.length} reports, ${regulatoryCount} of them regulatory.`,
+        : reaches(attributes.length, products.length, dataSets.length, reports.length, regulatoryCount),
     repairs: repairsFor(attributes, reports, period),
   }
+}
+
+/**
+ * WHAT A CHANGE AT THE SOURCE REACHES, IN ONE LINE.
+ *
+ * Written once because it is said twice — the record's own impact, and the same
+ * impact with the reports this visitor raised added to it — and the two copies
+ * are exactly where a sentence starts saying different things about one figure.
+ *
+ * Each kind is named only where the change actually reaches one: *4 attributes,
+ * 0 data products, 0 consumer data sets and 2 reports* spends three quarters of
+ * the line on things nothing happened to. And *0 of them regulatory* is the good
+ * news written as a nought, so it is said the way somebody would say it.
+ */
+export function reaches(
+  attributes: number,
+  products: number,
+  dataSets: number,
+  reports: number,
+  regulatory: number,
+): string {
+  const kinds = [
+    attributes === 0 ? null : `${attributes} ${attributes === 1 ? 'attribute' : 'attributes'}`,
+    products === 0 ? null : `${products} data ${products === 1 ? 'product' : 'products'}`,
+    dataSets === 0 ? null : `${dataSets} consumer data ${dataSets === 1 ? 'set' : 'sets'}`,
+    reports === 0 ? null : `${reports} ${reports === 1 ? 'report' : 'reports'}`,
+  ].filter((kind): kind is string => kind !== null)
+
+  const said = kinds.length <= 1 ? (kinds[0] ?? '') : `${kinds.slice(0, -1).join(', ')} and ${kinds[kinds.length - 1]}`
+
+  if (reports === 0) return `${said}, and no report among them.`
+  return `${said}, ${regulatory === 0 ? 'none of them regulatory' : `${regulatory} of them regulatory`}.`
 }
 
 /**

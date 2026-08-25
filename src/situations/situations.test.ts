@@ -601,3 +601,108 @@ describe('the entities you choose are the entities it counts over', () => {
     }
   })
 })
+
+/**
+ * A SENTENCE ABOUT AN EMPTY SET IS NOT PRINTED.
+ *
+ * *"6 can be cited to a clause; the rest rest on your own words and say so"*
+ * over six rows every one of which is cited. *"0 of those have no quality check
+ * standing over them today"* — a nought inside a double negative, which a
+ * reader has to unpick twice to be told that nothing is wrong. *"0 need a
+ * delivery agreement."* None of these is a small thing on a screen whose only
+ * job is to be believed: a clause that turns out to be about nothing spends a
+ * reader's attention and gives nothing back, and the third time it happens they
+ * stop reading the sentences at all.
+ *
+ * So the rule, and it is one rule with two halves. A clause about a set that is
+ * empty is left out rather than printed at nought. And a count that is nought
+ * and genuinely has to be said is said in the positive — *every one of them is
+ * cited*, not *0 of them are uncited* — because that is the same fact in the
+ * words somebody would use out loud.
+ *
+ * SWEPT RATHER THAN LISTED, over the eight chains at both ends of the record.
+ * The two periods matter: most of these clauses only reach nought in a month
+ * where nothing had been registered yet, which is exactly the month nobody
+ * looks at while writing the sentence.
+ */
+describe('what a block says when there is nothing to say', () => {
+  const ENDS = [AT, '2022-01'] as const
+
+  function everyLine(): { where: string; line: string }[] {
+    const lines: { where: string; line: string }[] = []
+
+    for (const situation of situations) {
+      for (const period of ENDS) {
+        const answers = { ...(supplied[situation.id] ?? {}), period, from: period }
+        const run = situationRunFor(situation.id)!
+        let session: Session = EMPTY_SESSION
+
+        const subject =
+          run.runs.commit === undefined
+            ? null
+            : run.runs.commit(answers, {
+                estate: estateWith(session),
+                raiseDemand: (demand) => {
+                  session = withDemand(session, demand)
+                },
+                period,
+              })
+
+        const outcome = run.runs.run({
+          answers,
+          known: run.runs.knows?.prefill(estateWith(session).bankProfile()) ?? {},
+          estate: estateWith(session),
+          period,
+          subject,
+        })
+
+        for (const agent of run.runs.agents) {
+          const answer = outcome[agent.capabilityId]
+          if (answer === undefined) continue
+          const where = `${situation.id} · ${agent.capabilityId} · ${period}`
+          if (answer.found !== undefined) lines.push({ where: `${where} · found`, line: answer.found })
+          if (answer.headline !== undefined) lines.push({ where: `${where} · headline`, line: answer.headline })
+          if (answer.waiting !== undefined) lines.push({ where: `${where} · waiting`, line: answer.waiting })
+        }
+      }
+    }
+
+    return lines
+  }
+
+  /* Every offender at once rather than the first: they are written in one pass and read in one. */
+  function offenders(pattern: RegExp): string[] {
+    return everyLine()
+      .filter(({ line }) => pattern.test(line))
+      .map(({ where, line }) => `${where} — “${line}”`)
+  }
+
+  test('no summary line counts something at nought', () => {
+    expect(offenders(/(^|[^\d])0([^\d.%]|$)/)).toEqual([])
+  })
+
+  test('and no summary line repeats a word over the join it was written across', () => {
+    expect(offenders(/\b(\w+) \1\b/)).toEqual([])
+  })
+
+  /**
+   * AND A ROW DOES NOT SAY THAT A THING IS ITSELF.
+   *
+   * *Collateral value at reporting date reads Collateral value at reporting
+   * date.* Where the attribute and the lexicon term carry one name the sentence
+   * collapses into noise, and four of the six rows on that block were of that
+   * shape — so the two rows actually saying something got read as more of the
+   * same.
+   */
+  test('no row says that something reads itself', () => {
+    for (const situation of situations) {
+      const { run, outcome } = work(situation.id, supplied[situation.id] ?? {})
+
+      for (const agent of run.runs.agents) {
+        for (const row of outcome[agent.capabilityId]?.rows ?? []) {
+          expect(row.says, `${situation.id} · ${agent.capabilityId}`).not.toMatch(/^(.+) reads \1[.,]/)
+        }
+      }
+    }
+  })
+})

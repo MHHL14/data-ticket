@@ -104,12 +104,19 @@ export const establishLineage: Runnable = {
 
           const broken = walked.filter((entry) => entry.walk.breaks.length > 0).length
 
+          /* A path that reads all the way is the finding, and *0 of them with a break in them* buries it in a nought. */
+          const scopeIsTheAnswer = 'Completeness here is the scope you set, not a percentage anybody publishes.'
+
           return {
-            found: `${walked.length} paths walked, ${broken} of them with a break in them`,
+            found: `${walked.length} ${walked.length === 1 ? 'path' : 'paths'} walked, ${
+              broken === 0 ? 'and not one of them breaks' : `${broken} of them with a break in them`
+            }`,
             headline:
               walked.length === 0
                 ? undefined
-                : `${walked.length} elements declared critical, ${broken} of whose paths cannot be read end to end. Completeness here is the scope you set, not a percentage anybody publishes.`,
+                : broken === 0
+                  ? `${walked.length} elements declared critical, and every one of their paths reads end to end. ${scopeIsTheAnswer}`
+                  : `${walked.length} elements declared critical, ${broken} of whose paths cannot be read end to end. ${scopeIsTheAnswer}`,
             rows,
             hands: handedOn(
               'elements walked back',
@@ -172,7 +179,7 @@ export const establishLineage: Runnable = {
           })
 
           return {
-            found: `${rows.length} of the paths do not end in a settled register`,
+            found: `${rows.length} of the paths ${rows.length === 1 ? 'does' : 'do'} not end in a settled register`,
             rows,
             /*
               AND IT HANDS NOTHING ON, BECAUSE NOTHING AFTER IT READS THIS.
@@ -218,8 +225,19 @@ export const establishLineage: Runnable = {
           })
 
           return {
-            found: `${assurance.controls} controls over ${over.length} elements, ${assurance.uncovered} critical ones with nothing standing over them`,
-            headline: `${assurance.evidenced} of the ${assurance.controls} controls over these elements have a pack actually assembled for ${periodLabel(period)}.`,
+            found: `${assurance.controls} controls over ${over.length} elements, ${
+              assurance.uncovered === 0
+                ? 'and every critical one has something standing over it'
+                : `${assurance.uncovered} critical ones with nothing standing over them`
+            }`,
+            headline:
+              assurance.controls === 0
+                ? `Nothing stands over these elements at ${periodLabel(period)} at all, so there is no pack to assemble.`
+                : assurance.evidenced === 0
+                  ? `Not one of the ${assurance.controls} controls over these elements has a pack actually assembled for ${periodLabel(period)}.`
+                  : `${assurance.evidenced} of the ${assurance.controls} controls over these elements ${
+                      assurance.evidenced === 1 ? 'has' : 'have'
+                    } a pack actually assembled for ${periodLabel(period)}.`,
             rows,
           }
         },

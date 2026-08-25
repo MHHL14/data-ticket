@@ -4195,12 +4195,22 @@
   margin-top: var(--space-xs);
 }
 
+/* HOW WIDE A FIELD IS, AND WHERE THAT NUMBER COMES FROM.
+
+   From the content, not from here. `--field-ch` is set on the element by the
+   component that drew it, counted from the longest thing that control has to
+   show — its placeholder, or the longest option in its list — because three
+   controls on the first screen of the longest chain were cutting their own
+   contents mid-word at a width chosen once for all of them. The fallback is the
+   width every field used to have, so anything that does not set it is where it
+   was. Minimum and basis are the same figure: a field that shrank below what it
+   was measured for would be back to clipping. */
 .action__field {
   display: flex;
   flex-direction: column;
   gap: var(--space-2xs);
-  min-width: 28ch;
-  flex: 1 1 28ch;
+  min-width: var(--field-ch, 28ch);
+  flex: 1 1 var(--field-ch, 28ch);
 }
 
 .action__field--wide {
@@ -4212,6 +4222,26 @@
   letter-spacing: var(--ls-normal);
   text-transform: uppercase;
   color: var(--text-muted);
+}
+
+/* A LIST INSIDE A FIELD IS AS WIDE AS THE FIELD, NOT AS WIDE AS THE ARCHITECTURE
+   VIEW WANTED.
+
+   `.arch__select` carries a 30ch ceiling of its own, which is right where it
+   came from — a filter above a diagram, sitting beside a heading — and wrong
+   here, where a select is one control in a measured row and *Internal
+   management reporting* came out as *Internal management reportin*. The field
+   has already been measured against the longest option it holds, so the list
+   takes that width and the ceiling above it is lifted. */
+.action__field .arch__select {
+  width: 100%;
+  max-width: 100%;
+}
+
+/* Except inside the measure, where the figure and the level it is read at share
+   one line and neither may take the whole of it. */
+.action__measure .arch__select {
+  width: auto;
 }
 
 .action__input {
