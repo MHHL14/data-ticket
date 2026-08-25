@@ -84,6 +84,59 @@ function useCasesResting(on: readonly string[]): number {
   return ownedCapabilities().filter((capability) => capability.dependsOn.some((id) => on.includes(id))).length
 }
 
+/**
+ * THE SECOND WAVE'S ROW, NAMED ONCE FOR THE REASON THE FOUNDATION IS.
+ *
+ * Its sentence counts the entries that are not the MVP — it said *the other
+ * three* — and a wave's own membership is the last thing that should be typed
+ * into the sentence about it. Move an entry in or out below and the sentence
+ * moves with it; typed, it would go on saying three with nothing to notice.
+ */
+const MVP = 'lineage-qa'
+
+const MVP_WAVE = [
+  // The MVP. Nothing else on the list has a month against it, and a
+  // schedule that put the one thing already being built behind five waves
+  // of things nobody has started would be a schedule the owner could
+  // disprove by walking down the corridor.
+  MVP,
+  // Every question in this wave is asked *of* something, and today that
+  // something is a loose question in somebody's own words. This agent is
+  // the on-ramp: cheap, dependent only on the two indexes below it, and
+  // the difference between agents that can be demonstrated and agents that
+  // can be reached.
+  'intake-agent',
+  'availability-readiness',
+  // Conflict detection is the brake on definition drift, and it is inside
+  // this row rather than beside it. Keeping it as a separate entry is what
+  // would let a programme fund the accelerator in wave 2 and postpone the
+  // brake to wave 5. It cannot be postponed now, because there is nothing
+  // separate to postpone.
+  'frim-bldm-proposal',
+]
+
+/** The third wave's row, named for the same reason: its sentence counts it. */
+const PEOPLE_WAVE = ['golden-source', 'sourcing-agreement-consistency']
+
+/**
+ * THE HAND-KEPT DOCUMENTS ONE DELIVERY ARRANGEMENT IS SPREAD ACROSS, COUNTED
+ * OFF WHAT THE AGENTS ACTUALLY READ.
+ *
+ * Wave 3's sentence said *three hand-kept documents* with the figure typed
+ * out, next to a list of the same three in prose — two ways of saying one
+ * thing, free to disagree. These are the registers the unselected precondition
+ * would have held as one structured thing, and the count is how many of them
+ * the wave's own agents still have to read separately. An agent that stopped
+ * reading one, or a precondition that arrived and took one off this list,
+ * moves the sentence without anybody remembering to.
+ */
+const HAND_KEPT = ['data-sharing-agreement', 'standard-feed-definition', 'source-registrations']
+
+function handKeptDocuments(capabilityIds: readonly string[]): number {
+  const read = new Set(capabilityIds.flatMap((id) => capabilityById(id).reads))
+  return HAND_KEPT.filter((registerId) => read.has(registerId)).length
+}
+
 export const waves: readonly Wave[] = [
   {
     number: 1,
@@ -96,33 +149,20 @@ export const waves: readonly Wave[] = [
   {
     number: 2,
     name: 'The MVP, and the questions that stop the chain',
-    why: 'One of these has a date on it: the lineage Q&A agent is the September MVP, the only entry on the selected list that is a commitment rather than an intention, and it rests on nothing but the lexicon index. The other three carry the largest single saving, which is in "we already have it", because that is where the chain stops. The FRIM & BLDM agent carries maximum materiality against an effort anyone would call feasible — and it is where the brake sits as well as the accelerator, because the comparison that spots a near-duplicate term is the same agent that proposes one. The availability agent is the expensive one here, and the reason is the part of its question that reaches into another domain: access to another domain\'s models does not exist today and is real work rather than configuration.',
-    capabilityIds: [
-      // The MVP. Nothing else on the list has a month against it, and a
-      // schedule that put the one thing already being built behind five waves
-      // of things nobody has started would be a schedule the owner could
-      // disprove by walking down the corridor.
-      'lineage-qa',
-      // Every question in this wave is asked *of* something, and today that
-      // something is a loose question in somebody's own words. This agent is
-      // the on-ramp: cheap, dependent only on the two indexes below it, and
-      // the difference between agents that can be demonstrated and agents that
-      // can be reached.
-      'intake-agent',
-      'availability-readiness',
-      // Conflict detection is the brake on definition drift, and it is inside
-      // this row rather than beside it. Keeping it as a separate entry is what
-      // would let a programme fund the accelerator in wave 2 and postpone the
-      // brake to wave 5. It cannot be postponed now, because there is nothing
-      // separate to postpone.
-      'frim-bldm-proposal',
-    ],
+    why: `One of these has a date on it: the lineage Q&A agent is the September MVP, the only entry on the selected list that is a commitment rather than an intention, and it rests on nothing but the lexicon index. The other ${
+      MVP_WAVE.filter((id) => id !== MVP).length
+    } carry the largest single saving, which is in "we already have it", because that is where the chain stops. The FRIM & BLDM agent carries maximum materiality against an effort anyone would call feasible — and it is where the brake sits as well as the accelerator, because the comparison that spots a near-duplicate term is the same agent that proposes one. The availability agent is the expensive one here, and the reason is the part of its question that reaches into another domain: access to another domain's models does not exist today and is real work rather than configuration.`,
+    capabilityIds: [...MVP_WAVE],
   },
   {
     number: 3,
     name: 'Where most of the people are',
-    why: 'This wave used to open with its own precondition — the delivery arrangement, the register of authorised sources and the feed definition held as one structured thing — and that precondition was not selected. So the two agents here start on three hand-kept documents rather than on data, which is not a reason to move them and is the reason the sourcing agreement agent carries an unbuilt dependency on its own row.',
-    capabilityIds: ['golden-source', 'sourcing-agreement-consistency'],
+    why: `This wave used to open with its own precondition — the delivery arrangement, the register of authorised sources and the feed definition held as one structured thing — and that precondition was not selected. So the ${
+      PEOPLE_WAVE.length
+    } agents here start on ${handKeptDocuments(
+      PEOPLE_WAVE,
+    )} hand-kept documents rather than on data, which is not a reason to move them and is the reason the sourcing agreement agent carries an unbuilt dependency on its own row.`,
+    capabilityIds: [...PEOPLE_WAVE],
   },
   {
     number: 4,

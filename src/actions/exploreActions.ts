@@ -19,12 +19,12 @@ import { attributeOptions, one, transformationOptions } from './shared'
  * looking anyway is no worse off. That is worth saying out loud in a room that
  * arrives worried about what an agent might do, because it is also the rung
  * more of this environment leans on than any other: more of the places the
- * screens have declared land on this rung than on any of the four above it.
+ * screens have declared land on this rung than on any of the five above it.
  *
  * It used to read *the highest materiality in the whole catalogue*, and that
  * rested on the availability & readiness agent being sized XL. Its owner sizes
- * it L; the two XL rows are proposing agents a rung deeper. So the claim that
- * survives is the counted one rather than the estimated one, which is the
+ * it L; the two XL rows are proposing agents two rungs deeper. So the claim
+ * that survives is the counted one rather than the estimated one, which is the
  * better claim to have been left with — a materiality is somebody's judgement
  * and the places are a fact. It is pinned in `agentLadder.test.ts` rather than
  * asserted here.

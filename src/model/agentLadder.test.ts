@@ -77,12 +77,12 @@ describe('the agent ladder', () => {
    * things the agreement agent does, and the two places asking for them are
    * declared nowhere now — see `touchpoints.test.ts`. So nine places moved up
    * rather than eleven, out of fifty-nine rather than sixty-one, and the
-   * bottom two rungs are back over half by a single place. Which is precisely
-   * why the assertion below is still the one it was: a majority that one
-   * further declaration anywhere above rung 2 would take away is not a
-   * sentence to put in front of a management team, and loosening or tightening
-   * a comparison to track a figure across the halfway line is how a test stops
-   * meaning anything.
+   * bottom two rungs are back over half by half a place: thirty of fifty-nine.
+   * Which is precisely why the assertion below is still the one it was: a
+   * majority that one further declaration anywhere above rung 2 would take
+   * away is not a sentence to put in front of a management team, and loosening
+   * or tightening a comparison to track a figure across the halfway line is
+   * how a test stops meaning anything.
    *
    * The claim that survived is pinned instead — and certainly rather than
    * filing either capability at its shallower half, which is what the ladder

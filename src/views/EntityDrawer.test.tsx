@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import { EntityDrawer, touchpoints } from './EntityDrawer'
 import { declaredTouchpoints } from './touchpointDeclarations'
 import { DRAWER_QUESTIONS } from '../ui/ObjectDrawer'
-import { capabilityById } from '../model/capabilities'
+import { capabilities, capabilityById } from '../model/capabilities'
 import { entities, entityById, historyDepth } from '../model/entities'
 import { agreementFor, amendmentsAsAt, scopeAsAt } from '../model/agreements'
 import { ONBOARDING_RAMP_MONTHS } from '../model/deliveries'
@@ -209,6 +209,31 @@ describe('EntityDrawer', () => {
 
     rerender(<EntityDrawer entityId="mainbank" period="2026-06" onClose={() => {}} />)
     expect(screen.getByTestId('patterns')).toHaveTextContent(/never|nothing|no late/i)
+  })
+
+  /**
+   * THE ONE QUESTION IN THIS DRAWER WITH NOBODY BEHIND IT, PINNED.
+   *
+   * The capability that watched a delivery series month after month was not
+   * selected, and `touchpoints.test.ts` pins that its declaration for this
+   * place did not move onto whichever survivor was standing nearest. Nothing
+   * pinned the other half of that decision: the patterns callout could lose
+   * its closing line and go back to a strip with nothing said under it, and
+   * what the selection cost would disappear from this screen without a single
+   * assertion noticing.
+   *
+   * The claim is pinned rather than the wording. The question is answered by
+   * nothing on the selected list, which means no capability in the catalogue
+   * may be named here and there is nothing to click through to — a link would
+   * be the environment offering a way through to something nobody is building.
+   */
+  test('the pattern the series shows says nothing on the selected list answers it', () => {
+    drawer('ics')
+    const unanswered = screen.getByTestId('patterns-unanswered')
+
+    expect(unanswered).toHaveTextContent(/nothing on the selected list/i)
+    expect(within(unanswered).queryAllByRole('button')).toHaveLength(0)
+    for (const capability of capabilities) expect(unanswered).not.toHaveTextContent(capability.name)
   })
 
   test('the provenance line names the capability that would answer whether the history is deep enough', () => {

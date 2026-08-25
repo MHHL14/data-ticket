@@ -126,10 +126,12 @@
  * of its own beside the owner rather than a synonym for it. Read as a count it
  * is administration. Read as a shape it is the finding: the six unfiled are
  * every use case the sourcing owner carries, the whole of what the lineage
- * owner carries, and both of the control owners' monitoring rows — while every
- * one of the translation owner's five has been filed. The parts of the estate
- * this environment leans on hardest are exactly the parts nobody has filed
- * for, and `submissionByInitiative` counts that rather than asserting it.
+ * owner carries, and the two rows the control owners carry on the comparing
+ * rung — the one that watches a period's data and the one that traces two
+ * figures back to where they part company — while every one of the
+ * translation owner's five has been filed. The parts of the estate this
+ * environment leans on hardest are exactly the parts nobody has filed for, and
+ * `submissionByInitiative` counts that rather than asserting it.
  *
  * **The integration block carries no use case and no owner.** Every question
  * asked there is answered by somebody else's agent — the mapping is the
@@ -319,7 +321,7 @@ export const capabilities: readonly Capability[] = [
     // Retrieving. It looks in three places and reports what it found, including the near miss. It changes nothing and
     // asserts nothing, and its owner still puts half a million to a million euro against it — which is the ladder's
     // argument in one row. The two rows above it in the materiality column are the intake and the FRIM & BLDM agent,
-    // both a rung deeper and both proposing; this one earns its money without touching anything.
+    // both two rungs deeper and both proposing; this one earns its money without touching anything.
     rung: 1,
     reads: [
       'store',

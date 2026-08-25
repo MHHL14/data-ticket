@@ -581,12 +581,22 @@ describe('everything that has left the catalogue', () => {
     })
   }
 
-  /** Block comments and whole-line comments out; everything a module can actually resolve stays. */
+  /**
+   * Comments out; everything a module can actually resolve stays.
+   *
+   * A trailing `// …` counts as a comment as much as a whole line of one does.
+   * Left in, this scan reported a file as an offender for *explaining* which id
+   * went and why — the one place a removed id is not merely allowed but wanted
+   * — and a scan that fires on its own documentation gets read as noise. The
+   * `//` has to be at the start of the line or follow a space, so that a `://`
+   * inside a string stays code and an id hidden behind a URL still gets caught.
+   */
   function code(text: string): string {
     return text
       .replace(/\/\*[\s\S]*?\*\//g, '')
       .split('\n')
-      .filter((line) => !/^\s*(\/\/|\*)/.test(line))
+      .map((line) => line.replace(/(^|\s)\/\/.*$/, ''))
+      .filter((line) => !/^\s*\*/.test(line))
       .join('\n')
   }
 

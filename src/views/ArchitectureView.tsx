@@ -145,7 +145,11 @@ function CapabilityNode({
  * One register, and everything hanging off it.
  *
  * The count above the chips is there for the reader who is not going to read
- * one hundred and ten names: fifteen capabilities write to the provenance log
+ * ninety-nine names — one chip per capability per register, because
+ * `directionOf` gives a capability that both reads and writes one register a
+ * single chip that says so rather than two. Summing the reads and the writes
+ * in the catalogue gets a hundred and ten, and a hundred and ten is a quantity
+ * this screen never draws: fifteen capabilities write to the provenance log
  * and one touches agent orchestration, and that difference is the argument for
  * building the first one first.
  */

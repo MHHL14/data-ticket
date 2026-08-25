@@ -176,6 +176,29 @@ describe('IntegrationView', () => {
     expect(caption).toHaveTextContent(String(lead.totalDays))
   })
 
+  /**
+   * THE ADMITTED ABSENCE, AND A SENTENCE IS THE ONLY THING HOLDING IT UP.
+   *
+   * This split used to be a declared place, against the capability that
+   * watched deliveries month after month. The owners did not select it, and
+   * `touchpoints.test.ts` pins that the declaration did not simply move onto
+   * the nearest survivor. Nothing pinned the other half: the caption could go
+   * back to reporting the split and saying nothing about who would measure it,
+   * and the one screen where the cut is visible would stop showing it — a
+   * quieter loss than a re-homing, because nothing anywhere would look wrong.
+   *
+   * The claim is pinned rather than the wording: the split is answered by
+   * nothing on the selected list, so no capability in the catalogue may be
+   * named as answering it here.
+   */
+  test('the lead-time split says nothing on the selected list is being built to measure it', () => {
+    render(<IntegrationView view={PERIOD_2026} onChange={() => {}} />)
+    const caption = screen.getByTestId('caption-lead-time')
+
+    expect(caption).toHaveTextContent(/nothing on the selected list/i)
+    for (const capability of capabilities) expect(caption).not.toHaveTextContent(capability.name)
+  })
+
   test('the lead time moves with the period', () => {
     const { rerender } = render(<IntegrationView view={PERIOD_2026} onChange={() => {}} />)
     const now = screen.getByTestId('caption-lead-time').textContent
