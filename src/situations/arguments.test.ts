@@ -191,6 +191,46 @@ describe('a demand that reads an existing term another way', () => {
    * on about that requirement has to stop saying the report applies a reading
    * of its own.
    */
+  /**
+   * AND IT LANDS ON A DESK, WHICH IS THE FIGURE A DECISION IN THIS ENVIRONMENT
+   * MOVES.
+   *
+   * Nothing here writes to the lexicon — rung six of the ladder is empty — so
+   * what accepting the proposal does is put the reading on the lexicon owner's
+   * desk. A decision that moved the parcel text and nothing else would be the
+   * environment asking for consent rather than for a judgement.
+   */
+  test('following the existing reading puts it on a desk', () => {
+    const before = work('set-up-a-use-case', DEMAND)
+    const row = conflicted(before.outcome)[0]!
+
+    const settled = withDecision(before.session, decide(row.proposal!, 'accept', {}, AT))
+
+    const onADesk = (session: Session) =>
+      estateWith(session)
+        .waitingOn(AT)
+        .filter((waiting) => waiting.id === `handover:${row.proposal!.id}`)
+
+    expect(onADesk(before.session)).toHaveLength(0)
+    const landed = onADesk(settled)
+    expect(landed).toHaveLength(1)
+    expect(landed[0]!.waitingOn.toLowerCase()).toContain('lexicon owner')
+  })
+
+  /** And keeping your own reading hands nobody anything, which is what a rejection means everywhere here. */
+  test('keeping your own reading hands nobody anything', () => {
+    const before = work('set-up-a-use-case', DEMAND)
+    const row = conflicted(before.outcome)[0]!
+
+    const kept = withDecision(before.session, decide(row.proposal!, 'reject', { reason: 'It is our own measure.' }, AT))
+
+    expect(
+      estateWith(kept)
+        .waitingOn(AT)
+        .filter((waiting) => waiting.id === `handover:${row.proposal!.id}`),
+    ).toHaveLength(0)
+  })
+
   test('following the existing reading changes what is handed on', () => {
     const before = work('set-up-a-use-case', DEMAND)
     const row = conflicted(before.outcome)[0]!
@@ -270,13 +310,22 @@ describe('the change situation applies the prospective-or-retrospective test', (
     expect(outcome['intake-agent']?.headline ?? '').toContain(String(window.reportingPeriods))
   })
 
-  /** A report filed quarterly reaches back four quarters, and the same run says so. */
+  /**
+   * A report filed quarterly reaches back four quarters, and the same answers
+   * give it a different window from the monthly one beside it.
+   *
+   * Asserted on the phrase rather than on the digit: *contains a 4* is
+   * satisfied by any month in 2024, which is the shape of assertion that passes
+   * for a year and then passes through the defect it was written for.
+   */
   test('a differently filed report gets a different window from the same answers', () => {
     const monthly = changing({ arises: 'error' }).outcome['intake-agent']?.headline ?? ''
     const quarterly = changing({ arises: 'error', useCase: 'corep-credit' }).outcome['intake-agent']?.headline ?? ''
 
+    expect(useCaseById('corep-credit').cadence).toBe('Quarterly')
     expect(quarterly).not.toBe(monthly)
-    expect(quarterly).toContain('4')
+    expect(quarterly).toContain('4 reporting periods')
+    expect(monthly).not.toContain('4 reporting periods')
   })
 
   /**
@@ -293,6 +342,36 @@ describe('the change situation applies the prospective-or-retrospective test', (
       for (const field of question.fields) {
         expect(field.kind, `${field.id} takes a figure`).not.toBe('number')
       }
+    }
+  })
+
+  /**
+   * AND THE DELTA'S OWN COUNTS COUNT THE ROWS UNDER THEM.
+   *
+   * The three halves of a delta are three lists concatenated into one table,
+   * and a requirement that is both newly asked for and — through its term —
+   * something to look at again belongs to exactly one of them: newly asked for
+   * wins, because that is what the person just did. The line above the table
+   * was counting the derivation's list instead of the table's, so it said *10
+   * to re-examine* over eight rows.
+   */
+  test('the delta’s summary counts the rows it draws', () => {
+    const { outcome } = changing()
+    const said = outcome['intake-agent']?.found ?? ''
+    const rows = rowsOf(outcome, 'intake-agent')
+
+    const drawn = (cell: string) => rows.filter((row) => row.cells?.[0] === cell).length
+
+    for (const [phrase, cell] of [
+      ['to re-examine', 'To be looked at again'],
+      ['newly asked for', 'Newly asked for'],
+    ] as const) {
+      const claimed = new RegExp(`(\\d+) ${phrase}`).exec(said)
+      if (claimed === null) {
+        expect(drawn(cell), `the line says nothing about ${phrase} and ${drawn(cell)} rows are`).toBe(0)
+        continue
+      }
+      expect(Number(claimed[1]), `“${claimed[0]}” against the rows drawn`).toBe(drawn(cell))
     }
   })
 
@@ -368,7 +447,17 @@ describe('the source-change situation reads the classification', () => {
     const retiring = impacting({ class: 'retire' }).outcome[IMPACT]?.headline ?? ''
 
     expect(new Set([material, lighter, timing, retiring]).size).toBe(4)
-    expect(material).toContain(classify({ class: 'another-source', partOfALargerChange: false, inDoubt: false, threshold: null }).label)
+
+    /*
+      Written out rather than taken from `classify`, which is the thing this is
+      checking. A test whose expected value comes from the code under test
+      passes whatever that code says, which is the one property an assertion may
+      not have.
+    */
+    expect(material).toContain('Material')
+    expect(lighter).toContain('A notification')
+    expect(timing).toContain('A property of the service agreement')
+    expect(retiring).toContain('An exit')
   })
 
   /** No impact assessment at all — it is a property of the service agreement. */
@@ -401,6 +490,38 @@ describe('the source-change situation reads the classification', () => {
       const said = `${outcome[IMPACT]?.headline ?? ''}`.toLowerCase()
       expect(said, `${which} is signed by nobody`).toContain('four-eyes')
     }
+  })
+
+  /**
+   * A SHORTER WALK IS A SHORTER ANSWER AND HAS TO SAY SO.
+   *
+   * Direct consumers is the answer somebody wants in five minutes and
+   * everything downstream is the one a material change needs. The failure this
+   * pins is the quiet one: the shorter walk coming back with fewer steps, fewer
+   * consumers and fewer breaks, with nothing on the row or above it to say that
+   * every one of those counts is a count of what it reached.
+   */
+  test('a walk stopped at the direct consumers says so, on the row and above the table', () => {
+    const shallow = impacting({ depth: 'direct' })
+    const deep = impacting({ depth: 'all' })
+
+    const steps = (outcome: ActionOutcome) =>
+      rowsOf(outcome, 'lineage-qa').reduce((total, row) => total + Number.parseInt(row.cells?.[0] ?? '0', 10), 0)
+
+    expect(steps(shallow.outcome)).toBeLessThan(steps(deep.outcome))
+    expect(shallow.outcome['lineage-qa']?.headline ?? '').toContain('stopped at the direct consumers')
+    expect(deep.outcome['lineage-qa']?.headline).toBeUndefined()
+
+    /*
+      Not every row: a path with one step in it ended rather than stopped, and
+      the walk is careful about that difference. What must hold is that a row
+      whose count was cut says so, and that no row says so where nothing was.
+    */
+    const marked = (outcome: ActionOutcome) =>
+      rowsOf(outcome, 'lineage-qa').filter((row) => (row.cells?.[0] ?? '').includes('stopped')).length
+
+    expect(marked(shallow.outcome)).toBeGreaterThan(0)
+    expect(marked(deep.outcome)).toBe(0)
   })
 
   /**
@@ -462,16 +583,22 @@ describe('how far the agents may look, and how long a series they need', () => {
    * answered for by anybody — and the environment says the shortfall is the
    * record's rather than the entity's.
    */
-  test('a longer history requirement takes entities out of the answer', () => {
+  test('a longer history requirement leaves rows that need somebody where a shorter one does not', () => {
     const ordinary = work('set-up-a-use-case', { ...DEMAND, history: '24' })
     const long = work('set-up-a-use-case', { ...DEMAND, history: '60' })
 
-    const short = (outcome: ActionOutcome) =>
-      rowsOf(outcome, 'availability-readiness').filter((row) => row.notes.length > 0).length
+    /*
+      The standing rather than the presence of a note. A row that cannot be
+      answered for the length of series this report needs is a row that needs a
+      person, and counting notes would go on passing if the note stopped
+      changing what the row is waiting for.
+    */
+    const needingSomebody = (outcome: ActionOutcome) =>
+      rowsOf(outcome, 'availability-readiness').filter((row) => row.standing === 'decide').length
 
-    expect(short(ordinary.outcome)).toBe(0)
-    expect(short(long.outcome)).toBeGreaterThan(0)
+    expect(needingSomebody(long.outcome)).toBeGreaterThan(needingSomebody(ordinary.outcome))
     expect(long.outcome['availability-readiness']?.headline ?? '').toContain('60 months of history')
+    expect(ordinary.outcome['availability-readiness']?.headline ?? '').not.toContain('months of history')
   })
 })
 
@@ -628,16 +755,45 @@ describe('what only this bank knows moves a figure', () => {
     expect(gaap.outcome['frim-bldm-proposal']?.headline).not.toBe(ifrs.outcome['frim-bldm-proposal']?.headline)
   })
 
-  test('the derogations change the population availability answers over', () => {
-    const two = withProfile('derogations', {
+  /**
+   * THE ONE OF THE FOUR THAT MOVES NO COVERAGE FIGURE, AND SAYS SO.
+   *
+   * A derogation takes exposures out of the population, and choosing one means
+   * choosing out of a structured policy index nobody has built — so what
+   * arrives is a sentence with no clause behind it, and there is nothing to
+   * resolve to a set of exposures. What is pinned here is therefore both
+   * halves: the count is the count registered, and the environment states
+   * plainly that nothing below narrows by it. A test asserting only that two
+   * headlines differ would pass for ever if the derogations were dropped from
+   * every count and left in the sentence.
+   */
+  test('the derogations are counted, and the environment says they narrow nothing below', () => {
+    const one = withProfile('derogations', {
       kind: 'choices',
       options: ['Waiver applied to intragroup exposures inside the perimeter'],
     })
     const none = withProfile('derogations', { kind: 'choices', options: [] })
 
-    expect(two.outcome['availability-readiness']?.headline).not.toBe(
-      none.outcome['availability-readiness']?.headline,
-    )
+    const said = (outcome: ActionOutcome) => outcome['availability-readiness']?.headline ?? ''
+
+    expect(said(one.outcome)).toContain('1 derogation that carries no clause')
+    expect(said(one.outcome)).toContain('nothing below takes it out of the population')
+    expect(said(none.outcome)).toContain('no derogation narrowing it')
+    expect(said(none.outcome)).not.toContain('no clause')
+  })
+
+  /** And every degree is counted over the whole population, whatever is registered — which is the honest half. */
+  test('and every seven-degree answer is the same with them and without them', () => {
+    const two = withProfile('derogations', {
+      kind: 'choices',
+      options: ['Waiver applied to intragroup exposures inside the perimeter', 'A second one'],
+    })
+    const none = withProfile('derogations', { kind: 'choices', options: [] })
+
+    const degrees = (outcome: ActionOutcome) =>
+      rowsOf(outcome, 'availability-readiness').map((row) => `${row.about}:${row.cells?.[0]}`)
+
+    expect(degrees(two.outcome)).toEqual(degrees(none.outcome))
   })
 
   test('the level the threshold is read at changes what the quality generator asks for', () => {

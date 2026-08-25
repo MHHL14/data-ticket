@@ -41,9 +41,11 @@ import { periodIndex, periodLabel, periods, type Period } from './periods'
  *
  * Annual 1 · half-yearly 2 · quarterly 4 · monthly at least 6 **plus** back to
  * the previous year-end. The first three are one year expressed three ways,
- * which is the tidy part; the monthly rule is two conditions and the second one
- * bites in the first half of a calendar year, where six months back has not yet
- * reached December.
+ * which is the tidy part; the monthly rule is two conditions, and which of them
+ * bites turns on where in the calendar year the change starts. From June
+ * onwards the year-end is the further of the two — six months back from June
+ * stops in January and the previous December is seven back — and before June
+ * the six-month floor is.
  *
  * And where the error touches only history older than a year there is **no
  * upper bound** — *"the obligation is not alleviated by the passage of time."*
@@ -120,7 +122,9 @@ export interface Retrospection {
  * *Continuous* is not one of them and is not forced into one either: a report
  * filed continuously has no reporting period to count, so the environment says
  * the frequency is off the table and applies the shortest interval it does
- * name, which is the strictest of the four rather than the nearest.
+ * name, which is the strictest of the four rather than the nearest. It says
+ * that in its own sentence rather than opening with *Monthly filing* and
+ * correcting itself afterwards — see `lookBackWindow`.
  */
 const ON_THE_TABLE: Record<string, number> = {
   Annual: 1,
@@ -153,10 +157,21 @@ function onlyOldHistory(from: Period, period: Period): boolean {
   return at - starts > 12
 }
 
-/** The month of the year-end before this one. */
-function previousYearEnd(from: Period): Period {
-  const [year = ''] = from.split('-')
-  return `${Number(year) - 1}-12`
+/**
+ * HOW MANY MONTHS BACK TO THE PREVIOUS YEAR-END, COUNTED FROM THE MONTH ITSELF.
+ *
+ * Arithmetic rather than a lookup, and that is not a shortcut: the previous
+ * year-end can be a month outside this record, and asking the record for its
+ * index returns the not-found sentinel — which, carried into a subtraction,
+ * turned March 2022 into a nine-month window ending at January 2022, presented
+ * as *the previous year-end*. The number of months from last December through
+ * a month is the month's own number plus one, and that is true whether or not
+ * the record happens to hold December.
+ */
+function monthsBackToTheYearEnd(from: Period): number {
+  const [, month = ''] = from.split('-')
+  const which = Number(month)
+  return Number.isFinite(which) && which >= 1 && which <= 12 ? which + 1 : MONTHLY_FLOOR
 }
 
 /**
@@ -177,35 +192,46 @@ export function lookBackWindow(cadence: string, from: Period, period: Period): L
 
   const named = ON_THE_TABLE[cadence]
 
-  if (named !== undefined) {
-    const months = named * MONTHS_PER_PERIOD[cadence]!
-    return {
-      reportingPeriods: named,
-      earliest: back(from, months),
-      says: `${cadence} filing, so ${named} reporting ${named === 1 ? 'period' : 'periods'} back to ${periodLabel(back(from, months))} — read off the frequency this report is filed on rather than chosen.`,
-    }
-  }
-
   /*
     THE MONTHLY RULE, WHICH IS TWO CONDITIONS AND NOT ONE.
 
-    At least six months, *and* back to the previous year-end. In the second half
-    of a calendar year six months is the further of the two; in the first half
-    the year-end is, and a rule that only counted six would stop inside the year
-    it was supposed to close.
+    At least six months, *and* back to the previous year-end. From June onwards
+    the year-end is the further of the two — six back from June stops in
+    January, and December is seven back — and before June the six-month floor
+    is. A rule that only counted six would stop inside the year it was supposed
+    to close.
   */
-  const toYearEnd = periodIndex(from) - periodIndex(previousYearEnd(from)) + 1
-  const months = Math.max(MONTHLY_FLOOR, Number.isFinite(toYearEnd) && toYearEnd > 0 ? toYearEnd : MONTHLY_FLOOR)
+  const months = named !== undefined ? named * MONTHS_PER_PERIOD[cadence]! : Math.max(MONTHLY_FLOOR, monthsBackToTheYearEnd(from))
+  const earliest = back(from, months)
 
-  const offTheTable =
-    cadence === 'Monthly'
+  /*
+    AND WHERE THE RECORD ITSELF IS SHORTER THAN THE WINDOW, THE WINDOW STANDS
+    AND THE RECORD SAYS SO.
+
+    The obligation is what it is; what this environment can show is bounded by
+    what it holds. Clamping the figure to what is on file would have been the
+    record quietly reducing an obligation, and clamping only the month — which
+    is what happened — left the count and the month it named describing two
+    different windows.
+  */
+  const at = periodIndex(from)
+  const reaches = at === -1 ? months : at - periodIndex(earliest) + 1
+  const truncated =
+    reaches >= months
       ? ''
-      : ` ${cadence} filing is not one of the four frequencies the table names, so the shortest interval it does name is applied.`
+      : ` This record opens at ${periodLabel(periods[0]!)}, so it holds ${reaches} of ${named === undefined ? `those ${months} months` : `the ${months} months those cover`}.`
+
+  const how =
+    named !== undefined
+      ? `${cadence} filing, so ${named} reporting ${named === 1 ? 'period' : 'periods'} back to ${periodLabel(earliest)}`
+      : cadence === 'Monthly'
+        ? `Monthly filing, so at least six months and back to the previous year-end — ${months} months, to ${periodLabel(earliest)}`
+        : `${cadence} filing is not one of the four frequencies the table names, so the shortest interval it does name applies: at least six months and back to the previous year-end — ${months} months, to ${periodLabel(earliest)}`
 
   return {
-    reportingPeriods: months,
-    earliest: back(from, months),
-    says: `Monthly filing, so at least six months and back to the previous year-end — ${months} months, to ${periodLabel(back(from, months))}.${offTheTable}`,
+    reportingPeriods: named ?? months,
+    earliest,
+    says: `${how} — read off the frequency this report is filed on rather than chosen.${truncated}`,
   }
 }
 

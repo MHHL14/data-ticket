@@ -6,9 +6,9 @@ import { domains } from '../model/domains'
 import { periods } from '../model/periods'
 import { measuredOnAnAccountingFramework, termById } from '../model/terms'
 import { periodLabel } from '../model/periods'
-import { bankProfileField, type BankProfileFieldId } from '../model/bankProfile'
+import { bankProfileField } from '../model/bankProfile'
 import { labelOf } from '../model/fields'
-import { domainOptions, historyOptions, listOf, many, one } from '../actions/shared'
+import { domainOptions, historyOptions, listOf, longerThanTheRecord, many, one } from '../actions/shared'
 import { deriveDataRequirements } from '../actions/deriveDataRequirements'
 import { carrying, chosen, chosenMany, knownBy, named, population, registeredThreshold } from './shared'
 
@@ -354,9 +354,20 @@ export const setUpAUseCase: Runnable = {
           const allowed = searching.length === 0 ? [...domains] : searching
           const outside = over.filter((attributeId) => !allowed.includes(attributeById(attributeId).domain))
 
+          /*
+            AND IT IS ASKED ONLY OF THE ROWS THIS AGENT ACTUALLY LOOKED AT.
+
+            A row in a domain nobody allowed has not been matched against the
+            lexicon, so it has no term and no basis to be measured on — and the
+            framework check, asked over it anyway, produced a row saying *"has
+            not been matched against the lexicon at all"* with a note underneath
+            naming the standard its term rests on. Two sentences about one row,
+            contradicting each other, in the space of an inch.
+          */
           const measured = over.filter((attributeId) => {
             const attribute = attributeById(attributeId)
-            return !attribute.orphan && measuredOnAnAccountingFramework(termById(attribute.termId))
+            if (outside.includes(attributeId) || attribute.orphan) return false
+            return measuredOnAnAccountingFramework(termById(attribute.termId))
           })
           const offFramework = onFramework ? [] : measured
 
@@ -478,7 +489,7 @@ export const setUpAUseCase: Runnable = {
                         list: conflict.breaks.map((row) => ({
                           what: row.useCaseName,
                           says: row.says,
-                          flag: row.alreadyDiverging ? 'already diverging' : undefined,
+                          flag: row.alreadyDiverging ? 'already in a break' : undefined,
                         })),
                       },
                     ]),
@@ -519,7 +530,7 @@ export const setUpAUseCase: Runnable = {
                   ? `Not one of these ${over.length} ${over.length === 1 ? 'terms is' : 'terms are'} measured on an accounting framework: ${over.length === 1 ? 'it is a classification, a flag or a count' : 'they are classifications, flags and counts'}, and the framework you registered does not reach ${over.length === 1 ? 'it' : 'them'}.`
                   : offFramework.length === 0
                     ? `${measured.length} of ${over.length} ${measured.length === 1 ? 'terms is' : 'terms are'} measured on an accounting framework, and every one of those rests on the standard behind ${registeredFramework(framework)} — the framework you registered.`
-                    : `${measured.length} of ${over.length} ${measured.length === 1 ? 'terms is' : 'terms are'} measured on an accounting framework, and ${offFramework.length} of those ${offFramework.length === 1 ? 'rests' : 'rest'} on a standard you do not report on: you registered ${registeredFramework(framework)}.`) +
+                    : `${measured.length} of ${over.length} ${measured.length === 1 ? 'terms is' : 'terms are'} measured on an accounting framework, and ${measured.length === 1 ? 'it rests' : 'every one of them rests'} on a standard you do not report on: you registered ${registeredFramework(framework)}.`) +
                   (outside.length === 0
                     ? ''
                     : ` ${outside.length} of them ${outside.length === 1 ? 'arrives' : 'arrive'} in a domain this agent was not allowed to search, so ${outside.length === 1 ? 'it was' : 'they were'} not matched against the lexicon at all.`),
@@ -716,7 +727,7 @@ export const setUpAUseCase: Runnable = {
           const aggregation =
             !mustAggregate || toDraft.length === 0
               ? ''
-              : ` ${toDraft.length} of them ${toDraft.length === 1 ? 'has' : 'have'} no check yet, and ${toDraft.length === 1 ? 'the one drafted for it has' : 'every check drafted for them has'} to aggregate to the debtor first: your boundary is read per debtor and this report is asked at ${grain.toLowerCase()} grain.`
+              : ` Every check drafted for the ${toDraft.length} with nothing standing over ${toDraft.length === 1 ? 'it' : 'them'} has to aggregate to the debtor first: your boundary is read per debtor and this report is asked at ${grain.toLowerCase()} grain.`
 
           return {
             found:
@@ -810,7 +821,7 @@ export const setUpAUseCase: Runnable = {
             why the shortfall names the record where the record is the reason.
           */
           const wanted = Number(one(answers, 'history') || '24')
-          const beyondTheRecord = wanted > periods.length
+          const beyondTheRecord = longerThanTheRecord(wanted)
 
           /*
             One predicate, called twice — on the row and on the count above it —
@@ -854,10 +865,22 @@ export const setUpAUseCase: Runnable = {
                 : [
                     {
                       tone: 'warn' as const,
-                      says: `${short.length} of the ${row.basis.judged.length} ${row.basis.judged.length === 1 ? 'entity' : 'entities'} in scope ${short.length === 1 ? 'has' : 'have'} been delivering it for less than the ${wanted} months you asked for.`,
+                      /*
+                        WHAT THE MONTHS ARE MONTHS OF, SAID EXACTLY.
+
+                        `historyMonths` is how long the **entity** has been
+                        delivering into this record, not how long this datum has
+                        been arriving from it — the estate holds no start date
+                        per attribute, and claiming one would be the environment
+                        making up the only figure on this row a reader could not
+                        check. So the sentence is about the entity, which is
+                        what it is about, and the consequence for the datum
+                        follows from it rather than being asserted about it.
+                      */
+                      says: `${short.length} of the ${row.basis.judged.length} ${row.basis.judged.length === 1 ? 'entity' : 'entities'} in scope ${short.length === 1 ? 'is' : 'are'} too new to answer for ${wanted} months of it.`,
                       detail: beyondTheRecord
-                        ? `${short.map((entity) => `${entity.entityName} — ${entity.historyMonths} months`).join(' · ')}. This record opens ${periods.length} months ago, so ${wanted} months cannot be answered for by anybody: the shortfall is the record's rather than the entity's.`
-                        : `${short.map((entity) => `${entity.entityName} — ${entity.historyMonths} months`).join(' · ')}. History is the one gap a delivery agreement cannot close, because nobody can go back and start delivering earlier.`,
+                        ? `${short.map((entity) => `${entity.entityName} has been delivering into this record for ${entity.historyMonths} months`).join(' · ')}. This record opens ${periods.length} months ago, so ${wanted} months cannot be answered for by anybody: the shortfall is the record's rather than the entity's.`
+                        : `${short.map((entity) => `${entity.entityName} has been delivering into this record for ${entity.historyMonths} months`).join(' · ')}. History is the one gap a delivery agreement cannot close, because nobody can go back and start delivering earlier.`,
                     },
                   ],
             }
@@ -895,7 +918,7 @@ export const setUpAUseCase: Runnable = {
                 : `${reading} — counted over ${named(counted)}, on the ${chosen(known, 'consolidation-basis')} perimeter${derogations(known)}${
                     shortOfHistory === 0
                       ? ''
-                      : ` ${shortOfHistory} of them ${shortOfHistory === 1 ? 'has' : 'have'} less than the ${wanted} months of history you asked for.`
+                      : ` ${shortOfHistory} of them ${shortOfHistory === 1 ? 'runs' : 'run'} into an entity too new to answer for the ${wanted} months of history you asked for.`
                   }`,
             rows,
           }
@@ -914,7 +937,7 @@ export const setUpAUseCase: Runnable = {
  * registered answer differently from the block a visitor filled in.
  */
 function registeredFramework(chosenId: string): string {
-  return labelOf(bankProfileField('accounting-framework' as BankProfileFieldId), chosenId).toLowerCase()
+  return labelOf(bankProfileField('accounting-framework'), chosenId).toLowerCase()
 }
 
 /**
@@ -924,16 +947,21 @@ function registeredFramework(chosenId: string): string {
  * §6.1 hands this agent the entities, the basis **and** the derogations, and
  * the reason is the one the field itself gives: a derogation takes exposures
  * out of the population, so a coverage figure counted without it is counted
- * over rows that were never in scope. The count moves with what the bank
- * registered, which is what makes this a reading of the block rather than a
- * printing of it.
+ * over rows that were never in scope.
  *
- * And the second half is the honest half. The derogations are chosen from a
- * structured policy index nobody has built, so they arrive as sentences with no
- * clause behind them — which means the environment can say *how many* narrow
- * this population and cannot say *which rows* each of them removes. Coverage is
- * therefore counted over the whole population and the line says so, rather than
- * narrowing by a figure nobody could check.
+ * **And this is the one of the four that cannot move a coverage figure, which
+ * is the finding rather than a shortfall in it.** The derogations are chosen
+ * from a structured policy index nobody has built, so they arrive as sentences
+ * with no clause behind them — and without a clause there is nothing to resolve
+ * to a set of exposures. The environment can say how many narrow this
+ * population; it cannot say which rows any of them removes, so every degree
+ * above is counted over the whole of it. Narrowing by a figure nobody could
+ * check would be worth less than saying that plainly, and the sentence says it:
+ * *nothing below takes them out of the population.*
+ *
+ * That is what the sixth precondition costs, priced on the screen where the
+ * cost lands, and it is a better argument for funding it than the same sentence
+ * in a business case.
  */
 function derogations(known: Parameters<typeof chosenMany>[0]): string {
   const taken = chosenMany(known, 'derogations')

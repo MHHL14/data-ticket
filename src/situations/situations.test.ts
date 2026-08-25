@@ -843,13 +843,31 @@ describe('the criterion the sentence names', () => {
   test('the demand the demo supplies is one the sentence is true of', () => {
     const { run, outcome } = work('set-up-a-use-case', DEMAND)
 
-    const swept = wholeRows(
+    const rows = wholeRows(
       run.runs.agents.map((agent) => ({ key: agent.capabilityId, takesFrom: agent.takesFrom })),
       outcome,
       () => null,
-    ).filter(needsNobodyOn)
+    )
+    const swept = rows.filter(needsNobodyOn)
 
     expect(swept.length, 'the bulk row is invisible on the path a visitor walks').toBeGreaterThan(1)
+
+    /*
+      And the sentence is true of them here as well, not only on the fixture
+      written for the criterion. Two claims, and the second is the one a count
+      on its own never checks: a sweep of seven rows is worthless if one of them
+      is a row some agent objected to.
+    */
+    for (const row of swept) {
+      expect(
+        cell(run, outcome, 'control-quality-requirements', row.about, 'Checks today'),
+        `${row.about} is swept with nothing standing over it`,
+      ).not.toBe('Nothing stands over it')
+
+      const term = cell(run, outcome, 'frim-bldm-proposal', row.about, 'The term it reads')
+      expect(term, `${row.about} is swept with no term`).not.toBe('no term names it')
+      expect(term.endsWith(', not agreed'), `${row.about} is swept on a term nobody agreed`).toBe(false)
+    }
   })
 })
 

@@ -308,6 +308,38 @@ export function handovers(session: Session): Handover[] {
       ]
     }
 
+    /*
+      SETTLING WHICH READING A REPORT APPLIES IS A DESK, LIKE THE REST OF THEM.
+
+      Rung six of the ladder is empty here as it is everywhere: nothing in this
+      environment writes to the lexicon. What accepting the proposal does is put
+      the reading on the lexicon owner's desk with the reports that stop tying
+      attached to it — and until they take a view, every one of those reports
+      goes on filing its own figure.
+
+      A rejection is filtered out above with every other rejection, and here that
+      is exactly right: keeping this report's own reading is a decision that
+      hands nobody anything. It is on the record, it is on the trail, and it
+      leaves the estate where it stood.
+    */
+    if (decision.effect.kind === 'settle-reading') {
+      const term = termById(decision.effect.termId)
+      const demand = demandById(session, decision.effect.demandId)
+
+      return [
+        {
+          id: `handover:${decision.proposalId}`,
+          what: `Settle the reading of ${term.name} that ${demand?.name ?? 'the report you raised'} applies${decision.action === 'adjust' && decision.adjustment !== undefined ? ` — ${decision.adjustment}` : ''}`,
+          waitingOn:
+            'the lexicon owner — what a term means is agreed by them, and nothing in this environment writes to the lexicon',
+          status: 'requested' as const,
+          says: 'Following the reading already in force is the cheapest thing anybody does in this whole record and it still has to be agreed: the wording it settles under is the one other reports are already filing against. Until it is, they go on filing theirs.',
+          raisedAt: decision.period,
+          blocking: blockedBy(decision.effect.attributeId, decision.period),
+        },
+      ]
+    }
+
     if (decision.effect.kind === 'settle-check') {
       const element = attributeById(decision.effect.attributeId).name
 

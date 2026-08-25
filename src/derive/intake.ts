@@ -692,10 +692,16 @@ export function demandConflicts(
     const existing = readingsInForce(term.id, period, overlay)
 
     /*
-      Who already fails to reconcile with whom, read from the derivation that
-      answers that question rather than worked out again here. It is what makes
-      "and this one already disagrees with two others" a finding instead of a
-      claim.
+      WHO IS ALREADY IN A BREAK OVER THIS TERM, WHICH IS NOT THE SAME AS WHO HAS
+      DEPARTED.
+
+      Read from the derivation that answers that question rather than worked out
+      again here. A reconciliation break is a pair, and both members of it are
+      in it — including the one applying the lexicon's own wording, which has
+      departed from nothing. That is why what this marks is *already in a break*
+      and not *already diverging*: the second reads as an accusation about a
+      report that is doing the right thing, and it put that word on six reports
+      that share one wording.
     */
     const already = new Set(
       reconciliationsFor(term.id, period, overlay).flatMap((row) => [row.left.useCaseId, row.right.useCaseId]),
@@ -726,20 +732,37 @@ export function demandConflicts(
     })
 
     /*
-      WHICH READING THE MOST REPORTS ALREADY APPLY, COUNTED OFF THE BREAKS.
+      WHICH READING THE MOST REPORTS ALREADY APPLY, COUNTED ON THE WORDING.
 
-      A report that holds no variant of its own is applying the lexicon's
-      wording, so the lexicon's following is every consumer that has not
-      departed. The counting runs over the reports actually asking for this term
-      at this period rather than over every variant ever recorded, because a
-      reading nobody applies any more is not a reading anybody stops
-      reconciling with.
+      Matched on the definition rather than on whose reading it is, because
+      `readingsInForce` folds two reports applying identical wording into one
+      reading — and matching on the holder then credited that reading with one
+      follower and lost the other. A non-lexicon reading could score at most
+      one, which made the lexicon the widest following by construction rather
+      than by counting, and §7's own example of the resolving button — *Follow
+      COREP C 08* — unreachable whatever the data said.
+
+      What a report applies is its own variant where it has one in force, and
+      the lexicon's wording where it does not. On this estate that still leaves
+      the lexicon widest for every term the demo reaches, which is the true
+      answer here rather than a property of the code.
     */
+    const lexiconWording = definitionAt(term, period, overlay) ?? ''
+
+    const applied = asking.map((useCaseId) => {
+      const variant = definitionVariants.find(
+        (candidate) =>
+          candidate.termId === term.id &&
+          candidate.useCaseId === useCaseId &&
+          candidate.deviation !== '' &&
+          periodIndex(candidate.since) <= periodIndex(period),
+      )
+      return variant?.definition ?? lexiconWording
+    })
+
     const following = existing.map((reading) => ({
       reading,
-      followedBy: breaks.filter((row) =>
-        reading.useCaseId === null ? row.theirsSince === null : row.useCaseId === reading.useCaseId,
-      ).length,
+      followedBy: applied.filter((wording) => wording === reading.definition).length,
     }))
 
     /* The lexicon is first in `existing`, so a tie is settled in its favour by the strict comparison. */
@@ -825,7 +848,11 @@ function readingProposalFor(
     basis: [
       {
         what: `The reading with the widest following`,
-        detail: `${found.follow.holder} — ${found.follow.definition} Applied by ${found.follow.followedBy} of the ${found.breaks.length} ${found.breaks.length === 1 ? 'report' : 'reports'} asking for this term at ${periodLabel(found.period)}.`,
+        detail: `${found.follow.holder} — ${found.follow.definition}${
+          found.breaks.length === 0
+            ? ` No other report asks for this term at ${periodLabel(found.period)}.`
+            : ` Applied by ${found.follow.followedBy} of the ${found.breaks.length} ${found.breaks.length === 1 ? 'report' : 'reports'} asking for this term at ${periodLabel(found.period)}.`
+        }`,
       },
       {
         what: `What this report would apply instead · ${found.appliesFrom}`,
@@ -839,7 +866,7 @@ function readingProposalFor(
             : `${found.breaks.map((row) => row.useCaseName).join(' · ')}${
                 alreadyDiverging === 0
                   ? ''
-                  : ` — ${alreadyDiverging} of ${found.breaks.length} already fail to reconcile with each other.`
+                  : ` — ${alreadyDiverging} of ${found.breaks.length} ${alreadyDiverging === 1 ? 'is' : 'are'} already in a reconciliation break over this term, so for ${alreadyDiverging === 1 ? 'that one' : 'those'} this would be the second.`
               }`,
       },
     ],

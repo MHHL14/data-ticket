@@ -82,7 +82,7 @@ export type Regime = 'material' | 'notification' | 'change-management' | 'servic
  */
 export const LADDER: readonly Regime[] = ['material', 'notification', 'change-management']
 
-export const REGIME_LABELS: Record<Regime, string> = {
+const REGIME_LABELS: Record<Regime, string> = {
   material: 'Material',
   notification: 'A notification',
   'change-management': 'Change management',
@@ -124,11 +124,22 @@ function joined(parts: readonly string[]): string {
   return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
 }
 
+/**
+ * WHY EACH CLASS FALLS WHERE IT DOES, AND WHERE THAT COMES FROM.
+ *
+ * The first two name the standard as a **draft** in the sentence a visitor
+ * reads. That is not caution for its own sake: a draft technical standard is
+ * not in force, and a screen saying flatly that switching source *is* material
+ * would be claiming a requirement that does not yet exist — which is the one
+ * thing this environment says it never does. What is true today is that a draft
+ * makes it material and that the bank has to have drawn the line somewhere
+ * itself, and both halves are on screen.
+ */
 const BECAUSE: Record<SourceChangeClass, string> = {
   'another-source':
-    'Switching where the data comes from — between internal, external and pooled — is material: the provenance of every figure downstream has moved.',
+    'Switching where the data comes from — between internal, external and pooled — is what a draft technical standard makes material: the provenance of every figure downstream has moved.',
   'more-or-fresher':
-    'More, or more recent, out of the same source is a notification rather than a material change: where it comes from has not moved, only how much of it you take.',
+    'More, or more recent, out of the same source drops to a notification under that same draft: where it comes from has not moved, only how much of it you take.',
   schema:
     'A schema change is change management. What the figure means and where it comes from are untouched; what has moved is the shape it arrives in.',
   timing:

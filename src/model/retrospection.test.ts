@@ -96,9 +96,9 @@ describe('the look-back window comes from the reporting frequency', () => {
   })
 
   /**
-   * The monthly rule has two halves and the second is the one that bites in the
-   * first half of a year: six months back from June 2026 stops in January, and
-   * the previous year-end is December 2025.
+   * The monthly rule has two halves and the year-end is the one that bites from
+   * June onwards: six months back from June 2026 stops in January, and the
+   * previous year-end is December 2025, which is seven.
    */
   test('monthly reaches back to the previous year-end where six months does not', () => {
     const june = '2026-06'
@@ -136,6 +136,41 @@ describe('the look-back window comes from the reporting frequency', () => {
 
     expect(window.reportingPeriods).toBeGreaterThanOrEqual(6)
     expect(window.says).toContain('Continuous')
+    /* And it is not told it files monthly on the way to being told it does not. */
+    expect(window.says).not.toContain('Monthly filing')
+  })
+
+  /**
+   * THE YEAR-END CAN BE A MONTH THIS RECORD DOES NOT HOLD.
+   *
+   * March 2022 is three months into a record that opens in January 2022, and
+   * its previous year-end is December 2021 — outside it. Asking the record for
+   * that month's index returns the not-found sentinel, and carried into a
+   * subtraction it made the window nine months long and named January 2022 as
+   * the previous year-end.
+   */
+  test('a change early in the record gets the window the rule gives, not one the sentinel invented', () => {
+    const window = lookBackWindow('Monthly', '2022-03', '2022-03')
+
+    /* March is the third month, so December is four back — and the six-month floor is further. */
+    expect(window.reportingPeriods).toBe(6)
+    expect(window.says).not.toContain('9 months')
+  })
+
+  /**
+   * AND WHERE THE RECORD IS SHORTER THAN THE WINDOW, THE WINDOW STANDS.
+   *
+   * The obligation is what it is. What the environment may not do is quietly
+   * reduce it to what it happens to hold — nor name a month that describes a
+   * different window from the count beside it, which is what clamping only one
+   * of the two produced.
+   */
+  test('a window longer than the record says so rather than shrinking', () => {
+    const window = lookBackWindow('Quarterly', '2022-02', '2022-02')
+
+    expect(window.reportingPeriods).toBe(4)
+    expect(window.earliest).toBe('2022-01')
+    expect(window.says).toContain('opens at')
   })
 
   /** Nothing here reads an answer a person typed: the window takes the frequency and the dates, and no fourth thing. */

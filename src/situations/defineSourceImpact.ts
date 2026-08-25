@@ -182,7 +182,7 @@ export const defineSourceImpact: Runnable = {
             change was framed, and the threshold this bank registered.
           */
           const classification = classify({
-            class: (one(answers, 'class') || 'another-source') as SourceChangeClass,
+            class: askedClass(answers),
             partOfALargerChange: one(answers, 'part') === 'part',
             inDoubt: one(answers, 'doubt') === 'unsure',
             threshold: registeredThreshold(known, 'thresholds'),
@@ -278,8 +278,10 @@ export const defineSourceImpact: Runnable = {
             */
             headline:
               classification.refused !== null
-                ? `${impact.says} ${classification.label}. ${classification.refused} ${classification.ladder} ${classification.fourEyes}`
-                : `${impact.says} ${classification.label}. ${classification.because} ${classification.follows} ${classification.ladder} ${classification.fourEyes}`,
+                ? `${impact.says} ${classification.label}. ${classification.because} ${classification.refused} ${classification.ladder} ${classification.fourEyes}`
+                : `${impact.says} ${classification.label}. ${classification.because} ${
+                    classification.assessmentOwed ? '' : 'No impact assessment is owed. '
+                  }${classification.follows} ${classification.ladder} ${classification.fourEyes}`,
             rows,
             hands: handedOn(
               'attributes this register feeds',
@@ -338,11 +340,16 @@ export const defineSourceImpact: Runnable = {
             §6.4 offers two depths and they are two different products. Direct
             consumers is the answer somebody wants in the first five minutes;
             everything downstream is the one a material change actually needs,
-            and it is slower and longer. A walk stopped at the first step says
-            so — `complete` is false and the row's own line reports it — so the
-            shorter answer never passes itself off as the whole one.
+            and it is slower and longer.
+
+            A walk stopped at the first step has to say so, on the row and in
+            the line above it, or the shorter answer passes itself off as the
+            whole one — which it very nearly did: at *direct consumers* a datum
+            came back with eighteen steps against forty-nine and four breaks
+            against six, with nothing anywhere saying the walk had been stopped.
           */
-          const depth = one(answers, 'depth') === 'direct' ? 1 : Number.POSITIVE_INFINITY
+          const onlyDirect = one(answers, 'depth') === 'direct'
+          const depth = onlyDirect ? 1 : Number.POSITIVE_INFINITY
           const walked = affected(given).map((attributeId) => ({
             attributeId,
             walk: estate.walk(lineageNodeId('attribute', attributeId), 'downstream', period, depth),
@@ -355,9 +362,13 @@ export const defineSourceImpact: Runnable = {
               entry.walk.takingAnExtract.length === 0
                 ? ''
                 : ` — and ${entry.walk.takingAnExtract.length} more taking an extract nobody models`
-            }.`,
+            }.${
+              entry.walk.complete
+                ? ''
+                : ' The walk stopped at the direct consumers you asked for, so every count here is what it reached rather than what is there.'
+            }`,
             cells: [
-              `${entry.walk.steps.length} ${entry.walk.steps.length === 1 ? 'step' : 'steps'}`,
+              `${entry.walk.steps.length} ${entry.walk.steps.length === 1 ? 'step' : 'steps'}${entry.walk.complete ? '' : ', stopped'}`,
               `${entry.walk.consumers.length} ${entry.walk.consumers.length === 1 ? 'consumer' : 'consumers'}${
                 entry.walk.takingAnExtract.length === 0 ? '' : `, ${entry.walk.takingAnExtract.length} on an extract`
               }`,
@@ -375,14 +386,28 @@ export const defineSourceImpact: Runnable = {
           }))
 
           const broken = walked.filter((entry) => entry.walk.breaks.length > 0).length
+          const stopped = walked.filter((entry) => !entry.walk.complete).length
 
           return {
             found:
               walked.length === 0
                 ? 'nothing reached this agent, so there is no path to walk'
-                : `${walked.length} ${walked.length === 1 ? 'path' : 'paths'} walked, ${
+                : `${walked.length} ${walked.length === 1 ? 'path' : 'paths'} walked${onlyDirect ? ' as far as the direct consumers' : ' to the end'}, ${
                     broken === 0 ? 'and not one of them breaks' : `${broken} of them with a break in them`
                   }`,
+            /*
+              AND A SHORTENED WALK SAYS SO ABOVE THE TABLE AS WELL AS ON THE ROW.
+
+              Every count under it — steps, consumers, breaks — is a count of
+              what the walk reached, and a reader who does not know it stopped
+              reads all three as counts of what is there. Drawn only where
+              something actually stopped, because a line saying that nought
+              paths were shortened is a line about no rows.
+            */
+            headline:
+              stopped === 0
+                ? undefined
+                : `${stopped} of these ${walked.length} ${stopped === 1 ? 'path was' : 'paths were'} stopped at the direct consumers you asked for, so the steps, the consumers and the breaks below are what the walk reached rather than what is there.`,
             rows,
             hands: handedOn(
               'attributes whose path was walked',
@@ -496,6 +521,24 @@ export const defineSourceImpact: Runnable = {
       },
     ],
   }),
+}
+
+/**
+ * THE CLASS SOMEBODY CHOSE, CHECKED AGAINST THE FIVE THAT EXIST.
+ *
+ * A form answer is a string and the classification is a closed set of five; a
+ * cast between the two compiles and hands an unknown value straight into a
+ * lookup that has no entry for it. It reaches here from an address somebody
+ * edited or a link forwarded from a version of this environment with a
+ * different list — neither of which is exotic — and the honest answer to both
+ * is the heaviest class, because an unrecognised change is exactly the case
+ * *in doubt the higher category holds* was written for.
+ */
+function askedClass(answers: Readonly<Record<string, string | string[]>>): SourceChangeClass {
+  const asked = one(answers, 'class')
+  return SOURCE_CHANGE_CLASSES.some((entry) => entry.id === asked)
+    ? (asked as SourceChangeClass)
+    : 'another-source'
 }
 
 /** The attributes the change reaches, out of the parcel. */

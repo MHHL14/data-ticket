@@ -202,9 +202,30 @@ export const sourceADataGap: Runnable = {
 
           const read = wanted.map((attributeId) => {
             const basis = estate.availabilityBasis(attributeId, period, scope)
-            const short = basis.judged.filter((entity) => entity.historyMonths < needsMonths)
+            const would = estate.whatItWouldTake(basis.degree)
+
+            /*
+              THE TWO FLOORS ARE ONLY ASKED ABOUT WHERE THE DATUM ARRIVES.
+
+              A datum nothing delivers is already a gap, and measuring how much
+              history it has would be measuring a series with nothing in it —
+              which came out on screen as *"it arrives, and not on the terms this
+              report needs"* over an attribute at nought per cent. The floors
+              answer the second question, and the second question only exists
+              once the first has been answered yes.
+
+              And what `historyMonths` measures is worth being exact about,
+              because it is not what a first reading suggests: it is how long
+              **this entity** has been delivering into the record at all, not how
+              long this datum has been arriving from it. The estate holds no
+              per-attribute start date, so what can honestly be said is that an
+              entity is too new to answer for a series this long — which is a
+              fact about the perimeter and is said as one.
+            */
+            const arrives = would === 'usable'
+            const short = arrives ? basis.judged.filter((entity) => entity.historyMonths < needsMonths) : []
             const thin =
-              floor === null ? [] : basis.judged.filter((entity) => entity.fraction < floor)
+              !arrives || floor === null ? [] : basis.judged.filter((entity) => entity.fraction < floor)
 
             /*
               Arriving is not enough on its own. A datum that falls short of
@@ -214,8 +235,7 @@ export const sourceADataGap: Runnable = {
               not a supplier's.
             */
             const falls = short.length > 0 || thin.length > 0
-            const would = estate.whatItWouldTake(basis.degree)
-            const takes = would !== 'usable' ? would : falls ? 'decision' : 'usable'
+            const takes = !arrives ? would : falls ? 'decision' : 'usable'
 
             return { attributeId, basis, takes, short, thin }
           })
@@ -229,7 +249,18 @@ export const sourceADataGap: Runnable = {
                 : `, settled on ${entry.basis.weakest.entityName} at ${Math.round(entry.basis.weakest.fraction * 100)}%`
             }.`,
             cells: [estate.availabilityLabel(entry.basis.degree)],
-            standing: entry.takes === 'usable' ? 'ready' : 'sourcing',
+            /*
+              AND THE BADGE SAYS WHAT THE PARCEL SAYS.
+
+              Three answers, not two. A datum that arrives and falls short of a
+              floor takes a decision — the row above says so and the parcel below
+              says so — and collapsing it into *needs sourcing* would put a
+              supplier's name on a call that is the bank's own.
+            */
+            standing:
+              entry.takes === 'usable' ? 'ready'
+              : entry.takes === 'decision' ? 'decide'
+              : 'sourcing',
             proposal: null,
             notes:
               entry.short.length === 0 && entry.thin.length === 0
@@ -241,7 +272,7 @@ export const sourceADataGap: Runnable = {
                       detail: listOf([
                         entry.short.length === 0
                           ? null
-                          : `${entry.short.map((entity) => `${entity.entityName} has been delivering it for ${entity.historyMonths} months against the ${needsMonths} you asked for`).join(' · ')}`,
+                          : `${entry.short.map((entity) => `${entity.entityName} has been delivering into this record for ${entity.historyMonths} months, against the ${needsMonths} you asked for`).join(' · ')}`,
                         entry.thin.length === 0
                           ? null
                           : `${entry.thin.map((entity) => `${entity.entityName} is delivering ${Math.round(entity.fraction * 100)}% of rows against the ${Math.round(floor! * 100)}% you asked for`).join(' · ')}`,
@@ -275,7 +306,7 @@ export const sourceADataGap: Runnable = {
                   ? `All ${read.length} of these are already answerable over ${over}, so nothing goes on from here.`
                   : athome === 0
                     ? `Not one of these ${read.length} can be answered over ${over}, so all of them go on.`
-                    : `${athome} of ${read.length} are already answerable over ${over}. The other ${gaps.length} ${gaps.length === 1 ? 'is' : 'are'} not, and only those go on.`,
+                    : `${athome} of ${read.length} ${athome === 1 ? 'is' : 'are'} already answerable over ${over}. The other ${gaps.length} ${gaps.length === 1 ? 'is' : 'are'} not, and only those go on.`,
             rows,
             /*
               THE PARCEL IS THE GAP, WHICH IS WHAT MAKES THE NEXT CONDITION

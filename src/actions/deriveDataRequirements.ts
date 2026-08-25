@@ -608,7 +608,7 @@ function conflictNote(conflict: DemandConflict, demandName: string, period: Peri
     list: conflict.breaks.map((row) => ({
       what: row.useCaseName,
       says: row.says,
-      flag: row.alreadyDiverging ? 'already diverging' : undefined,
+      flag: row.alreadyDiverging ? 'already in a break' : undefined,
     })),
   }
 }

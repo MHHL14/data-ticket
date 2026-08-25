@@ -1035,7 +1035,7 @@ function ConflictStep({
               {conflict.breaks.map((row) => (
                 <li key={row.useCaseId}>
                   <strong>{row.useCaseName}</strong>
-                  {row.alreadyDiverging && <span className="tag tag--warn">already diverging</span>}
+                  {row.alreadyDiverging && <span className="tag tag--warn">already in a break</span>}
                   <span className="change__basis-where">{row.says}</span>
                 </li>
               ))}

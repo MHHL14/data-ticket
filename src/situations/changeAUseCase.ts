@@ -257,7 +257,7 @@ export const changeAUseCase: Runnable = {
           */
           const filedOn = useCaseById(one(answers, 'useCase'))?.cadence ?? 'Monthly'
           const applies = retrospection({
-            arising: (one(answers, 'arises') || 'changed-input') as Arising,
+            arising: askedArising(answers),
             cadence: filedOn,
             from: startingAt(answers, period),
             period,
@@ -316,8 +316,15 @@ export const changeAUseCase: Runnable = {
             ),
           ]
 
+          /*
+            The rule's own answer, read rather than inferred. The direction and
+            the window are one decision and `retrospection` returns both; a
+            screen that worked the direction out again from whether a window
+            came back would be a second expression of the same quantity, in the
+            one place where the two must agree.
+          */
           const restating =
-            applies.lookBack === null
+            applies.direction === 'prospective' || applies.lookBack === null
               ? null
               : applies.lookBack.reportingPeriods === null
                 ? 'restating every closed period this reaches'
@@ -330,7 +337,15 @@ export const changeAUseCase: Runnable = {
               `${
                 listOf([
                   delta.unaffected.length === 0 ? null : `${delta.unaffected.length} untouched`,
-                  delta.reexamine.length === 0 ? null : `${delta.reexamine.length} to re-examine`,
+                  /*
+                    Counted off the rows the table draws and not off the
+                    derivation's own list. A requirement that is both newly
+                    asked for and, through its term, something to look at again
+                    is one row here — newly asked for wins — so the derivation's
+                    count is one higher than the table's, and the line said *10
+                    to re-examine* over eight rows.
+                  */
+                  reexamine.length === 0 ? null : `${reexamine.length} to re-examine`,
                   added.length === 0 ? null : `${added.length} newly asked for`,
                 ]) || 'nothing moves'
               }, applying ${restating === null ? `forward from ${periodLabel(applies.from)}` : `back — ${restating}`}`,
@@ -344,7 +359,7 @@ export const changeAUseCase: Runnable = {
               defend, and *we picked forward* is not a defence.
             */
             headline: `${delta.says} ${
-              restating === null
+              applies.direction === 'prospective'
                 ? `This applies forward from ${periodLabel(applies.from)}.`
                 : `This applies back: ${applies.lookBack!.says}`
             } ${applies.because}${versionNote(answers)}`,
@@ -415,8 +430,9 @@ export const changeAUseCase: Runnable = {
             }),
           )
 
-          const expected = [...named].filter((termId) => reaches.has(termId)).length
+          /* One partition of what was named, so the two halves cannot add up to something other than it. */
           const notReached = [...named].filter((termId) => !reaches.has(termId))
+          const expected = named.size - notReached.length
           const unexpected = [...reaches].filter((termId) => !named.has(termId))
 
           const rows: ResultRow[] = parcel.items.map((item) => {
@@ -455,19 +471,30 @@ export const changeAUseCase: Runnable = {
                 : `${parcel.items.length} ${parcel.items.length === 1 ? 'requirement' : 'requirements'} settled against the lexicon, ${
                     moved.length === 0 ? 'and none of them new' : `${moved.length} of them new`
                   }`,
+            /*
+              THE CROSS-CHECK, WHICH IS ONLY WORTH SAYING IN BOTH DIRECTIONS.
+
+              A reading you named that this change does not reach is a belief
+              worth correcting. A reading it reaches that you did not name is
+              the one that costs money, because nobody downstream is expecting
+              it. The terms themselves are in the column beside every row, so
+              the line counts and does not list — except for the ones you named
+              and it misses, which are not in the table at all and so have
+              nowhere else to be said.
+            */
             headline:
               parcel.items.length === 0
                 ? undefined
                 : named.size === 0
-                  ? `You named no readings as touched. This change reaches ${reaches.size} of them, ${reaches.size === 1 ? 'named' : 'each named'} against ${reaches.size === 1 ? 'its' : 'their'} own row below.`
-                  : `You named ${named.size} ${named.size === 1 ? 'reading' : 'readings'} as touched and this change reaches ${expected} of ${named.size}. ${
+                  ? `You named no readings as touched, and this change moves ${reaches.size} ${reaches.size === 1 ? 'reading' : 'readings'} — every one of them unexpected.`
+                  : `You named ${named.size} ${named.size === 1 ? 'reading' : 'readings'} as touched and this change moves ${expected} of ${named.size === 1 ? 'it' : 'them'}. ${
                       notReached.length === 0
                         ? ''
-                        : `It does not reach ${listOf(notReached.slice(0, 3).map((termId) => termById(termId).name))}${notReached.length > 3 ? ` and ${notReached.length - 3} more` : ''}. `
+                        : `It does not move ${listOf(notReached.slice(0, 3).map((termId) => termById(termId).name))}${notReached.length > 3 ? ` and ${notReached.length - 3} more` : ''}. `
                     }${
                       unexpected.length === 0
-                        ? 'Nothing it reaches went unnamed.'
-                        : `It also reaches ${unexpected.length} you did not name, ${unexpected.length === 1 ? 'named' : 'each named'} against ${unexpected.length === 1 ? 'its' : 'their'} own row below.`
+                        ? 'Nothing it moves went unnamed.'
+                        : `It also moves ${unexpected.length} you did not name.`
                     }`.trim(),
             rows,
             /*
@@ -677,6 +704,21 @@ export const changeAUseCase: Runnable = {
       },
     ],
   }),
+}
+
+/**
+ * WHICH BRANCH OF THE TEST SOMEBODY PICKED, CHECKED AGAINST THE FOUR.
+ *
+ * A form answer is a string and the test branches on a closed set of four; a
+ * cast between the two compiles and hands an unknown value to the rule, which
+ * then falls through to whichever branch happens to be last. An answer this
+ * environment does not recognise is exactly what *I am not sure* means, so that
+ * is what it becomes — and that branch is itself the one the rule has an answer
+ * for.
+ */
+function askedArising(answers: Readonly<Record<string, string | string[]>>): Arising {
+  const asked = one(answers, 'arises')
+  return ARISINGS.some((entry) => entry.id === asked) ? (asked as Arising) : 'unsure'
 }
 
 /**

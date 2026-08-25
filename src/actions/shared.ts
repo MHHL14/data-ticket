@@ -65,13 +65,28 @@ export function domainOptions(): FieldOption[] {
  * environment saying that plainly is worth more than a list that stops at what
  * it happens to be able to satisfy.
  */
-export const HISTORY_LENGTHS: readonly number[] = [12, 24, 36, 60]
+const HISTORY_LENGTHS: readonly number[] = [12, 24, 36, 60]
+
+/**
+ * WHETHER THIS RECORD IS SHORTER THAN THE SERIES SOMEBODY IS ASKING FOR.
+ *
+ * One predicate, exported, because two screens say something about it — the
+ * option's own line and the answer that comes back under it — and they were
+ * written with two different comparisons. An entity that has been delivering
+ * for exactly as long as the record runs *can* answer for a requirement of that
+ * length; only a requirement longer than the record cannot be met by anybody.
+ */
+export function longerThanTheRecord(months: number): boolean {
+  return months > periods.length
+}
 
 export function historyOptions(): FieldOption[] {
   return HISTORY_LENGTHS.map((months) => ({
     value: String(months),
     label: `${months} months`,
-    detail: months >= periods.length ? 'Longer than this record runs, so nothing can answer for all of it.' : undefined,
+    detail: longerThanTheRecord(months)
+      ? 'Longer than this record runs, so nothing can answer for all of it.'
+      : undefined,
   }))
 }
 
