@@ -12,6 +12,8 @@ import { ArchitectureView } from './views/ArchitectureView'
 import { InitiativeView } from './views/InitiativeView'
 import { ProvenancePanel } from './views/ProvenancePanel'
 import { DecidedView } from './views/DecidedView'
+import { SituationsView } from './views/SituationsView'
+import { AgentsView } from './views/AgentsView'
 import { ExploreView } from './views/triggers/ExploreView'
 import { ChangeView } from './views/triggers/ChangeView'
 import { RunView } from './views/triggers/RunView'
@@ -34,7 +36,7 @@ import { parseLineageNodeId, type LineageNodeKind } from './model/nodeIds'
 import { entities } from './model/entities'
 import { capabilities } from './model/capabilities'
 import { blockById } from './model/blocks'
-import { isClosing, isHome, isUnderneath } from './model/destinations'
+import { isClosing, isEntrance, isHome, isUnderneath } from './model/destinations'
 import { HomeView } from './views/HomeView'
 import { BlockActions, CloseAction } from './ui/BlockActions'
 import { Action as ActionShell } from './ui/Action'
@@ -248,11 +250,23 @@ export function App() {
    */
   const where = isHome(view.destination)
     ? ({ kind: 'home', id: view.destination } as const)
-    : isClosing(view.destination)
-      ? ({ kind: 'closing', id: view.destination } as const)
-      : isUnderneath(view.destination)
-        ? ({ kind: 'underneath', id: view.destination } as const)
-        : ({ kind: 'block', id: view.destination } as const)
+    : /*
+        THE TWO WAYS IN, WHICH ARE NEITHER BLOCKS NOR VIEWS OF THE ESTATE.
+
+        They are the two shapes a problem arrives in — several agents working
+        through it in turn, or one agent on its own — so they are narrowed here
+        before the fall-through to a block. Without this branch `blockById`
+        would be handed `situations` and throw on an address the nav itself
+        writes, which is the loudest possible version of the contradiction this
+        narrowing exists to prevent.
+      */
+      isEntrance(view.destination)
+      ? ({ kind: 'entrance', id: view.destination } as const)
+      : isClosing(view.destination)
+        ? ({ kind: 'closing', id: view.destination } as const)
+        : isUnderneath(view.destination)
+          ? ({ kind: 'underneath', id: view.destination } as const)
+          : ({ kind: 'block', id: view.destination } as const)
   const built = where.kind === 'block' && blockById(where.id).built
   /*
     The action open inside this block, where one is. It decides the screen, so
@@ -424,6 +438,17 @@ export function App() {
                 needs attention, and what a visitor can do about it.
               */
               <HomeView view={view} onChange={change} />
+            ) : where.kind === 'entrance' ? (
+              /*
+                One of the two ways in. Not a part of the estate and not a view
+                of one: the eight situations a person can be in, or the twelve
+                agents listed under the four blocks that used to be the nav.
+              */
+              where.id === 'situations' ? (
+                <SituationsView />
+              ) : (
+                <AgentsView />
+              )
             ) : where.kind === 'closing' ? (
               /*
                 Where the visitor comes out. Not a way in and not a part of the

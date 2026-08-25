@@ -22,6 +22,22 @@ function estateTable() {
  * about it name it, and the two that are about *where a visitor arrives* say
  * so on their own below.
  */
+/**
+ * HOW A VISITOR REACHES A BLOCK NOW THAT THE FOUR ARE NOT NAVIGATION.
+ *
+ * These tests used to click the block's own entry in the side nav. The nav
+ * offers two ways in instead — a situation, or an agent — and the blocks are
+ * headings above the agent list. They did not become unreachable: the
+ * dashboard heads a tile with each of the four and opens it, which is the path
+ * a visitor with no link actually takes, so it is the path the tests take too.
+ * A bare address still resolves as well, and that is pinned separately, because
+ * links to all four have been shared.
+ */
+async function openBlock(user: ReturnType<typeof userEvent.setup>, label: string) {
+  await user.click(screen.getByRole('button', { name: /^Home/ }))
+  await user.click(screen.getByRole('button', { name: new RegExp(`^Open ${label}`) }))
+}
+
 async function enter(hash = '#/requirements') {
   const user = userEvent.setup()
   window.location.hash = hash
@@ -132,7 +148,7 @@ describe('App', () => {
     const user = await enter()
     expect(estateTable()).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: /^Quality, Controls & Lineage/ }))
+    await openBlock(user, 'Quality, Controls & Lineage')
     expect(screen.getByRole('table', { name: 'Quality rules in force' })).toBeInTheDocument()
     expect(screen.queryByRole('table', { name: 'Attributes in the estate' })).not.toBeInTheDocument()
   })
@@ -144,7 +160,7 @@ describe('App', () => {
    */
   test('the integration block renders its own screen, and the tab lands in the URL', async () => {
     const user = await enter()
-    await user.click(screen.getByRole('button', { name: /^Integration & Products/ }))
+    await openBlock(user, 'Integration & Products')
 
     expect(screen.getByRole('table', { name: 'Data products and the sets drawn from them' })).toBeInTheDocument()
     expect(window.location.hash).toContain('#/integration')
@@ -187,7 +203,7 @@ describe('App', () => {
    */
   test('the sourcing block renders its own screen, and the tab lands in the URL', async () => {
     const user = await enter()
-    await user.click(screen.getByRole('button', { name: /^Sourcing/ }))
+    await openBlock(user, 'Sourcing')
 
     expect(screen.getByRole('table', { name: 'Registers of record' })).toBeInTheDocument()
     expect(window.location.hash).toContain('#/sourcing')
@@ -218,7 +234,7 @@ describe('App', () => {
    */
   test('a register and an entity each open their own drawer', async () => {
     const user = await enter()
-    await user.click(screen.getByRole('button', { name: /^Sourcing/ }))
+    await openBlock(user, 'Sourcing')
     await user.click(screen.getByRole('button', { name: 'the arrears and past-due register' }))
 
     expect(window.location.hash).toContain('sel=arrears-register')
@@ -251,7 +267,7 @@ describe('App', () => {
   test('moving between the two built blocks drops a selection rather than carrying it across', async () => {
     const user = await enter()
     await user.click(screen.getByRole('button', { name: /Default status of the instrument/ }))
-    await user.click(screen.getByRole('button', { name: /^Sourcing/ }))
+    await openBlock(user, 'Sourcing')
 
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
     expect(window.location.hash).not.toContain('sel=')
@@ -390,7 +406,72 @@ describe('App', () => {
   })
 
   /**
-   * The nav offers seven destinations and three of them are not blocks. A
+   * THE TWO WAYS IN, WHICH ARE THE FIRST THING A VISITOR IS OFFERED NOW.
+   *
+   * A destination the nav can reach and the app cannot render is a stack trace
+   * in front of the people this is being shown to, which is the one failure
+   * nothing else here can survive. Both entrances therefore have a screen, and
+   * each screen owns the heading its nav entry promised — the nav marking one
+   * thing current above a heading naming another is the same contradiction
+   * arriving by a quieter door.
+   */
+  test('both ways in are reachable and each owns its heading', async () => {
+    const user = await enter()
+
+    await user.click(screen.getByRole('button', { name: /Start from a situation/ }))
+    expect(screen.getByRole('heading', { level: 1, name: 'Start from a situation' })).toBeInTheDocument()
+    expect(window.location.hash).toContain('situations')
+
+    await user.click(screen.getByRole('button', { name: /All agents/ }))
+    expect(screen.getByRole('heading', { level: 1, name: 'All agents' })).toBeInTheDocument()
+    expect(window.location.hash).toContain('agents')
+  })
+
+  test('a link straight to one of the two ways in opens it', async () => {
+    await enter('#/situations')
+    expect(screen.getByRole('heading', { level: 1, name: 'Start from a situation' })).toBeInTheDocument()
+  })
+
+  /**
+   * THE FOUR BLOCKS LEFT THE NAV AND KEPT THEIR ADDRESSES.
+   *
+   * Links to all four have been shared, and this project has already recorded
+   * what a shared finding that dies costs. So the test is deliberately in two
+   * halves: nothing in the nav points at a block any more, *and* every one of
+   * the four still resolves to its own screen from a bare address.
+   */
+  test.each([
+    ['requirements', 'Requirements & Definitions'],
+    ['sourcing', 'Sourcing'],
+    ['integration', 'Integration & Products'],
+    ['quality', 'Quality, Controls & Lineage'],
+  ])('a shared link to the %s block still lands on it, with nothing in the nav pointing there', async (block, label) => {
+    await enter(`#/${block}`)
+
+    expect(screen.getByRole('heading', { name: label, level: 1 })).toBeInTheDocument()
+    /* The side nav by its own name: a block screen draws navs of its own, for its tabs. */
+    const nav = screen.getByRole('navigation', { name: /two ways in/ })
+    expect(within(nav).queryByRole('button', { name: new RegExp(label) })).toBeNull()
+  })
+
+  /**
+   * And the click path to each of the four, because an address is not a way in
+   * for somebody who has not been sent one. The dashboard is where a visitor
+   * with no link arrives and it opens all four.
+   */
+  test('the dashboard still opens every block', async () => {
+    const user = await enter('#/home')
+
+    for (const label of ['Requirements & Definitions', 'Sourcing', 'Integration & Products', 'Quality, Controls & Lineage']) {
+      expect(screen.getByRole('button', { name: new RegExp(`^Open ${label}`) })).toBeInTheDocument()
+    }
+
+    await user.click(screen.getByRole('button', { name: /^Open Sourcing/ }))
+    expect(screen.getByRole('heading', { level: 1, name: 'Sourcing' })).toBeInTheDocument()
+  })
+
+  /**
+   * The nav offers three destinations that are not blocks and never were. A
    * destination the nav can reach and the app cannot render is a stack trace in
    * front of the people this is being shown to, which is the one failure
    * nothing else here can survive.
@@ -660,7 +741,7 @@ describe('a decision taken in one place', () => {
     expect(screen.getByTestId('session-count')).toHaveTextContent('1 decision')
 
     /* Three: the requirements list — the lexicon in force, the row's status, and its degree. */
-    await user.click(screen.getByRole('button', { name: /^Requirements & Definitions/ }))
+    await user.click(screen.getByRole('button', { name: /Back to Requirements & Definitions/ }))
     expect(termsInForce()).toBe(inForceBefore + 1)
 
     /* One: the queue's own figure, beside the action it counts. */
@@ -692,7 +773,7 @@ describe('a decision taken in one place', () => {
     await user.click(screen.getByRole('button', { name: 'Reset' }))
     await user.click(screen.getByRole('button', { name: 'Discard them' }))
 
-    await user.click(screen.getByRole('button', { name: /^Requirements & Definitions/ }))
+    await user.click(screen.getByRole('button', { name: /Back to Requirements & Definitions/ }))
     expect(queueCount()).toBe(waitingBefore)
     expect(termsInForce()).toBe(inForceBefore)
   })

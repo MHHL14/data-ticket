@@ -2,6 +2,9 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Shell } from './Shell'
 import { DEFAULT_VIEW } from '../routes'
+import { blocks } from '../model/blocks'
+import { situations } from '../model/situations'
+import { agents } from '../model/agents'
 
 describe('Shell', () => {
   /*
@@ -23,12 +26,24 @@ describe('Shell', () => {
     expect(screen.queryByRole('combobox')).toBeNull()
   })
 
-  test('lists the four blocks', () => {
+  /*
+    THIS LISTED THE FOUR BLOCKS UNTIL THE TWO ENTRANCES ARRIVED.
+
+    The four were the top of the nav, so a visitor picked a part of the estate
+    before they had been offered anything to do in it — the same second axis the
+    four triggers above them had been, one layer down. The nav offers the two
+    shapes a problem arrives in instead, and the blocks are the headings over
+    the agent list. They are still addressable and the dashboard still opens
+    all four; `App.test.tsx` pins both.
+  */
+  test('offers the two ways in', () => {
     render(<Shell view={DEFAULT_VIEW} onChange={() => {}}><p>body</p></Shell>)
-    expect(screen.getByRole('button', { name: /Requirements & Definitions/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Sourcing/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Integration & Products/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Quality, Controls & Lineage/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Start from a situation/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /All agents/ })).toBeInTheDocument()
+
+    for (const block of blocks) {
+      expect(screen.queryByRole('button', { name: new RegExp(block.label) })).toBeNull()
+    }
   })
 
   /**
@@ -50,20 +65,21 @@ describe('Shell', () => {
     expect(architecture).not.toHaveTextContent(/\d/)
   })
 
-  test('counts the blocks that have something to count', () => {
+  test('counts what each entry has to count, from the model rather than from a literal', () => {
     render(<Shell view={DEFAULT_VIEW} onChange={() => {}}><p>body</p></Shell>)
-    expect(screen.getByRole('button', { name: /Sourcing/ })).toHaveTextContent('6')
+    expect(screen.getByRole('button', { name: /Start from a situation/ })).toHaveTextContent(String(situations.length))
+    expect(screen.getByRole('button', { name: /All agents/ })).toHaveTextContent(String(agents().length))
   })
 
   /*
-    The default view is the dashboard rather than the requirements block now,
-    so the rule is checked against a block a visitor is actually in. The rule
-    itself is unchanged: the nav marks where you are, and it must never mark
-    somewhere you are not.
+    The rule is unchanged and only the entry it is checked against has moved:
+    the nav marks where you are, and it must never mark somewhere you are not.
+    It was checked against a block until the blocks left the nav.
   */
-  test('marks the current block', () => {
-    render(<Shell view={{ ...DEFAULT_VIEW, destination: 'requirements' }} onChange={() => {}}><p>body</p></Shell>)
-    expect(screen.getByRole('button', { name: /Requirements & Definitions/ })).toHaveAttribute('aria-current', 'page')
+  test('marks the destination the visitor is on', () => {
+    render(<Shell view={{ ...DEFAULT_VIEW, destination: 'agents' }} onChange={() => {}}><p>body</p></Shell>)
+    expect(screen.getByRole('button', { name: /All agents/ })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('button', { name: /Start from a situation/ })).not.toHaveAttribute('aria-current')
   })
 
   test('marks the front door when that is where the visitor is', () => {
@@ -71,13 +87,13 @@ describe('Shell', () => {
     expect(screen.getByRole('button', { name: /^Home/ })).toHaveAttribute('aria-current', 'page')
   })
 
-  test('changing block clears the selection', async () => {
+  test('changing destination clears the selection', async () => {
     const user = userEvent.setup()
     const onChange = vi.fn()
     render(<Shell view={{ ...DEFAULT_VIEW, selected: 'default-status' }} onChange={onChange}><p>body</p></Shell>)
 
-    await user.click(screen.getByRole('button', { name: /Sourcing/ }))
-    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ destination: 'sourcing', selected: null }))
+    await user.click(screen.getByRole('button', { name: /All agents/ }))
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ destination: 'agents', selected: null }))
   })
 
   test('renders its children', () => {

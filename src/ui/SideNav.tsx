@@ -1,41 +1,55 @@
 import type { ViewState } from '../routes'
-import type { ClosingId, Landing, UnderneathId } from '../model/destinations'
+import type { ClosingId, EntranceId, Landing, UnderneathId } from '../model/destinations'
 import type { BlockId } from '../model/types'
-import { blocks } from '../model/blocks'
-import { closing, home, underneath } from '../model/destinations'
+import { closing, entrances, home, underneath } from '../model/destinations'
 import { useEstate } from './SessionContext'
-import { CURRENT_PERIOD } from '../model/periods'
 
 /**
- * The four blocks of the estate, each carrying its own count — and below them
- * the three destinations that sit underneath the whole environment.
+ * TWO WAYS IN, THE THREE VIEWS THAT SIT UNDERNEATH THE ENVIRONMENT, AND WHERE
+ * THE VISITOR CAME OUT.
+ *
+ * THE FOUR BLOCKS USED TO BE THE TOP OF THIS LIST, AND THAT WAS THE WRONG
+ * FIRST QUESTION.
+ *
+ * A visitor had to pick a part of the estate — requirements, sourcing,
+ * integration, quality — and only then work out what they were meant to do in
+ * it. Nobody arrives holding a part of an estate. They arrive holding a
+ * problem, and a problem comes in one of two shapes: *several agents will have
+ * to work through this in turn*, or *I know exactly which agent I want*. So
+ * the nav opens on those two, and the four blocks are the headings the twelve
+ * agents are listed under — the structure of the estate stays visible without
+ * being a second route to it. Nothing became unreachable: every block keeps
+ * the address it had, and the dashboard opens each of the four.
  *
  * The counts are not decoration and they are not stored: they are counted from
- * the model on every render, so a block's number and the screen behind it can
- * never disagree.
+ * the model on every render, so an entry's number and the screen behind it can
+ * never disagree. The two at the top are the pair this rebuild is described by
+ * — eight situations, twelve agents — and a literal in either place would go on
+ * saying eight for as long as it took somebody to declare a ninth.
  *
- * THEY ARE COUNTED AT THE LATEST CLOSE, AND THAT IS THE POINT OF THEM. They
- * used to follow a switch in the top bar, which made the nav a reading of a
- * month rather than of the estate — and left the one figure a visitor can move
- * themselves, the approval queue, moving for two different reasons at once.
- * The nav says how the estate stands. Where a screen behind an entry asks a
- * month of its own, it asks it there, and its own figures say so.
+ * NOT ONE OF THEM IS A READING OF A MONTH, AND THAT IS THE POINT OF THEM. They
+ * used to follow a switch in the top bar, which made the whole nav a reading of
+ * June rather than of the estate — and left the one figure a visitor could move
+ * themselves moving for two different reasons at once. Since the four blocks
+ * left, nothing here is period-bound at all: what a department could do, which
+ * agents would do it, what has still to be built and who owns it are not
+ * questions with a month in them. Where a screen behind an entry asks a month
+ * of its own, it asks it there, and its own figures say so.
  *
  * Where there is nothing to count the entry shows a dash rather than a figure
- * someone wrote down — see blockCount and underneathCount.
+ * someone wrote down — see `entranceCount` and `underneathCount`.
  *
- * The second group is set apart and named, rather than being three more
- * buttons on the same list. The blocks are parts of the estate: pick one and
- * you are looking at a different part of the same thing. The three below are
- * views *of* the estate — what would have to be built for it to answer
- * anything, how that lays over the architecture the bank already has, and who
- * has been made responsible for which piece. Run the seven together and a
- * visitor reads "Architecture" as a fifth part of the estate, which it is not.
+ * The groups are set apart and named rather than run together as one list of
+ * buttons. The two at the top are ways to begin. The three below are views *of*
+ * the environment — what would have to be built for it to answer anything, how
+ * that lays over the architecture the bank already has, and who has been made
+ * responsible for which piece. Run them together and a visitor reads
+ * "Architecture" as a third way to begin, which it is not.
  *
  * Changing destination clears the selection. A detail open in one place means
  * nothing in the next — carrying it across would either show an attribute
  * inside a screen that has no idea what to do with it, or silently drop it and
- * leave the URL claiming otherwise. That holds doubly across this boundary,
+ * leave the URL claiming otherwise. That holds doubly across these boundaries,
  * where a selection is an attribute on one side and a capability on the other.
  */
 export function SideNav({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
@@ -44,16 +58,21 @@ export function SideNav({ view, onChange }: { view: ViewState; onChange: (next: 
     /*
       WHAT THE FIGURE COUNTS, FOR ANYBODY WHO CANNOT SEE THE SCREEN BEHIND IT.
 
-      Six bare numbers stood here, each over a different population, and the
-      only way to learn which was to open the screen and count the rows. That is
-      fine for a reader who does; it is not fine for one who hears "Sourcing, 6"
-      and has no way to reach the noun. The name comes from `countsWhat`, beside
-      the arithmetic that produced the figure, so the two cannot drift apart —
-      and it is read through the session layer like every other figure here,
+      Bare numbers stand here, each over a different population, and the only
+      way to learn which is to open the screen and count the rows. That is fine
+      for a reader who does; it is not fine for one who hears "All agents, 12"
+      directly under "Start from a situation, 8" and has no way to reach either
+      noun — and those two are the pair that matter most, because both are about
+      agents and the difference between them is the whole design.
+
+      The name comes from `countsWhat`, beside the arithmetic that produced the
+      figure, so the two cannot drift apart — and it is read through the session
+      layer like every other figure here,
       because a screen reaching into `derive/` is how one number on one screen
       comes to stop moving when a decision lands.
     */
-    const counts = count === null ? null : estate.countsWhat(destination as BlockId | UnderneathId | ClosingId)
+    const counts =
+      count === null ? null : estate.countsWhat(destination as BlockId | UnderneathId | ClosingId | EntranceId)
     const named = counts === null ? undefined : `${label} — ${count} ${counts}`
 
     return (
@@ -98,7 +117,7 @@ export function SideNav({ view, onChange }: { view: ViewState; onChange: (next: 
   }
 
   return (
-    <nav className="shell__side" aria-label="The blocks, what sits underneath them, and where you came out">
+    <nav className="shell__side" aria-label="The two ways in, what sits underneath them, and where you came out">
       {/*
         Both groups in one element on purpose. The column spaces its children
         apart so the note sits at the bottom, and adding the second group as a
@@ -123,28 +142,34 @@ export function SideNav({ view, onChange }: { view: ViewState; onChange: (next: 
         <ul className="shell__blocks">{entry(home.id, home.label, null)}</ul>
 
         {/*
-          WHERE THE WAYS IN WENT.
+          THE TWO WAYS IN, WHICH ARE STRUCTURALLY DIFFERENT AND NOT TWO LISTS
+          OF THE SAME TWELVE.
 
-          Four more entries stood here — Explore, Change, Run, Prove — as a
-          group of their own, and they were a second axis of navigation: a
-          visitor picked a way in and *then* a block, which is one choice too
-          many, and it made "do we already have this" read as a fifth part of
-          the ecosystem rather than as something you do inside one of the four.
+          Four blocks stood here, and before them four triggers stood above
+          those — Explore, Change, Run, Prove — so a visitor picked a way in,
+          then a block, then hunted for the work. Both groups were axes of an
+          estate rather than answers to *what am I trying to get done*.
 
-          The block is where you are; the trigger is what you do there. So each
-          block screen carries its own actions now — see `ui/BlockActions.tsx`
-          — and the figures that sat beside these four entries sit beside the
-          actions they are counts of, which is where a visitor can watch the
-          Run one fall as they decide. The four old addresses redirect into the
-          block that owns the work rather than dying; see `routes.ts`.
+          A situation is a chain: agents taking a turn each, handing on what
+          they found, with a person deciding in between. An agent is one agent.
+          Offering the twelve twice, once grouped into eight chains and once
+          flat, would be two doors into one room; offering the estate as the
+          first choice was a door into a room with no work in it. The blocks
+          are headings above the agent list now — see `model/agents.ts` — and
+          the four old block addresses are untouched, because links to all four
+          have been shared.
         */}
-        <p className="shell__group">The estate</p>
-        <ul className="shell__blocks">
-          {blocks.map((block) => entry(block.id, block.label, estate.blockCount(block.id, CURRENT_PERIOD)))}
+        <p className="shell__group" id="nav-start-here">
+          Start here
+        </p>
+        <ul className="shell__blocks" aria-labelledby="nav-start-here">
+          {entrances.map((entrance) => entry(entrance.id, entrance.label, estate.entranceCount(entrance.id)))}
         </ul>
 
-        <p className="shell__group">Underneath</p>
-        <ul className="shell__blocks">
+        <p className="shell__group" id="nav-underneath">
+          Underneath
+        </p>
+        <ul className="shell__blocks" aria-labelledby="nav-underneath">
           {underneath.map((place) => entry(place.id, place.label, estate.underneathCount(place.id)))}
         </ul>
 
@@ -158,8 +183,10 @@ export function SideNav({ view, onChange }: { view: ViewState; onChange: (next: 
           Its figure is the visitor's own decisions, which is the only count in
           this nav that starts at nought for everybody and is theirs alone.
         */}
-        <p className="shell__group">Where you came out</p>
-        <ul className="shell__blocks">
+        <p className="shell__group" id="nav-came-out">
+          Where you came out
+        </p>
+        <ul className="shell__blocks" aria-labelledby="nav-came-out">
           {entry(closing.id, closing.label, estate.session.decisions.length)}
         </ul>
       </div>

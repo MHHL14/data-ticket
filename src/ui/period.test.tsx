@@ -196,29 +196,30 @@ describe('a question that does carry a period', () => {
 })
 
 /**
- * THE ONE PLACE THE NAV AND A SCREEN CAN NOW DIFFER, AND HOW IT IS KEPT HONEST.
+ * A SCREEN ASKING AN EARLIER MONTH HAS TO RECONCILE ITSELF, IN ITS OWN
+ * SENTENCE.
  *
- * The nav counts the estate as it stands. The delivering-entities tab asks a
- * month. Set that tab to January 2022 and its table has two rows while the nav
- * beside it still says six — which, unexplained, is the nav disagreeing with
- * the screen, the one contradiction this environment cannot survive.
+ * The delivering-entities tab asks a month. Set it to January 2022 and its
+ * table has two rows, while the estate as it stands has six — and a reader who
+ * has seen the six anywhere else, on the dashboard's sourcing tile or in a
+ * figure quoted at them in a meeting, is owed the arithmetic rather than left
+ * to wonder which number is wrong.
  *
- * It is not unexplained: the caption reconciles the two in the sentence above
- * the table, and says what happened to the other four. That reconciliation is
- * the price of the local control and it is pinned here rather than left to be
- * noticed.
+ * THE OTHER HALF OF THIS TEST USED TO BE THE NAV, AND THE NAV NO LONGER CARRIES
+ * A BLOCK FIGURE. It counted the estate as it stands while this screen counted
+ * a month, one directly above the other, and the reconciliation was the price
+ * of the local control. The four blocks stopped being navigation, so the
+ * sentence now carries both figures itself — which is what it always had to do
+ * for anybody who scrolled past the nav anyway.
  */
-describe('a screen asking an earlier month, beside a nav counting the latest', () => {
-  test('reconciles the two in the sentence rather than leaving them to contradict', async () => {
+describe('a screen asking an earlier month', () => {
+  test('reconciles the month with the estate in the sentence rather than leaving them to contradict', async () => {
     await open('#/sourcing?tab=entities&period=2022-01')
 
     const caption = screen.getByTestId('caption-entities')
     expect(caption).toHaveTextContent('2 of the 6 entities')
     expect(caption).toHaveTextContent('as at Jan 2022')
     expect(caption).toHaveTextContent(/had not onboarded yet/)
-
-    /* And the nav still says how the estate stands, which is what it is for. */
-    expect(screen.getByRole('button', { name: /^Sourcing/ })).toHaveTextContent('6')
   })
 })
 

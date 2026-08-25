@@ -10,6 +10,12 @@ import { blockById, blocks } from './blocks'
  * landscape the bank already has, and who has been made responsible for which
  * part. Those three are not blocks and are deliberately not modelled as ones.
  *
+ * **The four blocks are no longer where anybody starts.** Two entrances are —
+ * a situation, in which agents work in turn, or a single agent on its own —
+ * and the blocks are the headings the agents are listed under. They are still
+ * places a visitor can be, and every one of their addresses still resolves;
+ * they are simply not the first question any more. See `Entrance` below.
+ *
  * A block is a part of the estate: it holds attributes, entities, rules,
  * lineage — things a visitor can select, count and open. The three underneath
  * hold none of that. They are views *of* the environment rather than parts of
@@ -87,6 +93,75 @@ export function isWayIn(value: string): value is TriggerId {
 }
 
 /**
+ * THE TWO WAYS IN, AND WHY THEY ARE TWO RATHER THAN ONE LIST WITH A FILTER.
+ *
+ * The four blocks used to be the navigation: pick a part of the estate, then
+ * work out what you were meant to do in it. That is the wrong first question.
+ * A person arriving here is holding a problem, not a part of the estate, and
+ * the two shapes a problem comes in are *several agents will have to work
+ * through this in turn* and *I know exactly which agent I want*.
+ *
+ * So there are two entrances and they are **structurally different**. A
+ * situation is a chain: agents handing work to each other with a person
+ * deciding in between. An agent is one agent. Two lists of the same twelve —
+ * once flat, once grouped — would have been two doors into one room, and would
+ * have taught a visitor nothing about how any of it runs.
+ *
+ * **The four blocks did not disappear; they stopped being a destination and
+ * became the headings the twelve agents are listed under.** The structure of
+ * the estate stays visible without a second route to it, and the block screens
+ * keep every address they had: `#/sourcing` resolves to the sourcing block
+ * exactly as it did, because links to all four have been shared and a shared
+ * finding that dies is a finding wasted. What changed is only that nothing in
+ * the nav points at them any more — the dashboard's four tiles do, which is
+ * where a visitor arriving with no link begins anyway.
+ *
+ * They are their own kind for the reason `HomeId`, `ClosingId` and
+ * `UnderneathId` are theirs: each of those groups is a list whose entries
+ * count one population, and these two count populations of their own — eight
+ * situations and twelve agents. Widening one of the existing groups to swallow
+ * them would leave every later reader of the word working out which of two
+ * things it meant here.
+ */
+export type EntranceId = 'situations' | 'agents'
+
+export interface Entrance {
+  id: EntranceId
+  label: string
+  /** The question somebody arrives with, in their own words. */
+  question: string
+  /** What it holds, present tense, so nothing here promises more than the screen draws. */
+  holds: string
+}
+
+export const entrances: readonly Entrance[] = [
+  {
+    id: 'situations',
+    label: 'Start from a situation',
+    question: 'what am I trying to get done',
+    holds:
+      'the eight situations this department actually works through, grouped as the bank groups them — what is changing, what the cycle asks every month, and what somebody outside eventually asks to be shown — each one a chain of agents working in turn with a person deciding between them',
+  },
+  {
+    id: 'agents',
+    label: 'All agents',
+    question: 'which one of them do I want',
+    holds:
+      'the twelve agents on their own, listed under the four blocks of the estate, for somebody who already knows which piece of the work they want doing rather than which situation they are in',
+  },
+]
+
+export function entranceById(id: EntranceId): Entrance {
+  const found = entrances.find((candidate) => candidate.id === id)
+  if (!found) throw new Error(`Unknown entrance: ${id}`)
+  return found
+}
+
+export function isEntrance(value: string): value is EntranceId {
+  return entrances.some((candidate) => candidate.id === value)
+}
+
+/**
  * WHERE THE VISITOR COMES OUT.
  *
  * Not a way in, not a part of the estate, and not a view of the environment: it
@@ -148,8 +223,8 @@ export function isHome(value: string): value is HomeId {
   return value === HOME_ID
 }
 
-/** What a hash route may name: the front door, a way in, a block, one of the three underneath, or the closing screen. */
-export type Destination = HomeId | BlockId | UnderneathId | TriggerId | ClosingId
+/** What a hash route may name: the front door, one of the two entrances, a way in, a block, one of the three underneath, or the closing screen. */
+export type Destination = HomeId | EntranceId | BlockId | UnderneathId | TriggerId | ClosingId
 
 /**
  * WHERE A VISITOR CAN ACTUALLY BE.
@@ -209,12 +284,18 @@ export function isUnderneath(value: string): value is UnderneathId {
 
 export function isDestination(value: string): value is Destination {
   return (
-    isHome(value) || isWayIn(value) || isUnderneath(value) || isClosing(value) || blocks.some((block) => block.id === value)
+    isHome(value) ||
+    isEntrance(value) ||
+    isWayIn(value) ||
+    isUnderneath(value) ||
+    isClosing(value) ||
+    blocks.some((block) => block.id === value)
   )
 }
 
 export function destinationLabel(destination: Destination): string {
   if (isHome(destination)) return home.label
+  if (isEntrance(destination)) return entranceById(destination).label
   if (isWayIn(destination)) return wayInById(destination).label
   if (isClosing(destination)) return closing.label
   return isUnderneath(destination) ? underneathById(destination).label : blockById(destination).label

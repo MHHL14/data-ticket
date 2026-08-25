@@ -1,7 +1,7 @@
 import type { AvailabilityDegree, BlockId, Requirement, Term, TriggerId, UseCase } from '../model/types'
 import { approvedAsAt, definitionAt, type TermOverlay } from '../model/terms'
 import { decisionFor, demandById, isEmptySession, type Session } from '../model/session'
-import type { ClosingId, UnderneathId } from '../model/destinations'
+import type { ClosingId, EntranceId, UnderneathId } from '../model/destinations'
 import { demandAsUseCase, isDemandId, type RaisedDemand } from '../model/demand'
 import { useCaseById, useCases } from '../model/useCases'
 import {
@@ -16,7 +16,7 @@ import { againstTheMedian, monthsIn, queueAgeing, type QueueAgeing, type Raised 
 import { periodIndex, periodLabel, type Period } from '../model/periods'
 
 import { availabilityBasis, availabilityFor, availabilityLabel, portfolioAvailability, MEANINGFUL_PRESENCE } from './availability'
-import { blockCount, countsWhat, requirementTotal, termTotal, termTotalAsAt, underneathCount, wayInCount } from './counts'
+import { blockCount, countsWhat, entranceCount, requirementTotal, termTotal, termTotalAsAt, underneathCount, wayInCount } from './counts'
 import { attributes } from '../model/attributes'
 import { conflictCount, conflictForTerm, conflicts } from './conflicts'
 import { coverageForAttribute, overallCoverage } from './coverage'
@@ -268,6 +268,14 @@ const PASSED_THROUGH = {
   */
   underneathCount,
   /*
+    The eight and the twelve. Neither moves with a decision — approving a term
+    changes what an agent would find, never how many agents there are — so both
+    come straight through, and they come through here rather than being
+    imported by the nav for the reason the noun below does: nothing under
+    `views/`, `ui/` or `App.tsx` reads `derive/` except through this file.
+  */
+  entranceCount,
+  /*
     Not a figure but the noun over one: what the count beside a nav entry is a
     count of. It cannot move with a decision — a visitor's approval changes how
     many requirements there are, never that they are requirements — so it is
@@ -500,7 +508,7 @@ interface SessionAware {
    */
   blockCount: (blockId: BlockId, period: Period) => number | null
   /** What that figure is a count of, in words. Null where nothing is counted. */
-  countsWhat: (id: BlockId | UnderneathId | ClosingId) => string | null
+  countsWhat: (id: BlockId | UnderneathId | ClosingId | EntranceId) => string | null
   /** The lexicon in force at the period, this visitor's own approvals included. */
   termTotalAsAt: (period: Period) => number
   /**

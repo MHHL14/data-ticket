@@ -1,7 +1,9 @@
 import type { BlockId, TermStatus, TriggerId } from '../model/types'
-import { CLOSING_ID, type ClosingId, type UnderneathId } from '../model/destinations'
+import { CLOSING_ID, type ClosingId, type EntranceId, type UnderneathId } from '../model/destinations'
 import { termsAwaitingApproval } from '../model/proposals'
 import { capabilitiesToBuild } from '../model/capabilities'
+import { agents } from '../model/agents'
+import { situations } from '../model/situations'
 import { initiatives } from '../model/initiatives'
 import { requirementsAsAt } from '../model/requirements'
 import { attributeById } from '../model/attributes'
@@ -175,6 +177,32 @@ export function underneathCount(id: UnderneathId): number | null {
 }
 
 /**
+ * THE TWO FIGURES BESIDE THE TWO ENTRANCES.
+ *
+ * Eight and twelve — the two numbers this way in is described by, in the spec,
+ * in the nav and on the two screens behind it. Counted here rather than
+ * written down anywhere, under the rule every other figure in this file lives
+ * by: the day a ninth situation is declared the nav has to say nine without
+ * anybody editing it, because a figure the screen behind it cannot account for
+ * is what costs every counted number in this environment its credibility.
+ *
+ * Neither moves with the period and neither moves with a decision. What a
+ * department could do, and which agents would do it, is not a reading of a
+ * month.
+ *
+ * Never null, unlike the blocks and the three underneath: both screens are
+ * lists, and both list exactly the population counted here.
+ */
+export function entranceCount(id: EntranceId): number {
+  switch (id) {
+    case 'situations':
+      return situations.length
+    case 'agents':
+      return agents().length
+  }
+}
+
+/**
  * WHAT EACH OF THOSE FIGURES IS A COUNT OF, IN ONE WORD OR TWO.
  *
  * Here rather than beside the labels, because it has to move with the
@@ -182,17 +210,25 @@ export function underneathCount(id: UnderneathId): number | null {
  * once and could be the registers tomorrow, and a noun kept next to the label
  * would go on saying the old thing while the number said the new one.
  *
- * It exists because the nav prints six bare numbers — 558, 6, 14, 179, 19, 4 —
- * each counting a different population, and nothing beside them says which.
- * Read cold against the dashboard, which heads the sourcing tile with *13
- * registers of record*, the 6 in the nav looks like the same quantity counted
- * differently, which is the one thing this environment cannot be caught doing.
- * It is not read aloud on the screen — the nav was cut back to labels and
- * figures deliberately — but it names the population for anybody who hovers,
- * and for everybody reading with a screen reader, who otherwise hears
- * "Sourcing, 6".
+ * It exists because the nav prints bare numbers — 8, 12, 19, 4 and the
+ * visitor's own — each counting a different population, and nothing beside
+ * them says which. The two at the top are the sharpest case: eight and twelve
+ * sit one above the other and both are about agents, so read cold they look
+ * like one population counted two ways, which is the one thing this
+ * environment cannot be caught doing. It is not read aloud on the screen — the
+ * nav was cut back to labels and figures deliberately — but it names the
+ * population for anybody who hovers, and for everybody reading with a screen
+ * reader, who otherwise hears "All agents, 12" directly under "Start from a
+ * situation, 8" and has nothing to tell the two apart.
+ *
+ * The four blocks are still named here although the nav no longer lists them.
+ * Their figures are still counted — `blockCount` above is untouched and the
+ * estate still offers it — they are simply not printed in the chrome any more.
+ * A noun deleted the moment its label left the nav would have to be reinvented
+ * by whoever prints one of those figures next, and it would be reinvented
+ * differently, which is the drift this function exists to prevent.
  */
-export function countsWhat(id: BlockId | UnderneathId | ClosingId): string | null {
+export function countsWhat(id: BlockId | UnderneathId | ClosingId | EntranceId): string | null {
   switch (id) {
     case 'requirements':
       return 'requirements raised'
@@ -224,6 +260,20 @@ export function countsWhat(id: BlockId | UnderneathId | ClosingId): string | nul
     /* The drawing has no single population to count; see `underneathCount`. */
     case 'architecture':
       return null
+    /*
+      THE TWO NOUNS THAT SAY WHAT THE TWO ENTRANCES ARE STRUCTURALLY.
+
+      *Eight* and *twelve* sit one above the other in the nav, and read cold
+      they look like two counts of the same thing — twelve agents, and eight of
+      something that is also agents. The nouns are where the difference gets
+      said: one door offers chains of agents working in turn, the other offers
+      an agent by itself. A reader who cannot see the screen hears the
+      distinction the design is built on rather than two numbers.
+    */
+    case 'situations':
+      return 'situations, each a chain of agents working in turn'
+    case 'agents':
+      return 'agents you can run on their own'
   }
 }
 

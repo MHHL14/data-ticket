@@ -49,13 +49,25 @@ describe('the nav', () => {
     }
   })
 
-  test('still names the four blocks, the three underneath, and where you came out', async () => {
+  /**
+   * AND NO BLOCK GROUP EITHER, FOR THE SAME REASON THE WAYS IN WENT.
+   *
+   * This pinned the opposite until the two entrances arrived: the four blocks
+   * stood at the top of the nav, so a visitor picked a part of the estate and
+   * then worked out what they were meant to do in it — the same second axis the
+   * four triggers above them had been. The blocks are headings over the agent
+   * list now. Nothing became unreachable: every one keeps its address, and the
+   * dashboard opens all four.
+   */
+  test('no longer names a block, and still names the front door and where you came out', async () => {
     await open('#/home')
-    const nav = screen.getByRole('navigation')
+    const nav = screen.getByRole('navigation', { name: /two ways in/ })
 
     for (const block of blocks) {
-      expect(within(nav).getByRole('button', { name: new RegExp(block.label.replace(/[&]/g, '\\&')) })).toBeInTheDocument()
+      expect(within(nav).queryByRole('button', { name: new RegExp(block.label.replace(/[&]/g, '\\&')) })).toBeNull()
     }
+    expect(within(nav).getByRole('button', { name: /^Start from a situation/ })).toBeInTheDocument()
+    expect(within(nav).getByRole('button', { name: /^All agents/ })).toBeInTheDocument()
     expect(within(nav).getByRole('button', { name: /^Home/ })).toBeInTheDocument()
     expect(within(nav).getByRole('button', { name: /What you decided/ })).toBeInTheDocument()
   })
@@ -133,27 +145,34 @@ describe('every block carries its actions', () => {
 
 describe('leaving an open action', () => {
   /**
-   * The nav means "take me to that block", never "take me to the same action
-   * in that block". It carried the open action across, so a visitor inside the
-   * requirements block's Explore action who clicked Requirements landed back
-   * in the action they were trying to leave — the nav visibly doing nothing,
-   * which is worse than the nav being wrong.
+   * A DESTINATION CHANGE MEANS "TAKE ME THERE", NEVER "TAKE ME TO THE SAME
+   * ACTION SOMEWHERE ELSE".
+   *
+   * The nav carried the open action across, so a visitor inside the
+   * requirements block's Explore action who clicked Requirements landed back in
+   * the action they were trying to leave — the nav visibly doing nothing, which
+   * is worse than the nav being wrong.
+   *
+   * The nav does not name a block any more, so the test asks the same question
+   * of the entries it does name. The rule under test is unchanged and is
+   * broader than the entry it was written against: nothing in this nav may
+   * carry an open action anywhere.
    */
-  test('the nav takes you to the block, not back into the action', async () => {
+  test('the nav takes you where it says, not back into the action', async () => {
     const user = await open('#/requirements?do=explore')
     expect(screen.getByTestId('action-search-the-repository')).toBeInTheDocument()
 
-    /* The nav's own entry: the block, which also lists the action by name. */
-    const nav = screen.getByRole('navigation')
-    await user.click(within(nav).getByRole('button', { name: /^Requirements & Definitions/ }))
+    const nav = screen.getByRole('navigation', { name: /two ways in/ })
+    await user.click(within(nav).getByRole('button', { name: /^All agents/ }))
     expect(screen.queryByTestId('action-search-the-repository')).toBeNull()
-    expect(screen.getByTestId('block-actions-requirements')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'All agents' })).toBeInTheDocument()
     expect(window.location.hash).not.toContain('do=')
   })
 
   test('and it drops what the action was carrying rather than leaving it in the address', async () => {
     const user = await open('#/quality?do=run&path=entity&period=2024-06')
-    await user.click(within(screen.getByRole('navigation')).getByRole('button', { name: /^Sourcing/ }))
+    const nav = screen.getByRole('navigation', { name: /two ways in/ })
+    await user.click(within(nav).getByRole('button', { name: /^Start from a situation/ }))
 
     expect(window.location.hash).not.toContain('path=')
     expect(window.location.hash).not.toContain('period=')

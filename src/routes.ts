@@ -14,9 +14,12 @@ import type { BlockId, TriggerId } from './model/types'
 
 export interface ViewState {
   /**
-   * Where the visitor is. One of the four blocks, or one of the three
-   * destinations underneath them — see `model/destinations.ts` for why those
-   * three are not blocks and are not typed as ones.
+   * Where the visitor is. The front door · one of the two ways in · one of the
+   * four blocks · one of the three destinations underneath them · or the
+   * closing screen. See `model/destinations.ts` for why each of those groups is
+   * its own kind rather than one widened list, and for why a way in — Explore,
+   * Change, Run, Prove — is not among them: an address may still name one, and
+   * `parseHash` rewrites it into the block that owns the work.
    */
   destination: Landing
   selected: string | null

@@ -4291,3 +4291,65 @@
   padding-top: var(--space-sm);
   margin-top: var(--space-lg);
 }
+
+/* =========================================================== THE TWO WAYS IN
+   Two screens, one shape, and the shape is the argument.
+
+   Both are a title, a caption stating the figure the screen exists to make,
+   and then groups with a heading over a list. They share it on purpose: a
+   visitor who has read one can read the other without learning anything, so
+   the only difference they meet is the one the design is about — a situation
+   carries a chain of agents, an agent carries nothing but its name.
+
+   No cards, no borders round the rows, no status dots. Both are lists of
+   names, and a name in a box reads as a thing with a state.
+   ============================================================================ */
+.situations__group,
+.agents__group {
+  padding: 0 var(--space-md);
+  margin-top: var(--space-md);
+}
+
+.situations__group-title,
+.agents__group-title {
+  font-size: var(--fs-subheading);
+  color: var(--text-heading);
+}
+
+/* The group's own question, in the voice the blocks use: quiet, and never a
+   second heading competing with the one above it. */
+.situations__group-question,
+.agents__group-question {
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.situations__list,
+.agents__list {
+  list-style: none;
+  margin: var(--space-xs) 0 0;
+  padding: 0;
+}
+
+.situations__row,
+.agents__row {
+  border-top: var(--border-default) solid var(--surface-border-light);
+  padding: var(--space-xs) 0;
+}
+
+.situations__title,
+.agents__name {
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+  color: var(--text-body);
+}
+
+/* The chain, and the one place these two screens differ. It sits under the
+   title rather than beside it so that a chain of four agents wraps into the
+   row instead of pushing the title off the line. */
+.situations__chain {
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  margin-top: 2px;
+}

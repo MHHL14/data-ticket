@@ -2,6 +2,8 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { App } from '../App'
 import { clearUnlock } from '../gate/PasswordGate'
+import { requirementTotal } from '../derive/counts'
+import { CURRENT_PERIOD } from '../model/periods'
 
 /**
  * THE WALK THE OWNER ASKED FOR, END TO END.
@@ -156,9 +158,22 @@ describe('a person states a demand and four agents answer it', () => {
     const intake = await screen.findByTestId('result-block-intake-agent', undefined, SETTLED)
     await user.click(within(intake).getAllByRole('button', { name: 'Accept' })[0]!)
 
-    /* The nav's own figure for the requirements block counts it. */
-    const nav = screen.getByRole('navigation')
-    expect(within(nav).getByRole('button', { name: /^Requirements & Definitions/ })).toBeInTheDocument()
+    /*
+      THE BLOCK ITSELF COUNTS IT, WHICH IS WHERE THAT FIGURE LIVES NOW.
+
+      This read the nav's own figure for the requirements block. The nav does
+      not carry one any more — the four blocks stopped being navigation and
+      became the headings over the agent list — so the same claim is made
+      against the block's own screen, reached the way a visitor reaches it: by
+      putting the action down.
+    */
+    await user.click(screen.getByRole('button', { name: /Back to Requirements & Definitions/ }))
+    expect(screen.getByRole('heading', { level: 1, name: 'Requirements & Definitions' })).toBeInTheDocument()
+
+    const raised = Number(
+      (screen.getByTestId('caption-demand').textContent ?? '').match(/(\d+) requirements/)![1],
+    )
+    expect(raised).toBeGreaterThan(requirementTotal(CURRENT_PERIOD))
   })
 
   test('the answer survives being forwarded', async () => {

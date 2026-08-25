@@ -1,4 +1,4 @@
-import { blockCount, countsWhat, requirementCountsByStatus, requirementTotal, termCountsByStatus, termTotal, termTotalAsAt, underneathCount } from './counts'
+import { blockCount, countsWhat, entranceCount, requirementCountsByStatus, requirementTotal, termCountsByStatus, termTotal, termTotalAsAt, underneathCount } from './counts'
 import { CURRENT_PERIOD, periods } from '../model/periods'
 import { requirementsAsAt } from '../model/requirements'
 import { approvedAsAt, termById } from '../model/terms'
@@ -7,6 +7,8 @@ import { rulesAsAt } from '../model/dqRules'
 import { conflicts } from './conflicts'
 import { deliversIn, entities } from '../model/entities'
 import { consumerDataSets, dataProductsAsAt, products } from '../model/dataProducts'
+import { situations } from '../model/situations'
+import { agents } from '../model/agents'
 
 describe('requirementCountsByStatus', () => {
   test('the three buckets add up to the total', () => {
@@ -177,6 +179,25 @@ describe('what each nav figure counts', () => {
     for (const id of ['to-be-built', 'architecture', 'initiatives'] as const) {
       expect(underneathCount(id) === null).toBe(countsWhat(id) === null)
     }
+
+    for (const id of ['situations', 'agents'] as const) {
+      expect(countsWhat(id)).not.toBeNull()
+    }
+  })
+
+  /**
+   * THE TWO FIGURES BESIDE THE TWO ENTRANCES ARE COUNTED, NOT TYPED.
+   *
+   * Eight and twelve are the two numbers this whole rebuild is described by,
+   * and they are printed in the nav, in the spec, and on the two screens
+   * behind them. A hand-written 8 in the nav would go on saying eight for as
+   * long as it took somebody to add a ninth situation — and a nav figure the
+   * screen behind it cannot account for is precisely what costs every other
+   * counted figure here its credibility.
+   */
+  test('the entrance figures come from the model rather than from a literal', () => {
+    expect(entranceCount('situations')).toBe(situations.length)
+    expect(entranceCount('agents')).toBe(agents().length)
   })
 
   test('the integration noun covers both kinds, because the figure does', () => {
