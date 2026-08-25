@@ -64,6 +64,52 @@ import { situationById } from '../model/situations'
  * do by writing the name out instead, which is the case the sweep in the test
  * catches.
  *
+ * **And the preconditions come through it too, although they carry nothing.**
+ * Thirteen provenance footers across the two triggers and the two change flows
+ * read `Requires · {capabilityAt(…).name}`; seven of them named an agent and
+ * six named a register, and the seven were unmarked for as long as the sweep
+ * that should have caught them was a hand-written list of addresses. Marking
+ * only the seven would have left six lines still interpolating a catalogue
+ * name directly — six live examples of the shape the next line gets copied
+ * from. So all thirteen go through this component: `isAgent` decides what is
+ * drawn beside the name, and *whether the name is drawn through this at all*
+ * stops being a judgement anybody has to make at the call site. A register
+ * still gets no robot; it simply gets it from the one place that knows.
+ *
+ * ─────────────────────────────────────────────────────────────────────────
+ * THE MARK KEEPS ITS LABEL EVEN THOUGH IT STANDS BESIDE ITS OWN NAME
+ * ─────────────────────────────────────────────────────────────────────────
+ *
+ * Both marks carry `role="img"` and a one-word label, so every marked control
+ * reads as *Agent FRIM & BLDM agent* to anything computing an accessible name.
+ * The usual rule says that is wrong: an image beside the text it illustrates
+ * is decorative, because the text already carries the meaning, and a
+ * decorative image should be hidden rather than announced.
+ *
+ * **That rule turns on whether the text beside it says the same thing, and
+ * here it often does not.** The mark says which of two structurally different
+ * kinds this is — one agent, or a situation in which several work in turn.
+ * Three of the twelve agents are named in a way that never says *agent* —
+ * *Data Quality Generator*, *DQ Monitoring & Anomaly Detection*, *Smart
+ * Control Framework* — and **not one of the eight situation titles contains
+ * the word situation**. Hide the mark from a listener and the one distinction
+ * this whole design exists to draw becomes visible only to people who can see
+ * it. `icons.test.tsx` pins exactly that: it renders the names whose own
+ * wording is silent about their kind and asks that the kind still arrives.
+ *
+ * **Labelling only where the mark stands alone would have been labelling
+ * nowhere.** The tempting compromise — `aria-hidden` beside the name,
+ * labelled when apart from it — has no second case to apply to: a mark reaches
+ * the screen only through `AgentName` and `SituationName`, and both of those
+ * draw the name. So that rule collapses into "never label", which is the
+ * outcome above.
+ *
+ * The price is a doubled word on the nine agents whose names do carry
+ * *agent*, and it is worth paying rather than routing round: a label that
+ * appeared on some names and not others would make the accessible name of a
+ * row depend on its wording, and a reader listening down a list would have no
+ * way to tell a missing mark from a name that happened to read well.
+ *
  * ─────────────────────────────────────────────────────────────────────────
  * SIX OF THE NINETEEN ARE NOT AGENTS
  * ─────────────────────────────────────────────────────────────────────────

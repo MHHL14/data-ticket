@@ -363,11 +363,55 @@
   outline-offset: 2px;
 }
 
-/* ------------------------------------------------------------------- MAIN */
+/* ------------------------------------------------------------------- MAIN
+   THE NOTE TAKES ITS ROOM OUT OF THIS BOX, NOT OUT OF THE SCREEN'S SCROLL
+   PORT — AND THAT DISTINCTION WAS COSTING EVERY SCREEN 314 PIXELS.
+
+   Two things live here: the one-time explanation, and whatever the destination
+   renders. This was a plain block with `overflow: hidden`, so on a first visit
+   the note pushed the screen 290px down while the screen went on being 100% of
+   this box — 854px starting 290px below the top of an 854px area. The last
+   314px of every screen in the environment fell outside the clip and could not
+   be reached at all: not scrolled off, *gone*. On the agent list that was five
+   of the twelve rows; on a table it was the foot of the list and the foot of
+   the drawer beside it. It is the state a shared link produces for every new
+   reader, and it was the state nobody was measuring.
+
+   A column, then, with the note taking its own room and the screen taking what
+   is left. `min-height: 0` on the screen is what lets it shrink below the
+   `height: 100%` it asks for — a flex item's automatic minimum is its content,
+   and without this the shrink that fixes the whole thing cannot happen.
+
+   THE NOTE STAYS AND THE SCREEN GETS SHORTER, RATHER THAN THE OTHER WAY ROUND.
+   290px and a twelve-row list do not both fit in 854px, and both are things
+   somebody spent a task on. The note is what a forwarded link opens with and
+   the only thing standing between a new reader and a screen of numbers nobody
+   has told them are invented — see `ui/FirstVisit.tsx` — so it keeps its room,
+   and the screen under it scrolls for as long as the note is up, which is
+   until the first click. What it may never do again is clip.
+   ============================================================================ */
 .shell__main {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
+}
+
+/* The note is worth exactly what it says and is never squeezed to make room. */
+.shell__main > .firstvisit {
+  flex: none;
+}
+
+/*
+  And the screen takes what is left. Every destination in this environment is
+  drawn inside a `.workspace` — see `App.tsx` — which is the one place the
+  columns and their separate scroll ports are set up, so this is the whole of
+  the pairing rather than one case of several.
+*/
+.shell__main > .workspace {
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 /* ============================================================== ACCESS SCREEN
@@ -1742,11 +1786,15 @@
    label: "Requires ·" and its agent have to read as one line, not as a label
    and a chip.
 
-   The gap between a mark and its name is a non-breaking space in the markup —
-   see `ui/icons.tsx`, which needs it there so that the two do not run together
-   in an accessible name and so that a line cannot break between them. What is
-   left for the stylesheet is the small extra air an icon wants beside a letter
-   that a word space does not give it.
+   The gap between a mark and its name is an ordinary space in the markup — see
+   `ui/icons.tsx`, which needs it there rather than here so that the two do not
+   run together into one word in an accessible name. A non-breaking space would
+   also stop a line breaking between a mark and the name it marks, and it was
+   tried and taken out again: the accessible-name matcher in the test library
+   compares without normalising whitespace, so every query against a marked
+   name would have had to spell the character out. What is left for the
+   stylesheet is the small extra air an icon wants beside a letter that a word
+   space does not give it.
 */
 .mark {
   display: inline-block;
@@ -4413,6 +4461,27 @@
   grid-template-columns: 34ch minmax(0, 1fr) max-content;
   align-items: baseline;
   column-gap: var(--space-md);
+}
+
+/* AND THE ROW IS ONE LINE BECAUSE THE NAME CANNOT WRAP, NOT BECAUSE THE COLUMN
+   IS WIDE ENOUGH.
+
+   The column above is set at 34ch and the longest of the twelve is 33
+   characters, which was the whole of the argument — and it is an argument
+   about a font. Calibri is the face this is measured in and it is not
+   installed on every machine that renders this, so the 5% of headroom is
+   itself a fallback measurement. A face 6% wider anywhere in the stack and the
+   name wraps, the row becomes two lines, and the twelve stop fitting in one
+   screen with nothing having changed in this file.
+
+   So the property the design actually wants is stated rather than arranged
+   for. `agents__name` is the whole name — the mark, the space and the words —
+   so this also keeps a line from breaking between a robot and the name it
+   marks, which is what the markup's ordinary space would otherwise allow. The
+   relationship between the two figures is checked in `AgentsView.test.tsx`, so
+   a thirteenth agent with a longer name fails a test rather than a layout. */
+.agents__name {
+  white-space: nowrap;
 }
 
 /* What you do with it, in the owners' own imperative. Italic because it is the

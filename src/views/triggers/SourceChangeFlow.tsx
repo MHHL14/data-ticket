@@ -3,6 +3,7 @@ import { CURRENT_PERIOD, periodLabel } from '../../model/periods'
 import { Queue } from '../../ui/Queue'
 import { useSession } from '../../ui/SessionContext'
 import { capabilityAt, ToBuild} from '../../ui/ObjectDrawer'
+import { AgentName } from '../../ui/icons'
 import { touchpoints } from './changeTouchpoints'
 
 /**
@@ -164,7 +165,7 @@ export function SourceChangeFlow({ view, onChange }: { view: ViewState; onChange
               />
 
               <p className="callout__requires">
-                Requires · {capabilityAt(touchpoints, 'change-view:source-change').name}
+                Requires · <AgentName capabilityId={capabilityAt(touchpoints, 'change-view:source-change').id} />
                 <ToBuild />
               </p>
             </>

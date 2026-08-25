@@ -180,15 +180,15 @@ export function CapabilityDrawer({
       <header className="drawer__head">
         <div className="drawer__ident">
           {/*
-          The mark on the title, so that a visitor who arrived here from a
-          shared link learns what kind of thing they have opened before they
-          read its name. Six of the nineteen panels this component draws are
-          registers and open with no mark at all, which is the same statement
-          made the other way round.
-        */}
-        <h2 className="drawer__title">
-          <AgentName capabilityId={capability.id} />
-        </h2>
+            The mark on the title, so that a visitor who arrived here from a
+            shared link learns what kind of thing they have opened before they
+            read its name. Six of the nineteen panels this component draws are
+            registers and open with no mark at all, which is the same statement
+            made the other way round.
+          */}
+          <h2 className="drawer__title">
+            <AgentName capabilityId={capability.id} />
+          </h2>
           <p className="drawer__sub">
             {KIND_LABELS[capability.kind]} · {LEVER_LABELS[capability.lever]}
           </p>

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Shell } from './Shell'
@@ -106,5 +108,53 @@ describe('Shell', () => {
   test('states that the environment is synthetic', () => {
     render(<Shell view={DEFAULT_VIEW} onChange={() => {}}><p>body</p></Shell>)
     expect(screen.getByText(/Synthetic environment/i)).toBeInTheDocument()
+  })
+
+  /**
+   * THE ONE-TIME NOTE TAKES ITS ROOM OUT OF THE SHELL, NOT OUT OF THE SCREEN'S
+   * SCROLL PORT — AND UNTIL IT DID, EVERY SCREEN LOST 314 PIXELS TO IT.
+   *
+   * The note and the screen are the two children of `.shell__main`. That box
+   * was a plain block with `overflow: hidden`, so on a first visit the note
+   * pushed the screen 290px down while the screen went on asking for 100% of
+   * the box: 854 pixels of screen starting 290 pixels into an 854 pixel area,
+   * with the last 314 of it outside the clip. Not scrolled off — unreachable.
+   * On the agent list that was five of the twelve rows; on any table it was the
+   * foot of the list and the foot of the drawer beside it. And a first visit is
+   * exactly the state a forwarded link produces for every new reader, which is
+   * the state this whole environment is built to be read in.
+   *
+   * **Measured in a browser at 1440×900, read here.** jsdom lays nothing out,
+   * so this cannot be asked of a rendered node: the numbers above came from
+   * Chrome and what is pinned is the pair of declarations that produce them —
+   * the box is a column, and the screen inside it is allowed to shrink below
+   * the height it asks for. Take either away and the clipping comes back
+   * silently.
+   */
+  test('the shell gives the note its own room and lets the screen shrink into what is left', () => {
+    const styles = readFileSync(join(process.cwd(), 'src/styles/app.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+
+    /** What a selector declares for a property, taking the last rule that sets it. */
+    function declared(selector: string, property: string): string | null {
+      let value: string | null = null
+
+      for (const [, selectors, body] of styles.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+        const names = (selectors ?? '').split(',').map((name) => name.replace(/\s+/g, ' ').trim())
+        if (!names.includes(selector)) continue
+        const match = (body ?? '').match(new RegExp(`(?:^|;)\\s*${property}\\s*:\\s*([^;]+)`))
+        if (match !== null) value = match[1]!.trim()
+      }
+
+      return value
+    }
+
+    expect(declared('.shell__main', 'display')).toBe('flex')
+    expect(declared('.shell__main', 'flex-direction')).toBe('column')
+    /*
+      The screen asks for `height: 100%` — see `.workspace` — so without this it
+      cannot shrink, and a flex item's automatic minimum is its own content
+      anyway. This one declaration is the whole of the fix.
+    */
+    expect(declared('.shell__main > .workspace', 'min-height')).toBe('0')
   })
 })

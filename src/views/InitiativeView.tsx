@@ -4,7 +4,7 @@ import type { BlockId } from '../model/types'
 import type { ViewState } from '../routes'
 import { blockById, blocks } from '../model/blocks'
 import { AgentName } from '../ui/icons'
-import { capabilities, capabilityById, ownedCapabilities, unownedCapabilities } from '../model/capabilities'
+import { capabilities, ownedCapabilities, unownedCapabilities } from '../model/capabilities'
 import { initiativeById, initiatives } from '../model/initiatives'
 import { touchpointCount } from '../model/touchpoints'
 import { useEstate } from '../ui/SessionContext'
@@ -356,9 +356,33 @@ export function InitiativeView({ view, onChange }: { view: ViewState; onChange: 
                     ? 'another initiative'
                     : `${new Set(crossing.waiting.map((entry) => entry.initiativeId)).size} different initiatives`}
                   :{' '}
-                  {crossing.waiting
-                    .map((entry) => `${capabilityById(entry.capabilityId).name} (${initiativeById(entry.initiativeId).owner})`)
-                    .join(' · ')}
+                  {/*
+                    SEPARATE THINGS RATHER THAN ONE JOINED STRING, WHICH IS THE
+                    SAME MOVE THE INVESTMENT LIST'S BLOCKERS ALREADY MAKE.
+
+                    This was `${name} (${owner})` joined on a middle dot, and it
+                    was defended as prose: a clause at the end of a sentence
+                    about what waits on what. The colon is what settles it — a
+                    colon introduces an enumeration, and after it each entry is
+                    a capability being named with the desk it sits on beside it,
+                    not a phrase in a running line. A reader picks along this
+                    list; they do not read it.
+
+                    And a capability named as a thing carries its mark, which is
+                    the whole rule — see `ui/icons.tsx`. Joined, the mark could
+                    not be drawn at all without putting a robot inside a
+                    sentence, so the defence of the join was also the reason the
+                    kind of each of these went unsaid.
+                  */}
+                  {crossing.waiting.map((entry, index) => (
+                    <span key={entry.capabilityId}>
+                      {index > 0 && <span aria-hidden="true"> · </span>}
+                      <AgentName capabilityId={entry.capabilityId} />
+                      {' ('}
+                      {initiativeById(entry.initiativeId).owner}
+                      {')'}
+                    </span>
+                  ))}
                   .
                 </span>
               </li>

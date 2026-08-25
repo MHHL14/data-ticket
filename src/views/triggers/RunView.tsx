@@ -11,6 +11,7 @@ import { ProposalCard } from '../../ui/ProposalCard'
 import { Queue } from '../../ui/Queue'
 import { useSession } from '../../ui/SessionContext'
 import { capabilityAt, ToBuild} from '../../ui/ObjectDrawer'
+import { AgentName } from '../../ui/icons'
 
 export { touchpoints } from './runTouchpoints'
 
@@ -149,7 +150,7 @@ export function RunView({ view, onChange }: { view: ViewState; onChange: (next: 
             )}
 
             <p className="callout__requires">
-              Requires · {capabilityAt(touchpoints, 'run-view:decision').name}
+              Requires · <AgentName capabilityId={capabilityAt(touchpoints, 'run-view:decision').id} />
               <ToBuild />
             </p>
           </div>
@@ -184,7 +185,7 @@ export function RunView({ view, onChange }: { view: ViewState; onChange: (next: 
               limit of a screen built entirely out of checks.
             </p>
             <p className="callout__requires">
-              Requires · {capabilityAt(touchpoints, 'run-view:deviation').name}
+              Requires · <AgentName capabilityId={capabilityAt(touchpoints, 'run-view:deviation').id} />
               <ToBuild />
             </p>
           </div>
@@ -422,7 +423,7 @@ function FromAReport({
           ))}
         </ul>
         <p className="callout__requires">
-          Requires · {capabilityAt(touchpoints, 'run-view:report').name}
+          Requires · <AgentName capabilityId={capabilityAt(touchpoints, 'run-view:report').id} />
           <ToBuild />
         </p>
       </section>

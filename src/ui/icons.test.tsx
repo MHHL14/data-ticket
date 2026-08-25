@@ -6,6 +6,30 @@ import { AgentMark, AgentName, SituationMark, SituationName } from './icons'
 import { agents } from '../model/agents'
 import { capabilities, capabilityById } from '../model/capabilities'
 import { situations } from '../model/situations'
+/*
+  THE MODEL, BECAUSE THE SWEEP BELOW IS COUNTED OUT OF IT RATHER THAN LISTED.
+
+  Every one of these imports is an axis of the environment that a hand-written
+  list of addresses used to have to remember: the blocks and their tabs, the
+  fifteen actions, the paths and flows and steps a URL can carry, and the
+  catalogues a selection can name. See the sweep's own comment for why.
+*/
+import { blocks } from '../model/blocks'
+import { CLOSING_ID, closing, entrances, home, underneath } from '../model/destinations'
+import { ACTIONS } from '../model/actions'
+import type { TriggerId } from '../model/types'
+import { CHANGE_FLOWS, EXPLORE_PATHS, MAX_STEP, PROVE_PATHS, RUN_PATHS } from '../routes'
+import { attributes } from '../model/attributes'
+import { sourcesAsAt } from '../model/sources'
+import { deliversIn, entities } from '../model/entities'
+import { dataProductsAsAt } from '../model/dataProducts'
+import { transformationsAsAt } from '../model/transformations'
+import { rulesAsAt } from '../model/dqRules'
+import { controlsAsAt } from '../model/controls'
+import { useCases } from '../model/useCases'
+import { lineageNodeId } from '../model/nodeIds'
+import { CURRENT_PERIOD } from '../model/periods'
+import { impactOrigins } from '../derive/change'
 
 /**
  * TWO MARKS, TWO MEANINGS, AND THE RULE FOR WHERE EACH ONE BELONGS.
@@ -189,6 +213,46 @@ describe('the name components', () => {
       expect(screen.getByRole('img', { name: 'Situation' })).toBeInTheDocument()
     },
   )
+
+  /**
+   * AND WHY THE MARK KEEPS ITS LABEL ALTHOUGH IT STANDS BESIDE ITS OWN NAME.
+   *
+   * By the usual reading a picture beside the text it illustrates is
+   * decorative and should be hidden rather than announced — the text already
+   * carries the meaning. That reading assumes the text says the same thing,
+   * and this is the case where it does not: the mark says *which kind*, and a
+   * third of the agents and every one of the situations are named in a way
+   * that never mentions their kind at all. So the claim pinned here is not
+   * "there is a label" — the test above already asks that — but the reason
+   * there is one: a listener meeting a name that is silent about what it is is
+   * told anyway.
+   *
+   * Asked of the names that are silent rather than of all twenty, because a
+   * label on *Sourcing impact agent* proves nothing: that name says what it is
+   * on its own, and hiding its mark would cost a listener nothing. It is these
+   * that decide the question, and `icons.tsx` sets out at length why the
+   * halfway answer — hidden beside its name, labelled when apart from it — has
+   * no case to apply to.
+   */
+  test('the kind reaches a listener even where the name itself never says it', () => {
+    const silent = agents().filter((agent) => !/agent/i.test(agent.name))
+    /* Three of the twelve today. If that ever became none, this test would be vacuous. */
+    expect(silent.length).toBeGreaterThan(0)
+
+    for (const agent of silent) {
+      render(<AgentName capabilityId={agent.id} />)
+      expect(screen.getByRole('img', { name: 'Agent' })).toBeInTheDocument()
+      cleanup()
+    }
+
+    /* And every situation, because not one of the eight titles says it is one. */
+    for (const situation of situations) {
+      expect(/situation/i.test(situation.title)).toBe(false)
+      render(<SituationName situationId={situation.id} />)
+      expect(screen.getByRole('img', { name: 'Situation' })).toBeInTheDocument()
+      cleanup()
+    }
+  })
 })
 
 /**
@@ -196,27 +260,50 @@ describe('the name components', () => {
  * SCREENS SOMEBODY HAPPENED TO THINK OF.
  *
  * Everything above is about a component in isolation, which proves that the
- * mark can be drawn and not that it always is. This is the part that earns the
- * sentence *an agent name is never rendered without the robot*: every route a
- * visitor can reach, every drawer, and an action run to its results, walked
- * text node by text node.
+ * mark *can* be drawn and not that it always is. This is the part that earns
+ * the sentence *an agent name is never rendered without the robot*.
+ *
+ * ─────────────────────────────────────────────────────────────────────────
+ * WHY THE ADDRESSES ARE COUNTED OUT OF THE MODEL AND NOT WRITTEN DOWN HERE
+ * ─────────────────────────────────────────────────────────────────────────
+ *
+ * They were written down here, as twenty-six lines of hash. That list called
+ * itself a property and behaved like a checklist: measured against
+ * `model/actions.ts` and `App.tsx` it held four of the fifteen declared
+ * actions, no path through Run, no path through Prove, none of the three ways
+ * a change arrives, none of the eleven steps of the intake, and no drawer for
+ * a product, a transformation or a rule. Seven screens were naming an agent
+ * with no robot beside it the whole time it was green, and two of the seven
+ * sat on bare addresses the list simply did not contain.
+ *
+ * **A hand-written list of routes cannot fail for a screen nobody remembered.**
+ * That is the entire failure, and shortening or lengthening the list does not
+ * fix it — the next address added is the next one nobody adds here. So the
+ * sweep is built the way every other figure in this environment is built: out
+ * of the declarations. The blocks and their tabs come from `model/blocks.ts`,
+ * the actions from `model/actions.ts`, the paths and flows and the eleven
+ * steps from `routes.ts`, the objects that open drawers from their own
+ * catalogues. A block that gains a tab, a trigger that gains a path or an
+ * action that gets declared is swept the day it is declared, and *the walk
+ * visits at least as many addresses as the model declares* below fails if the
+ * arithmetic and the enumeration ever come apart.
+ *
+ * **Where a state cannot be addressed it is driven, not skipped.** Almost
+ * everything in this environment rides in the URL, which is the whole point of
+ * `routes.ts` — the report chosen inside Run's second path, the datum chosen
+ * inside Prove's first, the control, the report a delta is against and the
+ * register an impact is traced from are all reachable by naming them. Exactly
+ * one state is not: the way *out* of a search that came back short appears
+ * only after somebody presses the button that raises the request, so that
+ * button is pressed. Nothing here is exempted by a comment.
+ *
+ * **And the sweep is made to prove it looked at something.** *No agent name
+ * was found unmarked* is also true of a walker that never finds anything, so
+ * three claims are pinned beside it: how many distinct addresses were visited,
+ * that every address said to open a drawer opened one, and that all twelve
+ * agents and all eight situations were met somewhere in the walk.
  */
 describe('everywhere the same, without exception', () => {
-  beforeEach(() => {
-    clearUnlock()
-    window.location.hash = ''
-    window.localStorage.clear()
-  })
-
-  async function open(hash: string) {
-    const user = userEvent.setup()
-    window.location.hash = hash
-    const { container } = render(<App />)
-    await user.type(screen.getByLabelText('Password'), 'abn')
-    await user.click(screen.getByRole('button', { name: 'Enter' }))
-    return { user, container }
-  }
-
   /**
    * WHAT COUNTS AS "THE NAME STANDING ON THE SCREEN".
    *
@@ -266,68 +353,312 @@ describe('everywhere the same, without exception', () => {
       .map((node) => `${(node.textContent ?? '').trim()} — in <${node.parentElement?.tagName.toLowerCase()} class="${node.parentElement?.className}">`)
   }
 
-  /** Every route a visitor can reach, including the four whose nav entries are hidden. */
-  const ROUTES: readonly [name: string, hash: string][] = [
-    ['home', '#/home'],
-    ['start from a situation', '#/situations'],
-    ['all agents', '#/agents'],
-    ['requirements', '#/requirements'],
-    ['sourcing — registers', '#/sourcing'],
-    ['sourcing — delivering entities', '#/sourcing?tab=entities'],
-    ['integration — products', '#/integration'],
-    ['integration — the monthly rebuild', '#/integration?tab=period'],
-    ['quality — rules', '#/quality'],
-    ['quality — this period', '#/quality?tab=period'],
-    ['quality — coverage', '#/quality?tab=coverage'],
-    ['quality — lineage', '#/quality?tab=lineage&node=attribute:gross-carrying-amount'],
-    ['the Explore action', '#/requirements?do=explore'],
-    ['the Change action', '#/requirements?do=change'],
-    ['the Run action', '#/quality?do=run'],
-    ['the Prove action', '#/quality?do=prove'],
-    ['to be built', '#/to-be-built'],
-    ['architecture', '#/architecture'],
-    ['initiatives', '#/initiatives'],
-    ['what you decided', '#/decided'],
-    ['an attribute drawer', '#/requirements?sel=default-status'],
-    ['a source drawer', '#/sourcing?sel=arrears-register'],
-    ['an entity drawer', '#/sourcing?tab=entities&sel=mainbank'],
-    ['a control drawer', '#/quality?tab=coverage&sel=collateral-and-security'],
-    ['a capability drawer for an agent', '#/to-be-built?sel=frim-bldm-proposal'],
+  async function open(hash: string) {
+    /*
+      Every screen arrives cold. The unlock is cleared rather than carried
+      because a sweep that only worked in the order it happened to run in is a
+      sweep that will one day pass for the wrong reason.
+    */
+    clearUnlock()
+    window.localStorage.clear()
+    window.location.hash = hash
+
+    const user = userEvent.setup()
+    const { container } = render(<App />)
+    await user.type(screen.getByLabelText('Password'), 'abn')
+    await user.click(screen.getByRole('button', { name: 'Enter' }))
+    return { user, container }
+  }
+
+  interface Route {
+    /** What to call it when it fails. */
+    name: string
+    hash: string
+    /**
+     * What to do once the screen is up, where the state genuinely has no
+     * address. Exactly one route needs this today; see the file comment.
+     */
+    then?: (user: ReturnType<typeof userEvent.setup>) => Promise<void>
+    /**
+     * Whether this address is meant to open a drawer. Checked, so that an id
+     * that stops resolving fails loudly here rather than quietly reducing the
+     * sweep to the screen behind the drawer.
+     */
+    opensADrawer?: true
+    /**
+     * A CSS selector this address has to have put on the screen once it has
+     * been opened and driven.
+     *
+     * The guard on every claim this list makes about itself. An address is a
+     * string, an id can stop resolving and a button can be renamed, and any of
+     * those turns a route that was meant to sweep a panel into a route that
+     * sweeps the screen the panel would have been on — silently, with the
+     * unmarked count still nought and the address still counted as visited.
+     * Naming what should be there is what makes such a route fail rather than
+     * quietly shrink the sweep.
+     */
+    shows?: string
+  }
+
+  /**
+   * THE THINGS A SELECTION CAN NAME, TAKEN OFF THE CATALOGUES AS AT THE LATEST
+   * CLOSE.
+   *
+   * As at the close rather than the first row of each list, because half these
+   * catalogues carry things that had not started or had already stopped, and a
+   * drawer opened on one of those is a drawer saying it cannot find anything —
+   * which would sweep an empty panel and call it a screen.
+   */
+  const someAttribute = attributes[0]!
+  const someCriticalDatum = attributes.find((attribute) => attribute.cde)!
+  const someRegister = sourcesAsAt(CURRENT_PERIOD)[0]!
+  const someEntity = entities.filter((entity) => deliversIn(entity, CURRENT_PERIOD))[0]!
+  const someProduct = dataProductsAsAt(CURRENT_PERIOD)[0]!
+  const someStep = transformationsAsAt(CURRENT_PERIOD)[0]!
+  const someRule = rulesAsAt(CURRENT_PERIOD)[0]!
+  const someControl = controlsAsAt(CURRENT_PERIOD)[0]!
+  const someReport = useCases[0]!
+  const someOrigin = impactOrigins(CURRENT_PERIOD)[0]!
+  const someAgent = agents()[0]!
+  const somePrecondition = NOT_AGENTS[0]!
+
+  /** The block that answers a trigger with a screen of its own, read off the declarations. */
+  function answering(trigger: TriggerId) {
+    const action = ACTIONS.find((candidate) => candidate.answeredBy === trigger)
+    if (action === undefined) throw new Error(`No action answers ${trigger}`)
+    return action
+  }
+
+  /**
+   * The drawers, which are the one group that cannot be enumerated from a list
+   * the model already keeps: what a `sel=` means is decided by the block it is
+   * named beside — see `App.tsx` — so the *pairing* is written here while the
+   * object in it is not. `opensADrawer` is what keeps that honest: an id that
+   * stops resolving fails rather than quietly sweeping the list behind it.
+   */
+  const DRAWERS: readonly Route[] = [
+    { name: 'an attribute', hash: `#/requirements?sel=${someAttribute.id}`, opensADrawer: true },
+    { name: 'a register', hash: `#/sourcing?sel=${someRegister.id}`, opensADrawer: true },
+    { name: 'a delivering entity', hash: `#/sourcing?tab=entities&sel=${someEntity.id}`, opensADrawer: true },
+    { name: 'a data product', hash: `#/integration?sel=${someProduct.id}`, opensADrawer: true },
+    { name: 'a transformation step', hash: `#/integration?sel=${someStep.id}`, opensADrawer: true },
+    { name: 'a quality rule', hash: `#/quality?sel=${someRule.id}`, opensADrawer: true },
+    { name: 'a control', hash: `#/quality?tab=coverage&sel=${someControl.id}`, opensADrawer: true },
+    {
+      name: 'a node of a chain',
+      hash: `#/quality?tab=lineage&node=${lineageNodeId('attribute', someCriticalDatum.id)}&sel=${lineageNodeId('attribute', someCriticalDatum.id)}`,
+      opensADrawer: true,
+    },
+    { name: 'an agent', hash: `#/to-be-built?sel=${someAgent.id}`, opensADrawer: true },
     /* And one for a capability that is not an agent, which must open with no mark at all. */
-    ['a capability drawer for a register', '#/to-be-built?sel=structured-lexicon-index'],
+    { name: 'a precondition', hash: `#/to-be-built?sel=${somePrecondition.id}`, opensADrawer: true },
   ]
+
+  /** Every address a visitor can reach, counted out of the declarations rather than listed. */
+  function everyRoute(): Route[] {
+    const routes: Route[] = []
+    const at = (name: string, hash: string, extra: Partial<Route> = {}) => routes.push({ name, hash, ...extra })
+
+    at(home.label, `#/${home.id}`)
+    for (const entrance of entrances) at(entrance.label, `#/${entrance.id}`)
+    for (const place of underneath) at(place.label, `#/${place.id}`)
+    at(closing.label, `#/${CLOSING_ID}`)
+
+    /* The four blocks, and every tab each one declares. */
+    for (const block of blocks) {
+      at(block.label, `#/${block.id}`)
+      for (const tab of block.tabs) at(`${block.label} — ${tab.label}`, `#/${block.id}?tab=${tab.id}`)
+    }
+    /* And the lineage tab with a chain actually anchored on it, which is what that tab draws. */
+    at('a chain, walked', `#/quality?tab=lineage&node=${lineageNodeId('attribute', someCriticalDatum.id)}`)
+
+    /* Every declared action, at the address the block it belongs to answers it on. */
+    for (const action of ACTIONS) at(action.button, `#/${action.block}?do=${action.trigger}`)
+
+    /* The four ways into Run, and the object each of them is asked about. */
+    const run = answering('run')
+    for (const path of RUN_PATHS) at(`Run · ${path}`, `#/${run.block}?do=run&path=${path}`)
+    at('Run · a report chosen', `#/${run.block}?do=run&path=report&sel=${someReport.id}`, {
+      shows: '[data-testid="run-report"]',
+    })
+    at('Run · an entity chosen', `#/${run.block}?do=run&path=entity&sel=${someEntity.id}`, {
+      shows: '[data-testid="run-entity"]',
+    })
+
+    /* The four paths through Prove, and the same. */
+    const prove = answering('prove')
+    for (const path of PROVE_PATHS) at(`Prove · ${path}`, `#/${prove.block}?do=prove&path=${path}`)
+    at(
+      'Prove · a datum traced',
+      `#/${prove.block}?do=prove&path=origin&sel=${lineageNodeId('attribute', someCriticalDatum.id)}`,
+      { shows: '[data-testid="prove-chain"]' },
+    )
+    at('Prove · a control assembled', `#/${prove.block}?do=prove&path=pack&sel=${someControl.id}`, {
+      shows: '[data-testid="prove-pack-says"]',
+    })
+
+    /*
+      The search screen, and the one state in this environment that has no
+      address: the way out of an answer that came back short appears only once
+      somebody has raised the request, so it is raised.
+    */
+    const explore = answering('explore')
+    for (const path of EXPLORE_PATHS) {
+      at(`Explore · ${path}`, `#/${explore.block}?do=explore&path=${path}&q=default`, {
+        then: async (user) => {
+          await user.click(screen.getByRole('button', { name: 'Start a request for it' }))
+        },
+        /* And the panel the click was for really came up, or the drive swept the screen behind it. */
+        shows: '[data-testid="explore-raised"]',
+      })
+    }
+
+    /* The three ways something new arrives, the eleven steps of the intake, and the subject of each. */
+    const change = answering('change')
+    for (const flow of CHANGE_FLOWS) at(`Change · ${flow}`, `#/${change.block}?do=change&flow=${flow}`)
+    for (let step = 1; step <= MAX_STEP; step += 1) {
+      at(`the intake · step ${step}`, `#/${change.block}?do=change&flow=new&step=${step}`)
+    }
+    at('Change · a report being changed', `#/${change.block}?do=change&flow=delta&demand=${someReport.id}`, {
+      shows: '[data-testid="delta-unaffected"]',
+    })
+    at('Change · an impact traced', `#/${change.block}?do=change&flow=source&demand=${someOrigin.nodeId}`, {
+      shows: '[data-testid="impact-repairs"]',
+    })
+
+    routes.push(...DRAWERS)
+    return routes
+  }
+
+  const ROUTES = everyRoute()
+
+  /**
+   * THE WHOLE WALK, DONE ONCE.
+   *
+   * One pass rather than a test per route, because three of the claims below
+   * are about the sweep *as a whole* — how much of the environment it reached,
+   * and whether every agent and every situation turned up somewhere in it —
+   * and a per-route test can only ever say something about one route.
+   */
+  interface Walk {
+    hashes: Set<string>
+    agentsMet: Set<string>
+    situationsMet: Set<string>
+    unmarkedAgents: string[]
+    unmarkedSituations: string[]
+    unproven: string[]
+  }
+
+  let walk: Walk
+
+  beforeAll(async () => {
+    walk = {
+      hashes: new Set(),
+      agentsMet: new Set(),
+      situationsMet: new Set(),
+      unmarkedAgents: [],
+      unmarkedSituations: [],
+      unproven: [],
+    }
+
+    for (const route of ROUTES) {
+      const { user, container } = await open(route.hash)
+      if (route.then !== undefined) await route.then(user)
+
+      walk.hashes.add(route.hash)
+      for (const node of standingAlone(container, AGENT_NAMES)) walk.agentsMet.add((node.textContent ?? '').trim())
+      for (const node of standingAlone(container, SITUATION_TITLES)) {
+        walk.situationsMet.add((node.textContent ?? '').trim())
+      }
+      for (const where of unmarked(container, AGENT_NAMES, 'agent')) {
+        walk.unmarkedAgents.push(`${route.name} — ${route.hash} — ${where}`)
+      }
+      for (const where of unmarked(container, SITUATION_TITLES, 'situation')) {
+        walk.unmarkedSituations.push(`${route.name} — ${route.hash} — ${where}`)
+      }
+      if (route.opensADrawer === true && container.querySelector('.drawer') === null) {
+        walk.unproven.push(`${route.name} — ${route.hash} — opened no drawer`)
+      }
+      if (route.shows !== undefined && container.querySelector(route.shows) === null) {
+        walk.unproven.push(`${route.name} — ${route.hash} — never showed ${route.shows}`)
+      }
+
+      cleanup()
+    }
+  }, 600_000)
+
+  test('no screen in this environment names an agent without the robot', () => {
+    expect(walk.unmarkedAgents).toEqual([])
+  })
+
+  test('no screen in this environment names a situation without the star', () => {
+    expect(walk.unmarkedSituations).toEqual([])
+  })
 
   /**
    * AND THE SWEEP IS LOOKING AT SOMETHING, WHICH IS THE FIRST THING TO PIN.
    *
-   * "No agent name was found unmarked" is also true of a screen with no agent
-   * names on it and of a walker that never finds anything — so the two
-   * screens whose whole content is these names are asked for the full count
-   * before any of the *never* claims below are trusted.
+   * The arithmetic is the model's own: the front door, the two entrances, the
+   * three views underneath, the closing screen, every block and every tab each
+   * one declares, every declared action, every path through Run and Prove and
+   * Explore, the three ways a change arrives, the eleven steps of the intake,
+   * and one drawer per kind of thing a selection can name. A tab, an action or
+   * a path added anywhere raises this figure, and the enumeration above has to
+   * rise with it or this fails.
    */
-  test('the walk finds every agent on the agent list and every situation on the other one', async () => {
-    const { container } = await open('#/agents')
-    expect(standingAlone(container, AGENT_NAMES)).toHaveLength(AGENT_NAMES.length)
+  test('the walk visits at least as many addresses as the model declares', () => {
+    const declared =
+      1 /* the front door */ +
+      entrances.length +
+      underneath.length +
+      1 /* the closing screen */ +
+      blocks.length +
+      blocks.reduce((total, block) => total + block.tabs.length, 0) +
+      ACTIONS.length +
+      RUN_PATHS.length +
+      PROVE_PATHS.length +
+      EXPLORE_PATHS.length +
+      CHANGE_FLOWS.length +
+      MAX_STEP +
+      DRAWERS.length
 
-    cleanup()
-    clearUnlock()
-    const situationsScreen = await open('#/situations')
-    expect(standingAlone(situationsScreen.container, SITUATION_TITLES)).toHaveLength(SITUATION_TITLES.length)
-  })
-
-  test.each(ROUTES)('%s never names an agent without the robot', async (_name, hash) => {
-    const { container } = await open(hash)
-    expect(unmarked(container, AGENT_NAMES, 'agent')).toEqual([])
-  })
-
-  test.each(ROUTES)('%s never names a situation without the star', async (_name, hash) => {
-    const { container } = await open(hash)
-    expect(unmarked(container, SITUATION_TITLES, 'situation')).toEqual([])
+    expect(walk.hashes.size).toBeGreaterThanOrEqual(declared)
   })
 
   /**
-   * And the agents at work, which is the one part of this that a route does not
-   * reach: the run rows and the attributed result blocks appear only after
+   * AND EVERY ROUTE THAT CLAIMED TO REACH SOMETHING REACHED IT.
+   *
+   * The eighteen routes that carry a subject or drive a click are the ones that
+   * reach the panels this whole finding was about, and every one of them is a
+   * string away from reaching nothing instead: an id that stops resolving opens
+   * the list rather than the drawer, a renamed button leaves the search on the
+   * screen it was already on. Either way the walk goes on reporting an address
+   * visited and no name unmarked, having swept the wrong screen. So each of
+   * those routes names what it must have put on the screen, and this is where
+   * they answer for it.
+   */
+  test('every address that claims to reach something reaches it', () => {
+    expect(walk.unproven).toEqual([])
+  })
+
+  /**
+   * THE OTHER HALF OF NON-VACUITY: THE WALK MET ALL TWENTY OF THEM.
+   *
+   * *Nothing was found unmarked* is true of a walker that finds nothing at
+   * all, and the old version of this claim asked only that two screens named
+   * their own populations — which says nothing about the other twenty-four
+   * addresses it visited. This asks the sweep itself: across everything it
+   * opened, did it meet each of the twelve agents and each of the eight
+   * situations standing on a screen at least once.
+   */
+  test('the walk meets every agent and every situation somewhere in it', () => {
+    expect([...walk.agentsMet].sort()).toEqual([...AGENT_NAMES].sort())
+    expect([...walk.situationsMet].sort()).toEqual([...SITUATION_TITLES].sort())
+  })
+
+  /**
+   * And the agents at work, which is the one part of this that an address does
+   * not reach: the run rows and the attributed result blocks appear only after
    * somebody presses the button.
    */
   test('the agents running, and what each one came back with, are named with the robot', async () => {
@@ -345,6 +676,7 @@ describe('everywhere the same, without exception', () => {
     expect(run).toBeInTheDocument()
     expect(await screen.findByTestId('action-stage-results')).toBeInTheDocument()
     expect(unmarked(container, AGENT_NAMES, 'agent')).toEqual([])
+    cleanup()
   })
 
   /**
@@ -352,9 +684,9 @@ describe('everywhere the same, without exception', () => {
    *
    * A test that only ever asks for *more* marks is satisfied by putting one
    * everywhere, and everywhere is where this design would stop working. So the
-   * six preconditions are asked the opposite question on the screen that names
-   * the most of them: they are catalogue entries drawn in exactly the same
-   * rows as the twelve, and not one of them may carry a robot.
+   * preconditions are asked the opposite question on the screen that names the
+   * most of them: they are catalogue entries drawn in exactly the same rows as
+   * the twelve, and not one of them may carry a robot.
    */
   test('a precondition is named in the same rows as the agents and carries no robot', async () => {
     const { container } = await open('#/to-be-built')
@@ -368,5 +700,6 @@ describe('everywhere the same, without exception', () => {
     expect(wrongly.map((node) => node.textContent)).toEqual([])
     /* And the screen really is naming them, so the test above is not vacuous. */
     expect(within(container).getAllByText(registers.name).length).toBeGreaterThan(0)
+    cleanup()
   })
 })

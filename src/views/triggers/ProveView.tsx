@@ -9,6 +9,7 @@ import { periodLabel, periods, periodIndex } from '../../model/periods'
 import { Queue } from '../../ui/Queue'
 import { useSession } from '../../ui/SessionContext'
 import { capabilityAt, ToBuild} from '../../ui/ObjectDrawer'
+import { AgentName } from '../../ui/icons'
 import { asAtFilenameOf, toCsv } from '../../ui/csv'
 import { Export } from '../../ui/Export'
 import { typed } from '../../ui/workbook'
@@ -178,11 +179,11 @@ function Origin({ view, onChange }: { view: ViewState; onChange: (next: ViewStat
             )}
 
             <p className="callout__requires">
-              Requires · {capabilityAt(touchpoints, 'prove-view:origin').name}
+              Requires · <AgentName capabilityId={capabilityAt(touchpoints, 'prove-view:origin').id} />
               <ToBuild />
             </p>
             <p className="callout__requires">
-              Requires · {capabilityAt(touchpoints, 'prove-view:origin-article').name}
+              Requires · <AgentName capabilityId={capabilityAt(touchpoints, 'prove-view:origin-article').id} />
               <ToBuild />
             </p>
           </section>
@@ -289,11 +290,11 @@ function Pack({ view, onChange }: { view: ViewState; onChange: (next: ViewState)
               can do that on their behalf — which is the whole reason a pack is worth anything.
             </p>
             <p className="callout__requires">
-              Requires · {capabilityAt(touchpoints, 'prove-view:pack').name}
+              Requires · <AgentName capabilityId={capabilityAt(touchpoints, 'prove-view:pack').id} />
               <ToBuild />
             </p>
             <p className="callout__requires">
-              Requires · {capabilityAt(touchpoints, 'prove-view:pack-store').name}
+              Requires · <AgentName capabilityId={capabilityAt(touchpoints, 'prove-view:pack-store').id} />
               <ToBuild />
             </p>
           </section>
@@ -407,7 +408,7 @@ function Coverage({ view, onChange }: { view: ViewState; onChange: (next: ViewSt
           counted, not weighted.
         </p>
         <p className="callout__requires">
-          Requires · {capabilityAt(touchpoints, 'prove-view:coverage').name}
+          Requires · <AgentName capabilityId={capabilityAt(touchpoints, 'prove-view:coverage').id} />
           <ToBuild />
         </p>
       </section>
@@ -511,11 +512,11 @@ function Reproduce({ view, onChange }: { view: ViewState; onChange: (next: ViewS
           {estate.reproduce(chosen?.id ?? consumers[0]!.id, period).reproduces}
         </p>
         <p className="callout__requires" data-testid="prove-limit-requires">
-          Requires · {capabilityAt(touchpoints, 'prove-view:reproduce').name}
+          Requires · <AgentName capabilityId={capabilityAt(touchpoints, 'prove-view:reproduce').id} />
           <ToBuild />
         </p>
         <p className="callout__requires">
-          Requires · {capabilityAt(touchpoints, 'prove-view:reproduce-trail').name}
+          Requires · <AgentName capabilityId={capabilityAt(touchpoints, 'prove-view:reproduce-trail').id} />
           <ToBuild />
         </p>
       </section>

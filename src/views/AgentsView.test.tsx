@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { AgentsView } from './AgentsView'
@@ -10,6 +12,45 @@ function show() {
   const onChange = vi.fn()
   render(<AgentsView view={{ ...DEFAULT_VIEW, destination: 'agents' }} onChange={onChange} />)
   return { onChange, user: userEvent.setup() }
+}
+
+/**
+ * THE STYLESHEET, READ, BECAUSE TWO OF THE CLAIMS THIS SCREEN MAKES ARE CLAIMS
+ * ABOUT HOW IT IS SET AND jsdom LAYS NOTHING OUT.
+ *
+ * *The second column is the agent's own line, in italic* and *a row is one
+ * line high* are not decorations, they are the two properties the whole
+ * argument of this screen rests on — a reader scans down a column of italic
+ * imperatives, and twelve rows of two lines is a screen you scroll rather than
+ * a list you scan. Neither can be asked of a rendered node here: nothing in
+ * this environment sets an inline style, so `getComputedStyle` answers about a
+ * stylesheet jsdom has never loaded.
+ *
+ * Reading the declaration is the honest alternative and it is the pattern
+ * `styles/contrast.test.ts` already uses: it checks the rule that is written
+ * rather than an impression of the result. Comments are stripped first, or a
+ * property named inside one of this stylesheet's long explanations would
+ * answer for the rule below it.
+ */
+const STYLES = readFileSync(join(process.cwd(), 'src/styles/app.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+
+/**
+ * What a selector ends up declaring for a property: the last value any rule
+ * naming it sets, which is what the cascade would arrive at for rules of equal
+ * weight in one file. Null where nothing sets it at all.
+ */
+function declared(selector: string, property: string): string | null {
+  let value: string | null = null
+
+  for (const [, selectors, body] of STYLES.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const names = (selectors ?? '').split(',').map((name) => name.replace(/\s+/g, ' ').trim())
+    if (!names.includes(selector)) continue
+
+    const match = (body ?? '').match(new RegExp(`(?:^|;)\\s*${property}\\s*:\\s*([^;]+)`))
+    if (match !== null) value = match[1]!.trim()
+  }
+
+  return value
 }
 
 describe('AgentsView', () => {
@@ -172,6 +213,55 @@ describe('AgentsView', () => {
     for (const row of screen.getAllByTestId('agent')) {
       expect(row.children).toHaveLength(3)
     }
+  })
+
+  /**
+   * AND A ROW IS ONE LINE HIGH BECAUSE THE NAME CANNOT WRAP, NOT BECAUSE THE
+   * COLUMN HAPPENS TO BE WIDE ENOUGH FOR IT.
+   *
+   * The count of cells above says a row is three things; it does not say any of
+   * them is one line. What kept them one line was a column set at 34ch against
+   * a longest name of 33 characters — 5% of headroom, measured in a face that
+   * is not installed on every machine this renders on, and nothing anywhere
+   * checking it. A slightly wider fallback face, or a thirteenth agent with a
+   * longer name, and the first cell wraps: the row becomes two lines, the
+   * twelve stop fitting in one screen, and every test in this file goes on
+   * passing.
+   *
+   * So both halves are stated. The name is set never to wrap, which is the
+   * property the design actually wants — and because that could otherwise push
+   * a long name across its neighbour, the two figures are checked against each
+   * other in the units the column is declared in. `ch` is the width of a zero,
+   * and a digit is wider than the lower-case letters these names are mostly
+   * made of, so a name shorter than the column in characters is comfortably
+   * shorter than it in any face.
+   */
+  test('an agent’s name is set never to wrap, and the column is wide enough that it need not', () => {
+    expect(declared('.agents__name', 'white-space')).toBe('nowrap')
+
+    const columns = declared('.agents__row', 'grid-template-columns')
+    expect(columns).not.toBeNull()
+
+    const width = Number((columns ?? '').match(/^(\d+)ch/)?.[1])
+    expect(Number.isInteger(width)).toBe(true)
+
+    const longest = agents().reduce((worst, agent) => Math.max(worst, agent.name.length), 0)
+    expect(longest).toBeLessThanOrEqual(width)
+  })
+
+  /**
+   * THE SECOND COLUMN IS ITALIC, WHICH IS THE DIFFERENCE BETWEEN THE AGENT'S
+   * OWN LINE AND THE SCREEN'S SENTENCE ABOUT IT.
+   *
+   * The test above asks that the words are there. This asks that they are set
+   * apart from the name beside them — twelve lines in the owners' own
+   * imperative, read down as a column, rather than twelve continuations of the
+   * names in front of them. A reader scanning for what they came to do is
+   * reading that column, and it only reads as a column while it is set
+   * differently from the one to its left.
+   */
+  test('what you do with it is set in the agent’s own voice rather than the screen’s', () => {
+    expect(declared('.agents__does', 'font-style')).toBe('italic')
   })
 
   /**

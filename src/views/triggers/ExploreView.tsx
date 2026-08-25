@@ -12,6 +12,7 @@ import { ObjectList } from '../../ui/ObjectList'
 import { ProposalCard } from '../../ui/ProposalCard'
 import { useSession } from '../../ui/SessionContext'
 import { capabilityAt, ToBuild} from '../../ui/ObjectDrawer'
+import { AgentName } from '../../ui/icons'
 
 export { touchpoints } from './exploreTouchpoints'
 
@@ -382,7 +383,7 @@ export function ExploreView({ view, onChange }: { view: ViewState; onChange: (ne
                   Take it into the intake
                 </button>
                 <p className="callout__requires">
-                  Requires · {capabilityAt(touchpoints, 'explore-view:exit').name}
+                  Requires · <AgentName capabilityId={capabilityAt(touchpoints, 'explore-view:exit').id} />
                   <ToBuild />
                 </p>
               </div>

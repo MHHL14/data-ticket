@@ -1338,9 +1338,10 @@ export function estateWith(session: Session): Estate {
     */
     /*
       Run counts what its screen lists and nobody has settled: the deviations of
-      the month still waiting on a decision. It is the one figure in the nav a
-      visitor can move by acting inside Run, which is exactly why it has to be
-      read through here rather than counted on the screen.
+      the month still waiting on a decision. It is the one figure printed beside
+      an action that a visitor can move by acting inside that action, which is
+      exactly why it has to be read through here rather than counted on the
+      screen.
     */
     wayInCount: (id, period) =>
       id === 'change'
