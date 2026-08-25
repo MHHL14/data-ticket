@@ -9,12 +9,15 @@ import {
   saveSession,
   serialiseSession,
   withAssumedCoverage,
+  withBankProfileValue,
   withDecision,
   withoutAssumedCoverage,
   withoutAssumptions,
+  withoutBankProfileValue,
   type RaisedRequest,
 } from './session'
 import { decide, termApprovalProposals } from './proposals'
+import type { FieldValue } from './fields'
 
 /**
  * What this visitor did, and nothing else. The estate is not in here: a
@@ -247,5 +250,95 @@ describe('an assumption set to what the visitor believes', () => {
   /** A session written before this existed is a session in which nothing was adjusted. */
   test('a file without the field reads as nothing adjusted', () => {
     expect(parseSession(JSON.stringify({ version: 1, decisions: [], requests: [] })).assumedCoverage).toEqual({})
+  })
+})
+
+/**
+ * A FACT ABOUT THIS BANK THAT SOMEBODY CORRECTED.
+ *
+ * The third thing in this file that cannot be derived, and it is here rather
+ * than only beside the eight it belongs to for one reason: whoever changes the
+ * rules of this file — what an empty session is, what survives a write, what
+ * a bad entry costs the good ones — reads this file, and a guard sited two
+ * files away is a guard they will not see. What it holds is what the visitor
+ * changed and nothing else; the eight as they stand are resolved from the
+ * register at the moment they are shown, in `bankProfile.ts`.
+ */
+describe('a fact about the bank the visitor corrected', () => {
+  const significant: FieldValue = { kind: 'choice', option: 'significant' }
+  const perInstrument: FieldValue = { kind: 'measure', amount: 40_000, unit: 'EUR', basis: 'per-instrument' }
+
+  test('starts with nothing corrected', () => {
+    expect(EMPTY_SESSION.bankProfile).toEqual({})
+  })
+
+  test('holds what the visitor changed, per field', () => {
+    const session = withBankProfileValue(
+      withBankProfileValue(EMPTY_SESSION, 'criticality', significant),
+      'thresholds',
+      perInstrument,
+    )
+    expect(session.bankProfile).toEqual({ criticality: significant, thresholds: perInstrument })
+  })
+
+  /**
+   * Putting one back removes the key rather than writing the registered answer
+   * into it, for the reason an assumption set back does: a key holding the
+   * bank's own answer is somebody who considered it and agreed, a missing key
+   * is the register speaking for itself — and only the second may follow the
+   * register if the register ever changes.
+   */
+  test('putting one back leaves the others, and leaves no key behind', () => {
+    const session = withoutBankProfileValue(
+      withBankProfileValue(withBankProfileValue(EMPTY_SESSION, 'criticality', significant), 'thresholds', perInstrument),
+      'criticality',
+    )
+
+    expect(session.bankProfile).toEqual({ thresholds: perInstrument })
+    expect('criticality' in session.bankProfile).toBe(false)
+  })
+
+  /**
+   * It changes what a whole chain of agents reads before any of them starts,
+   * which is a larger act than most single decisions in here. A session
+   * holding one and reporting itself empty would be cleared from storage on
+   * the next write, and the visitor's perimeter would be gone on reload.
+   */
+  test('counts as something the visitor did', () => {
+    expect(isEmptySession(withBankProfileValue(EMPTY_SESSION, 'criticality', significant))).toBe(false)
+  })
+
+  test('survives being written out and read back', () => {
+    const session = withBankProfileValue(EMPTY_SESSION, 'thresholds', perInstrument)
+    expect(parseSession(serialiseSession(session)).bankProfile).toEqual({ thresholds: perInstrument })
+  })
+
+  /**
+   * Checked against the field it names, and dropped entry by entry. A rating
+   * hand-edited to one the register does not offer would run three agents on a
+   * criticality nobody can defend; discarding the visitor's other corrections
+   * along with it would throw away the one thing in a session that cannot be
+   * recomputed.
+   */
+  test('drops a stored correction that does not fit its field, and keeps the ones that do', () => {
+    const session = parseSession(
+      JSON.stringify({
+        version: 1,
+        decisions: [],
+        requests: [],
+        bankProfile: {
+          criticality: { kind: 'choice', option: 'catastrophic' },
+          'consolidation-basis': { kind: 'choice', option: 'liquidity' },
+          'a-field-nobody-declared': { kind: 'text', text: 'x' },
+        },
+      }),
+    )
+
+    expect(session.bankProfile).toEqual({ 'consolidation-basis': { kind: 'choice', option: 'liquidity' } })
+  })
+
+  /** A session written before this existed is a session in which nothing was corrected. */
+  test('a file without the field reads as nothing corrected', () => {
+    expect(parseSession(JSON.stringify({ version: 1, decisions: [], requests: [] })).bankProfile).toEqual({})
   })
 })

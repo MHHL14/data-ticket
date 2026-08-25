@@ -171,7 +171,25 @@ export const bankProfileFields: readonly Field[] = [
   {
     id: 'thresholds',
     label: 'Thresholds and triggers',
-    kind: 'number',
+    /**
+     * A FIGURE AND THE LEVEL IT IS READ AT, BECAUSE BOTH HALVES ARE THE BANK'S
+     * TO DECIDE.
+     *
+     * §5's example is not €25,000. It is €25,000 **at debtor level, not per
+     * instrument** — and the level is the half it names as the reason no
+     * supervisory package can contain this. The same figure read per debtor
+     * and per instrument counts two different populations, and which one this
+     * bank means is a judgement somebody made.
+     *
+     * This field held the level in its unit, as the string *EUR per debtor*,
+     * where nobody could change it: an answer reading the boundary per
+     * instrument failed the unit check, was dropped without a word, and the
+     * bank's own reading came back instead. That is a field asking its
+     * question and pre-answering half of it — the one thing this block, of all
+     * blocks, may not do. So the level is chosen, from two options, and *per
+     * debtor* is registered because that is what this bank registered.
+     */
+    kind: 'measure',
     /*
       Not required, and neither is the field below it. Plenty of populations
       carry no threshold at all, and requiring one would teach a visitor to
@@ -181,16 +199,29 @@ export const bankProfileFields: readonly Field[] = [
     required: false,
     readBy: ['control-quality-requirements', 'impact-of-sourcing-change', 'reconciliation-explanation'],
     why: 'The boundary decides which rows enter the population, and reading it per debtor rather than per instrument counts a different one',
-    options: { from: 'typed' },
-    /* The unit is where *at debtor level* lives, and it is half the answer. */
-    unit: 'EUR per debtor',
+    options: {
+      from: 'list',
+      options: [
+        { id: 'per-debtor', label: 'Per debtor' },
+        { id: 'per-instrument', label: 'Per instrument' },
+      ],
+    },
+    unit: 'EUR',
   },
   {
     id: 'criticality',
     label: 'Criticality (CDE)',
     kind: 'dropdown',
     required: true,
-    readBy: ['control-quality-requirements', 'lineage-qa', 'smart-control-framework'],
+    /*
+      Not the lineage agent, which §6.5 says asks for nothing: it comes into
+      motion when a check falls and picks up the attribute that fell. Naming it
+      here changed nothing about the chains it runs in — the DQ Generator reads
+      the rating in the same one — and was the only reason the rating appeared
+      in the block of *Reconcile*, which asks about perimeters, thresholds and
+      precision and never about what is critical.
+    */
+    readBy: ['control-quality-requirements', 'smart-control-framework'],
     why: 'What gets a check, a control and a traced path all the way back is decided by this rating',
     options: {
       from: 'list',
@@ -284,7 +315,7 @@ export const registeredProfile: BankProfile = {
       'National option taken on the retail exposure boundary',
     ],
   },
-  thresholds: { kind: 'amount', amount: 25_000, unit: 'EUR per debtor' },
+  thresholds: { kind: 'measure', amount: 25_000, unit: 'EUR', basis: 'per-debtor' },
   criticality: { kind: 'choice', option: 'important' },
   'declared-precision': { kind: 'choice', option: 'thousands' },
   materiality: { kind: 'amount', amount: 1_000_000, unit: 'EUR' },
