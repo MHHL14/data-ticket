@@ -504,8 +504,8 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: /To be built/ }))
     await user.click(screen.getAllByRole('button', { name: /needed in/i })[0]!)
 
-    expect(window.location.hash).toContain('sel=coverage-analysis')
-    expect(screen.getByRole('complementary', { name: 'Coverage analysis' })).toBeInTheDocument()
+    expect(window.location.hash).toContain('sel=smart-control-framework')
+    expect(screen.getByRole('complementary', { name: 'Smart Control Framework' })).toBeInTheDocument()
   })
 
   /**

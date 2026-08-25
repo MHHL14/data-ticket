@@ -177,6 +177,29 @@ export type Size = 'S' | 'M' | 'L' | 'XL'
  */
 export type Rung = 1 | 2 | 3 | 4 | 5 | 6
 
+/**
+ * SOMETHING THIS CAPABILITY NEEDS THAT NOBODY IS BUILDING.
+ *
+ * `dependsOn` names capabilities in the catalogue, and every id in it has to
+ * resolve — a screen that reached for a dependency and found nothing would be
+ * pointing at something that does not exist, which is the failure the
+ * catalogue's own scan exists to prevent. That leaves nowhere to record the
+ * more interesting case: a dependency the owners took off the list, which is
+ * therefore not a capability any more and cannot be an id.
+ *
+ * Two of the thirteen have one. They are not risks and they are not warnings:
+ * they are what the selection cost, stated where the capability that has to
+ * live with it is read. An absence with no price on it reads as an oversight,
+ * so each one carries what its absence costs in the words of the person who
+ * would have to work around it.
+ */
+export interface UnbuiltDependency {
+  /** What is missing, under the name it carried while it was still on the list. */
+  name: string
+  /** What its absence costs this capability. Never "risk" — what the work becomes instead. */
+  costs: string
+}
+
 export interface Capability {
   id: string
   name: string
@@ -204,6 +227,36 @@ export interface Capability {
   initiativeIds: string[]
   /** Capability ids that must exist first. */
   dependsOn: string[]
+  /**
+   * What it needs that the selection left off the list. Empty for seventeen of
+   * the nineteen; see `UnbuiltDependency` for why this cannot live in
+   * `dependsOn`.
+   */
+  unbuiltDependencies: readonly UnbuiltDependency[]
+  /**
+   * WHO FILED IT, AND WHOSE DESK IT SITS ON WHERE NOBODY HAS.
+   *
+   * A field on the capability rather than a lookup keyed by id, because the
+   * submitter is a property of the use case in the same way its owner and its
+   * size are: it came off the same row of the same sheet, at the same moment,
+   * from the same conversation. A second table keyed by capability id would be
+   * a second place for the thirteen to be listed, and the day one of them was
+   * renamed the two lists would disagree in silence — which is the failure this
+   * whole environment argues against.
+   *
+   * Four of the thirteen have been filed and nine have not, and **the nine are
+   * the finding rather than the blank**. So the absence is never rendered as an
+   * empty cell: `proposedWith` names whose desk the use case is sitting on
+   * unfiled — the owner it was proposed with, or the person who would put it in
+   * — and a screen showing "not submitted" with a name beside it is asking a
+   * question of somebody, where an empty cell asks nothing of anybody.
+   *
+   * Empty on both counts for the six preconditions. They have no owner either,
+   * for the same reason: nobody has been made responsible for the floor.
+   */
+  submittedBy: string
+  /** Whose desk it sits on while nobody has filed it. Empty once somebody has, and for the six preconditions. */
+  proposedWith: string
   /** Capability ids this one orchestrates. A composition's touchpoints count against its parts. */
   composedOf: string[]
 }

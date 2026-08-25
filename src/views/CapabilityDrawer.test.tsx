@@ -34,6 +34,72 @@ describe('CapabilityDrawer', () => {
     expect(screen.getByTestId('human-decision')).toBeInTheDocument()
   })
 
+  /**
+   * WHAT THE SELECTION COST, ON THE SCREEN SOMEBODY ACTUALLY ARRIVES ON.
+   *
+   * Two of the thirteen were selected and the thing underneath them was not,
+   * and a room approving thirteen use cases has to be able to see that two of
+   * them will arrive doing less than the sentence at the top of this panel
+   * promises. It is drawn in the section that answers *what has to come
+   * first*, because that is the question, and the answer is that one of the
+   * things that has to come first is not going to.
+   *
+   * Three properties, and all three are the point rather than the decoration:
+   * the missing thing is named, what its absence costs is stated in terms of
+   * the work rather than as a risk, and it is not a link — there is no panel
+   * to go to, and a dead control here would be the environment offering a way
+   * through to something nobody is building.
+   */
+  test('a capability standing on ground nobody is building says so, naming it and what it costs', () => {
+    render(<CapabilityDrawer capabilityId="sourcing-agreement-consistency" onClose={() => {}} onOpen={() => {}} />)
+    const missing = capabilityById('sourcing-agreement-consistency').unbuiltDependencies[0]!
+
+    const panel = screen.getByTestId('unbuilt-dependencies')
+    expect(panel).toHaveTextContent(missing.name)
+    expect(panel).toHaveTextContent(missing.costs)
+    expect(panel).toHaveTextContent(/not selected/i)
+    expect(within(panel).queryAllByRole('button')).toHaveLength(0)
+  })
+
+  test('the other one says what a blast radius it cannot compute costs', () => {
+    render(<CapabilityDrawer capabilityId="impact-of-sourcing-change" onClose={() => {}} onOpen={() => {}} />)
+    const missing = capabilityById('impact-of-sourcing-change').unbuiltDependencies[0]!
+
+    expect(screen.getByTestId('unbuilt-dependencies')).toHaveTextContent(missing.name)
+    expect(screen.getByTestId('unbuilt-dependencies')).toHaveTextContent(missing.costs)
+  })
+
+  test('a capability whose dependencies are all being built shows no such panel', () => {
+    render(<CapabilityDrawer capabilityId="frim-bldm-proposal" onClose={() => {}} onOpen={() => {}} />)
+    expect(screen.queryByTestId('unbuilt-dependencies')).not.toBeInTheDocument()
+  })
+
+  /**
+   * The submitter beside the owner, and the nine that are neither filed nor
+   * blank. An empty cell asks nothing of anybody; a line naming whose desk it
+   * is sitting on asks somebody a question, and that question is the whole
+   * reason the column exists.
+   */
+  test('a use case nobody filed says so, and says whose desk it is on', () => {
+    render(<CapabilityDrawer capabilityId="golden-source" onClose={() => {}} onOpen={() => {}} />)
+
+    expect(screen.getByTestId('submitted-by')).toHaveTextContent(/not submitted/i)
+    expect(screen.getByTestId('submitted-by')).toHaveTextContent(capabilityById('golden-source').proposedWith)
+  })
+
+  test('a use case somebody filed names them', () => {
+    render(<CapabilityDrawer capabilityId="intake-agent" onClose={() => {}} onOpen={() => {}} />)
+
+    expect(screen.getByTestId('submitted-by')).toHaveTextContent(capabilityById('intake-agent').submittedBy)
+    expect(screen.getByTestId('submitted-by')).not.toHaveTextContent(/not submitted/i)
+  })
+
+  /** A precondition has no owner, so there is nobody to have filed it and nothing to say about who did. */
+  test('a shared precondition says nothing about a submitter, because nobody files a floor', () => {
+    render(<CapabilityDrawer capabilityId="provenance-log" onClose={() => {}} onOpen={() => {}} />)
+    expect(screen.queryByTestId('submitted-by')).not.toBeInTheDocument()
+  })
+
   test('a dependency is reachable', async () => {
     const user = userEvent.setup()
     const onOpen = vi.fn()
@@ -79,8 +145,8 @@ describe('CapabilityDrawer', () => {
    * and the ranking's own tie-break already knows that.
    */
   test('splits the count across the blocks and the triggers it serves', () => {
-    render(<CapabilityDrawer capabilityId="coverage-analysis" onClose={() => {}} onOpen={() => {}} />)
-    const summary = investmentFor('coverage-analysis')
+    render(<CapabilityDrawer capabilityId="smart-control-framework" onClose={() => {}} onOpen={() => {}} />)
+    const summary = investmentFor('smart-control-framework')
     const places = screen.getByTestId('places')
 
     expect(within(places).getAllByTestId('block-bar')).toHaveLength(summary.blocks.length)
@@ -190,8 +256,8 @@ describe('CapabilityDrawer', () => {
     const user = userEvent.setup()
     const onOpen = vi.fn()
     render(<CapabilityDrawer capabilityId="structured-lexicon-index" onClose={() => {}} onOpen={onOpen} />)
-    await user.click(screen.getByRole('button', { name: capabilityById('semantic-bridge').name }))
-    expect(onOpen).toHaveBeenCalledWith('semantic-bridge')
+    await user.click(screen.getByRole('button', { name: capabilityById('lineage-qa').name }))
+    expect(onOpen).toHaveBeenCalledWith('lineage-qa')
   })
 
   /**

@@ -48,14 +48,16 @@ import { useEstate } from '../ui/SessionContext'
  * Requirements screen. That is the whole reason a capability has no home: the
  * sourcing section belongs to Sourcing whatever screen it is painted on.
  *
- * The build section is declared against the **semantic bridge**, not the PDM
- * functional mapping, and the difference is not pedantry. This drawer
+ * The build section is declared against the **lineage Q&A agent**, not the PDM
+ * functional mapping agent, and the difference is not pedantry. This drawer
  * describes a transformation that already exists and cannot say what it does;
- * reading an existing transformation and saying what it means is the semantic
- * bridge, and the spec puts the semantic bridge in this block for exactly
- * that reason. The mapping proposes where a requirement nothing has been built
- * for yet would *land*, which is a different question asked at a different
- * moment — and it is declared where that moment is, inside the intake.
+ * reading an existing transformation and saying what it means is the second
+ * half of *what happens to it on the way*, which is what the Q&A agent
+ * answers. It used to name a semantic bridge that did only that, and the
+ * owners did not select one — the question stayed and changed hands. The
+ * mapping proposes where a requirement nothing has been built for yet would
+ * *land*, which is a different question asked at a different moment — and it
+ * is declared where that moment is, inside the intake.
  */
 export { touchpoints } from './attributeTouchpoints'
 
@@ -404,8 +406,9 @@ export function AttributeDrawer({
             the whole chain does to *this datum* — and a run of job
             descriptions, even a complete one, does not answer it. Reading an
             existing transformation and saying in business terms what it makes
-            of the data is the semantic bridge, and it is missing at this place
-            whether or not every job on the way has a line of prose against it.
+            of the data is the lineage Q&A agent, and it is missing at this
+            place whether or not every job on the way has a line of prose
+            against it.
 
             It comes off entirely where no product publishes the attribute.
             There is no transformation there to read, so a marker would be

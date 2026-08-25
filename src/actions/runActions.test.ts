@@ -152,18 +152,29 @@ describe('each Run action returns from the derivation that already answers it', 
 
     expect(month.arrivals.length).toBeGreaterThan(0)
     for (const arrival of month.arrivals) {
-      expect(outcome['delivery-monitoring']!.rows.map((row) => row.id)).toContain(`arrival:${arrival.entityId}`)
+      expect(outcome['sourcing-agreement-consistency']!.rows.map((row) => row.id)).toContain(`arrival:${arrival.entityId}`)
     }
   })
 
+  /*
+    The rows carrying a decision, and only those. One agent watches the month
+    now — its owners merged the rule checks and the search for what no rule
+    covers into one capability — so its block reports two populations under one
+    heading: the breaks a person has to take a view on, and the breaks that
+    have been failing so long that proposing the correction again proposes what
+    has already not happened. Only the first carries a proposal, which is what
+    separates them here. What is pinned is unchanged: the breaks are the
+    estate's own proposals, in the estate's own order, and this screen does not
+    re-rank them.
+  */
   test('the checks are the month’s own deviations, worst first', () => {
     const { outcome } = work('run-the-checks', { period: AT })
     const proposals = estate.deviationProposals(AT)
 
     expect(proposals.length).toBeGreaterThan(0)
-    expect(outcome['dq-execution']!.rows.map((row) => row.proposal?.id)).toEqual(
-      proposals.map((proposal) => proposal.id),
-    )
+    expect(
+      outcome['dq-monitoring']!.rows.filter((row) => row.proposal !== null).map((row) => row.proposal!.id),
+    ).toEqual(proposals.map((proposal) => proposal.id))
   })
 })
 
@@ -182,7 +193,7 @@ describe('a deviation gets a decision', () => {
 
   test('the row carries the three verbs a break actually has', () => {
     const { outcome } = work('run-the-checks', { period: AT })
-    const row = outcome['dq-execution']!.rows.find((candidate) => candidate.proposal !== null)!
+    const row = outcome['dq-monitoring']!.rows.find((candidate) => candidate.proposal !== null)!
 
     expect(row.proposal!.wording).toBeDefined()
     expect(row.proposal!.wording!.accept).toBe('Correct it')
@@ -192,7 +203,7 @@ describe('a deviation gets a decision', () => {
 
   test('deciding one changes what waits on somebody, and does not change what deviated', () => {
     const { outcome } = work('run-the-checks', { period: AT })
-    const row = outcome['dq-execution']!.rows.find((candidate) => candidate.proposal !== null)!
+    const row = outcome['dq-monitoring']!.rows.find((candidate) => candidate.proposal !== null)!
 
     const before = estateWith(EMPTY_SESSION)
     const after = estateWith(withDecision(EMPTY_SESSION, decide(row.proposal!, 'accept', {}, AT)))
@@ -210,7 +221,7 @@ describe('a deviation gets a decision', () => {
    */
   test('correcting it adds to the handover queue rather than emptying anything', () => {
     const { outcome } = work('run-the-checks', { period: AT })
-    const row = outcome['dq-execution']!.rows.find((candidate) => candidate.proposal !== null)!
+    const row = outcome['dq-monitoring']!.rows.find((candidate) => candidate.proposal !== null)!
 
     const before = estateWith(EMPTY_SESSION).waitingOn(AT).length
     const after = estateWith(withDecision(EMPTY_SESSION, decide(row.proposal!, 'accept', {}, AT)))
@@ -221,7 +232,7 @@ describe('a deviation gets a decision', () => {
 
   test('accepting it with a reason settles it without handing it to anybody', () => {
     const { outcome } = work('run-the-checks', { period: AT })
-    const row = outcome['dq-execution']!.rows.find((candidate) => candidate.proposal !== null)!
+    const row = outcome['dq-monitoring']!.rows.find((candidate) => candidate.proposal !== null)!
 
     const before = estateWith(EMPTY_SESSION)
     const after = estateWith(
@@ -234,7 +245,7 @@ describe('a deviation gets a decision', () => {
 
   test('and it lands in the trail, in the verbs a break is decided in', () => {
     const { outcome } = work('run-the-checks', { period: AT })
-    const row = outcome['dq-execution']!.rows.find((candidate) => candidate.proposal !== null)!
+    const row = outcome['dq-monitoring']!.rows.find((candidate) => candidate.proposal !== null)!
 
     const after = estateWith(withDecision(EMPTY_SESSION, decide(row.proposal!, 'adjust', { adjustment: 'March again, in full.' }, AT)))
     const trail = after.whatYouDecided(AT)
@@ -283,7 +294,13 @@ describe('a month with nothing in it', () => {
  */
 describe('the breaks that have stopped being incidents', () => {
   const { outcome } = work('run-the-checks', { period: AT })
-  const rows = outcome['anomaly-detection']!.rows
+  /*
+    The standing half of the one block, picked out by its row ids. The two
+    halves shared a screen and are one capability now; a test that read the
+    whole block would be asserting the sentence convention of the standing
+    breaks against rows that were never written to it.
+  */
+  const rows = outcome['dq-monitoring']!.rows.filter((row) => row.id.startsWith('standing:'))
 
   test('no two of them say the same sentence', () => {
     const said = rows.map((row) => row.says)
@@ -305,7 +322,7 @@ describe('the breaks that have stopped being incidents', () => {
  */
 test('four-figure counts are grouped wherever they are printed', () => {
   const { outcome } = work('run-the-checks', { period: AT })
-  const headline = outcome['dq-execution']!.headline!
+  const headline = outcome['dq-monitoring']!.headline!
 
   expect(headline).toMatch(/\d,\d{3} checks ran/)
   expect(headline).not.toMatch(/(^|\s)\d{4} checks ran/)

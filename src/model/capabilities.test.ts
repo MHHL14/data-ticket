@@ -1,7 +1,15 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { capabilities, capabilityById, capabilitiesToBuild, ownedCapabilities, unownedCapabilities } from './capabilities'
+import {
+  capabilities,
+  capabilityById,
+  capabilitiesOnUnbuiltGround,
+  capabilitiesToBuild,
+  ownedCapabilities,
+  unownedCapabilities,
+  unsubmittedCapabilities,
+} from './capabilities'
 import type { Capability } from './types'
 import { registerById } from './registers'
 import { initiativeById, initiatives } from './initiatives'
@@ -109,8 +117,9 @@ describe('capabilities', () => {
   /**
    * A REDUCE AND ITS COMPLEMENT AGREE ONLY WHILE NOBODY SHARES.
    *
-   * The initiatives screen says "25 of the 30 capabilities" and then "the other
-   * 5 belong to nobody". The 25 was a sum of each initiative's own count — one
+   * The initiatives screen said "25 of the 30 capabilities" and then "the other
+   * 5 belong to nobody", at a moment when the catalogue held thirty. The 25
+   * was a sum of each initiative's own count — one
    * addend per initiative that carries it — and the 5 was counted the other way
    * round, off the capabilities with no initiative at all. Those two are the
    * same partition only while no capability has two owners. The catalogue has
@@ -138,10 +147,15 @@ describe('capabilities', () => {
   })
 
   /**
-   * The second crossing: a capability whose owner cannot deliver it alone,
-   * because something it depends on is owned by somebody else. Christel's
-   * fourth use case leans on the lineage initiative's graph, and the
-   * dependency edge is where that shows up rather than the ownership field.
+   * The second crossing, and what the selection did to it.
+   *
+   * A capability whose owner cannot deliver it alone used to be an edge in
+   * this graph: the impact of a sourcing change belonged to sourcing and
+   * depended on the lineage initiative's impact analysis. Impact analysis was
+   * not selected, so that edge is gone — and what replaced it is worse rather
+   * than better, because there is no longer a second owner on the other end of
+   * it. This pins that the difficulty survived the cut in the field built for
+   * it, instead of quietly leaving the model with the capability it was about.
    *
    * The first crossing — a capability whose touchpoints land in a block its
    * initiative does not own — cannot be asserted here, because a capability
@@ -149,7 +163,7 @@ describe('capabilities', () => {
    * `touchpoints.test.ts` as *a capability is needed in a block its own
    * initiative does not own*.
    */
-  test('a dependency crosses an initiative boundary, so its owner cannot deliver it alone', () => {
+  test('the owner who cannot deliver alone still cannot, and it is recorded as unbuilt ground rather than as a crossing', () => {
     const crossing = capabilities.filter((capability) =>
       capability.dependsOn.some((dependencyId) => {
         const dependency = capabilityById(dependencyId)
@@ -160,41 +174,11 @@ describe('capabilities', () => {
         )
       }),
     )
-    expect(crossing.map((capability) => capability.id)).toContain('impact-of-sourcing-change')
-  })
+    expect(crossing.map((capability) => capability.id)).not.toContain('impact-of-sourcing-change')
 
-  /**
-   * The five of initiative 1, as their owner names them.
-   *
-   * The catalogue was authored from a design spec and named these five in the
-   * spec's own words. The owner has since supplied his — the names his
-   * organisation uses, the lever each one pulls and the size he puts on it —
-   * and where the two disagree the catalogue was wrong. An owner who does not
-   * recognise his own use case does not believe the rest of the list either,
-   * so the recognisable part is pinned rather than left to drift back.
-   *
-   * Sizes are in here with the names on purpose. They are one person's
-   * estimate everywhere else in this model and shown as one; these five are
-   * the estimate of the person whose programme it is, and that is a different
-   * claim from the same letter written by somebody else.
-   */
-  test('the five of initiative 1 carry the names, levers and sizes their owner gave them', () => {
-    const five = [
-      { id: 'one-integrated-workflow', name: 'One integrated workflow', lever: 'automation', build: 'L', materiality: 'L' },
-      { id: 'intake-agent', name: 'Intake agent', lever: 'ai', build: 'L', materiality: 'XL' },
-      { id: 'frim-bldm-proposal', name: 'FRIM & BLDM agent', lever: 'ai', build: 'L', materiality: 'XL' },
-      { id: 'availability-readiness', name: 'Availability & Readiness agent', lever: 'ai', build: 'L', materiality: 'XL' },
-      { id: 'pdm-functional-mapping', name: 'PDM functional mapping', lever: 'ai', build: 'L', materiality: 'L' },
-    ]
-
-    for (const expected of five) {
-      const capability = capabilityById(expected.id)
-      expect(capability.name).toBe(expected.name)
-      expect(capability.lever).toBe(expected.lever)
-      expect(capability.build).toBe(expected.build)
-      expect(capability.materiality).toBe(expected.materiality)
-      expect(capability.initiativeIds).toEqual(['translation'])
-    }
+    expect(capabilityById('impact-of-sourcing-change').unbuiltDependencies.map((entry) => entry.name)).toEqual([
+      'Impact analysis',
+    ])
   })
 
   /**
@@ -250,58 +234,263 @@ describe('capabilities', () => {
 })
 
 /**
- * THIRTY IS A CATALOGUE. FIVE PER OWNER IS A PROGRAMME.
+ * THIRTEEN IS WHAT WAS CHOSEN, AND NOTHING HERE MAY ROUND IT.
  *
- * The catalogue was authored from the ecosystem and grew to thirty entries,
- * which is the number at which a room stops reading and starts asking how many
- * of them are real. The programme owner's answer is that each initiative has
- * five use cases with a name beside every row, and that everything else is
- * either a behaviour of one of those five or a floor they all stand on.
+ * The catalogue was authored from the ecosystem, grew to thirty entries, and
+ * was cut to twenty on the reasoning that five use cases per owner is a
+ * programme where thirty is a list. Five per owner was tidy and it was
+ * authored. In August 2026 the four owners selected thirteen between them —
+ * five, four, three and one — and that selection was approved. It is not a
+ * shape anybody would draw; it is what happened, and a catalogue that evened
+ * it back out would be putting its own authorship in front of a decision the
+ * people whose programme it is actually took.
  *
- * So the shape is pinned rather than the prose: twenty carrying an owner, five
- * carrying none, and five under each of the four initiatives. Any of those
- * three failing means the catalogue has started growing back.
+ * So the shape is pinned rather than the prose: thirteen carrying an owner,
+ * six carrying none, nineteen in total, and the four uneven counts named. Any
+ * of those failing means the catalogue has started growing back or tidying
+ * itself up, and both are the same failure.
  */
-describe('twenty use cases and five shared preconditions', () => {
-  test('exactly twenty carry an initiative and exactly five carry none', () => {
-    expect(ownedCapabilities()).toHaveLength(20)
-    expect(unownedCapabilities()).toHaveLength(5)
-    expect(capabilities).toHaveLength(25)
-  })
-
-  test('each of the four initiatives carries exactly five', () => {
-    for (const initiative of initiatives) {
-      const five = capabilities.filter((capability) => capability.initiativeIds.includes(initiative.id))
-      expect(five, `${initiative.name} carries ${five.length}`).toHaveLength(5)
-    }
+describe('thirteen use cases and six shared preconditions', () => {
+  test('exactly thirteen carry an initiative and exactly six carry none', () => {
+    expect(ownedCapabilities()).toHaveLength(13)
+    expect(unownedCapabilities()).toHaveLength(6)
+    expect(capabilities).toHaveLength(19)
   })
 
   /**
-   * The five that hold everything else up, and the finding is that none of
-   * them has a name beside it. Named by id rather than counted, because the
-   * count above would be satisfied by any five — and which five belong to
-   * nobody is the whole of what the room is being asked to decide.
+   * Uneven on purpose, and named rather than counted in the aggregate: a test
+   * asserting only that the four add up to thirteen would pass on any
+   * redistribution, and which owner carries how many is the part of the
+   * selection a room reacts to.
    */
-  test('the five with no owner are the shared preconditions, not five use cases nobody got round to', () => {
+  test('the four initiatives carry five, three, four and one — and the one is the September MVP', () => {
+    const carried: Record<string, number> = { translation: 5, sourcing: 3, control: 4, lineage: 1 }
+
+    for (const initiative of initiatives) {
+      const owned = capabilities.filter((capability) => capability.initiativeIds.includes(initiative.id))
+      expect(owned, `${initiative.name} carries ${owned.length}`).toHaveLength(carried[initiative.id]!)
+    }
+
+    expect(capabilities.filter((capability) => capability.initiativeIds.includes('lineage')).map((c) => c.id)).toEqual([
+      'lineage-qa',
+    ])
+  })
+
+  /**
+   * Twelve of the thirteen are agents somebody can click on, and the
+   * thirteenth is the workflow the rest of them run inside. Pinned because it
+   * is the sentence the whole programme is described with, and because a
+   * catalogue that quietly reclassified the workflow as an agent would turn a
+   * container into a thirteenth model.
+   */
+  test('twelve of the thirteen are agents, and the one that is not is the workflow', () => {
+    const owned = ownedCapabilities()
+
+    expect(owned.filter((capability) => capability.kind === 'agent')).toHaveLength(12)
+    expect(owned.filter((capability) => capability.kind !== 'agent').map((capability) => capability.id)).toEqual([
+      'one-integrated-workflow',
+    ])
+  })
+
+  /**
+   * The six that hold everything else up, and the finding is that none of them
+   * has a name beside it. Named by id rather than counted, because the count
+   * above would be satisfied by any six — and which six belong to nobody is
+   * the whole of what the room is being asked to decide.
+   */
+  test('the six with no owner are the shared preconditions, not six use cases nobody got round to', () => {
     expect(unownedCapabilities().map((capability) => capability.id).sort()).toEqual([
       'agent-orchestration',
       'control-evidence-store',
       'provenance-log',
       'snapshot-store',
       'structured-lexicon-index',
+      'structured-policy-index',
     ])
+  })
+})
+
+/**
+ * THE SIXTH PRECONDITION, AND THE ONE DECISION INSIDE IT THAT IS NOT
+ * TECHNICAL.
+ *
+ * Three agents cannot do what they are on the list to do while regulation is a
+ * shelf of documents: the intake agent sets each requirement definition
+ * against the passage it rests on, the FRIM & BLDM agent prepares an approval
+ * dossier out of the same passages, and the Data Quality Generator reads a
+ * control regime out of policy. None of the three owns the index; all three
+ * need it; nobody has been made responsible for it.
+ *
+ * The rest of it is an ordinary chain — parse, cut into pieces, embed and
+ * index, retrieve — with exactly one choice in it a room has to take rather
+ * than a supplier: cut on the clause, not on a word count. That is pinned as
+ * prose because it is prose that will be argued with, and because the failure
+ * it prevents is silent: an index cut on tokens retrieves perfectly and cites
+ * "chunk 47", which is not grounds anybody has ever defended to a supervisor.
+ */
+describe('the structured policy & regulation index', () => {
+  const index = () => capabilityById('structured-policy-index')
+
+  test('it is a register that belongs to nobody, and three agents read it', () => {
+    expect(index().kind).toBe('register')
+    expect(index().initiativeIds).toEqual([])
+
+    const readers = capabilities.filter((capability) => capability.reads.includes('structured-policy-index'))
+    expect(readers.map((capability) => capability.id).sort()).toEqual([
+      'control-quality-requirements',
+      'frim-bldm-proposal',
+      'intake-agent',
+    ])
+  })
+
+  test('it hangs off no capability — nothing in the catalogue is composed of it or owns it', () => {
+    expect(capabilities.filter((capability) => capability.composedOf.includes('structured-policy-index'))).toHaveLength(
+      0,
+    )
+    expect(index().composedOf).toHaveLength(0)
+  })
+
+  test('the cut is on the clause, and the reason it is not on a word count is written down', () => {
+    expect(index().purpose).toMatch(/clause|passage/i)
+    expect(index().humanDecision).toMatch(/clause/i)
+    expect(index().humanDecision).toMatch(/reference|cite/i)
+  })
+
+  test('the three that read it also wait on it, so nothing is scheduled ahead of its own ground', () => {
+    for (const id of ['intake-agent', 'frim-bldm-proposal', 'control-quality-requirements']) {
+      expect(capabilityById(id).dependsOn).toContain('structured-policy-index')
+    }
+  })
+})
+
+/**
+ * WHO FILED IT, AND THE NINE NOBODY DID.
+ *
+ * The submitter is a column of its own beside the owner, and the reason it
+ * earns one is the count: four of the thirteen have been put into the bank's
+ * own register of use cases and nine have not. A programme reading its
+ * register sees four; a programme reading the minutes of the August
+ * conversation sees thirteen. That gap is the finding, and it is only visible
+ * if the two facts are kept apart — an owner is who would deliver it, a
+ * submitter is who actually filed it, and collapsing them makes nine approved
+ * use cases look like work in progress.
+ *
+ * The nine are never a blank. Each names whose desk it is sitting on, so the
+ * screen asks somebody a question instead of leaving a cell empty.
+ */
+describe('who submitted the thirteen', () => {
+  test('every use case carries an owner and a submitter, and nine of the submitters are open', () => {
+    for (const capability of ownedCapabilities()) {
+      expect(capability.initiativeIds).toHaveLength(1)
+      expect(
+        capability.submittedBy !== '' || capability.proposedWith !== '',
+        `${capability.name} says nothing about who filed it`,
+      ).toBe(true)
+    }
+
+    expect(unsubmittedCapabilities()).toHaveLength(9)
+    expect(ownedCapabilities().filter((capability) => capability.submittedBy !== '')).toHaveLength(4)
+  })
+
+  test('not one of the nine is a blank — each names whose desk it is on', () => {
+    for (const capability of unsubmittedCapabilities()) {
+      expect(capability.proposedWith.length, `${capability.name} is an empty cell`).toBeGreaterThan(0)
+    }
+  })
+
+  test('the four that were filed were filed by one person, which is itself the finding', () => {
+    expect(
+      [...new Set(ownedCapabilities().filter((capability) => capability.submittedBy !== '').map((c) => c.submittedBy))],
+    ).toEqual(['Willem Klomp'])
+  })
+
+  /** The six preconditions have no owner, so they have no submitter either. Nobody files a floor. */
+  test('the preconditions carry neither', () => {
+    for (const capability of unownedCapabilities()) {
+      expect(capability.submittedBy).toBe('')
+      expect(capability.proposedWith).toBe('')
+    }
+  })
+})
+
+/**
+ * WHAT THE SELECTION COST, STATED AS EXACTLY THAT.
+ *
+ * Two of the thirteen were selected and the thing underneath them was not.
+ * Neither may be smoothed over into "a risk" or a footnote: a room that
+ * approved thirteen use cases has to be able to see that two of them will
+ * arrive doing less than the sentence beside them says, and why.
+ *
+ * Pinned on the pair rather than on the prose of either. What is missing has
+ * to be named — an absence with no name is a worry — and what its absence
+ * costs has to be said in terms of the work, because "risk" is what a slide
+ * says when nobody has worked out the consequence.
+ */
+describe('the two dependencies the selection broke', () => {
+  test('exactly two capabilities stand on ground nobody is building', () => {
+    expect(capabilitiesOnUnbuiltGround().map((capability) => capability.id).sort()).toEqual([
+      'impact-of-sourcing-change',
+      'sourcing-agreement-consistency',
+    ])
+  })
+
+  test('the sourcing agreement agent lost the register that made writing a change through mean anything', () => {
+    const [missing] = capabilityById('sourcing-agreement-consistency').unbuiltDependencies
+
+    expect(missing!.name).toBe('Machine-readable sourcing agreements')
+    expect(missing!.costs).toMatch(/document/i)
+    expect(missing!.costs).toMatch(/three places|by hand|prose/i)
+  })
+
+  test('the sourcing impact agent leans on lineage that is not being built', () => {
+    const [missing] = capabilityById('impact-of-sourcing-change').unbuiltDependencies
+
+    expect(missing!.name).toBe('Impact analysis')
+    expect(missing!.costs).toMatch(/answers questions|does not compute|forward walk/i)
+  })
+
+  test('every one of them names what is missing and what its absence costs', () => {
+    for (const capability of capabilitiesOnUnbuiltGround()) {
+      for (const missing of capability.unbuiltDependencies) {
+        expect(missing.name.length).toBeGreaterThan(3)
+        expect(missing.costs.length).toBeGreaterThan(80)
+      }
+    }
+  })
+
+  /**
+   * The field exists because `dependsOn` cannot hold it: every id in there has
+   * to resolve to a capability, and what these two wait on is not one any
+   * more. This pins that nobody has quietly solved the problem by putting a
+   * nineteenth entry back in the catalogue to depend on.
+   */
+  test('nothing unbuilt has been smuggled back in as a capability to depend on', () => {
+    const names = new Set(capabilities.map((capability) => capability.name))
+
+    for (const capability of capabilitiesOnUnbuiltGround()) {
+      for (const missing of capability.unbuiltDependencies) {
+        expect(names.has(missing.name)).toBe(false)
+      }
+    }
   })
 })
 
 /**
  * A FOLD IS NOT A DELETION, AND THE FILE SYSTEM IS THE ONLY HONEST WITNESS.
  *
- * Five entries left the catalogue: four because they were a behaviour of
- * another capability rather than a capability, and one because nothing in the
- * environment calls it. A removed id that survives anywhere — in a wave, in a
- * touchpoint, in a view that names the capability behind an answer — is a
- * screen pointing at something that no longer exists, and `capabilityById`
- * throws rather than shrugging.
+ * Fourteen entries have left the catalogue over two cuts: five folded into a
+ * capability whose behaviour they were, two merged into one row by their
+ * owners, two folded into a framework that does both, and five simply not
+ * selected. A removed id that survives anywhere — in a wave, in a touchpoint,
+ * in a view that names the capability behind an answer — is a screen pointing
+ * at something that no longer exists, and `capabilityById` throws rather than
+ * shrugging.
+ *
+ * Two of the five that were not selected are still needed by something that
+ * was, and their ids are gone all the same: what a capability waits on and
+ * cannot have is prose on the capability, in `unbuiltDependencies`, precisely
+ * because a live id would let a screen offer a way through to a thing nobody
+ * is building.
  *
  * Asserted against the source tree rather than against the catalogue, because
  * the catalogue is the one place the ids are guaranteed to be gone. This file
@@ -316,13 +505,31 @@ describe('twenty use cases and five shared preconditions', () => {
  * a comment cannot be resolved by `capabilityById`, and prose is where the
  * argument has to live.
  */
-describe('the five that were folded in or dropped', () => {
+describe('everything that has left the catalogue', () => {
   const removed = [
+    // Folded in when the catalogue was cut from thirty to twenty: each was a
+    // behaviour of another capability rather than a capability.
     'definition-policy',
     'element-expression',
     'cross-report-conflict-detection',
     'chain-gap-detection',
     'transformation-proposal',
+    // Merged by their owners into one row, because both are the same act of
+    // watching a month go by.
+    'dq-execution',
+    'anomaly-detection',
+    // Folded into the Smart Control Framework, which assembles the evidence
+    // and reports what nothing is watching.
+    'control-evidence-assembly',
+    'coverage-analysis',
+    // Not selected. The first two are the ground under two capabilities that
+    // were, which is why `unbuiltDependencies` names them in prose that this
+    // scan cannot resolve and a module cannot import.
+    'structured-delivery-agreements',
+    'impact-analysis',
+    'delivery-monitoring',
+    'semantic-bridge',
+    'regulatory-lineage',
   ]
 
   const here = fileURLToPath(import.meta.url)
@@ -397,70 +604,148 @@ describe('the FRIM & BLDM agent proposes and flags, as one capability', () => {
 })
 
 /**
- * The five of each initiative, as their owners name them.
+ * THE THIRTEEN, AS THEIR OWNERS NAME THEM.
  *
  * The catalogue was authored from a design spec and named these in the spec's
- * own words. The owners have since supplied theirs — the names their
- * organisations use, the lever each pulls and the size they put on it — and
- * where the two disagree the catalogue was wrong. An owner who does not
- * recognise their own use case does not believe the rest of the list either,
- * so the recognisable part is pinned rather than left to drift back.
+ * own words — a *sourcing agreement agent*, *DQ requirements from definition*,
+ * *coverage analysis*. The owners have since supplied theirs: the names their
+ * organisations use, the lever each pulls, the size they put on it and who, if
+ * anybody, has actually filed it. Where the two disagree the catalogue was
+ * wrong. An owner who does not recognise their own use case does not believe
+ * the rest of the list either, so the recognisable part is pinned rather than
+ * left to drift back.
  *
- * Sizes are in here with the names on purpose. They are one person's estimate
- * everywhere else in this model and shown as one; these twenty are the
- * estimate of the people whose programme it is, and that is a different claim
- * from the same letter written by somebody else.
+ * The whole row is in here on purpose. The sizes are one person's estimate
+ * everywhere else in this model and shown as one; these thirteen are the
+ * estimate of the people whose programme it is, which is a different claim
+ * from the same letter written by somebody else. The submitter is here for the
+ * opposite reason: it is the one column on the sheet that is a fact rather
+ * than a judgement, and it is the column that says nine of these have been
+ * approved and filed by nobody.
  */
-describe('the twenty, as their owners name them', () => {
-  const programme: Record<string, { id: string; name: string; lever: string; build: string; materiality: string }[]> = {
+describe('the thirteen, as their owners name them', () => {
+  const programme: Record<
+    string,
+    { id: string; name: string; lever: string; build: string; materiality: string; submittedBy: string }[]
+  > = {
     translation: [
-      { id: 'one-integrated-workflow', name: 'One integrated workflow', lever: 'automation', build: 'L', materiality: 'L' },
-      { id: 'intake-agent', name: 'Intake agent', lever: 'ai', build: 'L', materiality: 'XL' },
-      { id: 'frim-bldm-proposal', name: 'FRIM & BLDM agent', lever: 'ai', build: 'L', materiality: 'XL' },
-      { id: 'availability-readiness', name: 'Availability & Readiness agent', lever: 'ai', build: 'L', materiality: 'XL' },
-      { id: 'pdm-functional-mapping', name: 'PDM functional mapping', lever: 'ai', build: 'L', materiality: 'L' },
+      { id: 'one-integrated-workflow', name: 'One integrated workflow', lever: 'automation', build: 'XL', materiality: 'L', submittedBy: 'Willem Klomp' },
+      { id: 'intake-agent', name: 'Intake agent', lever: 'ai', build: 'L', materiality: 'XL', submittedBy: 'Willem Klomp' },
+      { id: 'frim-bldm-proposal', name: 'FRIM & BLDM agent', lever: 'ai', build: 'L', materiality: 'XL', submittedBy: 'Willem Klomp' },
+      { id: 'availability-readiness', name: 'Availability & readiness agent', lever: 'ai', build: 'L', materiality: 'XL', submittedBy: 'Willem Klomp' },
+      { id: 'pdm-functional-mapping', name: 'PDM functional mapping agent', lever: 'ai', build: 'L', materiality: 'L', submittedBy: '' },
     ],
     sourcing: [
-      { id: 'structured-delivery-agreements', name: 'Machine-readable sourcing agreements', lever: 'automation', build: 'L', materiality: 'L' },
-      { id: 'golden-source', name: 'Golden source agent', lever: 'ai', build: 'M', materiality: 'L' },
-      { id: 'sourcing-agreement-consistency', name: 'Sourcing agreement agent', lever: 'both', build: 'M', materiality: 'L' },
-      { id: 'impact-of-sourcing-change', name: 'Impact of a sourcing change', lever: 'ai', build: 'L', materiality: 'L' },
-      { id: 'delivery-monitoring', name: 'Delivery monitoring', lever: 'automation', build: 'M', materiality: 'M' },
+      { id: 'golden-source', name: 'Golden source agent', lever: 'ai', build: 'M', materiality: 'L', submittedBy: '' },
+      { id: 'sourcing-agreement-consistency', name: 'Sourcing agreement (DSA) agent', lever: 'both', build: 'M', materiality: 'L', submittedBy: '' },
+      { id: 'impact-of-sourcing-change', name: 'Sourcing impact agent', lever: 'ai', build: 'L', materiality: 'L', submittedBy: '' },
     ],
     control: [
-      { id: 'control-quality-requirements', name: 'DQ requirements from definition', lever: 'ai', build: 'M', materiality: 'M' },
-      { id: 'dq-execution', name: 'DQ execution', lever: 'both', build: 'M', materiality: 'M' },
-      { id: 'anomaly-detection', name: 'Anomaly detection', lever: 'ai', build: 'L', materiality: 'M' },
-      { id: 'control-evidence-assembly', name: 'Control evidence assembly', lever: 'ai', build: 'M', materiality: 'L' },
-      { id: 'coverage-analysis', name: 'Coverage analysis', lever: 'automation', build: 'S', materiality: 'M' },
+      { id: 'control-quality-requirements', name: 'Data Quality Generator', lever: 'ai', build: 'M', materiality: 'M', submittedBy: '' },
+      { id: 'dq-monitoring', name: 'DQ Monitoring & Anomaly Detection', lever: 'ai', build: 'L', materiality: 'L', submittedBy: '' },
+      { id: 'reconciliation-explanation', name: 'Reconciliation agent', lever: 'ai', build: 'L', materiality: 'M', submittedBy: '' },
+      { id: 'smart-control-framework', name: 'Smart Control Framework', lever: 'both', build: 'M', materiality: 'M', submittedBy: '' },
     ],
     lineage: [
-      { id: 'lineage-qa', name: 'Lineage Q&A', lever: 'ai', build: 'M', materiality: 'M' },
-      { id: 'impact-analysis', name: 'Impact analysis', lever: 'ai', build: 'L', materiality: 'L' },
-      { id: 'reconciliation-explanation', name: 'Reconciliation explanation', lever: 'ai', build: 'L', materiality: 'M' },
-      { id: 'semantic-bridge', name: 'Semantic bridge', lever: 'ai', build: 'L', materiality: 'L' },
-      { id: 'regulatory-lineage', name: 'Regulatory lineage', lever: 'ai', build: 'XL', materiality: 'XL' },
+      { id: 'lineage-qa', name: 'Lineage Q&A agent', lever: 'ai', build: 'M', materiality: 'M', submittedBy: '' },
     ],
   }
 
-  for (const [initiativeId, five] of Object.entries(programme)) {
+  for (const [initiativeId, selected] of Object.entries(programme)) {
     describe(initiativeById(initiativeId).owner, () => {
-      test('carries these five and no others', () => {
+      test(`carries these ${selected.length} and no others`, () => {
         expect(capabilities.filter((c) => c.initiativeIds.includes(initiativeId)).map((c) => c.id).sort()).toEqual(
-          five.map((entry) => entry.id).sort(),
+          selected.map((entry) => entry.id).sort(),
         )
       })
 
-      for (const expected of five) {
-        test(`${expected.name} — as named, levered and sized by its owner`, () => {
+      for (const expected of selected) {
+        test(`${expected.name} — as named, levered, sized and filed by its owner`, () => {
           const capability = capabilityById(expected.id)
           expect(capability.name).toBe(expected.name)
           expect(capability.lever).toBe(expected.lever)
           expect(capability.build).toBe(expected.build)
           expect(capability.materiality).toBe(expected.materiality)
           expect(capability.initiativeIds).toEqual([initiativeId])
+          expect(capability.submittedBy).toBe(expected.submittedBy)
         })
       }
     })
   }
+})
+
+/**
+ * THE FOLD WHOSE SEAM MUST NOT BE FINDABLE.
+ *
+ * *Control evidence assembly* and *coverage analysis* were two entries, sized
+ * M and S, and read down a list they are two different jobs: one drafts a
+ * document for somebody outside the bank, the other counts rows. Their owners
+ * describe one framework, and the reason that is right rather than tidy is
+ * what each half does to the other. A pack that proves one control at one
+ * close reads as assurance unless something beside it says what the pack is
+ * silent about; a count of what nothing is watching is a spreadsheet unless it
+ * arrives attached to the evidence somebody is already reading. Apart, a
+ * programme funds the pack, which is what a supervisor asks for, and leaves
+ * the counting for later — which is the cheap half and the half that finds
+ * things.
+ *
+ * So the purpose has to carry both, and the human decision has to carry both,
+ * and neither may read as a sentence bolted onto the other.
+ */
+describe('the Smart Control Framework assembles and counts, as one capability', () => {
+  const framework = () => capabilityById('smart-control-framework')
+
+  test('its purpose covers the evidence pack and what nothing is watching', () => {
+    expect(framework().purpose).toMatch(/evidence pack|pack behind/i)
+    expect(framework().purpose).toMatch(/what ran, on what data/i)
+    expect(framework().purpose).toMatch(/nothing is watching|no control|with no rule/i)
+  })
+
+  test('the human decision covers signing the pack and ruling on the gaps', () => {
+    expect(framework().humanDecision).toMatch(/signs the pack/i)
+    expect(framework().humanDecision).toMatch(/never signs it/i)
+    expect(framework().humanDecision).toMatch(/gaps|accepted|on the plan/i)
+  })
+
+  test('it reads what the counting needs, not only what the pack needs', () => {
+    for (const registerId of ['control-framework', 'dq-rule-catalogue', 'control-evidence-store', 'cde-registration', 'dur', 'source-registrations']) {
+      expect(framework().reads).toContain(registerId)
+    }
+  })
+
+  /** Filed at the deeper of its two halves. A capability filed at its safest behaviour understates the risk the ladder exists to surface. */
+  test('it is filed at drafting, because the pack is a document somebody outside the bank reads', () => {
+    expect(framework().rung).toBe(4)
+  })
+})
+
+/**
+ * THE MERGE THEIR OWNERS MADE, AND THE HALF IT PROTECTS.
+ *
+ * *DQ execution* and *anomaly detection* were separate rows here. On one row
+ * they are the same act — watching a month go by — differing only in what each
+ * half compares against: an agreed threshold, or how the figure has behaved
+ * before. Two rows let a programme fund the checks somebody already thought of
+ * and postpone the ones nobody did, and the second half is the only half that
+ * can find what the catalogue of rules cannot.
+ */
+describe('DQ Monitoring & Anomaly Detection runs the rules and watches for what they miss', () => {
+  const agent = () => capabilityById('dq-monitoring')
+
+  test('its purpose covers the agreed rules and the movement nobody wrote one for', () => {
+    expect(agent().purpose).toMatch(/agreed quality rules|agreed rules/i)
+    expect(agent().purpose).toMatch(/threshold/i)
+    expect(agent().purpose).toMatch(/nobody ever wrote a rule for|no rule was ever written/i)
+  })
+
+  test('the human decision covers the breach and the flagged movement', () => {
+    expect(agent().humanDecision).toMatch(/breach/i)
+    expect(agent().humanDecision).toMatch(/flagged movement|what happened that month/i)
+  })
+
+  test('it reads the history the second half needs as well as the rules the first half runs', () => {
+    for (const registerId of ['dq-rule-catalogue', 'store', 'snapshot-store']) {
+      expect(agent().reads).toContain(registerId)
+    }
+  })
 })

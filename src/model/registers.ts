@@ -28,10 +28,15 @@
  * than in any part of it, and that exception is enumerated in
  * `infrastructureRegisterIds` so it cannot be reached by accident.
  *
- * The consequence is the point: twelve registers sit off the drawing against
- * seven on it. Two of the four bands hold no register at all, recorded in
- * `bandsHoldingNoRegister` with the reason — an absence stated is an argument,
- * an absence unstated is a bug.
+ * The consequence is the point, and the selection sharpened it: thirteen
+ * registers sit off the drawing against six on it. The upstream band lost one
+ * when *machine-readable sourcing agreements* was not selected — the delivery
+ * arrangement, the register of authorised sources and the feed definition stay
+ * three hand-kept documents, and a register nobody is building is not a
+ * register — while the meaning layer gained the structured policy and
+ * regulation index, which three agents read and nobody owns. Two of the four
+ * bands hold no register at all, recorded in `bandsHoldingNoRegister` with the
+ * reason — an absence stated is an argument, an absence unstated is a bug.
  */
 
 import type { BandId } from './bands'
@@ -108,15 +113,6 @@ export const registers: readonly Register[] = [
     layer: null,
     status: 'exists',
   },
-  {
-    id: 'structured-delivery-agreements',
-    name: 'structured delivery agreements',
-    holds: 'Delivery agreements captured as structured data rather than a signed document, so what arrived can be checked against what was promised.',
-    bandId: 'upstream',
-    layer: null,
-    status: 'to-build',
-  },
-
   // Creation: the drawing shows the FRIM-based data model inside the
   // integration layer, and the data products and data sets it carries. The
   // models and the store are therefore genuinely depicted. The vocabulary
@@ -176,6 +172,14 @@ export const registers: readonly Register[] = [
     id: 'structured-lexicon-index',
     name: 'the structured lexicon index',
     holds: 'A searchable, structured version of the lexicon, so a term and its status can be found without opening a document.',
+    bandId: null,
+    layer: 'meaning',
+    status: 'to-build',
+  },
+  {
+    id: 'structured-policy-index',
+    name: 'the structured policy and regulation index',
+    holds: 'The policy library parsed, cut on its clauses and indexed, so a requirement can be set against the passage it rests on with a reference somebody can look up.',
     bandId: null,
     layer: 'meaning',
     status: 'to-build',

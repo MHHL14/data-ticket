@@ -1,5 +1,5 @@
 import type { CapabilityKind, Lever, Size, TriggerId } from '../model/types'
-import { capabilities, capabilitiesToBuild } from '../model/capabilities'
+import { capabilities, capabilitiesToBuild, ownedCapabilities, unsubmittedCapabilities } from '../model/capabilities'
 import { WRITE_BACK, ladder, rungByNumber } from '../model/agentLadder'
 import { blockById, blocks, builtBlocks } from '../model/blocks'
 import { registerById } from '../model/registers'
@@ -14,7 +14,7 @@ import { ToBuild } from '../ui/ObjectDrawer'
  *
  * **Three things are drawn rather than written, and they are the three a
  * letter cannot carry.** An M against an XL says nothing about where either
- * sits among the other twenty-four; a bar against the same scale says it
+ * sits among the other eighteen; a bar against the same scale says it
  * without a sentence. The same for materiality, and the same for the count of
  * places — whose split across blocks and triggers is the difference between
  * "needed twice" and "needed in two different blocks by two different kinds of
@@ -125,7 +125,7 @@ function findCapability(capabilityId: string) {
   return capabilities.find((candidate) => candidate.id === capabilityId) ?? null
 }
 
-/** How many of the twenty-five are sized above this one. The comparison the bar draws, in words. */
+/** How many of the nineteen are sized above this one. The comparison the bar draws, in words. */
 function biggerThan(size: Size, field: 'build' | 'materiality'): number {
   const rank = SIZE_SCALE.indexOf(size)
   return capabilitiesToBuild().filter((candidate) => SIZE_SCALE.indexOf(candidate[field]) > rank).length
@@ -201,9 +201,9 @@ export function CapabilityDrawer({
         </p>
 
         {/*
-          The kind is not decoration. A room that hears "twenty AI use
+          The kind is not decoration. A room that hears "thirteen AI use
           cases" checks out; a room that hears "five of these are databases
-          and three are plumbing" starts asking the right questions.
+          and two are plumbing" starts asking the right questions.
         */}
         <p className="drawer__meta">
           {KIND_NOTES[capability.kind]}
@@ -372,7 +372,7 @@ export function CapabilityDrawer({
         <h3 className="drawer__question">What it would cost, and what it would return</h3>
 
         <p className="drawer__answer">
-          {/* The other ones, so 24 rather than 25 — this capability is in that list too. */}
+          {/* The other ones, so eighteen rather than nineteen — this capability is in that list too. */}
           One person’s estimate, sized by eye against the other {capabilitiesToBuild().length - 1}. Nothing above this line
           rests on it, and somebody who disagrees is giving this session exactly what it came for.
         </p>
@@ -497,6 +497,40 @@ export function CapabilityDrawer({
             })
           )}
         </p>
+
+        {/*
+          WHO FILED IT IS A DIFFERENT QUESTION FROM WHO OWNS IT, AND KEEPING
+          THEM APART IS THE WHOLE OF WHY THIS LINE IS HERE.
+
+          Every one of these was selected and approved in August. Four of the
+          thirteen have since been put into the bank's own register of use
+          cases and nine have not, so a programme reading its register sees a
+          third of what a programme reading the minutes sees. Read off the
+          catalogue rather than counted here, because the sentence belongs to
+          this capability and the count belongs to the list.
+
+          The unfiled case is never a blank. A cell saying nothing asks nothing
+          of anybody; a line naming whose desk it is sitting on asks somebody a
+          question, which is the only useful thing a screen can do with it.
+        */}
+        {capability.initiativeIds.length > 0 && (
+          <p className="drawer__meta" data-testid="submitted-by">
+            {capability.submittedBy === '' ? (
+              <>
+                <span className="prov__label">Not submitted · </span>
+                Approved and filed by nobody. It is sitting with <strong>{capability.proposedWith}</strong>, which is
+                where {unsubmittedCapabilities().length} of the {ownedCapabilities().length} selected use cases are.
+              </>
+            ) : (
+              <>
+                <span className="prov__label">Submitted by · </span>
+                <strong>{capability.submittedBy}</strong>. One of the{' '}
+                {ownedCapabilities().length - unsubmittedCapabilities().length} that has actually been put into the
+                bank’s register of use cases.
+              </>
+            )}
+          </p>
+        )}
       </section>
 
       {/* -------------------------------------------------- WHAT IT RESTS ON */}
@@ -554,6 +588,49 @@ export function CapabilityDrawer({
               )
             })}
           </ul>
+        )}
+
+        {/*
+          WHAT THE SELECTION LEFT OUT FROM UNDER IT.
+
+          Two of the thirteen depend on something the owners did not select,
+          and neither absence may be smoothed over into a risk on a slide. It
+          is drawn here, in the section a reader comes to asking what has to
+          come first, rather than in a warnings strip somewhere else: the
+          question is the same question, and the answer is that one of the
+          things that has to come first is not going to.
+
+          It cannot use `Reach` and that is the point. Every other entry in
+          this section is a button through to a panel; this one is a name and a
+          consequence, because there is no panel to go to. A dead link here
+          would be the environment offering a way through to something nobody
+          is building.
+        */}
+        {capability.unbuiltDependencies.length > 0 && (
+          <div className="callout" data-testid="unbuilt-dependencies">
+            <p className="callout__lead">
+              {capability.unbuiltDependencies.length === 1
+                ? 'One thing it rests on is not being built.'
+                : `${capability.unbuiltDependencies.length} things it rests on are not being built.`}{' '}
+              Not late, and not somebody else’s to hurry — off the list the owners selected, so nothing above is
+              waiting for it.
+            </p>
+            <ul className="callout__list">
+              {capability.unbuiltDependencies.map((missing) => (
+                <li key={missing.name}>
+                  <strong>{missing.name}</strong>
+                  <span className="table__sub">not selected</span>
+                  <span className="callout__cost">{missing.costs}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="callout__note">
+              This is what the selection cost, stated where the capability that pays it is read. It is not an argument
+              for putting the missing thing back — that is the room’s decision — and it is not a reason to take this
+              one off the list either. It is the difference between what the sentence at the top of this panel promises
+              and what would actually arrive.
+            </p>
+          </div>
         )}
 
         {partOf.length > 0 && (

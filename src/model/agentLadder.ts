@@ -18,11 +18,22 @@ import type { Rung } from './types'
  *
  * **The risk is written out, never implied by the number.** A ladder drawn as
  * 1 to 6 invites the reading that 6 is best and 1 is beginner's work. The
- * opposite is true here: most of the value in this catalogue sits on the
- * bottom two rungs, and those are also the cheapest to build and the ones a
- * supervisor will ask fewest questions about. Nobody has to say that out loud
- * if the screen counts it — which is why the ladder is rendered with the
- * places and the capabilities counted against each rung rather than described.
+ * opposite is true here: more of what this environment needs sits on the
+ * bottom rung than on any other, and that rung is also the cheapest to build
+ * and the one a supervisor will ask fewest questions about. Nobody has to say
+ * that out loud if the screen counts it — which is why the ladder is rendered
+ * with the places and the capabilities counted against each rung rather than
+ * described.
+ *
+ * That sentence used to read *the bottom two rungs carry most of it*, and the
+ * August selection is what changed it. Coverage analysis compared and nothing
+ * else; delivery monitoring compared and nothing else; their owners folded
+ * both into capabilities that also draft — a control framework that writes an
+ * evidence pack, an agreement agent that writes a change through three
+ * documents — and a capability is filed at the deepest rung it reaches. So
+ * eleven places moved up the ladder in two decisions that were not about risk
+ * at all. The figures moved and the sentence moved with them, which is the
+ * whole reason the screen prints figures.
  *
  * **Rung 6 is empty, and being able to say so is most of why the ladder is
  * here.** *Does it change anything by itself?* is the first question a
@@ -98,3 +109,12 @@ export function rungByNumber(rung: Rung): LadderRung {
 
 /** The rung nothing in this catalogue reaches. Read from the ladder rather than typed, so it stops being true out loud. */
 export const WRITE_BACK: Rung = 6
+
+/**
+ * The rung at the other end: it looks, and it reports what it found. Named
+ * rather than written as a 1 wherever the argument about where the value sits
+ * is made, because that argument is about *this rung* and not about the first
+ * row of a list — and the day the ladder gains a rung below it, a 1 would
+ * quietly start meaning something else.
+ */
+export const RETRIEVE: Rung = 1

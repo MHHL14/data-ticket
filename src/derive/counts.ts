@@ -182,7 +182,7 @@ export function underneathCount(id: UnderneathId): number | null {
  * once and could be the registers tomorrow, and a noun kept next to the label
  * would go on saying the old thing while the number said the new one.
  *
- * It exists because the nav prints six bare numbers — 558, 6, 14, 179, 25, 4 —
+ * It exists because the nav prints six bare numbers — 558, 6, 14, 179, 19, 4 —
  * each counting a different population, and nothing beside them says which.
  * Read cold against the dashboard, which heads the sourcing tile with *13
  * registers of record*, the 6 in the nav looks like the same quantity counted

@@ -195,24 +195,26 @@ export const checkTheDeliveries: ActionRun = {
     ),
   ],
 
+  /*
+    ONE AGENT, BECAUSE WATCHING AN ARRIVAL AND READING THE PAPERWORK ARE THE
+    SAME COMPARISON.
+
+    *Delivery monitoring* used to be its own capability and ran the first half
+    of this action; the owners did not select it, and its question did not need
+    a second entry to survive. What arrived against what was signed is the
+    delivery agreement compared with reality, which is what the agreement agent
+    does with the three documents compared with each other. One block, and the
+    rows keep the ids they had.
+  */
   agents: [
     {
-      capabilityId: 'delivery-monitoring',
-      reads: 'what arrived, when it landed, and the deadline the agreement set',
-      doing: 'reading the month’s arrivals against what was signed',
-      title: 'What arrived, and whether it was what was signed for',
-      lead: 'Timeliness and completeness per book, against the agreement in force at that close rather than against a target somebody remembers. The pattern over time is what makes a late January worth a conversation instead of an apology.',
-      emptyBecause:
-        'No entity was delivering as at that close. A book that was not there did not arrive late, and reporting it as missing would put invented failure in front of a reader.',
-    },
-    {
       capabilityId: 'sourcing-agreement-consistency',
-      reads: 'the delivery agreement, the authorised source list and the feed definition',
-      doing: 'comparing the three artefacts against each other and against what arrived',
-      title: 'Where the paperwork disagrees with itself',
-      lead: 'Three documents describe one delivery arrangement, maintained by hand, by different people, in different places. Writing a change through all three consistently is automation; noticing that two of them already contradict each other today is not, and it is the half nobody has.',
+      reads: 'the delivery agreement, the authorised source list and the feed definition — and what arrived, when it landed, and the deadline the agreement set',
+      doing: 'reading the month’s arrivals against what was signed, and the three artefacts against each other',
+      title: 'What arrived, and where the paperwork disagrees with itself',
+      lead: 'Timeliness and completeness per book, against the agreement in force at that close rather than against a target somebody remembers — and beneath it, the three documents that describe one delivery arrangement, maintained by hand, by different people, in different places. Writing a change through all three consistently is automation; noticing that two of them already contradict each other today is not, and it is the half nobody has.',
       emptyBecause:
-        'The three artefacts agree with each other and with what arrived, at every book delivering into that close. That is worth stating rather than leaving blank.',
+        'No entity was delivering as at that close, so nothing arrived and nothing can disagree about it. A book that was not there did not arrive late, and reporting it as missing would put invented failure in front of a reader.',
     },
   ],
 
@@ -260,14 +262,18 @@ export const checkTheDeliveries: ActionRun = {
     }))
 
     return {
-      'delivery-monitoring': {
+      'sourcing-agreement-consistency': {
         found:
           month.arrivals.length === 0
             ? `nothing delivering into ${periodLabel(at)}`
-            : `${month.arrivals.length} ${month.arrivals.length === 1 ? 'book' : 'books'}, ${month.late.length} of them late`,
-        headline: month.says,
-        rows:
-          arrivals.length > 0
+            : `${month.arrivals.length} ${month.arrivals.length === 1 ? 'book' : 'books'}, ${month.late.length} of them late, ${drifts.length === 0 ? 'and the paperwork agreeing with itself' : `and ${drifts.length} ${drifts.length === 1 ? 'disagreement' : 'disagreements'} between the artefacts`}`,
+        headline: `${month.says} ${
+          drifts.length === 0
+            ? 'The delivery agreement, the authorised source list and the feed definition say the same thing at every book, and so does what actually arrived.'
+            : `${drifts.length} ${drifts.length === 1 ? 'place' : 'places'} where the artefacts describing one delivery arrangement disagree — each of them maintained by hand, by a different person.`
+        }`,
+        rows: [
+          ...(arrivals.length > 0
             ? arrivals
             : [
                 {
@@ -276,35 +282,25 @@ export const checkTheDeliveries: ActionRun = {
                   proposal: null,
                   notes: [
                     {
-                      tone: 'plain',
+                      tone: 'plain' as const,
                       says: 'That is the edge of the record rather than a failure.',
                       detail:
                         'Books onboard at different moments across this record, and a book that had not onboarded yet did not arrive late.',
                     },
                   ],
                 },
-              ],
-      },
-      'sourcing-agreement-consistency': {
-        found:
-          drifts.length === 0
-            ? `the paperwork agreeing with itself at ${periodLabel(at)}`
-            : `${drifts.length} ${drifts.length === 1 ? 'disagreement' : 'disagreements'} between the artefacts`,
-        headline:
-          drifts.length === 0
-            ? `At ${periodLabel(at)} the delivery agreement, the authorised source list and the feed definition say the same thing at every book, and so does what actually arrived.`
-            : `${drifts.length} ${drifts.length === 1 ? 'place' : 'places'} where the artefacts describing one delivery arrangement disagree as at ${periodLabel(at)} — each of them maintained by hand, by a different person.`,
-        rows:
-          disagreements.length > 0
+              ]),
+          ...(disagreements.length > 0
             ? disagreements
             : [
                 {
                   id: 'agreeing',
-                  says: `Nothing disagrees at ${periodLabel(at)}.`,
+                  says: `Nothing in the paperwork disagrees at ${periodLabel(at)}.`,
                   proposal: null,
                   notes: [],
                 },
-              ],
+              ]),
+        ],
       },
     }
   },
@@ -350,24 +346,27 @@ export const runTheChecks: ActionRun = {
     ),
   ],
 
+  /*
+    ONE AGENT WATCHING THE MONTH, WHICH IS THE MERGE THE OWNERS MADE.
+
+    *DQ execution* and *anomaly detection* were two entries in this catalogue
+    and ran as two blocks here. Their owners put them on one row, and the row
+    is right: both are the same act of watching a month go by, differing only
+    in what they compare against — an agreed threshold, or how the figure has
+    behaved before. Two blocks let a reader treat the second as optional
+    commentary on the first, which is precisely backwards: the half that finds
+    what nobody wrote a rule for is the half a catalogue of checks cannot
+    reach.
+  */
   agents: [
     {
-      capabilityId: 'dq-execution',
-      reads: 'the rules in force at that close and the records each of them read',
-      doing: 'running the checks and gathering what deviated',
-      title: 'What the checks found, worst first',
-      lead: 'Every break the month’s checks found, with the volume behind it, how long it has been going on, and who is downstream — including the consumers taking an extract that nothing here models, who are the ones nobody thinks to tell. Each one carries the decision, because a break with no view taken on it is the state this queue exists to end.',
+      capabilityId: 'dq-monitoring',
+      reads: 'the rules in force at that close, the records each of them read, and the run history behind them',
+      doing: 'running the checks, gathering what deviated, and looking for what the rules were not written to catch',
+      title: 'What the checks found, worst first — and what has stopped being an incident',
+      lead: 'Every break the month’s checks found, with the volume behind it, how long it has been going on, and who is downstream — including the consumers taking an extract that nothing here models, who are the ones nobody thinks to tell. Each one carries the decision, because a break with no view taken on it is the state this queue exists to end. And beneath them, the breaks that have failed every month for a year: not incidents anybody is fixing but states the bank has been living with, where proposing the correction again proposes what has already not happened a dozen times.',
       emptyBecause:
-        'Nothing deviated at that close. Either no rule was in force yet or every one of them passed, and both of those are answers rather than empty screens.',
-    },
-    {
-      capabilityId: 'anomaly-detection',
-      reads: 'the run history behind those rules and the shape of the data over time',
-      doing: 'looking for what the rules were not written to catch',
-      title: 'What has stopped being an incident',
-      lead: 'Rule-based checks catch what somebody thought of. A break that has failed every month for a year is not an incident anybody is fixing — it is a state the bank has been living with, and proposing the correction again proposes what has already not happened a dozen times. Saying which is which is the difference between a queue and a backlog.',
-      emptyBecause:
-        'Nothing at that close has been deviating long enough to have stopped being news. Every break found is a break somebody could still be said to be dealing with.',
+        'Nothing deviated at that close, and nothing has been deviating long enough to have stopped being news. Either no rule was in force yet or every one of them passed, and both of those are answers rather than empty screens.',
     },
   ],
 
@@ -444,15 +443,19 @@ export const runTheChecks: ActionRun = {
     }))
 
     return {
-      'dq-execution': {
+      'dq-monitoring': {
         found:
           proposals.length === 0
             ? `nothing deviating at ${periodLabel(at)}`
-            : `${proposals.length} ${proposals.length === 1 ? 'break' : 'breaks'}, on ${deviations.reduce((total, deviation) => total + deviation.recordsDeviating, 0).toLocaleString('en-GB')} records`,
+            : `${proposals.length} ${proposals.length === 1 ? 'break' : 'breaks'}, on ${deviations.reduce((total, deviation) => total + deviation.recordsDeviating, 0).toLocaleString('en-GB')} records${standing.length === 0 ? '' : `, ${standing.length} of them no longer incidents`}`,
         /* Grouped, under the rule in `derive/run.ts`: one convention, printed once. */
-        headline: `${quality.checked.toLocaleString('en-GB')} ${quality.checked === 1 ? 'check ran' : 'checks ran'} in ${periodLabel(at)} and ${quality.deviated.toLocaleString('en-GB')} of them deviated${quality.notRun === 0 ? '' : `, with ${quality.notRun} that could not run at all`}.`,
-        rows:
-          breaks.length > 0
+        headline: `${quality.checked.toLocaleString('en-GB')} ${quality.checked === 1 ? 'check ran' : 'checks ran'} in ${periodLabel(at)} and ${quality.deviated.toLocaleString('en-GB')} of them deviated${quality.notRun === 0 ? '' : `, with ${quality.notRun} that could not run at all`}. ${
+          standing.length === 0
+            ? 'Nothing has been deviating long enough to have stopped being news.'
+            : `${standing.length} of the ${deviations.length} ${deviations.length === 1 ? 'break' : 'breaks'} have recurred unbroken for long enough that correcting them proposes what has already not happened.`
+        }`,
+        rows: [
+          ...(breaks.length > 0
             ? breaks
             : [
                 {
@@ -461,25 +464,14 @@ export const runTheChecks: ActionRun = {
                   proposal: null,
                   notes: [
                     {
-                      tone: 'plain',
+                      tone: 'plain' as const,
                       says: 'Which is an answer rather than an empty screen.',
                       detail: `${quality.checked.toLocaleString('en-GB')} ${quality.checked === 1 ? 'run' : 'runs'} in force at that close, and nothing to decide about any of them${quality.notRun === 0 ? '' : `. ${quality.notRun} could not run at all, which is a different thing from passing`}.`,
                     },
                   ],
                 },
-              ],
-      },
-      'anomaly-detection': {
-        found:
-          standing.length === 0
-            ? 'nothing that has been failing long enough to be a state'
-            : `${standing.length} ${standing.length === 1 ? 'break' : 'breaks'} that have stopped being incidents`,
-        headline:
-          standing.length === 0
-            ? `Nothing at ${periodLabel(at)} has been deviating long enough to have stopped being news.`
-            : `${standing.length} of the ${deviations.length} ${deviations.length === 1 ? 'break' : 'breaks'} at ${periodLabel(at)} have recurred unbroken for long enough that correcting them proposes what has already not happened.`,
-        rows:
-          lived.length > 0
+              ]),
+          ...(lived.length > 0
             ? lived
             : [
                 {
@@ -488,7 +480,8 @@ export const runTheChecks: ActionRun = {
                   proposal: null,
                   notes: [],
                 },
-              ],
+              ]),
+        ],
       },
     }
   },

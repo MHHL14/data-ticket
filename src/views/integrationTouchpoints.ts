@@ -32,7 +32,7 @@ export const integrationTouchpoints: Touchpoint[] = [
     need: 'How many of the steps between a register and a published product nobody ever wrote down, and which chains run through one — a count that today means reading the code of every job in the estate.',
   },
   {
-    capabilityId: 'delivery-monitoring',
+    capabilityId: 'sourcing-agreement-consistency',
     blockId: 'integration',
     triggerId: 'run',
     place: 'integration-view:lead-time',

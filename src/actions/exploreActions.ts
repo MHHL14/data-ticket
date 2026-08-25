@@ -236,7 +236,7 @@ export const checkAvailability: ActionRun = {
         'No element in this estate carries that id, so there is nothing to be available or unavailable. An address can outlive the thing it pointed at.',
     },
     {
-      capabilityId: 'delivery-monitoring',
+      capabilityId: 'sourcing-agreement-consistency',
       reads: 'what each entity has delivered, month by month, against what it signed',
       doing: 'reading the depth of history behind each book',
       title: 'How far back it goes, per book',
@@ -305,7 +305,7 @@ export const checkAvailability: ActionRun = {
                 },
               ],
       },
-      'delivery-monitoring': {
+      'sourcing-agreement-consistency': {
         found:
           basis.onboarding.length === 0
             ? basis.steadyState
@@ -386,22 +386,25 @@ export const explainThisTransformation: ActionRun = {
     },
   ],
 
+  /*
+    ONE AGENT WHERE THERE WERE TWO, AND THE SELECTION IS WHY.
+
+    The plain-language reading used to be its own capability — a semantic
+    bridge that read transformation logic and said in ordinary words what it
+    did to the data — and it was not selected. Its question did not go with it:
+    *what happens to this on the way* is the second half of what the lineage
+    Q&A agent answers, and an answer to it that could not read a step would be
+    a technical graph with a friendly sentence in front of it. So one agent
+    reads the step out and places it in the chain, which is one act.
+  */
   agents: [
     {
-      capabilityId: 'semantic-bridge',
-      reads: 'the transformation logic and the lexicon terms behind what it touches',
-      doing: 'putting the step into ordinary words',
-      title: 'What it does, in plain words',
-      lead: 'The logic read out and tied back to the terms and the elements it moves — or, where nobody ever wrote it down, that fact stated rather than smoothed over. A step that exists only as code is a stretch of the chain that can be run and cannot be explained.',
-      emptyBecause: 'No step in this estate carries that id, so there is nothing to read.',
-    },
-    {
       capabilityId: 'lineage-qa',
-      reads: 'the lineage graph, business and technical, and where it stops',
-      doing: 'placing the step in the chain it belongs to',
-      title: 'Where it sits, and what it is between',
-      lead: 'A step means very little on its own: what it reads, what it produces, and who is downstream of the product it feeds are what decide whether changing it is an afternoon or a quarter.',
-      emptyBecause: 'Nothing in the graph reaches this step, so it sits between nothing and nothing.',
+      reads: 'the transformation logic, the lexicon terms behind what it touches, and the lineage graph either side of it',
+      doing: 'putting the step into ordinary words and placing it in the chain it belongs to',
+      title: 'What it does, and what it sits between',
+      lead: 'The logic read out and tied back to the terms and the elements it moves — or, where nobody ever wrote it down, that fact stated rather than smoothed over. A step means very little on its own either: what it reads, what it produces, and who is downstream of the product it feeds are what decide whether changing it is an afternoon or a quarter.',
+      emptyBecause: 'No step in this estate carries that id, so there is nothing to read and nothing to place.',
     },
   ],
 
@@ -481,17 +484,12 @@ export const explainThisTransformation: ActionRun = {
     }
 
     return {
-      'semantic-bridge': {
-        found: step.documented ? 'a description somebody wrote' : 'no description anywhere',
-        headline: step.documented
-          ? undefined
-          : 'This step exists only as code. It runs; it cannot be explained — which is the gap this capability is for.',
-        rows: reading,
-      },
       'lineage-qa': {
-        found: `${step.inputs.length} in, one out`,
-        headline: `${step.name} sits between ${step.inputs.length} ${step.inputs.length === 1 ? 'input' : 'inputs'} and one output, as at ${periodLabel(at)}.`,
-        rows: [...inputs, produces],
+        found: `${step.documented ? 'a description somebody wrote' : 'no description anywhere'}, ${step.inputs.length} in, one out`,
+        headline: step.documented
+          ? `${step.name} sits between ${step.inputs.length} ${step.inputs.length === 1 ? 'input' : 'inputs'} and one output, as at ${periodLabel(at)}.`
+          : `This step exists only as code. It runs; it cannot be explained — which is the gap this capability is for. It sits between ${step.inputs.length} ${step.inputs.length === 1 ? 'input' : 'inputs'} and one output, as at ${periodLabel(at)}.`,
+        rows: [...reading, ...inputs, produces],
       },
     }
   },
@@ -529,16 +527,16 @@ export const showTheRules: ActionRun = {
 
   agents: [
     {
-      capabilityId: 'coverage-analysis',
+      capabilityId: 'smart-control-framework',
       reads: 'the control framework, the rule set and the critical-element register',
       doing: 'listing what stands over it, and what does not',
       title: 'What stands over it today',
-      lead: 'The rules in force and the frameworks claiming them, or the plain statement that nothing is watching. Set arithmetic over registers the bank already has — the cheapest real thing in the whole catalogue, and the one that turns a feeling into a priority list.',
+      lead: 'The rules in force and the frameworks claiming them, or the plain statement that nothing is watching. Set arithmetic over registers the bank already has — the half of this capability that costs least and finds most, and the one that turns a feeling into a priority list.',
       emptyBecause:
         'No rule in this estate stands over that element as at the latest close, and no control claims it. That is the finding rather than an empty panel: nothing is watching it, and nothing would tell anybody if that stopped being all right.',
     },
     {
-      capabilityId: 'anomaly-detection',
+      capabilityId: 'dq-monitoring',
       reads: 'the runs behind those rules and the shape of the data over time',
       doing: 'asking what the rules would not catch',
       title: 'What these rules would not catch',
@@ -632,7 +630,7 @@ export const showTheRules: ActionRun = {
     ]
 
     return {
-      'coverage-analysis': {
+      'smart-control-framework': {
         found:
           rules.length === 0
             ? 'nothing watching it at all'
@@ -643,7 +641,7 @@ export const showTheRules: ActionRun = {
             : `${rules.length} ${rules.length === 1 ? 'rule stands' : 'rules stand'} over ${attribute.name.toLowerCase()} as at ${periodLabel(at)}, claimed by ${standing.length === 0 ? 'no control framework' : standing.map((control) => regimeLabel(control.regime)).join(' · ')}.`,
         rows: ruleRows,
       },
-      'anomaly-detection': {
+      'dq-monitoring': {
         found:
           deviations.length === 0
             ? 'nothing deviating, and nothing looking beyond the rules'

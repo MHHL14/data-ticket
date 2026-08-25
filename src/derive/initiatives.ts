@@ -9,23 +9,32 @@ import { blocksFor, touchpointCount } from '../model/touchpoints'
  * the ecosystem.
  *
  * **The crossings are derived, not listed, and that is the whole value of this
- * file.** Two of them came out of the owner conversations in August 2026 and
- * are written into the design: the availability agent belongs to the
- * translation initiative but its places land in sourcing, and the impact of a
- * sourcing change belongs to sourcing but rests on lineage work owned by
- * somebody else. Writing those two down would have carried exactly those two
- * forever, and a screen that shows the two crossings somebody already knew
- * about tells a management team nothing it did not walk in with.
+ * file.** Two of them came out of the owner conversations in August 2026: the
+ * availability agent belongs to the translation initiative but its places land
+ * in sourcing, and the impact of a sourcing change belongs to sourcing but
+ * rested on lineage work owned by somebody else. Writing those two down would
+ * have carried exactly those two forever, and a screen that shows the two
+ * crossings somebody already knew about tells a management team nothing it did
+ * not walk in with.
  *
- * Written as *rules* instead, the same two turn up — and a good many more with
- * them, including the one this environment most wants to be able to say out
- * loud: the point-in-time snapshot store belongs to no initiative, and two
- * different initiatives are waiting on it. Nobody recorded that anywhere, and
- * the same is true of the structured lexicon index, which four of one owner's
- * five use cases and one of another's rest on. It falls out of
- * the model because the model keeps the ecosystem as the structure and the
- * initiatives as a label; take the initiatives as the structure, which is how
- * a programme normally draws itself, and every one of these becomes invisible.
+ * The second of the two no longer exists here, and how it went is worth more
+ * than it was worth while it stood: the lineage work it rested on was not
+ * selected, so there is no longer another initiative on the other side of it.
+ * A crossing has two owners. What that capability has now is an unbuilt
+ * dependency, recorded on the capability itself — see
+ * `crossingsAlreadyRecorded` below.
+ *
+ * Written as *rules* instead, the first still turns up — and a good many more
+ * with it, including the one this environment most wants to be able to say out
+ * loud: the structured policy & regulation index belongs to no initiative, and
+ * two different initiatives are waiting on it. That register did not appear on
+ * anybody's list until August and three agents cannot do their work without
+ * it; nobody has recorded the dependency anywhere. The same is true of the
+ * structured lexicon index, which four of one owner's five use cases and the
+ * whole of another owner's one rest on. It falls out of the model because the
+ * model keeps the ecosystem as the structure and the initiatives as a label;
+ * take the initiatives as the structure, which is how a programme normally
+ * draws itself, and every one of these becomes invisible.
  *
  * **The home block is the anchor, and it has to be the declared one.** A
  * crossing of place is a capability whose places land outside the block its
@@ -111,8 +120,24 @@ export function blocksNoInitiativeCovers(): BlockId[] {
 export const crossingsAlreadyRecorded = {
   /** The capability whose places land outside its initiative's home block. */
   place: ['availability-readiness'] as readonly string[],
-  /** The capability that cannot be finished without work another initiative owns. */
-  sequence: ['impact-of-sourcing-change'] as readonly string[],
+  /**
+   * Empty, and it is the selection rather than an oversight that emptied it.
+   *
+   * The owners recorded one crossing of sequence in August: the impact of a
+   * sourcing change belongs to sourcing and could not be finished without the
+   * lineage initiative's impact analysis, so its owner could not deliver her
+   * own use case alone. Impact analysis was then not selected. What that
+   * capability waits on is no longer another initiative's work — it is nobody's
+   * work — so it is not a crossing any more, and forcing it to stay one would
+   * make this screen offer a second owner to go and talk to who does not exist.
+   *
+   * It has not been lost. It is an unbuilt dependency on the capability that
+   * pays for it, named there with what its absence costs, and the investment
+   * list prints it in the column a room reads for what is in the way. This
+   * list is history: the day the owners record another crossing of sequence,
+   * it goes in here and the screen says so.
+   */
+  sequence: [] as readonly string[],
 }
 
 /** How many crossings the owner conversations produced, across both kinds. */

@@ -34,10 +34,17 @@ import { blocksFor, touchpointCount, triggersFor } from '../model/touchpoints'
  *
  * The fourth rule currently orders nothing, and that is worth saying rather
  * than quietly dropping: the only entry that was ever a composition turned out
- * to be a leaf agent, and it moved from the last wave to the second when it
- * stopped being glue. The rule stays because it is the one that stops a
+ * to be a leaf agent. The rule stays because it is the one that stops a
  * programme starting with its most impressive screen, and that temptation is
  * not a thing that gets fixed once.
+ *
+ * **A fifth thing overrides all four, once.** The lineage Q&A agent is the
+ * September MVP, and it is the only entry on the selected list with a date
+ * against it. A schedule derived purely from dependency and cost put it near
+ * the back, which would have been a schedule the owner could disprove by
+ * walking down the corridor. It is in wave 2. A commitment somebody has
+ * already made beats an ordering somebody has just authored, and saying so
+ * here is cheaper than letting the rule quietly acquire an exception.
  */
 
 const SIZE_ORDER: Record<Size, number> = { S: 1, M: 2, L: 3, XL: 4 }
@@ -54,103 +61,69 @@ export const waves: readonly Wave[] = [
   {
     number: 1,
     name: 'Foundation',
-    why: 'The provenance log is cheap now and expensive later, and without it nothing above it is accountable to anybody. The lexicon index sits underneath four agents in two blocks; until it exists, every question about a definition is somebody reading documents.',
-    capabilityIds: ['provenance-log', 'structured-lexicon-index'],
+    why: 'The provenance log is cheap now and expensive later, and without it nothing above it is accountable to anybody. The two indexes are the same argument about content: until the lexicon and the policy library can be searched rather than read, every question about what a term means or what a requirement rests on is somebody opening documents. Six of the thirteen cannot start without one of them.',
+    capabilityIds: ['provenance-log', 'structured-lexicon-index', 'structured-policy-index'],
   },
   {
     number: 2,
-    name: 'The questions that stop the chain',
-    why: 'The largest single saving is in "we already have it", because that is where the chain stops. The FRIM & BLDM agent carries maximum materiality against an effort anyone would call feasible — and it is where the brake sits as well as the accelerator, because the comparison that spots a near-duplicate term is the same agent that proposes one. The availability agent is the expensive one here, and the reason is the part of its question that reaches into another domain: access to another domain\'s models does not exist today and is real work rather than configuration.',
+    name: 'The MVP, and the questions that stop the chain',
+    why: 'One of these has a date on it: the lineage Q&A agent is the September MVP, the only entry on the selected list that is a commitment rather than an intention, and it rests on nothing but the lexicon index. The other three carry the largest single saving, which is in "we already have it", because that is where the chain stops. The FRIM & BLDM agent carries maximum materiality against an effort anyone would call feasible — and it is where the brake sits as well as the accelerator, because the comparison that spots a near-duplicate term is the same agent that proposes one. The availability agent is the expensive one here, and the reason is the part of its question that reaches into another domain: access to another domain\'s models does not exist today and is real work rather than configuration.',
     capabilityIds: [
+      // The MVP. Nothing else on the list has a month against it, and a
+      // schedule that put the one thing already being built behind five waves
+      // of things nobody has started would be a schedule the owner could
+      // disprove by walking down the corridor.
+      'lineage-qa',
       // Every question in this wave is asked *of* something, and today that
       // something is a loose question in somebody's own words. This agent is
-      // the on-ramp: cheap, dependent only on the index below it, and the
-      // difference between four agents that can be demonstrated and four
-      // agents that can be reached. Placed here rather than in wave 1 because
-      // it reads the index, and rather than later because leaving it out
-      // means the wave that carries the biggest saving has no front door.
-      // It used to share this wave with a separate `request-interpreter` and a
-      // separate policy-and-definition agent, both doing part of that same
-      // on-ramping; all three are one id now, so one line carries the job.
-      //
-      // Moved out of the last wave, where it sat as an orchestration of four
-      // agents that had to exist first. It is not one: it helps a person write
-      // a request and runs nothing. Nothing holds it at the back of the
-      // schedule any more, and the questions in this wave are asked of what it
-      // produces — leaving it in wave 6 would schedule the answers years ahead
-      // of anything worth asking them about.
+      // the on-ramp: cheap, dependent only on the two indexes below it, and
+      // the difference between agents that can be demonstrated and agents that
+      // can be reached.
       'intake-agent',
       'availability-readiness',
-      // Two entries used to sit beside this one in this wave: the element
-      // expression and the cross-report conflict detection. Both are this
-      // agent's own behaviour, and the second is why this line matters more
-      // than the schedule. Conflict detection is the brake on definition
-      // drift; keeping it as a separate row is what would let a programme fund
-      // the accelerator in wave 2 and postpone the brake to wave 5. It cannot
-      // be postponed now, because there is nothing separate to postpone.
+      // Conflict detection is the brake on definition drift, and it is inside
+      // this row rather than beside it. Keeping it as a separate entry is what
+      // would let a programme fund the accelerator in wave 2 and postpone the
+      // brake to wave 5. It cannot be postponed now, because there is nothing
+      // separate to postpone.
       'frim-bldm-proposal',
     ],
   },
   {
     number: 3,
     name: 'Where most of the people are',
-    why: 'The precondition first: while the delivery arrangement, the register of authorised sources and the feed definition are three documents, carrying a change through them consistently means editing text in three places. Only then the things that run on them.',
-    capabilityIds: [
-      'structured-delivery-agreements',
-      'golden-source',
-      'sourcing-agreement-consistency',
-      // Runs on the structured agreements, in the wave the spec reserves for
-      // exactly that — "the precondition first, then what runs on it". It
-      // cannot start until the agreements exist, which is why it sits behind
-      // them inside this wave rather than beside them.
-      'delivery-monitoring',
-    ],
+    why: 'This wave used to open with its own precondition — the delivery arrangement, the register of authorised sources and the feed definition held as one structured thing — and that precondition was not selected. So the two agents here start on three hand-kept documents rather than on data, which is not a reason to move them and is the reason the sourcing agreement agent carries an unbuilt dependency on its own row.',
+    capabilityIds: ['golden-source', 'sourcing-agreement-consistency'],
   },
   {
     number: 4,
     name: 'Trust and evidence',
-    why: 'Coverage analysis is the cheapest real win in the whole list and needs no model at all. The snapshot store is what turns reproducibility from a promise into a button.',
+    why: 'The Data Quality Generator writes the checks; the monitoring agent runs them and watches for the movement nobody wrote one for; the Smart Control Framework reads the whole framework against what is actually there. The snapshot store is what turns reproducibility from a promise into a button, and both the monitoring agent and the reconciliation agent are waiting on it.',
     capabilityIds: [
-      'coverage-analysis',
       'control-quality-requirements',
-      'dq-execution',
-      'control-evidence-store',
-      'control-evidence-assembly',
       'snapshot-store',
+      'control-evidence-store',
+      // Behind the generator that writes the rules and the store that keeps
+      // the history, both of which are in this wave and both of which come
+      // before it inside it.
+      'dq-monitoring',
+      // Behind the monitoring agent and the evidence store, for the same
+      // reason: a pack is assembled out of runs that have happened, and it
+      // lands somewhere.
+      'smart-control-framework',
     ],
   },
   {
     number: 5,
     name: 'Closing the chain',
-    why: 'The semantic bridge is the piece you cannot buy anywhere, and everything downstream of business lineage waits on it. The blast radius is what the graph is for once it can be read — and the mapping from a requirement to where it physically lands is the only thing anybody has proposed for the block no initiative covers.',
-    capabilityIds: [
-      'semantic-bridge',
-      'impact-analysis',
-      // Christel's fourth, and the second crossing: it is impact analysis
-      // pointed at a source, so it lands in the wave that builds impact
-      // analysis and sits behind it there. Putting it earlier would schedule
-      // an initiative to deliver something it has no way of delivering; putting
-      // it in wave 6 would file a sourcing owner's own use case under ambition.
-      'impact-of-sourcing-change',
-      'pdm-functional-mapping',
-    ],
+    why: 'What is left is what leans on something else. The reconciliation agent needs a frozen close to compare two readings across. The mapping from a requirement to where it physically lands waits on the attribute being proposed in the first place. The sourcing impact agent waits on nothing in this catalogue — and that is the finding rather than the good news, because what it waits on is impact analysis, which was not selected.',
+    capabilityIds: ['reconciliation-explanation', 'pdm-functional-mapping', 'impact-of-sourcing-change'],
   },
   {
     number: 6,
     name: 'Ambition',
-    why: 'The one integrated workflow is what everything above it comes to live in, and its whole saving — retyping and handovers removed — only arrives once there is something to remove it between. Orchestration is the same argument about state. Regulatory lineage is the highest ambition and the longest path, a direction of travel rather than a plan.',
-    capabilityIds: [
-      'one-integrated-workflow',
-      'agent-orchestration',
-      'reconciliation-explanation',
-      'anomaly-detection',
-      // Reads the graph the semantic bridge fills in, which is why it waits a
-      // wave behind it. What it answers includes where the chain stops: that
-      // used to be a `chain-gap-detection` entry in wave 5, and it was never a
-      // separate act — you find a break by walking the chain.
-      'lineage-qa',
-      'regulatory-lineage',
-    ],
+    why: 'The one integrated workflow is what everything above it comes to live in, and its whole saving — retyping and handovers removed — only arrives once there is something to remove it between. It is also the largest build on the list, and none of it is intelligent. Orchestration is the same argument about state.',
+    capabilityIds: ['one-integrated-workflow', 'agent-orchestration'],
   },
 ]
 

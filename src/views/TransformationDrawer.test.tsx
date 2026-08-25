@@ -56,16 +56,16 @@ describe('TransformationDrawer', () => {
     expect(screen.queryByTestId('not-known-meaning')).not.toBeInTheDocument()
   })
 
-  test('the undocumented step names the semantic bridge as what would fix it, with its status', () => {
+  test('the undocumented step names the agent that would read it out, with its status', () => {
     render(<TransformationDrawer transformationId={UNDOCUMENTED} period="2026-06" onClose={() => {}} />)
-    const bridge = capabilityById('semantic-bridge')
+    const bridge = capabilityById('lineage-qa')
 
     expect(bridge.status).toBe('to-build')
     expect(screen.getByTestId('produced-by-meaning')).toHaveTextContent(bridge.name)
     expect(screen.getByTestId('produced-by-meaning')).toHaveTextContent(/to build/i)
   })
 
-  test('the semantic bridge can be walked to from here', async () => {
+  test('the agent that would read it out can be walked to from here', async () => {
     const user = userEvent.setup()
     const onOpenCapability = vi.fn()
     render(
@@ -77,8 +77,8 @@ describe('TransformationDrawer', () => {
       />,
     )
 
-    await user.click(screen.getByRole('button', { name: capabilityById('semantic-bridge').name }))
-    expect(onOpenCapability).toHaveBeenCalledWith('semantic-bridge')
+    await user.click(screen.getByRole('button', { name: capabilityById('lineage-qa').name }))
+    expect(onOpenCapability).toHaveBeenCalledWith('lineage-qa')
   })
 
   /**
@@ -91,7 +91,7 @@ describe('TransformationDrawer', () => {
     render(<TransformationDrawer transformationId={DOCUMENTED} period="2026-06" onClose={() => {}} />)
 
     expect(screen.queryByTestId('produced-by-meaning')).not.toBeInTheDocument()
-    expect(section('What it means')).not.toHaveTextContent(/semantic bridge/i)
+    expect(section('What it means')).not.toHaveTextContent(new RegExp(capabilityById('lineage-qa').name, 'i'))
   })
 
   test('where it comes from names the inputs, as at the period', () => {

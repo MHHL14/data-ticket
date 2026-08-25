@@ -490,24 +490,29 @@ export const showTheBuildChain: ActionRun = {
     AS_AT,
   ],
 
+  /*
+    ONE AGENT, AND WHAT IS MISSING FROM IT IS THE POINT.
+
+    This action used to run two: a regulatory lineage agent that walked the
+    whole path from the article of regulation to the reported line, and the
+    Q&A agent marking where that path cannot be read. The first was not
+    selected — the longest walk in the catalogue and the one that could only be
+    built once everything else was there. What survives is the walk over the
+    part of the chain this estate actually holds, register to report, with
+    every stretch that exists only as code marked. The half that reached back
+    to the clause is a question this screen still asks and nothing here can
+    answer; `proveTouchpoints` declares it against the policy index rather than
+    letting it disappear with the capability.
+  */
   agents: [
     {
-      capabilityId: 'regulatory-lineage',
-      reads: 'the rule, the policy, the requirement, the term, the element and the register behind it',
-      doing: 'assembling the chain end to end',
-      title: 'The chain, end to end',
-      lead: 'From the registers it arrives in, through every step that builds it, to the product it lands in and the reports that publish it. This is what BCBS 239 asks for in a sentence, and the longest path in the catalogue: it can only be built once everything else is there.',
-      emptyBecause:
-        'Nothing publishes this element as at that close, so there is no chain from a source to a reported line. That is an answer: it arrives, or it does not, and either way nothing rebuilds it into anything.',
-    },
-    {
       capabilityId: 'lineage-qa',
-      reads: 'the same graph, and the places it cannot be read through',
-      doing: 'marking every stretch that exists only as code',
-      title: 'Where the chain cannot be read',
-      lead: 'The undocumented steps, the extracts nothing models, and the consumers on the far end of them. Every one of these runs perfectly well every month; what none of them has is anybody’s description of what it does, which is what an examiner is told today.',
+      reads: 'the graph either side of it, every step that builds it, and the places the chain cannot be read through',
+      doing: 'walking the chain end to end and marking every stretch that exists only as code',
+      title: 'The chain, and where it cannot be read',
+      lead: 'From the registers it arrives in, through every step that builds it, to the product it lands in and the reports that publish it — and, against that, the undocumented steps, the extracts nothing models, and the consumers on the far end of them. Every one of those runs perfectly well every month; what none of them has is anybody’s description of what it does, which is what an examiner is told today.',
       emptyBecause:
-        'There is no chain here to be readable or unreadable, so nothing can be said about where it breaks.',
+        'Nothing publishes this element as at that close, so there is no chain from a source to a reported line and nothing to be readable or unreadable. That is an answer: it arrives, or it does not, and either way nothing rebuilds it into anything.',
     },
   ],
 
@@ -599,43 +604,31 @@ export const showTheBuildChain: ActionRun = {
       })),
     ]
 
+    /*
+      ONE BLOCK OUT OF WHAT USED TO BE TWO, AND THE ROWS ARE APPENDED RATHER
+      THAN INTERLEAVED. The chain reads forward and the unreadable stretches
+      are a commentary on it, so the commentary sits under the thing it is
+      about — which is also what keeps every row id exactly what it was.
+    */
     return {
-      'regulatory-lineage': {
+      'lineage-qa': {
         found:
           build.product === null
             ? 'no chain, because nothing publishes it'
-            : `${build.sourceIds.length} in, ${build.chain.steps.length} steps, ${served.length} ${served.length === 1 ? 'report' : 'reports'} out`,
-        headline:
-          build.product === null
-            ? build.absence
-            : `${attribute.name} runs from ${build.sourceIds.length} ${build.sourceIds.length === 1 ? 'register' : 'registers'} through ${build.chain.steps.length} ${build.chain.steps.length === 1 ? 'step' : 'steps'} into ${build.product.name} as at ${periodLabel(at)}.`,
-        rows:
-          chain.length > 0
-            ? chain
-            : [
-                {
-                  id: 'nothing',
-                  says: `Nothing publishes ${attribute.name.toLowerCase()} as at ${periodLabel(at)}.`,
-                  proposal: null,
-                  notes: [{ tone: 'warn', says: 'There is no chain to show.', detail: build.absence }],
-                },
-              ],
-      },
-      'lineage-qa': {
-        /* Only the halves there is something to report, under the rule above. */
-        found:
-          unreadable.length === 0
-            ? 'nothing in the way of reading it'
-            : [
-                build.chain.undocumented.length === 0
-                  ? null
-                  : `${build.chain.undocumented.length} undocumented ${build.chain.undocumented.length === 1 ? 'step' : 'steps'}`,
-                extract.length === 0
-                  ? null
-                  : `${extract.length} ${extract.length === 1 ? 'consumer' : 'consumers'} on an extract`,
-              ]
-                .filter((part): part is string => part !== null)
-                .join(' and '),
+            : `${build.sourceIds.length} in, ${build.chain.steps.length} steps, ${served.length} ${served.length === 1 ? 'report' : 'reports'} out${
+                unreadable.length === 0
+                  ? ', all of it readable'
+                  : `, ${[
+                      build.chain.undocumented.length === 0
+                        ? null
+                        : `${build.chain.undocumented.length} undocumented ${build.chain.undocumented.length === 1 ? 'step' : 'steps'}`,
+                      extract.length === 0
+                        ? null
+                        : `${extract.length} ${extract.length === 1 ? 'consumer' : 'consumers'} on an extract`,
+                    ]
+                      .filter((part): part is string => part !== null)
+                      .join(' and ')}`
+              }`,
         /*
           THREE CASES, BECAUSE TWO OF THEM ARE NOT THE SAME FAILURE.
 
@@ -649,13 +642,27 @@ export const showTheBuildChain: ActionRun = {
           first element anybody picks, is exactly that case.
         */
         headline:
-          unreadable.length === 0
-            ? `The chain behind ${attribute.name.toLowerCase()} can be read end to end as at ${periodLabel(at)}, which is the exception here rather than the rule.`
-            : build.chain.undocumented.length === 0
-              ? `Every step behind ${attribute.name.toLowerCase()} was written down as at ${periodLabel(at)}. What cannot be read is the far end: ${extract.length} ${extract.length === 1 ? 'consumer takes' : 'consumers take'} it through an extract nothing here models.`
-              : `${build.chain.undocumented.length} of ${build.chain.steps.length} steps behind ${attribute.name.toLowerCase()} exist only as code as at ${periodLabel(at)}. The chain runs; it cannot be explained.`,
-        rows:
-          unreadable.length > 0
+          build.product === null
+            ? build.absence
+            : `${attribute.name} runs from ${build.sourceIds.length} ${build.sourceIds.length === 1 ? 'register' : 'registers'} through ${build.chain.steps.length} ${build.chain.steps.length === 1 ? 'step' : 'steps'} into ${build.product.name} as at ${periodLabel(at)}. ${
+                unreadable.length === 0
+                  ? 'It can be read end to end, which is the exception here rather than the rule.'
+                  : build.chain.undocumented.length === 0
+                    ? `Every step behind it was written down. What cannot be read is the far end: ${extract.length} ${extract.length === 1 ? 'consumer takes' : 'consumers take'} it through an extract nothing here models.`
+                    : `${build.chain.undocumented.length} of ${build.chain.steps.length} steps behind it exist only as code. The chain runs; it cannot be explained.`
+              }`,
+        rows: [
+          ...(chain.length > 0
+            ? chain
+            : [
+                {
+                  id: 'nothing',
+                  says: `Nothing publishes ${attribute.name.toLowerCase()} as at ${periodLabel(at)}.`,
+                  proposal: null,
+                  notes: [{ tone: 'warn' as const, says: 'There is no chain to show.', detail: build.absence }],
+                },
+              ]),
+          ...(unreadable.length > 0
             ? unreadable
             : [
                 {
@@ -664,7 +671,8 @@ export const showTheBuildChain: ActionRun = {
                   proposal: null,
                   notes: [],
                 },
-              ],
+              ]),
+        ],
       },
     }
   },
@@ -707,23 +715,26 @@ export const assembleTheEvidencePack: ActionRun = {
     AS_AT,
   ],
 
+  /*
+    ONE AGENT DOING BOTH HALVES, WHICH IS THE WHOLE OF WHY THE OWNERS PUT THEM
+    ON ONE ROW.
+
+    A pack proves one control at one close. Read on its own it is assurance,
+    and the thing it is silent about — the elements nothing is watching at all
+    — is exactly what a reader takes away from it unless the same answer says
+    so. This action used to run two agents so that the second could say it;
+    they are one capability now, and the block below says both in one voice
+    because a reader who can find the seam can also fund one side of it.
+  */
   agents: [
     {
-      capabilityId: 'control-evidence-assembly',
-      reads: 'the runs behind the control, what each read and what it found',
-      doing: 'putting the pack together',
-      title: 'The pack itself',
-      lead: 'What ran, what it read, what came out, and who signs. Assembled in one handling where today it is weeks of finding, printing and explaining — and the sign-off is left where it belongs, because a pack nobody signed is the whole reason a pack is worth anything.',
+      capabilityId: 'smart-control-framework',
+      reads: 'the runs behind the control, what each read and what it found, and the framework read against the critical-element register',
+      doing: 'putting the pack together, and counting what it is silent about',
+      title: 'The pack, and what it does not evidence',
+      lead: 'What ran, what it read, what came out, and who signs — assembled in one handling where today it is weeks of finding, printing and explaining, with the sign-off left where it belongs, because a pack nobody signed is the whole reason a pack is worth anything. And beside it the population this pack says nothing about: the critical elements nothing is watching at all, which is set arithmetic over registers the bank already has.',
       emptyBecause:
-        'Nothing ran under this control at that close, so there is nothing to assemble. A pack of nothing would read as evidence, which is worse than no pack at all.',
-    },
-    {
-      capabilityId: 'coverage-analysis',
-      reads: 'the control framework, the critical-element register and the months with no pack behind them',
-      doing: 'checking what this control does and does not cover',
-      title: 'What this evidences, and what it does not',
-      lead: 'A pack proves one control at one close. What it cannot say is what nothing is watching — and that population is the cheapest real finding in the catalogue, because it is set arithmetic over registers the bank already has.',
-      emptyBecause: 'No control in this estate carries that id, so there is nothing to be covered or uncovered.',
+        'No control in this estate carries that id, so there is nothing to assemble and nothing to be covered or uncovered. A pack of nothing would read as evidence, which is worse than no pack at all.',
     },
   ],
 
@@ -805,18 +816,13 @@ export const assembleTheEvidencePack: ActionRun = {
     ]
 
     return {
-      'control-evidence-assembly': {
+      'smart-control-framework': {
         found:
           assembly === null
-            ? 'nothing to assemble'
-            : `${assembly.runs.length} runs — ${assembly.passed} passed, ${assembly.deviated} deviated, ${assembly.notRun} could not run`,
-        headline: assembly?.says,
-        rows: assembly === null ? [] : [...runs, signOff],
-      },
-      'coverage-analysis': {
-        found: `${coverage.uncovered} critical ${coverage.uncovered === 1 ? 'element' : 'elements'} with nothing over them`,
-        headline: `This pack evidences one control at ${periodLabel(at)}. It says nothing about the ${coverage.uncovered} critical elements nothing is watching.`,
-        rows: gaps,
+            ? `nothing to assemble, and ${coverage.uncovered} critical ${coverage.uncovered === 1 ? 'element' : 'elements'} with nothing over them`
+            : `${assembly.runs.length} runs — ${assembly.passed} passed, ${assembly.deviated} deviated, ${assembly.notRun} could not run — and ${coverage.uncovered} critical ${coverage.uncovered === 1 ? 'element' : 'elements'} with nothing over them`,
+        headline: `${assembly?.says === undefined ? `Nothing ran under this control at ${periodLabel(at)}, so there is no pack to assemble.` : assembly.says} It evidences one control at ${periodLabel(at)}, and says nothing about the ${coverage.uncovered} critical elements nothing is watching.`,
+        rows: assembly === null ? gaps : [...runs, signOff, ...gaps],
       },
     }
   },

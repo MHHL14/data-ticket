@@ -33,14 +33,14 @@ export const touchpoints: Touchpoint[] = [
     need: 'Which delivery agreements authorise a register at all, and whether one of them still names a register whose registration was withdrawn.',
   },
   {
-    capabilityId: 'coverage-analysis',
+    capabilityId: 'smart-control-framework',
     blockId: 'sourcing',
     triggerId: 'prove',
     place: 'sourcing-view:gaps',
     need: 'How many attributes are modelled and agreed with no register of record behind them at all.',
   },
   {
-    capabilityId: 'delivery-monitoring',
+    capabilityId: 'sourcing-agreement-consistency',
     blockId: 'sourcing',
     triggerId: 'run',
     place: 'sourcing-view:delivery',

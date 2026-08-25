@@ -119,8 +119,8 @@ export type ProposalEffect =
    *
    * Keyed by the category rather than by a rule id, because the rule does not
    * exist yet — that is the whole point of drafting it. The category is what
-   * makes two drafts distinguishable, what the coverage analysis counts by, and
-   * what stops one decision settling five checks at once.
+   * makes two drafts distinguishable, what coverage is counted by, and what
+   * stops one decision settling five checks at once.
    */
   | { kind: 'settle-check'; attributeId: string; category: string }
 

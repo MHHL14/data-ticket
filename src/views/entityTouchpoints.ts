@@ -19,11 +19,11 @@ import type { Touchpoint } from '../model/types'
 
 export const touchpoints: Touchpoint[] = [
   {
-    capabilityId: 'structured-delivery-agreements',
+    capabilityId: 'sourcing-agreement-consistency',
     blockId: 'sourcing',
     triggerId: 'explore',
     place: 'entity-drawer:meaning',
-    need: 'What this entity signed up to send, as data rather than as a signed document with amendment letters attached to it — today the scope of a delivery is read by opening a contract.',
+    need: 'What this entity signed up to send, read out of the delivery agreement, the authorised source list and the feed definition at once — today the scope of a delivery is read by opening a contract and hoping every amendment letter is still attached to it.',
   },
   {
     capabilityId: 'sourcing-agreement-consistency',
@@ -40,7 +40,7 @@ export const touchpoints: Touchpoint[] = [
     need: 'Whether what this entity sends, and how far back it goes, is enough to build the thing somebody is asking for — the question a model team asks before a development sample is drawn.',
   },
   {
-    capabilityId: 'delivery-monitoring',
+    capabilityId: 'sourcing-agreement-consistency',
     blockId: 'sourcing',
     triggerId: 'run',
     place: 'entity-drawer:history',

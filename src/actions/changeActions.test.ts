@@ -395,7 +395,7 @@ describe('propose the mapping', () => {
 
     expect(action.runs.agents.map((agent) => agent.capabilityId)).toEqual([
       'pdm-functional-mapping',
-      'semantic-bridge',
+      'lineage-qa',
     ])
     for (const agent of action.runs.agents) expect(outcome[agent.capabilityId]!.rows.length).toBeGreaterThan(0)
   })
@@ -467,7 +467,7 @@ describe('propose DQ requirements', () => {
 
     expect(action.runs.agents.map((agent) => agent.capabilityId)).toEqual([
       'control-quality-requirements',
-      'coverage-analysis',
+      'smart-control-framework',
     ])
     expect(outcome['control-quality-requirements']!.rows.length).toBeGreaterThan(0)
     expect(outcome['control-quality-requirements']!.rows.every((row) => row.says.trim() !== '')).toBe(true)
@@ -475,7 +475,7 @@ describe('propose DQ requirements', () => {
 
   test('and says what already stands over it, so nothing is drafted twice', () => {
     const { outcome } = work('propose-dq-requirements', { attribute: 'default-status' })
-    expect(outcome['coverage-analysis']!.found.trim()).not.toBe('')
+    expect(outcome['smart-control-framework']!.found.trim()).not.toBe('')
   })
 
   /**

@@ -1,4 +1,4 @@
-import { WRITE_BACK, ladder, rungByNumber } from './agentLadder'
+import { RETRIEVE, WRITE_BACK, ladder, rungByNumber } from './agentLadder'
 import { capabilities } from './capabilities'
 import { touchpointCount } from './touchpoints'
 
@@ -50,19 +50,41 @@ describe('the agent ladder', () => {
   })
 
   /**
-   * The claim the ladder exists to make without anybody saying it: the bottom
-   * two rungs are where most of the value is, and they are also the cheapest
-   * and the safest. Counted rather than asserted in prose, on the one figure
-   * in this model that is a fact — the places the screens declare.
+   * The claim the ladder exists to make without anybody saying it: retrieving —
+   * the rung where nothing is proposed, nothing is drafted and nothing is
+   * changed — is where more of what this environment needs sits than on any
+   * other rung, and it is also the cheapest to build and the one a supervisor
+   * asks fewest questions about. Counted rather than asserted in prose, on the
+   * one figure in this model that is a fact: the places the screens declare.
+   *
+   * IT USED TO READ *THE BOTTOM TWO RUNGS CARRY MOST OF IT*, AND THE SELECTION
+   * IS WHY IT DOES NOT.
+   *
+   * Coverage analysis compared and did nothing else — set arithmetic over
+   * registers the bank already keeps, needed in seven places. Delivery
+   * monitoring compared and did nothing else, in four more. Their owners
+   * folded both into capabilities that also *draft*: a control framework that
+   * writes an evidence pack a supervisor reads, and an agreement agent that
+   * writes a change through three documents. A capability is filed at the
+   * deepest rung it reaches, so eleven places moved up the ladder in two
+   * decisions that were not about risk at all, and the bottom two rungs came
+   * out one place short of half.
+   *
+   * The honest repair is to pin the claim that survived rather than to loosen
+   * the comparison until the old sentence passes — and certainly rather than
+   * to file either capability at its shallower half, which is what the ladder
+   * exists to stop anybody doing. Retrieving still carries more than any other
+   * rung, by a wide margin, and that is the sentence a room needs.
    */
-  test('most of what the environment needs sits on the two lowest rungs', () => {
+  test('more of what the environment needs sits on the rung that changes nothing than on any other', () => {
     const places = (rung: number) =>
       capabilities
         .filter((capability) => capability.rung === rung)
         .reduce((total, capability) => total + touchpointCount(capability.id), 0)
 
-    const declared = capabilities.reduce((total, capability) => total + touchpointCount(capability.id), 0)
-    expect(places(1) + places(2)).toBeGreaterThan(declared / 2)
+    const others = ladder.filter((entry) => entry.rung !== RETRIEVE).map((entry) => places(entry.rung))
+
+    expect(places(RETRIEVE)).toBeGreaterThan(Math.max(...others))
   })
 
   /**

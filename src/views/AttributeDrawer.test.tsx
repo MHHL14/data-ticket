@@ -182,9 +182,9 @@ describe('AttributeDrawer', () => {
     render(<AttributeDrawer attributeId="default-status" period="2026-06" onClose={() => {}} />)
     expect(screen.getByTestId('produced-by-meaning')).toHaveTextContent(capabilityById('frim-bldm-proposal').name)
     expect(screen.getByTestId('produced-by-sourcing')).toHaveTextContent(capabilityById('availability-readiness').name)
-    expect(screen.getByTestId('produced-by-build')).toHaveTextContent(capabilityById('semantic-bridge').name)
+    expect(screen.getByTestId('produced-by-build')).toHaveTextContent(capabilityById('lineage-qa').name)
     expect(screen.getByTestId('produced-by-assurance')).toHaveTextContent(
-      capabilityById('control-evidence-assembly').name,
+      capabilityById('smart-control-framework').name,
     )
   })
 

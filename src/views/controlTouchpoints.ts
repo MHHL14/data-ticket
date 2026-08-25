@@ -19,7 +19,7 @@ import type { Touchpoint } from '../model/types'
 
 export const touchpoints: Touchpoint[] = [
   {
-    capabilityId: 'control-evidence-assembly',
+    capabilityId: 'smart-control-framework',
     blockId: 'quality',
     triggerId: 'prove',
     place: 'control-drawer:assurance',

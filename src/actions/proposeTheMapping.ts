@@ -56,7 +56,7 @@ export const proposeTheMapping: ActionRun = {
         'No attribute in this estate carries that id, so there is no physical model to map it into. An address can outlive the thing it pointed at.',
     },
     {
-      capabilityId: 'semantic-bridge',
+      capabilityId: 'lineage-qa',
       reads: 'the transformation logic and the lexicon term behind the attribute',
       doing: 'reading each step and putting it into ordinary words',
       title: 'What the steps actually do, in plain words',
@@ -135,7 +135,7 @@ export const proposeTheMapping: ActionRun = {
             },
           ]
 
-    /* ------------------------------------------------ the semantic bridge */
+    /* ------------------------------ what the steps in between actually do */
 
     const steps: ResultRow[] = build.chain.steps.map((step) => ({
       id: `step:${step.id}`,
@@ -171,7 +171,7 @@ export const proposeTheMapping: ActionRun = {
             : `${attribute.name} maps into ${build.product.name}${term === null ? '' : `, under the lexicon term ${term.name.toLowerCase()}`}.`,
         rows: landing,
       },
-      'semantic-bridge': {
+      'lineage-qa': {
         found:
           steps.length === 0
             ? 'no chain to read'

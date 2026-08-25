@@ -1,5 +1,5 @@
 import { blocks } from '../model/blocks'
-import { capabilities, unownedCapabilities } from '../model/capabilities'
+import { capabilities, capabilityById, unownedCapabilities } from '../model/capabilities'
 import { initiatives } from '../model/initiatives'
 import { touchpointCount } from '../model/touchpoints'
 import {
@@ -39,8 +39,9 @@ describe('initiativeSummaries', () => {
    * AND THEN IT WENT THE SAME WAY A THIRD TIME, WHICH IS THE POINT.
    *
    * The catalogue was cut from thirty entries to twenty use cases and five
-   * shared preconditions, and after the cut every one of the twenty is declared
-   * somewhere. Nothing an owner carries stands at zero any more. The assertion
+   * shared preconditions, and then to the thirteen and six the owners actually
+   * selected. After both cuts every one of the thirteen is declared somewhere.
+   * Nothing an owner carries stands at zero any more. The assertion
    * that *owned* work is still undeclared could only be satisfied by putting a
    * capability back or by taking a declaration away, and both would be the
    * catalogue lying to keep a test green.
@@ -107,9 +108,11 @@ describe('blocksNoInitiativeCovers', () => {
  * The crossings are the reason this screen is worth building, and they have to
  * be *found* rather than listed. Two were written down in the owner
  * conversations of August 2026; a list would have carried exactly those two
- * forever. Derived, the same rules turn up four more that nobody recorded —
- * including one the brief for this work names as the interesting case: the
- * snapshot store belongs to nobody, and two initiatives are waiting on it.
+ * forever, and one of the two did not survive the selection — what it rested
+ * on is not being built by anybody, which is a hole rather than a crossing.
+ * Derived, the same rules go on turning up several nobody recorded, including
+ * the case the brief for this work names: a register that belongs to no
+ * initiative with two initiatives waiting on it.
  */
 describe('what the rules find beyond what was written down', () => {
   /**
@@ -170,31 +173,64 @@ describe('crossingsOfPlace', () => {
 })
 
 describe('crossingsOfSequence', () => {
-  test('finds the recorded one — a capability resting on another initiative’s work', () => {
-    const impact = crossingsOfSequence().find((crossing) => crossing.dependencyId === 'impact-analysis')
+  /**
+   * THE RECORDED ONE IS NOT HERE ANY MORE, AND THAT IS THE ASSERTION.
+   *
+   * The owners recorded one crossing of sequence in August: the impact of a
+   * sourcing change rested on the lineage initiative's impact analysis, so the
+   * sourcing owner could not deliver her own use case alone. Impact analysis
+   * was not selected. The rule finds nothing here now — correctly, because
+   * there is no second initiative on the far end of it — and what the
+   * capability actually waits on is recorded where the consequence is felt, on
+   * the capability, as an unbuilt dependency.
+   *
+   * Asserted rather than deleted, because the tempting repair is to give that
+   * agent a dependency on the lineage MVP so the crossing comes back. The MVP
+   * answers questions and does not compute a blast radius; the crossing would
+   * be a screen offering a room somebody to go and talk to who cannot help.
+   */
+  test('the crossing the owners recorded is gone, because what it waited on is nobody’s work now', () => {
+    const waiting = crossingsOfSequence().flatMap((crossing) => crossing.waiting.map((entry) => entry.capabilityId))
+    expect(waiting).not.toContain('impact-of-sourcing-change')
 
-    expect(impact).toBeDefined()
-    expect(impact!.ownedBy).toEqual(['lineage'])
-    expect(impact!.waiting.map((entry) => entry.capabilityId)).toEqual(['impact-of-sourcing-change'])
+    expect(capabilityById('impact-of-sourcing-change').unbuiltDependencies).toHaveLength(1)
+
+    /*
+      And nothing here points at a capability that is not there. The tempting
+      way to write the line above is to name the dependency that left the
+      catalogue and assert it is absent — which puts a dead id back in the
+      source tree, where `capabilities.test.ts` scans for exactly that. Every
+      id this list produces has to resolve, which is the same claim made
+      without naming a ghost.
+    */
+    for (const crossing of crossingsOfSequence()) {
+      expect(() => capabilityById(crossing.dependencyId)).not.toThrow()
+    }
   })
 
   /**
    * The one that is recorded nowhere. It only appears because the rule was
-   * written rather than the answers, and it is the sharpest of the three: two
+   * written rather than the answers, and it is the sharpest of them: two
    * initiatives are waiting on something that belongs to no initiative at all.
+   *
+   * It used to be the snapshot store, and the selection moved it. The
+   * reconciliation agent went to the control owners, so both of the snapshot
+   * store's dependants now sit under one initiative — while the policy index
+   * arrived underneath two agents of one owner and one of another, which is
+   * the same finding on a register nobody had heard of a month ago.
    */
   test('finds the unrecorded one — two initiatives waiting on work nobody owns', () => {
-    const snapshot = crossingsOfSequence().find((crossing) => crossing.dependencyId === 'snapshot-store')
+    const index = crossingsOfSequence().find((crossing) => crossing.dependencyId === 'structured-policy-index')
 
-    expect(snapshot).toBeDefined()
-    expect(snapshot!.ownedBy).toEqual([])
-    expect(new Set(snapshot!.waiting.map((entry) => entry.initiativeId)).size).toBe(2)
+    expect(index).toBeDefined()
+    expect(index!.ownedBy).toEqual([])
+    expect(new Set(index!.waiting.map((entry) => entry.initiativeId)).size).toBe(2)
   })
 
-  test('the third one is not one of the two anybody wrote down', () => {
-    const snapshot = crossingsOfSequence().find((crossing) => crossing.dependencyId === 'snapshot-store')!
+  test('and it is not one anybody wrote down', () => {
+    const index = crossingsOfSequence().find((crossing) => crossing.dependencyId === 'structured-policy-index')!
 
-    expect(snapshot.recorded).toBe(false)
+    expect(index.recorded).toBe(false)
   })
 
   test('a dependency is grouped once, however many initiatives are waiting on it', () => {

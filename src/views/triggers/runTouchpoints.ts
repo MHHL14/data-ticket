@@ -23,21 +23,21 @@ import type { Touchpoint } from '../../model/types'
  */
 export const touchpoints: Touchpoint[] = [
   {
-    capabilityId: 'delivery-monitoring',
+    capabilityId: 'sourcing-agreement-consistency',
     blockId: 'sourcing',
     triggerId: 'run',
     place: 'run-view:arrivals',
     need: 'Whether what was promised actually turned up, and on which day — noticed by the system rather than by whoever happens to open the file, which is what makes a late delivery a warning instead of a post-mortem.',
   },
   {
-    capabilityId: 'impact-analysis',
+    capabilityId: 'impact-of-sourcing-change',
     blockId: 'integration',
     triggerId: 'run',
     place: 'run-view:report',
     need: 'Which reports a run that missed the close actually cost, so that the month can be answered from the consumer’s side rather than from the batch log — the question a reporting owner asks and nobody can answer without tracing it by hand.',
   },
   {
-    capabilityId: 'anomaly-detection',
+    capabilityId: 'dq-monitoring',
     blockId: 'quality',
     triggerId: 'run',
     place: 'run-view:deviation',

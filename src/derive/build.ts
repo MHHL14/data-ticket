@@ -248,8 +248,10 @@ export function productsFeedingNoDataSet(period: Period): DataProduct[] {
  * action, so what it proposes is borrowed from its neighbours: where a datum
  * should land is the translation initiative's mapping agent, and what the steps
  * between the register and the product actually do is the lineage initiative's
- * semantic bridge. The block is served by the people either side of it, which
- * is the finding the environment exists to make about it.
+ * Q&A agent — which reads a step out in ordinary words as well as walking the
+ * chain, because the capability that did only the first of those was not
+ * selected. The block is served by the people either side of it, which is the
+ * finding the environment exists to make about it.
  *
  * **Two states propose and the third does not.** A datum nothing publishes is a
  * mapping to make. A datum that lands somewhere through a chain nobody wrote

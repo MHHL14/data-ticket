@@ -519,7 +519,7 @@ export function ArchitectureView({ view, onChange }: { view: ViewState; onChange
 
         {/*
           The one filter that currently removes nothing, saying so itself. Not
-          one of the twenty-five exists, so "only what still has to be built" is
+          one of the nineteen exists, so "only what still has to be built" is
           the whole catalogue — which is the finding rather than a broken
           control, and a reader who ticks it and sees no change deserves the
           reason rather than a shrug.

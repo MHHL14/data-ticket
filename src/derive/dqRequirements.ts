@@ -258,7 +258,7 @@ function counterfactualFor(
 
   return {
     hinges: `Nothing checks whether ${attribute.name} arrives for every row in scope as at ${periodLabel(period)}.`,
-    otherwise: `Had a completeness check already been written, nothing would be drafted here at all and the coverage analysis would count this element as guarded on that count — which is the answer this question is happiest to give.`,
+    otherwise: `Had a completeness check already been written, nothing would be drafted here at all and this element would count as guarded on that count — which is the answer this question is happiest to give.`,
     turnsOn: lineageNodeId('attribute', attribute.id),
   }
 }
@@ -286,7 +286,7 @@ function standingOver(attributeId: string, period: Period): string {
  * One proposal per check this datum still wants, in the order they are drafted.
  *
  * One per category and never one for the lot, because a category is what the
- * coverage analysis counts by and what a control owner signs: a single
+ * control framework counts coverage by and what a control owner signs: a single
  * proposal covering five checks would be a decision nobody could take
  * partially, which is exactly what a person reviewing a drafted regime does.
  */

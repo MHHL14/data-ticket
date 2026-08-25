@@ -319,7 +319,18 @@ export function ObjectList<Row>({
             {caption.body}
           </p>
         ))}
-        {note !== undefined && note !== null && <p className="list__filtered">{note}</p>}
+        {/*
+          Named for a test to reach, because what a list says about itself
+          under its own caption is content rather than chrome — the "what can
+          be started" sentence on the investment list is counted from the
+          model, and a count with nothing pinning it is a sentence that stops
+          being true quietly.
+        */}
+        {note !== undefined && note !== null && (
+          <p className="list__filtered" data-testid="object-note">
+            {note}
+          </p>
+        )}
 
         {/*
           THE WAY OUT INTO SOMEBODY'S OWN WEEK.

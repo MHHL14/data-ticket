@@ -33,7 +33,7 @@ export const touchpoints: Touchpoint[] = [
     need: 'Which entities are authorised to deliver against this register, read out of the authorised source lists rather than by opening six signed documents.',
   },
   {
-    capabilityId: 'coverage-analysis',
+    capabilityId: 'smart-control-framework',
     blockId: 'quality',
     triggerId: 'prove',
     place: 'source-drawer:assurance',

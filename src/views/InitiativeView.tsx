@@ -27,8 +27,8 @@ import { Export } from '../ui/Export'
  *
  * *The block nobody covers.* One of the four is no initiative's home.
  *
- * *The capabilities nobody owns.* Five of them, and they are the shared
- * preconditions rather than five use cases somebody forgot — which is why
+ * *The capabilities nobody owns.* Six of them, and they are the shared
+ * preconditions rather than six use cases somebody forgot — which is why
  * nobody has been made responsible: none of them delivers anything on its own.
  *
  * *The crossings.* Derived rather than listed — see `derive/initiatives.ts` for

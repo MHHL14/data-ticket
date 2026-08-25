@@ -184,7 +184,7 @@ describe('each action returns from the derivation that already answers it', () =
     const coverage = estate.coverageForAttribute('default-status', AT)
 
     expect(coverage.length).toBeGreaterThan(0)
-    expect(outcome['coverage-analysis']!.rows.length).toBeGreaterThan(0)
+    expect(outcome['smart-control-framework']!.rows.length).toBeGreaterThan(0)
   })
 
   test('the definition as it stood is the wording the term model holds for that month', () => {
@@ -209,7 +209,7 @@ describe('each action returns from the derivation that already answers it', () =
     const build = estate.buildFor('default-status', '2024-06')
 
     for (const step of build.chain.steps) {
-      expect(outcome['regulatory-lineage']!.rows.map((row) => row.id)).toContain(`step:${step.id}`)
+      expect(outcome['lineage-qa']!.rows.map((row) => row.id)).toContain(`step:${step.id}`)
     }
   })
 

@@ -236,7 +236,7 @@ describe('the seven stages, plus export', () => {
     expect(question).toHaveTextContent(FIVE_SUB_QUESTIONS.question)
     expect(question).toHaveTextContent('Intake agent')
     expect(question).toHaveTextContent('FRIM & BLDM agent')
-    expect(question).toHaveTextContent('Availability & Readiness agent')
+    expect(question).toHaveTextContent('Availability & readiness agent')
   })
 
   test('all eight render once the work has been done', async () => {
@@ -418,7 +418,7 @@ describe('the agents run visibly, and audibly', () => {
     expect(live).toHaveTextContent('Intake agent')
     expect(live).toHaveTextContent('two requirements')
     expect(live).toHaveTextContent('FRIM & BLDM agent')
-    expect(live).toHaveTextContent('Availability & Readiness agent')
+    expect(live).toHaveTextContent('Availability & readiness agent')
   })
 
   test('and the run says how many agents are working before any of them has finished', async () => {
@@ -454,7 +454,7 @@ describe('an action the shell has never seen', () => {
     const block = await screen.findByTestId('result-block-pdm-functional-mapping')
     expect(block).toHaveTextContent('Where it would land')
     /* The block is attributable to the agent that produced it. */
-    expect(block).toHaveTextContent('PDM functional mapping')
+    expect(block).toHaveTextContent('PDM functional mapping agent')
 
     /* The conflict, inline and dated, with the reports that stop reconciling. */
     expect(block).toHaveTextContent('It is already read two ways.')

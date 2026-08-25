@@ -19,14 +19,14 @@ import type { Touchpoint } from '../model/types'
 
 export const touchpoints: Touchpoint[] = [
   {
-    capabilityId: 'anomaly-detection',
+    capabilityId: 'dq-monitoring',
     blockId: 'quality',
     triggerId: 'run',
     place: 'quality-view:period',
     need: 'The movement in a figure that no rule was ever written for, which a catalogue of checks cannot find by construction.',
   },
   {
-    capabilityId: 'coverage-analysis',
+    capabilityId: 'smart-control-framework',
     blockId: 'quality',
     triggerId: 'prove',
     place: 'quality-view:coverage',

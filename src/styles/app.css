@@ -1074,6 +1074,18 @@
   color: var(--text-body);
 }
 
+/* And the other kind of thing in the way, which is not in the way for a wave
+   but for good: something the owners did not select. It stacks under whatever
+   is merely scheduled ahead of the row rather than running on beside it,
+   because the two are different claims and a reader scanning this column must
+   not read them as one list. Not tinted and not a tag — it is a fact about the
+   selection, and dressing it as an alarm answers a question that belongs to
+   the room. */
+.blocked--unbuilt {
+  display: block;
+  margin-top: var(--space-2xs);
+}
+
 /* ====================================================================== TAGS
    Status reads as a pill — the one rounded element this system allows. The
    "to build" marker is deliberately not one: square and dashed, because it
@@ -1315,6 +1327,17 @@
   font-size: var(--fs-body-sm);
   color: var(--text-body);
   margin-top: var(--space-xs);
+}
+
+/* What an absence costs, under the name of the thing that is absent. A block
+   rather than an inline run, because it is a sentence and not a label: the
+   name answers *what is missing* in three words and this answers *and then
+   what*, which is the half a reader is owed and the half a risk register
+   leaves out. */
+.callout__cost {
+  display: block;
+  color: var(--text-body);
+  margin-top: var(--space-2xs);
 }
 
 .callout__requires {

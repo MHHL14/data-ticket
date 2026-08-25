@@ -13,8 +13,14 @@ import type { Touchpoint } from '../../model/types'
  * on, and three of the four cannot be answered today at all: the chain is
  * walkable only by somebody who can read a lineage graph, the pack is assembled
  * by hand or not at all, and reproducing a close needs a snapshot of it that
- * nobody has ever taken. The fourth — coverage — is the cheapest real win in the
- * whole catalogue, and the contrast between them is the argument.
+ * nobody has ever taken. The fourth — what nothing is watching — is set
+ * arithmetic over registers the bank already keeps, and the contrast between
+ * that and the other three is the argument.
+ *
+ * Two of these places name the Smart Control Framework, and they are not a
+ * repetition. One asks for the pack behind a sign-off and the other asks what
+ * that pack is silent about; the owners put both halves in one capability
+ * precisely because a programme reading them as two funds the first.
  *
  * Each entry names the block whose *question* is asked rather than the screen
  * the pixels are on.
@@ -28,14 +34,14 @@ export const touchpoints: Touchpoint[] = [
     need: 'Where a figure came from, answered in ordinary language rather than as a graph — so the question stops needing somebody who can read one, which today is the constraint rather than the data.',
   },
   {
-    capabilityId: 'regulatory-lineage',
+    capabilityId: 'structured-policy-index',
     blockId: 'requirements',
     triggerId: 'prove',
     place: 'prove-view:origin-article',
-    need: 'The other half of the chain, and the half nothing in this estate holds: from the figure back to the article of regulation that requires it, so that a supervisor’s question about a clause can be answered with a path rather than a person’s memory.',
+    need: 'The other half of the chain, and the half nothing in this estate holds: the clause of regulation a figure is required by, quoted with a reference somebody can look up. While the policy library is a shelf of documents, the far end of that chain is a person’s memory of which article it was.',
   },
   {
-    capabilityId: 'control-evidence-assembly',
+    capabilityId: 'smart-control-framework',
     blockId: 'quality',
     triggerId: 'prove',
     place: 'prove-view:pack',
@@ -49,11 +55,11 @@ export const touchpoints: Touchpoint[] = [
     need: 'Somewhere for an assembled pack to live once it exists. Assembling it a second time from scratch because nobody could find the first one is the cost that never appears in anybody’s estimate.',
   },
   {
-    capabilityId: 'coverage-analysis',
+    capabilityId: 'smart-control-framework',
     blockId: 'quality',
     triggerId: 'prove',
     place: 'prove-view:coverage',
-    need: 'Which critical elements have no control standing over them and where controls stack up on the same element — set arithmetic over registers the bank already has, and the cheapest real win in the catalogue.',
+    need: 'Which critical elements have no control standing over them and where controls stack up on the same element — set arithmetic over registers the bank already has, and the half of this capability that costs least and finds most.',
   },
   {
     capabilityId: 'snapshot-store',

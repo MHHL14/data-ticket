@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ToBeBuiltView } from './ToBeBuiltView'
 import { DEFAULT_VIEW } from '../routes'
-import { capabilitiesToBuild, unownedCapabilities } from '../model/capabilities'
+import { capabilitiesOnUnbuiltGround, capabilitiesToBuild, unownedCapabilities } from '../model/capabilities'
 import { touchpoints } from '../model/touchpoints'
 import { byRung, rankedToBuild } from '../derive/investment'
 import { WRITE_BACK, ladder } from '../model/agentLadder'
@@ -116,6 +116,53 @@ describe('ToBeBuiltView', () => {
   })
 
   /**
+   * TWO KINDS OF THING IN THE WAY, AND THE COLUMN HAS TO KEEP THEM APART.
+   *
+   * A capability scheduled in the same wave is in the way for a few months and
+   * there is somebody to ask about it. A capability the owners did not select
+   * is in the way permanently and there is nobody. Printed as one list they
+   * read as the same sentence, and the second — which is what the August
+   * selection cost — would be taken for a scheduling matter and stop being
+   * mentioned.
+   */
+  test('a row standing on something nobody selected names it and says nobody is building it', () => {
+    render(<ToBeBuiltView view={view} onChange={() => {}} />)
+    const rows = within(investmentTable()).getAllByRole('row').slice(1)
+    const row = rows.find((candidate) => candidate.textContent?.includes('Sourcing agreement (DSA) agent'))!
+
+    expect(within(row).getByTestId('unbuilt')).toHaveTextContent('Machine-readable sourcing agreements')
+    expect(row).toHaveTextContent(/nobody is building it/i)
+  })
+
+  test('a row with nothing ahead of it and nothing missing says exactly that', () => {
+    render(<ToBeBuiltView view={view} onChange={() => {}} />)
+    const rows = within(investmentTable()).getAllByRole('row').slice(1)
+    const row = rows.find((candidate) => candidate.textContent?.includes('Provenance log'))!
+
+    expect(row).toHaveTextContent(/nothing ahead of it/i)
+    expect(within(row).queryByTestId('unbuilt')).not.toBeInTheDocument()
+  })
+
+  /**
+   * Said once at the top as well, counted, so that a reader who never scrolls
+   * to those two rows still meets what the selection cost. Counted rather than
+   * written down: the day one of the missing two goes back on the list, the
+   * sentence has to stop saying two on its own.
+   */
+  test('the note counts what rests on something nobody selected, rather than stating it', () => {
+    render(<ToBeBuiltView view={view} onChange={() => {}} />)
+    const standing = capabilitiesOnUnbuiltGround()
+
+    expect(standing.length).toBeGreaterThan(0)
+    for (const capability of standing) {
+      expect(screen.getByTestId('object-note')).toHaveTextContent(capability.name)
+      for (const missing of capability.unbuiltDependencies) {
+        expect(screen.getByTestId('object-note')).toHaveTextContent(missing.name)
+      }
+    }
+  })
+
+  /**
    * The count is the order. The wave answers a different question — what can
    * be started — and it travels as a column rather than as the sort, so the
    * first question a management team asks is the one the screen answers first.
@@ -125,7 +172,7 @@ describe('ToBeBuiltView', () => {
     const rows = within(investmentTable()).getAllByRole('row').slice(1)
     const first = rankedToBuild()[0]!
 
-    expect(rows[0]).toHaveTextContent('Coverage analysis')
+    expect(rows[0]).toHaveTextContent('Smart Control Framework')
     expect(within(rows[0]!).getByTestId('places')).toHaveTextContent(String(first.places))
     expect(first.wave).toBeGreaterThan(1)
   })
@@ -185,9 +232,10 @@ describe('the agent ladder in the investment view', () => {
   })
 
   /**
-   * Where the value is, counted rather than claimed. The bottom two rungs
-   * carry more of the declared need than the four above them put together,
-   * and the screen prints the figures instead of the sentence.
+   * Where the value is, counted rather than claimed. The bottom rung carries
+   * more of the declared need than any other, and the screen prints the
+   * figures instead of the sentence — which is what let that claim change
+   * shape after the owners' selection without a word of copy being edited.
    */
   test('each rung carries its counted share of the places, so nobody has to assert where the value is', () => {
     render(<ToBeBuiltView view={view} onChange={() => {}} />)

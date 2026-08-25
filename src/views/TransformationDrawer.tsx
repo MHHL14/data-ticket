@@ -29,12 +29,15 @@ import { Assurance } from './Assurance'
 /**
  * One, and only on the section that genuinely cannot answer.
  *
- * The **semantic bridge** reads what a transformation actually does to the
+ * The **lineage Q&A agent** reads what a transformation actually does to the
  * data and says what it means in business terms. That is the half of lineage
  * the bank does not have: the technical half — which job read which table — is
  * largely mapped, and it is precisely what makes the missing half so easy to
  * overlook, because the graph looks complete until somebody asks what a step
- * means.
+ * means. A capability that did only this used to be declared here; the owners
+ * did not select one, and the question is the Q&A agent's own — an answer to
+ * *what happens to it on the way* that could not read a step would be a
+ * technical graph with a friendly sentence in front of it.
  *
  * The other three sections declare nothing. Where a step runs, since when, for
  * which entities and what it publishes into are all modelled here, and a

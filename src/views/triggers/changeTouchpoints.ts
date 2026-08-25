@@ -35,11 +35,21 @@ export const touchpoints: Touchpoint[] = [
     need: 'Whether the reading this report applies to a term is one the bank already holds, and which other reports stop reconciling if it is not — the answer nobody gets until two returns disagree in production.',
   },
   {
-    capabilityId: 'semantic-bridge',
-    blockId: 'requirements',
+    /*
+      A Sourcing question drawn on a Change screen, and it changed hands with
+      the selection. It used to name a semantic bridge, on the reading that
+      "does another domain already have this concept" is a question about
+      meaning. That capability was not selected, and the re-reading is the
+      better one anyway: this is the third place the availability agent asks
+      its single question — is it modelled here, is the data here, and only
+      when neither, has another domain already done it — so it is asked where
+      the answer lives, which is Sourcing.
+    */
+    capabilityId: 'availability-readiness',
+    blockId: 'sourcing',
     triggerId: 'change',
     place: 'new-use-case:cross-domain',
-    need: 'Whether another domain already defines the same concept under a different name. The models of the other domains cannot be read from here at all, which is why a new term can never be confirmed to be new.',
+    need: 'Whether another domain already holds the same concept under a different name. The models of the other domains cannot be read from here at all, which is why a new term can never be confirmed to be new and why the answer to “do we have this” stops at this domain’s own walls.',
   },
   {
     capabilityId: 'availability-readiness',
@@ -86,13 +96,18 @@ export const touchpoints: Touchpoint[] = [
   /*
     The delta's question is the same walk read for its complement: trace forward
     from what is changing, and everything the trace does *not* reach is what
-    does not have to be redone. Declaring the impact walk here rather than a
-    capability of its own is the honest attribution — a second entry for "the
-    inverse of impact analysis" would be the catalogue inflating on a
-    distinction that is not one.
+    does not have to be redone.
+
+    It names the sourcing impact agent, which is the only forward walk the
+    owners selected — and naming it here is the honest attribution rather than
+    a comfortable one. That agent is itself standing on impact analysis, which
+    was not selected, so this place declares a need against a capability whose
+    own foundation is missing. Declaring it anyway is the point: a place that
+    quietly stopped asking because nothing left could answer it would take the
+    consequence of the selection off the only screen that counts consequences.
   */
   {
-    capabilityId: 'impact-analysis',
+    capabilityId: 'impact-of-sourcing-change',
     blockId: 'requirements',
     triggerId: 'change',
     place: 'change-view:delta',

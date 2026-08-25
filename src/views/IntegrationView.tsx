@@ -248,11 +248,12 @@ function ProductsTab({ view, onChange, tabs, query }: TabProps) {
               delivery’s lead time is made. <strong>{needed.length} capabilities</strong> would land here on what the
               screens have declared so far.{' '}
               {/*
-                The sharper half of the finding, and it moved when the
-                catalogue was cut to twenty use cases and five preconditions.
-                This block used to be the home of two capabilities nobody
+                The sharper half of the finding, and it has moved twice — once
+                when the catalogue was cut to twenty use cases and five
+                preconditions, and again when the owners selected thirteen and
+                six. This block used to be the home of two capabilities nobody
                 owned, which is how it came to be uncovered. Neither survived
-                the cut as an unowned entry, and what is left is a stronger
+                either cut as an unowned entry, and what is left is a stronger
                 statement rather than a weaker one: every question asked here
                 is answered by an agent belonging to somebody whose own block
                 is elsewhere. The block has no work of its own — it is served

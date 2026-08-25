@@ -47,14 +47,14 @@ export const touchpoints: Touchpoint[] = [
     need: 'Whether what arrives is enough to build on, and which entity that verdict was decided on.',
   },
   {
-    capabilityId: 'semantic-bridge',
+    capabilityId: 'lineage-qa',
     blockId: 'integration',
     triggerId: 'explore',
     place: 'attribute-drawer:build',
     need: 'What the calculation behind a computed figure actually does, in words somebody who does not read transformation code can check.',
   },
   {
-    capabilityId: 'control-evidence-assembly',
+    capabilityId: 'smart-control-framework',
     blockId: 'quality',
     triggerId: 'prove',
     place: 'attribute-drawer:assurance',

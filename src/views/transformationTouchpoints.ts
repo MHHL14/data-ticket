@@ -19,7 +19,7 @@ import type { Touchpoint } from '../model/types'
 
 export const touchpoints: Touchpoint[] = [
   {
-    capabilityId: 'semantic-bridge',
+    capabilityId: 'lineage-qa',
     blockId: 'integration',
     triggerId: 'explore',
     place: 'transformation-drawer:meaning',

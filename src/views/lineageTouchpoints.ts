@@ -19,14 +19,14 @@ import type { Touchpoint } from '../model/types'
 
 export const touchpoints: Touchpoint[] = [
   {
-    capabilityId: 'regulatory-lineage',
+    capabilityId: 'lineage-qa',
     blockId: 'quality',
     triggerId: 'prove',
     place: 'lineage-view:upstream',
-    need: 'The chain from a reported figure back to the register it originated in, in a form somebody can hand to an examiner.',
+    need: 'The chain from a reported figure back to the register it originated in, read out in a form somebody can hand to an examiner rather than a graph somebody has to be able to read.',
   },
   {
-    capabilityId: 'impact-analysis',
+    capabilityId: 'impact-of-sourcing-change',
     blockId: 'quality',
     triggerId: 'change',
     place: 'lineage-view:downstream',

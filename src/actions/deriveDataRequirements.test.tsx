@@ -63,7 +63,7 @@ describe('a person states a demand and four agents answer it', () => {
     expect(screen.getByTestId('action-derive-data-requirements')).toBeInTheDocument()
     expect(screen.getByTestId('action-stage-question')).toHaveTextContent('A new reporting demand is arriving')
     /* The four are named before anything is asked of the person. */
-    for (const agent of ['Intake agent', 'FRIM & BLDM agent', 'DQ requirements from definition', 'Availability & Readiness agent']) {
+    for (const agent of ['Intake agent', 'FRIM & BLDM agent', 'Data Quality Generator', 'Availability & readiness agent']) {
       expect(screen.getByTestId('action-stage-question')).toHaveTextContent(agent)
     }
   })
@@ -87,10 +87,10 @@ describe('a person states a demand and four agents answer it', () => {
     expect(frim).toHaveTextContent('FRIM & BLDM agent')
 
     const quality = await screen.findByTestId('result-block-control-quality-requirements', undefined, SETTLED)
-    expect(quality).toHaveTextContent('DQ requirements from definition')
+    expect(quality).toHaveTextContent('Data Quality Generator')
 
     const availability = await screen.findByTestId('result-block-availability-readiness', undefined, SETTLED)
-    expect(availability).toHaveTextContent('Availability & Readiness agent')
+    expect(availability).toHaveTextContent('Availability & readiness agent')
   })
 
   test('and what each read is announced, not only drawn', async () => {
@@ -228,7 +228,7 @@ describe('the other three Change actions open in their own blocks', () => {
     await open('#/quality?do=change')
     const question = screen.getByTestId('action-stage-question')
 
-    expect(question).toHaveTextContent('DQ requirements from definition')
-    expect(question).toHaveTextContent('Coverage analysis')
+    expect(question).toHaveTextContent('Data Quality Generator')
+    expect(question).toHaveTextContent('Smart Control Framework')
   })
 })

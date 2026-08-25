@@ -165,7 +165,15 @@ describe('unblocked', () => {
 
   test('leaves out what waits on something in its own wave, so the list is not simply everything', () => {
     const startable = unblocked().map((summary) => summary.capabilityId)
-    expect(startable).not.toContain('sourcing-agreement-consistency')
+    /*
+      Wave 4 is where the same-wave rule now bites: the monitoring agent runs
+      the rules the generator writes and compares against the history the
+      snapshot store keeps, and all three are scheduled together. It used to be
+      the sourcing agreement agent waiting on the structured agreements beside
+      it, which the owners did not select — so the agent is startable now, and
+      what it is waiting on is on nobody's schedule at all.
+    */
+    expect(startable).not.toContain('dq-monitoring')
     expect(startable.length).toBeLessThan(waves.flatMap((wave) => wave.capabilityIds).length)
   })
 

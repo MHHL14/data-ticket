@@ -1,7 +1,7 @@
 import { CURRENT_PERIOD } from '../model/periods'
 import type { CapabilityKind, Lever } from '../model/types'
 import type { ViewState } from '../routes'
-import { capabilityById } from '../model/capabilities'
+import { capabilitiesOnUnbuiltGround, capabilityById } from '../model/capabilities'
 import { initiativeById } from '../model/initiatives'
 import { touchpoints } from '../model/touchpoints'
 import { blocks, builtBlocks } from '../model/blocks'
@@ -37,10 +37,11 @@ import { useEstate } from '../ui/SessionContext'
  *
  * **The count accounts for itself in its own caption.** It used to have to
  * apologise: most of the catalogue counted zero places, because most of the
- * blocks had no screen. Both halves have since moved — every block has a
- * screen, and the catalogue was cut from thirty entries to twenty use cases
- * and five preconditions — and the caption moved with them without anybody
- * editing a number, because every figure in it is counted. Nothing here rounds
+ * blocks had no screen. Both halves have since moved twice over — every block
+ * has a screen, and the catalogue went from thirty entries to twenty and then
+ * to the thirteen use cases and six preconditions the owners actually selected
+ * — and the caption moved with them each time without anybody editing a
+ * number, because every figure in it is counted. Nothing here rounds
  * anything up, and a capability needed nowhere still gets its row and still
  * says zero, because hiding it would make the list look fuller and mean less.
  */
@@ -81,11 +82,14 @@ function waveName(waves: readonly Wave[], number: number): string {
  * reading of the same rows belongs under the rows it is a second reading of.
  *
  * **Every figure here is counted, and the claim is left to them.** The
- * argument the ladder exists to make — that most of the value sits on the two
- * rungs that are also the cheapest and the safest — is not written anywhere on
- * this screen. It is the places column, added up per rung. A sentence saying
- * it would be one person's claim; the figures are the model's, and a reader
- * who disagrees can disagree with something.
+ * argument the ladder exists to make — that more of what this environment
+ * needs sits on the rung that changes nothing than on any other, and that rung
+ * is the cheapest and the safest — is not written anywhere on this screen. It
+ * is the places column, added up per rung. A sentence saying it would be one
+ * person's claim; the figures are the model's, and a reader who disagrees can
+ * disagree with something. It is also a claim that has already moved once
+ * without anybody editing it, when two capabilities that only compared were
+ * folded into two that draft.
  *
  * **The empty rung is the whole reason this is here.** *Does any of it change
  * anything by itself?* is the first question a sceptical room asks. Rung 6
@@ -204,6 +208,8 @@ export function ToBeBuiltView({ view, onChange }: { view: ViewState; onChange: (
   const countedNowhere = rows.filter((summary) => summary.places === 0).length
   const startable = estate.unblocked()
   const startableNow = startable.filter((summary) => summary.wave === 1).length
+  /* What the August selection left standing on nothing. Counted, never two. */
+  const onUnbuiltGround = capabilitiesOnUnbuiltGround()
 
   return (
     <ObjectList
@@ -269,7 +275,30 @@ export function ToBeBuiltView({ view, onChange }: { view: ViewState; onChange: (
         <>
           Ranked on the count. What can be <em>started</em> is the other question, and the wave column answers it:{' '}
           {startable.length} of the {rows.length} have nothing in their way once their wave comes, and the{' '}
-          {startableNow} in wave 1 rest on nothing at all.
+          {startableNow} in wave 1 rest on nothing at all.{' '}
+          {/*
+            The other thing the blocked-by column says, said once at the top so
+            that a reader who never scrolls to those two rows still meets it.
+            Counted from the catalogue rather than written down: the day
+            somebody puts one of the missing two back on the list, this
+            sentence has to stop saying two.
+          */}
+          {onUnbuiltGround.length > 0 && (
+            <>
+              {onUnbuiltGround.length === 1
+                ? `One of the ${rows.length} rests`
+                : `${onUnbuiltGround.length} of the ${rows.length} rest`}{' '}
+              on something the owners did not select —{' '}
+              {onUnbuiltGround
+                .map(
+                  (capability) =>
+                    `${capability.name} on ${capability.unbuiltDependencies.map((missing) => missing.name).join(' and ')}`,
+                )
+                .join(' · ')}
+              . That is not a wave away. Nobody is building{' '}
+              {onUnbuiltGround.length === 1 ? 'it' : 'either of them'}, and each row says what its absence costs.
+            </>
+          )}
         </>
       }
       after={
@@ -408,9 +437,9 @@ export function ToBeBuiltView({ view, onChange }: { view: ViewState; onChange: (
             </td>
             <td>
               {/*
-                The five shared preconditions carry this, and it is a question
-                for the room rather than a fault: dressing it as an alarm
-                answers it for them. Same quiet treatment as a zero that is an
+                The shared preconditions carry this, and it is a question for
+                the room rather than a fault: dressing it as an alarm answers
+                it for them. Same quiet treatment as a zero that is an
                 answer, never a status tag.
               */}
               {summary.owners.length === 0 ? (
@@ -431,13 +460,38 @@ export function ToBeBuiltView({ view, onChange }: { view: ViewState; onChange: (
               {summary.wave}
               <span className="table__sub">{waveName(estate.waves, summary.wave)}</span>
             </td>
+            {/*
+              TWO KINDS OF THING STAND IN THE WAY AND THE COLUMN MUST NOT LET
+              THEM LOOK ALIKE.
+
+              A capability scheduled in the same wave is in the way for a few
+              months; a capability the owners did not select is in the way
+              permanently, and there is nobody to ask about it. Printed as one
+              list they read as the same sentence, and the second one would be
+              taken for a scheduling matter — which is exactly how the two
+              things this selection cost would stop being mentioned. So the
+              unbuilt one carries its own words and is never a link, because
+              there is no panel to link to.
+            */}
             <td>
-              {summary.blockedBy.length === 0 ? (
+              {summary.blockedBy.length === 0 && capability.unbuiltDependencies.length === 0 ? (
                 <span className="table__none">Nothing ahead of it</span>
               ) : (
-                <span className="blocked" data-testid="blocked">
-                  {summary.blockedBy.map((id) => capabilityById(id).name).join(' · ')}
-                </span>
+                <>
+                  {summary.blockedBy.length > 0 && (
+                    <span className="blocked" data-testid="blocked">
+                      {summary.blockedBy.map((id) => capabilityById(id).name).join(' · ')}
+                    </span>
+                  )}
+                  {capability.unbuiltDependencies.length > 0 && (
+                    <>
+                      <span className="blocked blocked--unbuilt" data-testid="unbuilt">
+                        {capability.unbuiltDependencies.map((missing) => missing.name).join(' · ')}
+                      </span>
+                      <span className="table__sub">not selected — nobody is building it</span>
+                    </>
+                  )}
+                </>
               )}
             </td>
           </>

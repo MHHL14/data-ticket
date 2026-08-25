@@ -120,9 +120,10 @@ describe('ArchitectureView', () => {
 
     /*
       Counted rather than typed. This read `4 of the 30` and `26`, which were
-      right when the catalogue held thirty and silently wrong the moment it
-      held twenty-five — a test with a hand-typed total is the same failure the
-      screen it guards is built to avoid.
+      right when the catalogue held thirty, silently wrong the moment it held
+      twenty-five, and wrong again at nineteen — a test with a hand-typed total
+      is the same failure the screen it guards is built to avoid, and it has
+      now had two chances to prove it.
     */
     const carried = capabilitiesForInitiative('sourcing').length
     const shown = screen.getByTestId('filtered').textContent ?? ''

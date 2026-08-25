@@ -19,7 +19,7 @@ import type { Touchpoint } from '../model/types'
 
 export const touchpoints: Touchpoint[] = [
   {
-    capabilityId: 'dq-execution',
+    capabilityId: 'dq-monitoring',
     blockId: 'quality',
     triggerId: 'run',
     place: 'rule-drawer:assurance',

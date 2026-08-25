@@ -59,7 +59,7 @@ export const proposeDqRequirements: ActionRun = {
         'Every check that follows from this definition has already been written. That is the good answer to this question and it is rarer than the other one.',
     },
     {
-      capabilityId: 'coverage-analysis',
+      capabilityId: 'smart-control-framework',
       reads: 'the critical-element registration, the control framework and the rule catalogue',
       doing: 'checking what already stands over this, and what does not',
       title: 'What already stands over it',
@@ -186,11 +186,11 @@ export const proposeDqRequirements: ActionRun = {
               }.`,
         rows: proposed,
       },
-      'coverage-analysis': {
+      'smart-control-framework': {
         found: `${existing.length} ${existing.length === 1 ? 'check' : 'checks'} and ${controls.length} ${controls.length === 1 ? 'framework' : 'frameworks'} standing over it today`,
         headline:
           attribute.cde && existing.length === 0
-            ? 'A critical data element with nothing standing over it. That is the population the coverage analysis exists to find.'
+            ? 'A critical data element with nothing standing over it. That is the population the Smart Control Framework exists to count.'
             : undefined,
         rows: standing,
       },
