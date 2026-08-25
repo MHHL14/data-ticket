@@ -75,16 +75,23 @@ describe('CapabilityDrawer', () => {
   })
 
   /**
-   * The submitter beside the owner, and the nine that are neither filed nor
-   * blank. An empty cell asks nothing of anybody; a line naming whose desk it
-   * is sitting on asks somebody a question, and that question is the whole
-   * reason the column exists.
+   * The submitter beside the owner, and the six that nobody filed. The line
+   * they get does not name a person: on all six the person would be the
+   * initiative owner printed directly above it, and a panel that says the same
+   * name twice teaches a reader to skip the second one. What it says instead
+   * is the thing the panel cannot otherwise show — that the six are the whole
+   * of two owners' work and none of a third's — counted per initiative so it
+   * moves the day one of them is filed.
    */
-  test('a use case nobody filed says so, and says whose desk it is on', () => {
+  test('a use case nobody filed says so, and says where the unfiled ones fall', () => {
     render(<CapabilityDrawer capabilityId="golden-source" onClose={() => {}} onOpen={() => {}} />)
+    const line = screen.getByTestId('submitted-by')
 
-    expect(screen.getByTestId('submitted-by')).toHaveTextContent(/not submitted/i)
-    expect(screen.getByTestId('submitted-by')).toHaveTextContent(capabilityById('golden-source').proposedWith)
+    expect(line).toHaveTextContent(/not submitted/i)
+    /* Its own owner's whole three, the shape stated rather than the desk named. */
+    expect(line).toHaveTextContent(/3 of 3 under Christel Rademan/)
+    /* And the contrast that makes the other three rows mean something. */
+    expect(line).toHaveTextContent(/every one of the 5 under Willem Klomp has been filed/)
   })
 
   test('a use case somebody filed names them', () => {

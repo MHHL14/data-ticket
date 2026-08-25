@@ -234,7 +234,8 @@ export interface Capability {
    */
   unbuiltDependencies: readonly UnbuiltDependency[]
   /**
-   * WHO FILED IT, AND WHOSE DESK IT SITS ON WHERE NOBODY HAS.
+   * WHO PUT IT INTO THE BANK'S REGISTER OF USE CASES, AND EMPTY WHERE NOBODY
+   * HAS.
    *
    * A field on the capability rather than a lookup keyed by id, because the
    * submitter is a property of the use case in the same way its owner and its
@@ -244,19 +245,34 @@ export interface Capability {
    * renamed the two lists would disagree in silence — which is the failure this
    * whole environment argues against.
    *
-   * Four of the thirteen have been filed and nine have not, and **the nine are
-   * the finding rather than the blank**. So the absence is never rendered as an
-   * empty cell: `proposedWith` names whose desk the use case is sitting on
-   * unfiled — the owner it was proposed with, or the person who would put it in
-   * — and a screen showing "not submitted" with a name beside it is asking a
-   * question of somebody, where an empty cell asks nothing of anybody.
+   * Seven of the thirteen have been filed and six have not. **The empty string
+   * is the finding, and what makes it one is where the six fall rather than
+   * who they are sitting with.** They are every use case the sourcing owner
+   * carries, the whole of what the lineage owner carries, and both of the
+   * control owners' monitoring rows — while every one of the translation
+   * owner's five has been filed. Three parts of the estate have nobody filing
+   * for them and one part has filed for everything, which is a shape a screen
+   * can state and a name in a cell cannot.
    *
-   * Empty on both counts for the six preconditions. They have no owner either,
-   * for the same reason: nobody has been made responsible for the floor.
+   * IT CARRIED A SECOND FIELD FOR A WHILE, AND THE CORRECTED FIGURES TOOK IT
+   * AWAY.
+   *
+   * `proposedWith` sat beside this one, on the argument that an unfiled use
+   * case should never be drawn as a blank: it named whose desk the thing was
+   * sitting on, so the screen asked somebody a question instead of leaving a
+   * hole. That held while nine were unfiled and three of the nine named a
+   * person the owner column did not. On the corrected split all six name the
+   * initiative's own owner — printed one line above in the same panel, and in
+   * the owner column of the same table — and a column that repeats its
+   * neighbour on every row is one a reader stops reading, and worse, one that
+   * makes the repetition look like information. The single pairing that did
+   * carry a second name, *Willem Klomp, with Frits*, turned out to be on a
+   * filed row, so it lives in this field verbatim where it belongs.
+   *
+   * Empty for the six preconditions. They have no owner either, for the same
+   * reason: nobody has been made responsible for the floor.
    */
   submittedBy: string
-  /** Whose desk it sits on while nobody has filed it. Empty once somebody has, and for the six preconditions. */
-  proposedWith: string
   /** Capability ids this one orchestrates. A composition's touchpoints count against its parts. */
   composedOf: string[]
 }

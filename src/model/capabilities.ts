@@ -120,6 +120,17 @@
  * where one initiative carries one use case is a fact a room should be looking
  * at rather than a shape to even out.
  *
+ * **Seven of the thirteen have been filed and six have not, and the six are
+ * not scattered.** Being selected in a room and being put into the bank's own
+ * register of use cases are two different events, so the submitter is a column
+ * of its own beside the owner rather than a synonym for it. Read as a count it
+ * is administration. Read as a shape it is the finding: the six unfiled are
+ * every use case the sourcing owner carries, the whole of what the lineage
+ * owner carries, and both of the control owners' monitoring rows — while every
+ * one of the translation owner's five has been filed. The parts of the estate
+ * this environment leans on hardest are exactly the parts nobody has filed
+ * for, and `submissionByInitiative` counts that rather than asserting it.
+ *
  * **The integration block carries no use case and no owner.** Every question
  * asked there is answered by somebody else's agent — the mapping is the
  * translation owner's, the chain and its breaks are lineage's, the arrival of
@@ -198,7 +209,6 @@ export const capabilities: readonly Capability[] = [
     dependsOn: ['structured-lexicon-index', 'structured-policy-index'],
     unbuiltDependencies: [],
     submittedBy: 'Willem Klomp',
-    proposedWith: '',
     composedOf: [],
   },
   {
@@ -269,7 +279,6 @@ export const capabilities: readonly Capability[] = [
     dependsOn: ['structured-lexicon-index', 'structured-policy-index'],
     unbuiltDependencies: [],
     submittedBy: 'Willem Klomp',
-    proposedWith: '',
     composedOf: [],
   },
   {
@@ -318,7 +327,6 @@ export const capabilities: readonly Capability[] = [
     dependsOn: ['structured-lexicon-index'],
     unbuiltDependencies: [],
     submittedBy: 'Willem Klomp',
-    proposedWith: '',
     composedOf: [],
   },
   {
@@ -345,8 +353,7 @@ export const capabilities: readonly Capability[] = [
     initiativeIds: ['translation'],
     dependsOn: ['frim-bldm-proposal'],
     unbuiltDependencies: [],
-    submittedBy: '',
-    proposedWith: 'Willem Klomp, with Frits',
+    submittedBy: 'Willem Klomp, with Frits',
     composedOf: [],
   },
   {
@@ -369,7 +376,6 @@ export const capabilities: readonly Capability[] = [
     dependsOn: [],
     unbuiltDependencies: [],
     submittedBy: '',
-    proposedWith: 'Christel Rademan',
     composedOf: [],
   },
   {
@@ -422,7 +428,6 @@ export const capabilities: readonly Capability[] = [
       },
     ],
     submittedBy: '',
-    proposedWith: 'Christel Rademan',
     composedOf: [],
   },
   {
@@ -460,7 +465,6 @@ export const capabilities: readonly Capability[] = [
       },
     ],
     submittedBy: '',
-    proposedWith: 'Christel Rademan',
     composedOf: [],
   },
   {
@@ -495,8 +499,7 @@ export const capabilities: readonly Capability[] = [
     initiativeIds: ['control'],
     dependsOn: ['structured-policy-index'],
     unbuiltDependencies: [],
-    submittedBy: '',
-    proposedWith: 'Frits',
+    submittedBy: 'Frits',
     composedOf: [],
   },
   {
@@ -534,7 +537,6 @@ export const capabilities: readonly Capability[] = [
     dependsOn: ['control-quality-requirements', 'snapshot-store'],
     unbuiltDependencies: [],
     submittedBy: '',
-    proposedWith: 'Martijn Blaak',
     composedOf: [],
   },
   {
@@ -592,8 +594,7 @@ export const capabilities: readonly Capability[] = [
     initiativeIds: ['control'],
     dependsOn: ['control-evidence-store', 'dq-monitoring'],
     unbuiltDependencies: [],
-    submittedBy: '',
-    proposedWith: 'Durk Reitsma / Krista Luyten',
+    submittedBy: 'Cynthia Moussa',
     composedOf: [],
   },
   {
@@ -621,7 +622,6 @@ export const capabilities: readonly Capability[] = [
     dependsOn: ['snapshot-store'],
     unbuiltDependencies: [],
     submittedBy: '',
-    proposedWith: 'Martijn Blaak',
     composedOf: [],
   },
   {
@@ -670,7 +670,6 @@ export const capabilities: readonly Capability[] = [
     dependsOn: ['structured-lexicon-index'],
     unbuiltDependencies: [],
     submittedBy: '',
-    proposedWith: 'Cynthia Moussa',
     composedOf: [],
   },
 
@@ -702,7 +701,6 @@ export const capabilities: readonly Capability[] = [
     dependsOn: [],
     unbuiltDependencies: [],
     submittedBy: '',
-    proposedWith: '',
     composedOf: [],
   },
   {
@@ -746,7 +744,6 @@ export const capabilities: readonly Capability[] = [
     dependsOn: [],
     unbuiltDependencies: [],
     submittedBy: '',
-    proposedWith: '',
     composedOf: [],
   },
   {
@@ -770,7 +767,6 @@ export const capabilities: readonly Capability[] = [
     dependsOn: [],
     unbuiltDependencies: [],
     submittedBy: '',
-    proposedWith: '',
     composedOf: [],
   },
   {
@@ -796,7 +792,6 @@ export const capabilities: readonly Capability[] = [
     dependsOn: [],
     unbuiltDependencies: [],
     submittedBy: '',
-    proposedWith: '',
     composedOf: [],
   },
   {
@@ -818,7 +813,6 @@ export const capabilities: readonly Capability[] = [
     dependsOn: [],
     unbuiltDependencies: [],
     submittedBy: '',
-    proposedWith: '',
     composedOf: [],
   },
 
@@ -851,7 +845,6 @@ export const capabilities: readonly Capability[] = [
     dependsOn: ['structured-lexicon-index'],
     unbuiltDependencies: [],
     submittedBy: 'Willem Klomp',
-    proposedWith: '',
     composedOf: [],
   },
   {
@@ -875,7 +868,6 @@ export const capabilities: readonly Capability[] = [
     dependsOn: ['provenance-log'],
     unbuiltDependencies: [],
     submittedBy: '',
-    proposedWith: '',
     composedOf: [],
   },
 ]
@@ -920,14 +912,56 @@ export function unownedCapabilities(within: readonly Capability[] = capabilities
  * The use cases nobody has filed, and the finding this environment is here to
  * make about the selection.
  *
- * Nine of the thirteen. Each of them was approved in a room and has sat since
- * on somebody's desk without being put into the bank's own register of use
- * cases — so a programme reading its register sees four, and a programme
- * reading its minutes sees thirteen. Counted rather than written down, because
- * the moment one of the nine is filed the sentence has to move on its own.
+ * Six of the thirteen. Each was approved in a room and has sat since without
+ * being put into the bank's own register of use cases — so a programme reading
+ * its register sees seven and a programme reading its minutes sees thirteen.
+ * Counted rather than written down, because the moment one of the six is filed
+ * the sentence has to move on its own.
  */
 export function unsubmittedCapabilities(within: readonly Capability[] = capabilities): Capability[] {
   return ownedCapabilities(within).filter((capability) => capability.submittedBy === '')
+}
+
+/**
+ * WHERE THE UNFILED ONES FALL, WHICH IS THE HALF OF THE FINDING A COUNT LOSES.
+ *
+ * Six of thirteen unfiled is an administrative fact. Six of thirteen unfiled
+ * where they are *every* use case one owner carries, *all* of what a second
+ * owner carries, and none at all of what a third does is an argument — and the
+ * two sentences are the same number. So the shape is counted here rather than
+ * left to a reader to reconstruct from thirteen rows, and it is counted rather
+ * than written down because the day somebody files one of the six the shape
+ * has to change without anybody editing a screen.
+ *
+ * Every initiative comes back, including the ones with nothing unfiled. An
+ * initiative dropped for having filed everything is the most interesting row
+ * in the answer — it is the contrast the other three are read against — and a
+ * function that returned only the gaps would make a screen unable to say so.
+ */
+export function submissionByInitiative(
+  within: readonly Capability[] = capabilities,
+): { initiativeId: string; carried: number; unfiled: number }[] {
+  const order: string[] = []
+  const carried = new Map<string, Capability[]>()
+
+  for (const capability of ownedCapabilities(within)) {
+    for (const initiativeId of capability.initiativeIds) {
+      if (!carried.has(initiativeId)) {
+        order.push(initiativeId)
+        carried.set(initiativeId, [])
+      }
+      carried.get(initiativeId)!.push(capability)
+    }
+  }
+
+  return order.map((initiativeId) => {
+    const owned = carried.get(initiativeId)!
+    return {
+      initiativeId,
+      carried: owned.length,
+      unfiled: owned.filter((capability) => capability.submittedBy === '').length,
+    }
+  })
 }
 
 /** Everything the selection left standing on something nobody is building, with what each absence costs. */

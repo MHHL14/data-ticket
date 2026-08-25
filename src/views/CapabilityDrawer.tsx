@@ -1,5 +1,11 @@
 import type { CapabilityKind, Lever, Size, TriggerId } from '../model/types'
-import { capabilities, capabilitiesToBuild, ownedCapabilities, unsubmittedCapabilities } from '../model/capabilities'
+import {
+  capabilities,
+  capabilitiesToBuild,
+  ownedCapabilities,
+  submissionByInitiative,
+  unsubmittedCapabilities,
+} from '../model/capabilities'
 import { WRITE_BACK, ladder, rungByNumber } from '../model/agentLadder'
 import { blockById, blocks, builtBlocks } from '../model/blocks'
 import { registerById } from '../model/registers'
@@ -502,24 +508,52 @@ export function CapabilityDrawer({
           WHO FILED IT IS A DIFFERENT QUESTION FROM WHO OWNS IT, AND KEEPING
           THEM APART IS THE WHOLE OF WHY THIS LINE IS HERE.
 
-          Every one of these was selected and approved in August. Four of the
+          Every one of these was selected and approved in August. Seven of the
           thirteen have since been put into the bank's own register of use
-          cases and nine have not, so a programme reading its register sees a
-          third of what a programme reading the minutes sees. Read off the
-          catalogue rather than counted here, because the sentence belongs to
-          this capability and the count belongs to the list.
+          cases and six have not, so a programme reading its register sees
+          half of what a programme reading the minutes sees.
 
-          The unfiled case is never a blank. A cell saying nothing asks nothing
-          of anybody; a line naming whose desk it is sitting on asks somebody a
-          question, which is the only useful thing a screen can do with it.
+          THE UNFILED CASE SAYS WHERE THE SIX FALL, NOT WHOSE DESK IT IS ON.
+
+          It used to name a person, on the argument that an absence drawn as a
+          blank asks nothing of anybody. That was true while nine were unfiled
+          and some of the nine named somebody the owner line above did not. On
+          the corrected figures all six name the initiative's own owner, which
+          is printed directly above this line — so the name would be the same
+          sentence twice, and a reader who notices the repetition stops reading
+          the second one.
+
+          What is not a repetition is the shape. The six are not scattered:
+          they are the whole of two owners' work and none at all of a third's,
+          and that is the only thing about an unfiled use case a reader cannot
+          already see on this panel. Counted per initiative rather than
+          written, so the day one of the six is filed the sentence moves by
+          itself.
         */}
         {capability.initiativeIds.length > 0 && (
           <p className="drawer__meta" data-testid="submitted-by">
             {capability.submittedBy === '' ? (
               <>
                 <span className="prov__label">Not submitted · </span>
-                Approved and filed by nobody. It is sitting with <strong>{capability.proposedWith}</strong>, which is
-                where {unsubmittedCapabilities().length} of the {ownedCapabilities().length} selected use cases are.
+                Approved in August and put into the bank’s register of use cases by nobody since.{' '}
+                {unsubmittedCapabilities().length} of the {ownedCapabilities().length} are in that position, and they
+                do not fall evenly:{' '}
+                {submissionByInitiative()
+                  .filter((entry) => entry.unfiled > 0)
+                  .map((entry) => `${entry.unfiled} of ${entry.carried} under ${initiativeById(entry.initiativeId).owner}`)
+                  .join(' · ')}
+                {submissionByInitiative().some((entry) => entry.unfiled === 0) && (
+                  <>
+                    {' '}
+                    — while every one of the{' '}
+                    {submissionByInitiative()
+                      .filter((entry) => entry.unfiled === 0)
+                      .map((entry) => `${entry.carried} under ${initiativeById(entry.initiativeId).owner}`)
+                      .join(' · ')}{' '}
+                    has been filed
+                  </>
+                )}
+                .
               </>
             ) : (
               <>

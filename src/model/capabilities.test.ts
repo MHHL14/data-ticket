@@ -7,6 +7,7 @@ import {
   capabilitiesOnUnbuiltGround,
   capabilitiesToBuild,
   ownedCapabilities,
+  submissionByInitiative,
   unownedCapabilities,
   unsubmittedCapabilities,
 } from './capabilities'
@@ -364,51 +365,89 @@ describe('the structured policy & regulation index', () => {
 })
 
 /**
- * WHO FILED IT, AND THE NINE NOBODY DID.
+ * WHO FILED IT, AND WHERE THE SIX THAT NOBODY DID FALL.
  *
- * The submitter is a column of its own beside the owner, and the reason it
- * earns one is the count: four of the thirteen have been put into the bank's
- * own register of use cases and nine have not. A programme reading its
- * register sees four; a programme reading the minutes of the August
- * conversation sees thirteen. That gap is the finding, and it is only visible
- * if the two facts are kept apart — an owner is who would deliver it, a
- * submitter is who actually filed it, and collapsing them makes nine approved
- * use cases look like work in progress.
+ * Being selected in a room and being put into the bank's own register of use
+ * cases are two different events, and the submitter earns a column of its own
+ * beside the owner because seven of the thirteen have had the second happen to
+ * them and six have not. A programme reading its register sees seven; a
+ * programme reading the minutes of the August conversation sees thirteen.
+ * Collapsing owner and submitter makes six approved use cases look like work
+ * in progress.
  *
- * The nine are never a blank. Each names whose desk it is sitting on, so the
- * screen asks somebody a question instead of leaving a cell empty.
+ * **The count is the smaller half of it.** Six of thirteen unfiled is
+ * administration. Six of thirteen unfiled where they are every use case one
+ * owner carries, the whole of what a second carries, and none whatsoever of
+ * what a third does is an argument — and both sentences report the same
+ * number. So the shape is pinned per initiative rather than in the aggregate:
+ * an assertion that six are open would pass on any redistribution, including
+ * the comfortable one where they are spread evenly and nothing in particular
+ * follows.
  */
 describe('who submitted the thirteen', () => {
-  test('every use case carries an owner and a submitter, and nine of the submitters are open', () => {
+  test('every use case carries an owner, and six of the thirteen have been filed by nobody', () => {
     for (const capability of ownedCapabilities()) {
       expect(capability.initiativeIds).toHaveLength(1)
-      expect(
-        capability.submittedBy !== '' || capability.proposedWith !== '',
-        `${capability.name} says nothing about who filed it`,
-      ).toBe(true)
     }
 
-    expect(unsubmittedCapabilities()).toHaveLength(9)
-    expect(ownedCapabilities().filter((capability) => capability.submittedBy !== '')).toHaveLength(4)
+    expect(unsubmittedCapabilities()).toHaveLength(6)
+    expect(ownedCapabilities().filter((capability) => capability.submittedBy !== '')).toHaveLength(7)
   })
 
-  test('not one of the nine is a blank — each names whose desk it is on', () => {
-    for (const capability of unsubmittedCapabilities()) {
-      expect(capability.proposedWith.length, `${capability.name} is an empty cell`).toBeGreaterThan(0)
+  /**
+   * The shape, named per initiative. The translation row is the one that makes
+   * the other three mean anything: it is the contrast, and a test that only
+   * asserted where the gaps are would let it disappear.
+   */
+  test('the six are not scattered — they are whole initiatives, and one initiative has filed everything', () => {
+    const byInitiative = Object.fromEntries(
+      submissionByInitiative().map((entry) => [entry.initiativeId, entry]),
+    )
+
+    expect(byInitiative['sourcing']).toEqual({ initiativeId: 'sourcing', carried: 3, unfiled: 3 })
+    expect(byInitiative['lineage']).toEqual({ initiativeId: 'lineage', carried: 1, unfiled: 1 })
+    expect(byInitiative['control']).toEqual({ initiativeId: 'control', carried: 4, unfiled: 2 })
+    expect(byInitiative['translation']).toEqual({ initiativeId: 'translation', carried: 5, unfiled: 0 })
+  })
+
+  /**
+   * Everything the sourcing block and the lineage block lean on is unfiled, and
+   * naming the six rather than counting them is what stops that being a
+   * statistic. These are the agents the environment's own screens declare they
+   * cannot answer without most often.
+   */
+  test('and they are these six', () => {
+    expect(unsubmittedCapabilities().map((capability) => capability.id).sort()).toEqual([
+      'dq-monitoring',
+      'golden-source',
+      'impact-of-sourcing-change',
+      'lineage-qa',
+      'reconciliation-explanation',
+      'sourcing-agreement-consistency',
+    ])
+  })
+
+  /**
+   * The seven were filed by four people between them, and one of the seven
+   * records a pair rather than a person — the use case was put in by its owner
+   * together with the person who would build it. Kept verbatim, because a
+   * model that normalised it to one name would be deciding which half of a
+   * joint submission counted.
+   */
+  test('the seven name who filed them, one of them a pair', () => {
+    const filed = ownedCapabilities().filter((capability) => capability.submittedBy !== '')
+
+    for (const capability of filed) {
+      expect(capability.submittedBy.length, `${capability.name} is filed by nobody in particular`).toBeGreaterThan(3)
     }
+
+    expect(filed.some((capability) => capability.submittedBy.includes(', with '))).toBe(true)
   })
 
-  test('the four that were filed were filed by one person, which is itself the finding', () => {
-    expect(
-      [...new Set(ownedCapabilities().filter((capability) => capability.submittedBy !== '').map((c) => c.submittedBy))],
-    ).toEqual(['Willem Klomp'])
-  })
-
-  /** The six preconditions have no owner, so they have no submitter either. Nobody files a floor. */
-  test('the preconditions carry neither', () => {
+  /** The six preconditions have no owner, so there is nobody to have filed them. Nobody files a floor. */
+  test('the preconditions carry no submitter', () => {
     for (const capability of unownedCapabilities()) {
       expect(capability.submittedBy).toBe('')
-      expect(capability.proposedWith).toBe('')
     }
   })
 })
@@ -620,8 +659,8 @@ describe('the FRIM & BLDM agent proposes and flags, as one capability', () => {
  * estimate of the people whose programme it is, which is a different claim
  * from the same letter written by somebody else. The submitter is here for the
  * opposite reason: it is the one column on the sheet that is a fact rather
- * than a judgement, and it is the column that says nine of these have been
- * approved and filed by nobody.
+ * than a judgement, and it is the column that says six of these were approved
+ * in August and filed by nobody since.
  */
 describe('the thirteen, as their owners name them', () => {
   const programme: Record<
@@ -633,7 +672,7 @@ describe('the thirteen, as their owners name them', () => {
       { id: 'intake-agent', name: 'Intake agent', lever: 'ai', build: 'L', materiality: 'XL', submittedBy: 'Willem Klomp' },
       { id: 'frim-bldm-proposal', name: 'FRIM & BLDM agent', lever: 'ai', build: 'L', materiality: 'XL', submittedBy: 'Willem Klomp' },
       { id: 'availability-readiness', name: 'Availability & readiness agent', lever: 'ai', build: 'L', materiality: 'XL', submittedBy: 'Willem Klomp' },
-      { id: 'pdm-functional-mapping', name: 'PDM functional mapping agent', lever: 'ai', build: 'L', materiality: 'L', submittedBy: '' },
+      { id: 'pdm-functional-mapping', name: 'PDM functional mapping agent', lever: 'ai', build: 'L', materiality: 'L', submittedBy: 'Willem Klomp, with Frits' },
     ],
     sourcing: [
       { id: 'golden-source', name: 'Golden source agent', lever: 'ai', build: 'M', materiality: 'L', submittedBy: '' },
@@ -641,10 +680,10 @@ describe('the thirteen, as their owners name them', () => {
       { id: 'impact-of-sourcing-change', name: 'Sourcing impact agent', lever: 'ai', build: 'L', materiality: 'L', submittedBy: '' },
     ],
     control: [
-      { id: 'control-quality-requirements', name: 'Data Quality Generator', lever: 'ai', build: 'M', materiality: 'M', submittedBy: '' },
+      { id: 'control-quality-requirements', name: 'Data Quality Generator', lever: 'ai', build: 'M', materiality: 'M', submittedBy: 'Frits' },
       { id: 'dq-monitoring', name: 'DQ Monitoring & Anomaly Detection', lever: 'ai', build: 'L', materiality: 'L', submittedBy: '' },
       { id: 'reconciliation-explanation', name: 'Reconciliation agent', lever: 'ai', build: 'L', materiality: 'M', submittedBy: '' },
-      { id: 'smart-control-framework', name: 'Smart Control Framework', lever: 'both', build: 'M', materiality: 'M', submittedBy: '' },
+      { id: 'smart-control-framework', name: 'Smart Control Framework', lever: 'both', build: 'M', materiality: 'M', submittedBy: 'Cynthia Moussa' },
     ],
     lineage: [
       { id: 'lineage-qa', name: 'Lineage Q&A agent', lever: 'ai', build: 'M', materiality: 'M', submittedBy: '' },
