@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Action } from './Action'
@@ -1199,5 +1201,62 @@ describe('a field is sized from what it has to show', () => {
     }
 
     expect(checked).toBeGreaterThan(0)
+  })
+})
+
+/**
+ * TWO THINGS ABOUT THE SHAPE OF THIS SCREEN THAT jsdom CANNOT BE ASKED.
+ *
+ * Nothing here lays anything out, so both are pinned the way
+ * `views/AgentsView.test.tsx` and `styles/contrast.test.ts` pin a layout: by
+ * reading the declaration that produces it rather than an impression of the
+ * result. Comments are stripped first, or a property named inside one of this
+ * stylesheet's long explanations would answer for the rule below it.
+ */
+const APP_CSS = readFileSync(join(process.cwd(), 'src/styles/app.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+
+/** The last value any rule naming this selector sets for a property, or null. */
+function declaredIn(selector: string, property: string): string | null {
+  let value: string | null = null
+
+  for (const [, selectors, body] of APP_CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const names = (selectors ?? '').split(',').map((name) => name.replace(/\s+/g, ' ').trim())
+    if (!names.includes(selector)) continue
+
+    const match = (body ?? '').match(new RegExp(`(?:^|;)\\s*${property}\\s*:\\s*([^;]+)`))
+    if (match !== null) value = match[1]!.trim()
+  }
+
+  return value
+}
+
+describe('the shape of the agent panel and what follows it', () => {
+  /**
+   * WHAT AN AGENT READ HAS ONE PLACE, NOT A PLACE THAT DEPENDS ON ITS NAME.
+   *
+   * The line was set to flow after the agent's name, so it landed beside a
+   * short name and under a long one — two rows in the same state, four inches
+   * apart, laid out differently for a reason a reader cannot see and will
+   * therefore look for. Given a line of its own it is in the same place on
+   * every row, whatever the agent is called.
+   */
+  test('the line saying what an agent read takes a line of its own', () => {
+    expect(declaredIn('.agentrun__reads', 'flex-basis')).toBe('100%')
+    expect(declaredIn('.agentrun__found', 'flex-basis')).toBe('100%')
+  })
+
+  /**
+   * AND THE ANSWERS OPEN WITH ONE RULE RATHER THAN TWO.
+   *
+   * The results section draws a rule to open itself and every block inside it
+   * draws one to open itself, so the first block drew a second rule a few
+   * millimetres under the first — about a hundred pixels of nothing between two
+   * hairlines, which reads as a region that failed to load rather than as a
+   * separation.
+   */
+  test('the first block under the agents does not draw the rule the section has already drawn', () => {
+    expect(declaredIn('.action__results > .action__block:first-child', 'border-top')).toBe('0')
+    expect(declaredIn('.action__results > .action__block:first-child', 'padding-top')).toBe('0')
+    expect(declaredIn('.action__results > .action__block:first-child', 'margin-top')).toBe('0')
   })
 })

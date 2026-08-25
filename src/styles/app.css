@@ -4411,8 +4411,18 @@
   min-width: 20ch;
 }
 
+/* WHAT AN AGENT READ HAS ONE PLACE, NOT A PLACE THAT DEPENDS ON ITS NAME.
+
+   These two used to flow after the name, so the reading line landed beside a
+   short name and under a long one — two rows in the same state, four inches
+   apart, laid out differently for a reason a reader cannot see and will
+   therefore go looking for. A line of its own puts it in the same place on
+   every row, whatever the agent happens to be called, and the whole body of a
+   row then reads as one column under the name rather than as a paragraph that
+   wrapped. */
 .agentrun__reads,
 .agentrun__found {
+  flex-basis: 100%;
   color: var(--text-body);
 }
 
@@ -4486,6 +4496,22 @@
   border-top: var(--border-default) solid var(--surface-border);
   padding-top: var(--space-sm);
   margin-top: var(--space-md);
+}
+
+/* AND THE ANSWERS OPEN WITH ONE RULE RATHER THAN TWO.
+
+   The section draws a rule to open itself and every block inside it draws one
+   to open itself, so the first block drew a second hairline a few millimetres
+   under the first with about a hundred pixels of nothing between them. Two
+   rules framing an empty band do not read as a separation; they read as a
+   region that failed to load, and on the screen directly under four agents
+   reporting their work that is the last impression to give. The section's rule
+   is the one that stays, because it is the one separating the agents from what
+   they came back with. */
+.action__results > .action__block:first-child {
+  border-top: 0;
+  padding-top: 0;
+  margin-top: 0;
 }
 
 .action__block-title {
