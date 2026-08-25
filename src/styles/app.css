@@ -4349,6 +4349,157 @@
   margin-top: var(--space-xs);
 }
 
+/* --------------------------------------------------- the outcome as a table
+
+   Cards do not survive a thousand rows, so an outcome is always a table and
+   never a stack — at any size, because the shape somebody learns on four rows
+   is the shape they have to use on twelve hundred.
+
+   Everything below is sized so that the table's width is a function of its
+   declared columns and nothing a row brings with it. That is what keeps the
+   page from scrolling sideways at the 1280 floor this environment states:
+   measured at twelve hundred rows against this stylesheet, the page scrolls
+   down and only down. A cell that grew with its content would take that away,
+   which is why every one of them has a measure.
+   ------------------------------------------------------------------------- */
+
+.outcome {
+  margin-top: var(--space-sm);
+}
+
+/* The counters sit tight under the block's lead: they are read before the
+   table rather than beside it, because their whole job is to say how much of
+   what follows is yours before you have started reading it. */
+.outcome__tabs {
+  margin-top: var(--space-sm);
+}
+
+/* The figure inside a tab. Bold and dark against the tab's muted label, so the
+   count reads as a count and not as part of the name — at a glance the strip
+   is five numbers, which is what somebody is actually scanning it for. */
+.outcome__count {
+  font-weight: var(--fw-bold);
+  color: var(--text-heading);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabs__tab[aria-selected='true'] {
+  color: var(--green-dark);
+  font-weight: var(--fw-bold);
+  border-bottom-color: var(--yellow);
+}
+
+/* A table this wide gives its first column the room, because that is the
+   column somebody reads down. `table-layout: fixed` rather than automatic: the
+   automatic algorithm measures every cell in the table before it can lay out
+   the first row, which at twelve hundred rows is both slow and — worse — makes
+   the column widths a function of the data, so one long cell halfway down
+   moves the header. */
+.outcome__table {
+  table-layout: fixed;
+  width: 100%;
+}
+
+.outcome__table th,
+.outcome__table td {
+  overflow-wrap: anywhere;
+}
+
+/* The first column is the one somebody reads down and the last is the one they
+   act in, so neither takes an equal sixth. Set on the header cells because a
+   fixed layout takes its widths from the first row it meets — everything else
+   divides what is left, which is what keeps the table's width a function of
+   how many columns a block declared rather than of what is in them. */
+.outcome__table th:first-child {
+  width: 26%;
+}
+
+.outcome__table th:last-child {
+  width: 15%;
+}
+
+.outcome__table .table__prose {
+  /* The measure that keeps a prose column prose. It is a ceiling on the text
+     rather than on the column, so the fixed layout still decides the width. */
+  max-width: none;
+}
+
+/* The row at the top that settles the rest. Set apart from the data rows —
+   tinted, ruled underneath — because it is a statement about the rows rather
+   than one of them, and a reader who takes it for the first row would think
+   they had accepted one thing when they had accepted nineteen. */
+.outcome__bulk td {
+  background: var(--green-vlight);
+  border-bottom: var(--border-strong) solid var(--green-dark);
+  padding: var(--space-sm) var(--space-md);
+}
+
+.outcome__bulk-says {
+  font-size: var(--fs-body);
+  color: var(--text-body);
+  max-width: 92ch;
+  margin-bottom: var(--space-xs);
+}
+
+/* The finding a note carries, under the name in the first cell. A block rather
+   than a run-on, so that the name stays the thing the eye lands on and the
+   finding is the line under it. */
+.outcome__flag {
+  display: block;
+  font-size: var(--fs-label-sm);
+  color: var(--text-body);
+  margin-top: var(--space-2xs);
+  padding-left: var(--space-xs);
+  border-left: var(--border-strong) solid var(--light-grey);
+}
+
+.outcome__flag--warn,
+.outcome__flag--conflict {
+  border-left-color: var(--yellow);
+  color: var(--text-heading);
+}
+
+/* What a row is still waiting for, in words. Never in a colour alone: this
+   environment has been through a pass making every state legible without one,
+   and a table of a thousand rows is the worst possible place to reintroduce a
+   claim nobody can read. */
+.outcome__standing {
+  font-size: var(--fs-label-sm);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.outcome__standing--conflict,
+.outcome__standing--sourcing,
+.outcome__standing--uncited {
+  color: var(--text-heading);
+  font-weight: var(--fw-bold);
+}
+
+/* The exception's own buttons, stacked rather than run inline: the cell is
+   narrow by the time five columns have taken their share, and two buttons
+   side by side there wrap mid-word. */
+.outcome__alternatives {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2xs);
+}
+
+.outcome__alternatives .button {
+  font-size: var(--fs-label-sm);
+  text-align: left;
+}
+
+/* The argument the row opens. Inside the table so that it stays attached to
+   its row through a sort and a filter, and given the whole width because the
+   card was never a column. */
+.outcome__reasoning > td {
+  background: var(--surface-card);
+  border-bottom: var(--border-strong) solid var(--green-dark);
+  padding: 0 var(--space-md) var(--space-sm);
+}
+
 /* ------------------------------------------------------- one suggestion */
 
 .suggestion {

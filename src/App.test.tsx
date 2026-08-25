@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { App } from './App'
 import { clearUnlock } from './gate/PasswordGate'
@@ -704,6 +704,34 @@ describe('a decision taken in one place', () => {
    * one this test should perform. The decision itself is unchanged: a term
    * nobody has agreed, offered against the near miss that surfaced it.
    */
+
+  /**
+   * THE ARGUMENT BEHIND A ROW, WHICH IS WHERE A DECISION IS TAKEN NOW.
+   *
+   * An outcome is a table rather than a stack of cards — at a thousand
+   * requirements nobody decides row by row — so the three buttons are not printed
+   * a thousand times over. They are on the card the row opens, and reaching them
+   * is one click on the row, which is the sequence a visitor performs.
+   */
+  async function openTheRowWaitingOnYou(user: ReturnType<typeof userEvent.setup>, inside?: HTMLElement) {
+    const row = await waitFor(
+      () => {
+        const found = (inside === undefined ? screen : within(inside))
+          .getAllByRole('row')
+          .find((candidate) => {
+            const standing = candidate.getAttribute('data-row-standing')
+            return standing !== null && standing !== 'ready'
+          })
+        if (found === undefined) throw new Error('no row in this outcome is waiting on anybody')
+        return found
+      },
+      { timeout: 6_000 },
+    )
+  
+    await user.click(within(row).getAllByRole('button')[0]!)
+    return row
+  }
+
   async function openTheQueue(user: ReturnType<typeof userEvent.setup>) {
     const panel = screen.getByTestId('block-actions-requirements')
     await user.click(within(panel).getByRole('button', { name: 'Search the repository' }))
@@ -733,7 +761,8 @@ describe('a decision taken in one place', () => {
     /* The decision, taken inside the action, beside the answer that prompted it. */
     await openTheQueue(user)
     /* The agents report one after another, deliberately and visibly, so the card takes a moment to arrive. */
-    await user.click(await screen.findByRole('button', { name: 'Accept' }, { timeout: 4_000 }))
+    await openTheRowWaitingOnYou(user)
+    await user.click(screen.getByRole('button', { name: 'Accept' }))
 
     /*
       Two: the screen the decision was taken on. The near miss that offered it
@@ -773,7 +802,8 @@ describe('a decision taken in one place', () => {
     const waitingBefore = queueCount()
 
     await openTheQueue(user)
-    await user.click(await screen.findByRole('button', { name: 'Accept' }, { timeout: 4_000 }))
+    await openTheRowWaitingOnYou(user)
+    await user.click(screen.getByRole('button', { name: 'Accept' }))
 
     await user.click(screen.getByRole('button', { name: 'Reset' }))
     await user.click(screen.getByRole('button', { name: 'Discard them' }))

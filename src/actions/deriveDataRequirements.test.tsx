@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { App } from '../App'
 import { clearUnlock } from '../gate/PasswordGate'
@@ -56,6 +56,34 @@ async function state(user: Awaited<ReturnType<typeof open>>) {
 
   const scope = screen.getByRole('group', { name: 'Entities' })
   await user.click(within(scope).getAllByRole('button')[0]!)
+}
+
+/**
+ * THE ARGUMENT BEHIND A ROW, WHICH IS WHERE A DECISION IS TAKEN NOW.
+ *
+ * An outcome is a table rather than a stack of cards — at a thousand
+ * requirements nobody decides row by row — so the three buttons are not printed
+ * a thousand times over. They are on the card the row opens, and reaching them
+ * is one click on the row, which is the sequence a visitor performs.
+ */
+function rowWaitingOnYou(inside: HTMLElement) {
+  return waitFor(
+    () => {
+      const found = within(inside).getAllByRole('row').find((candidate) => {
+        const standing = candidate.getAttribute('data-row-standing')
+        return standing !== null && standing !== 'ready'
+      })
+      if (found === undefined) throw new Error('no row in this outcome is waiting on anybody')
+      return found
+    },
+    SETTLED,
+  )
+}
+
+async function openTheRowWaitingOnYou(user: Awaited<ReturnType<typeof open>>, inside: HTMLElement) {
+  const row = await rowWaitingOnYou(inside)
+  await user.click(within(row).getAllByRole('button')[0]!)
+  return row
 }
 
 describe('a person states a demand and four agents answer it', () => {
@@ -120,6 +148,19 @@ describe('a person states a demand and four agents answer it', () => {
     await user.click(screen.getByRole('button', { name: 'Derive data requirements' }))
 
     const frim = await screen.findByTestId('result-block-frim-bldm-proposal', undefined, SETTLED)
+
+    /*
+      The finding is in the table without anybody clicking — it is what the row
+      says about itself, and a finding that costs a click is a finding most of a
+      long list never delivers. What is behind the click is the argument under
+      it: since when, whose reading, and which reports stop reconciling.
+    */
+    const row = await rowWaitingOnYou(frim)
+    expect(row).toHaveTextContent('You have just created the fourth definition of default status.')
+    /* And it is marked as a conflict in words rather than in a colour. */
+    expect(row).toHaveTextContent('Conflict')
+
+    await user.click(within(row).getAllByRole('button')[0]!)
     const conflict = within(frim).getAllByTestId('note-conflict')[0]!
 
     expect(conflict).toHaveTextContent('You have just created the fourth definition of default status.')
@@ -145,7 +186,8 @@ describe('a person states a demand and four agents answer it', () => {
     expect(changed).toHaveTextContent('Consumers of this estate')
     expect(changed).not.toHaveTextContent('Requirements raised across the estate')
 
-    await user.click(within(intake).getAllByRole('button', { name: 'Accept' })[0]!)
+    await openTheRowWaitingOnYou(user, intake)
+    await user.click(within(intake).getByRole('button', { name: 'Accept' }))
 
     expect(screen.getByTestId('action-stage-changed')).toHaveTextContent('Requirements raised across the estate')
   })
@@ -156,7 +198,8 @@ describe('a person states a demand and four agents answer it', () => {
     await user.click(screen.getByRole('button', { name: 'Derive data requirements' }))
 
     const intake = await screen.findByTestId('result-block-intake-agent', undefined, SETTLED)
-    await user.click(within(intake).getAllByRole('button', { name: 'Accept' })[0]!)
+    await openTheRowWaitingOnYou(user, intake)
+    await user.click(within(intake).getByRole('button', { name: 'Accept' }))
 
     /*
       THE BLOCK ITSELF COUNTS IT, WHICH IS WHERE THAT FIGURE LIVES NOW.

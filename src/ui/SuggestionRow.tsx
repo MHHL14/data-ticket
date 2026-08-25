@@ -41,26 +41,48 @@ export function SuggestionRow({
   period,
   decision,
   onDecide,
+  saidAbove = false,
 }: {
   row: ResultRow
   period: Period
   /** What the visitor already settled about this row, where it carries a decision at all. */
   decision: Decision | null
   onDecide: (action: ProposalAction, detail: DecisionDetail) => void
+  /**
+   * WHETHER THE ROW'S OWN LINE IS ALREADY ON THE SCREEN ABOVE THIS.
+   *
+   * The outcome is a table now, and on a block that declared no columns of its
+   * own the row's single cell *is* this sentence — so drawing it again at the
+   * top of the argument the row opens would print it twice, an inch apart, with
+   * nothing between them to explain why. Read cold that does not look like a
+   * layout repeating itself; it looks like two findings about one row.
+   *
+   * A prop rather than something worked out here, for the same reason the
+   * repetition below is worked out here: whether the line is already above is a
+   * fact about how the two are drawn together, and only the thing drawing both
+   * of them knows it.
+   */
+  saidAbove?: boolean
 }) {
   /* The card two lines below says it already; see the note at the top. */
   const alreadySaid = row.proposal !== null && row.proposal.proposes.trim() === row.says.trim()
 
   return (
     <section className="suggestion" data-testid={`suggestion-${row.id}`}>
-      {!alreadySaid && <p className="suggestion__says">{row.says}</p>}
+      {!alreadySaid && !saidAbove && <p className="suggestion__says">{row.says}</p>}
 
       {row.notes.map((note, index) => (
         <Note note={note} key={`${row.id}-note-${index}`} />
       ))}
 
       {row.proposal !== null && (
-        <ProposalCard proposal={row.proposal} decision={decision} period={period} onDecide={onDecide} />
+        <ProposalCard
+          proposal={row.proposal}
+          decision={decision}
+          period={period}
+          onDecide={onDecide}
+          proposesAlready={saidAbove && alreadySaid}
+        />
       )}
     </section>
   )

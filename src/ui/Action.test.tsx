@@ -443,7 +443,7 @@ describe('a result block with nothing in it', () => {
 
     const block = await screen.findByTestId('result-block-availability-readiness')
     expect(block).toHaveTextContent('Nothing has been taken into this report yet')
-    expect(within(block).queryByTestId(/^suggestion-/)).toBeNull()
+    expect(within(block).queryByRole('table')).toBeNull()
   })
 
   test('and the agent reports the same absence while it runs', async () => {
@@ -523,13 +523,16 @@ describe('an action the shell has never seen', () => {
     /* The block is attributable to the agent that produced it. */
     expect(block).toHaveTextContent('PDM functional mapping agent')
 
-    /* The conflict, inline and dated, with the reports that stop reconciling. */
-    expect(block).toHaveTextContent('It is already read two ways.')
-    expect(block).toHaveTextContent('Since March 2024')
-    expect(block).toHaveTextContent('A capital return')
+    /* The finding, in the row itself and without anybody clicking. */
+    const row = screen.getByTestId('outcome-row-row-1')
+    expect(row).toHaveTextContent('It is already read two ways.')
 
-    /* And the decision on the row, through the one card this environment has. */
-    expect(within(block).getByTestId('proposal-made-up:row-1')).toBeInTheDocument()
+    /* And the argument under it, and the decision, behind the click the row offers. */
+    await user.click(within(row).getAllByRole('button')[0]!)
+    const reasoning = screen.getByTestId('outcome-reasoning-row-1')
+    expect(reasoning).toHaveTextContent('Since March 2024')
+    expect(reasoning).toHaveTextContent('A capital return')
+    expect(within(reasoning).getByTestId('proposal-made-up:row-1')).toBeInTheDocument()
     expect(screen.getByTestId('action-stage-export')).toBeInTheDocument()
   })
 
@@ -544,6 +547,63 @@ describe('an action the shell has never seen', () => {
     )
   })
 })
+/* --------------------------------------------- the file against the open tab */
+
+/**
+ * A TABLE WITH TABS MAY NOT EXPORT ONLY THE TAB SOMEBODY IS LOOKING AT.
+ *
+ * The filter is a reading aid and the file is the artefact, and the day those
+ * two come apart is the day somebody hands over a spreadsheet of four rows
+ * believing it holds a thousand. So the file holds every row every block
+ * returned whatever is filtered on screen — and the sentence above the file
+ * says so, because a claim that is true and unstated is a claim nobody checked.
+ */
+describe('what leaves when a tab is open', () => {
+  /** Three rows in two states, so that filtering to one of them hides the other two. */
+  const TWO_STATES: Declared = {
+    ...ONE_SUB_QUESTION,
+    id: 'made-up-two-states',
+    runs: {
+      ...ONE_SUB_QUESTION.runs,
+      run: (): ActionOutcome => ({
+        'pdm-functional-mapping': {
+          found: 'three rows',
+          rows: [
+            { id: 'x', says: 'One that needs a decision.', proposal: madeUpProposal('made-up:x'), notes: [] },
+            { id: 'y', says: 'One that needs nobody.', standing: 'ready', proposal: null, notes: [] },
+            { id: 'z', says: 'And another that needs nobody.', standing: 'ready', proposal: null, notes: [] },
+          ],
+        },
+      }),
+    },
+  }
+
+  async function ran() {
+    const user = show(TWO_STATES)
+    await user.type(screen.getByLabelText('The datum'), 'collateral value')
+    await user.click(screen.getByRole('button', { name: TWO_STATES.button }))
+    await screen.findByTestId('export-csv')
+    return user
+  }
+
+  test('the file counts every row, not the ones the open tab is showing', async () => {
+    const user = await ran()
+
+    expect(screen.getByTestId('export-csv')).toHaveTextContent('Export 3 rows as CSV')
+
+    await user.click(screen.getByRole('tab', { name: /^Needs a decision/ }))
+    expect(screen.getAllByRole('row').filter((row) => row.hasAttribute('data-row-standing'))).toHaveLength(1)
+
+    expect(screen.getByTestId('export-csv')).toHaveTextContent('Export 3 rows as CSV')
+  })
+
+  test('and the file says so, rather than leaving it to be discovered', async () => {
+    await ran()
+
+    expect(screen.getByTestId('action-stage-export')).toHaveTextContent('whichever tab you are looking at')
+  })
+})
+
 /* -------------------------------------------------- every declared action is whole */
 
 describe('every declaration the environment ships', () => {
@@ -666,9 +726,15 @@ describe('a row that is its own proposal', () => {
     await user.type(screen.getByLabelText('The term'), 'default status')
     await user.click(screen.getByRole('button', { name: SAYS_ITS_OWN_PROPOSAL.button }))
 
-    const row = await screen.findByTestId('suggestion-echo')
-    const said = within(row).getAllByText('Take made-up:echo into this answer.')
-    expect(said).toHaveLength(1)
+    /*
+      The row's own cell is that sentence, and opening it brings up the card the
+      sentence came from. Which of the two copies goes is decided by which one a
+      reader navigates by, and in a table that is always the row.
+    */
+    const row = await screen.findByTestId('outcome-row-echo')
+    await user.click(within(row).getAllByRole('button')[0]!)
+
+    expect(screen.getAllByText('Take made-up:echo into this answer.')).toHaveLength(1)
   })
 })
 

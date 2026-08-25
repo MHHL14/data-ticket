@@ -1,6 +1,6 @@
 import type { BlockId, TriggerId } from './types'
 import type { Period } from './periods'
-import type { Proposal } from './proposals'
+import type { Proposal, ProposalAction } from './proposals'
 import type { RaisedDemand } from './demand'
 /*
   Type-only, and it has to stay that way. `derive/withSession` reads half the
@@ -273,6 +273,123 @@ export interface ActionCounted {
   emptyBecause: string
 }
 
+/* ======================================================================== */
+/*  WHAT A ROW STILL NEEDS FROM THE PERSON LOOKING AT IT                    */
+/* ======================================================================== */
+
+/**
+ * THE FIVE THINGS A ROW CAN STILL WANT, AND THE ONE THING IT CAN WANT NOTHING
+ * OF.
+ *
+ * An outcome is a table now rather than a stack of cards, and the reason is
+ * arithmetic: at a thousand requirements nobody reads row by row, so the screen
+ * has to be able to say — before anybody starts — how many of the thousand are
+ * actually theirs. That sentence is only sayable if every row can be asked one
+ * question and answer it in one word.
+ *
+ * **The order below is the order of the sort, and it is not alphabetical.** It
+ * runs from the row that costs the most to leave alone to the row that costs
+ * nothing:
+ *
+ * 1. `conflict` — the same term is already read another way. Nothing built on
+ *    top of this row is safe until somebody settles which reading holds, and
+ *    everything built on it in the meantime has to be built twice.
+ * 2. `sourcing` — the datum is not there. That is the longest lead time in this
+ *    whole environment: a delivery agreement is weeks of other people's time,
+ *    and starting it late is the one delay nothing downstream can absorb.
+ * 3. `uncited` — it rests on somebody's own words rather than on a clause. It
+ *    is decidable today and indefensible in a review, which makes it the thing
+ *    a person wants to see before they have taken forty decisions under it.
+ * 4. `decide` — an ordinary proposal, waiting for accept, adjust or reject.
+ * 5. `ready` — nothing. Either the agent found nothing outstanding, or the
+ *    person has already settled it.
+ *
+ * **A standing is not a property of a row on its own**; it is a property of the
+ * row *and* what the visitor has done with it, which is why `standingOf` takes
+ * both. A decided row needs nothing from anybody, whatever the agent said about
+ * it when it arrived — so the counter above the table falls as somebody works,
+ * which is the one thing that makes a counter worth putting there.
+ */
+export type RowStanding = 'conflict' | 'sourcing' | 'uncited' | 'decide' | 'ready'
+
+/** In the order that decides the sort. See `RowStanding` for why it is this order. */
+export const STANDINGS: readonly RowStanding[] = ['conflict', 'sourcing', 'uncited', 'decide', 'ready']
+
+/** What one row's standing is called, in the cell that carries it. */
+export const STANDING_LABELS: Record<RowStanding, string> = {
+  conflict: 'Conflict',
+  sourcing: 'Needs sourcing',
+  uncited: 'No citation',
+  decide: 'Needs a decision',
+  ready: 'Ready',
+}
+
+/**
+ * And what the tab over a set of them is called.
+ *
+ * Two maps rather than one, because a tab counts rows and a cell describes one:
+ * *Conflicts 4* over a column reading *Conflict* is how both of them read
+ * correctly, and a single map would have to get one of the two wrong.
+ */
+export const STANDING_TABS: Record<RowStanding, string> = {
+  conflict: 'Conflicts',
+  sourcing: 'Needs sourcing',
+  uncited: 'No citation',
+  decide: 'Needs a decision',
+  ready: 'Ready',
+}
+
+/**
+ * WHAT A ROW STILL NEEDS, COUNTED RATHER THAN REMEMBERED.
+ *
+ * Declared where a declaration genuinely knows — *needs sourcing* and *no
+ * citation* are facts about the derivation that produced the row and nothing in
+ * a component could work them out — and derived otherwise, so that the fifteen
+ * declarations that predate this file go on working and go on being honest. A
+ * row carrying a conflict is a conflict; a row carrying a proposal nobody has
+ * settled needs a decision; anything else is ready.
+ *
+ * The decision comes first and overrides everything, including a declared
+ * standing. That is the whole reason the counter above the table means
+ * anything: *Needs a decision 19* has to become *Needs a decision 0* by the
+ * time somebody has decided nineteen, or it is a label rather than a count.
+ */
+export function standingOf(row: ResultRow, decided: boolean): RowStanding {
+  if (decided) return 'ready'
+  if (row.standing !== undefined) return row.standing
+  if (row.notes.some((note) => note.tone === 'conflict')) return 'conflict'
+  return row.proposal === null ? 'ready' : 'decide'
+}
+
+/**
+ * THE BUTTON AN EXCEPTION CARRIES IN THE ROW ITSELF.
+ *
+ * The ordinary three live on the card behind the row, because the argument
+ * belongs with them and the argument does not fit in a table. An exception is
+ * the case where that costs too much: on a conflict the two things a person
+ * would do are *follow the reading already in force* and *keep mine*, and both
+ * of them are one click away from obvious once you have seen the conflict. Made
+ * to cost a click each, they get taken by whoever happens to be patient.
+ *
+ * It is a decision like any other and goes down the one road decisions go down
+ * — `decide` on the session, against the row's own proposal. What is declared
+ * here is the *wording* and what it records, because only the thing that
+ * produced the row knows what following the existing reading actually means.
+ */
+export interface RowAlternative {
+  /** The button, in the words of what it resolves rather than in the words of the model. */
+  label: string
+  /** Which of the three it is, so the trail reads correctly afterwards. */
+  takes: ProposalAction
+  /**
+   * What it records as the adjustment or the reason.
+   *
+   * Required on an adjustment and a rejection — the model refuses both without
+   * one — and ignored on an acceptance, which asks nothing back.
+   */
+  records?: string
+}
+
 /** How a note beside a row is drawn, and how loudly. */
 export type NoteTone = 'plain' | 'warn' | 'conflict'
 
@@ -304,6 +421,25 @@ export interface ResultRow {
   /** What the agent is saying about this row, in one line. */
   says: string
   /**
+   * THE WHOLE JUDGEMENT, ONE CELL PER COLUMN THE BLOCK DECLARED.
+   *
+   * Term · basis · critical · quality · availability, at a glance and without
+   * clicking. Absent on a block that declared no columns, and then the row is
+   * its own single cell — which is what every declaration written before there
+   * was a table does, and it stays correct.
+   *
+   * Short strings on purpose. A cell holding a paragraph is a card wearing a
+   * table's markup, and the reasoning has somewhere to go: the row opens.
+   */
+  cells?: readonly string[]
+  /**
+   * What this row still needs, where the derivation knows something a component
+   * could not work out. See `standingOf` for what is derived when it is absent.
+   */
+  standing?: RowStanding
+  /** The exception's own buttons, where this row is an exception. See `RowAlternative`. */
+  resolves?: readonly RowAlternative[]
+  /**
    * The decision, where this row carries one.
    *
    * Null on a row that reports rather than proposes — the seven-degree answer
@@ -330,6 +466,44 @@ export interface AgentAnswer {
   found?: string
   /** A counted sentence above the rows, where the block has one. */
   headline?: string
+  /**
+   * The column headings, where this block has more to say per row than a
+   * sentence. Absent means one column holding the row's own line.
+   */
+  columns?: readonly string[]
+  /**
+   * WHICH TABS THIS BLOCK CAN DRAW, WHICH IS NOT THE SAME AS WHICH IT HAS ROWS
+   * FOR.
+   *
+   * *No citation* is a real question about a derived requirement and a
+   * meaningless one about a delivery that either turned up or did not. So a tab
+   * reading `Conflicts 0` is worth drawing — it says the question was asked and
+   * the answer was none — and a tab that could never apply to this block at all
+   * is not, because a permanent nought is a reader working out for themselves
+   * that a column is not about them.
+   *
+   * Declared here and derived from the rows as well: whatever a block names, it
+   * also draws a tab for any standing its rows actually reached, so a
+   * declaration that has not thought about this cannot leave a row with nowhere
+   * to be counted.
+   */
+  tabs?: readonly RowStanding[]
+  /**
+   * WHY THE ROWS THAT NEED NOBODY NEED NOBODY, IN THE WORDS OF THIS BLOCK.
+   *
+   * The sentence at the top of the table — *"19 rows refer to an existing term,
+   * are covered by a check that already runs, and are present for every entity.
+   * Those rows need nothing from you."* — with a button that takes exactly
+   * those. It is the single thing that makes a thousand-row outcome workable,
+   * and it is worthless, in front of this audience worse than worthless, if it
+   * says nineteen and applies to eighteen.
+   *
+   * So what is declared is the criterion and never the count. The count, the
+   * sentence's subject and the button's target are one derived set, read off
+   * the rows at render — they cannot disagree because there is only one of
+   * them. Written as a plural predicate, to follow *"N rows"*.
+   */
+  bulk?: string
   rows: readonly ResultRow[]
 }
 

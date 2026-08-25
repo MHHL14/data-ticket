@@ -124,6 +124,7 @@ export function ProposalCard({
   decision,
   period,
   onDecide,
+  proposesAlready = false,
 }: {
   proposal: Proposal
   /** What the visitor already decided, or null while it is still on offer. */
@@ -131,6 +132,22 @@ export function ProposalCard({
   /** The period the visitor is standing in, for the decision they are about to take. */
   period: Period
   onDecide: (action: ProposalAction, detail: DecisionDetail) => void
+  /**
+   * WHETHER THE LINE THIS PROPOSES IS ALREADY ON THE SCREEN, AN INCH ABOVE THE
+   * CARD.
+   *
+   * True on exactly one shape: a table row whose own cell *is* what the agent
+   * proposes — the approval queue is the whole of it, fourteen rows each
+   * reading *approve this term into the lexicon* — opened to show the argument
+   * under it. Printed again at the top of the card, that sentence does not read
+   * as a layout repeating itself. It reads as two proposals about one term.
+   *
+   * Which of the two copies to drop is decided by which one a reader needs to
+   * navigate by, and in a table that is always the row: it is what they clicked
+   * and what they will look for when they close it again. So the card gives its
+   * line up and keeps everything the row cannot carry.
+   */
+  proposesAlready?: boolean
 }) {
   /**
    * Which action is being filled in, if any. Component state rather than URL
@@ -167,7 +184,7 @@ export function ProposalCard({
         </span>
       </header>
 
-      <p className="proposal__proposes">{proposal.proposes}</p>
+      {!proposesAlready && <p className="proposal__proposes">{proposal.proposes}</p>}
 
       <dl className="proposal__basis">
         {proposal.basis.map((line) => (

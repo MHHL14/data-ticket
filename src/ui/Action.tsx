@@ -4,7 +4,7 @@ import type {
   ActionField,
   ActionOutcome,
   ActionRun,
-  ResultRow,
+  AgentAnswer,
   SubQuestion,
 } from '../model/actions'
 import { capabilityById } from '../model/capabilities'
@@ -14,7 +14,7 @@ import { isPeriod, periodLabel, periods, type Period } from '../model/periods'
 import { asksAPeriod, periodAsked, type ViewState } from '../routes'
 import { useSession } from './SessionContext'
 import { AgentRun } from './AgentRun'
-import { SuggestionRow } from './SuggestionRow'
+import { OutcomeTable } from './OutcomeTable'
 import { Export } from './Export'
 import type { Cell, Sheet } from './workbook'
 import { toCsv } from './csv'
@@ -198,6 +198,16 @@ export function Action({
     })),
   ]
 
+  /**
+   * The assembled description of one block, by the key its answer is filed
+   * under. The two lists above already hold it — this only saves the two places
+   * that draw a table from rebuilding half of it, and keeps *what the single
+   * column is called* one decision rather than three.
+   */
+  function blockOf(key: string) {
+    return resultBlocks.find((block) => block.key === key)!
+  }
+
   function start() {
     const subject =
       declaration.commit === undefined ? null : declaration.commit(answers, { estate, raiseDemand, period })
@@ -333,23 +343,30 @@ export function Action({
   }
 
   /**
-   * The rows of one block, whoever produced them.
+   * The rows of one block, whoever produced them — as a table, always.
    *
    * One expression of it, because a block with no agent behind it draws rows in
    * exactly the same way one with an agent does — the difference between them
    * is the attribution above the rows and nothing about the rows themselves. A
    * second copy here would be the first place the two quietly diverged.
+   *
+   * A table and never a stack of cards, at any size. The temptation is to draw
+   * four suggestions as four cards and reach for the table only when the list
+   * gets long, and it is the wrong instinct twice over: the shape somebody
+   * learns on the demo is the shape they have to use on the real register, and
+   * a screen with two layouts has one of them nobody has rehearsed. See
+   * `OutcomeTable`, which is where everything about the volume lives.
    */
-  function drawRows(rows: readonly ResultRow[]) {
-    return rows.map((row) => (
-      <SuggestionRow
-        row={row}
-        key={row.id}
+  function drawRows(block: { key: string; tab: string; says: string }, answer: AgentAnswer) {
+    return (
+      <OutcomeTable
+        id={block.key}
+        answer={answer}
+        saysColumn={block.says}
+        label={block.tab}
         period={period}
-        decision={row.proposal === null ? null : estate.decisionFor(row.proposal.id)}
-        onDecide={(taken, detail) => row.proposal !== null && decide(row.proposal, taken, detail, period)}
       />
-    ))
+    )
   }
 
   /* Counted only once there is something to count it against. It is the second heaviest reading here. */
@@ -564,13 +581,13 @@ export function Action({
 
                 {answer?.headline !== undefined && <p className="action__headline">{answer.headline}</p>}
 
-                {rows.length === 0 ? (
+                {rows.length === 0 || answer === undefined ? (
                   <p className="action__empty" data-testid={`result-empty-${agent.capabilityId}`}>
                     <strong>Nothing from this one. </strong>
                     {agent.emptyBecause}
                   </p>
                 ) : (
-                  drawRows(rows)
+                  drawRows(blockOf(agent.capabilityId), answer)
                 )}
               </section>
             )
@@ -630,13 +647,13 @@ export function Action({
 
                   {answer?.headline !== undefined && <p className="action__headline">{answer.headline}</p>}
 
-                  {rows.length === 0 ? (
+                  {rows.length === 0 || answer === undefined ? (
                     <p className="action__empty" data-testid={`result-empty-${block.id}`}>
                       <strong>Nothing counted here. </strong>
                       {block.emptyBecause}
                     </p>
                   ) : (
-                    drawRows(rows)
+                    drawRows(blockOf(block.id), answer)
                   )}
                 </section>
               )
@@ -762,10 +779,10 @@ export function Action({
         <section className="action__export" data-testid="action-stage-export">
           <h2 className="action__section-title">Take it away</h2>
           <p className="action__lead">
-            Every row every agent returned, with the agent that returned it, what it read, where it was unsure, what
-            would have changed its mind and what you decided. As columns, or as a workbook with a tab per agent, a
-            cover saying what you asked and on what grounds, and what your decisions moved. Synthetic throughout, which
-            both files say.
+            Every row every agent returned — whichever tab you are looking at — with the agent that returned it, what
+            it read, where it was unsure, what would have changed its mind and what you decided. As columns, or as a
+            workbook with a tab per agent, a cover saying what you asked and on what grounds, and what your decisions
+            moved. Synthetic throughout, which both files say.
             {/*
               The file has to admit the same gap the screen does. A block drawn
               here and missing from the export reads as something somebody took

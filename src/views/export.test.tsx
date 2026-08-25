@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { UserEvent } from '@testing-library/user-event'
 import { strFromU8, unzipSync } from 'fflate'
@@ -40,6 +40,31 @@ const TABLES: readonly [name: string, hash: string, label: string][] = [
   ['to be built', '#/to-be-built', 'Capabilities still to be built'],
   ['initiatives', '#/initiatives', 'Initiatives and what each one carries'],
 ]
+
+/**
+ * THE ARGUMENT BEHIND A ROW, WHICH IS WHERE A DECISION IS TAKEN NOW.
+ *
+ * An outcome is a table rather than a stack of cards — at a thousand
+ * requirements nobody decides row by row — so the three buttons are not printed
+ * a thousand times over. They are on the card the row opens, and reaching them
+ * is one click on the row, which is the sequence a visitor performs.
+ */
+async function openTheRowWaitingOnYou(user: UserEvent, inside?: HTMLElement) {
+  const row = await waitFor(
+    () => {
+      const found = (inside === undefined ? screen : within(inside)).getAllByRole('row').find((candidate) => {
+        const standing = candidate.getAttribute('data-row-standing')
+        return standing !== null && standing !== 'ready'
+      })
+      if (found === undefined) throw new Error('no row in this outcome is waiting on anybody')
+      return found
+    },
+    { timeout: 8_000 },
+  )
+
+  await user.click(within(row).getAllByRole('button')[0]!)
+  return row
+}
 
 describe('taking it away', () => {
   beforeEach(() => {
@@ -90,8 +115,8 @@ describe('taking it away', () => {
     const user = await open('#/requirements?do=run&period=2026-06')
 
     await user.click(screen.getByRole('button', { name: 'Check the approval queue' }))
-    await screen.findAllByRole('button', { name: 'Accept' })
-    await user.click(screen.getAllByRole('button', { name: 'Accept' })[0]!)
+    await openTheRowWaitingOnYou(user)
+    await user.click(screen.getByRole('button', { name: 'Accept' }))
 
     window.location.hash = '#/decided'
     await screen.findByTestId('decided-view')
