@@ -2,8 +2,6 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { SideNav } from './SideNav'
 import { DEFAULT_VIEW } from '../routes'
-import { capabilitiesToBuild } from '../model/capabilities'
-import { initiatives } from '../model/initiatives'
 import { blocks } from '../model/blocks'
 import { situations } from '../model/situations'
 import { agents } from '../model/agents'
@@ -69,53 +67,46 @@ describe('SideNav', () => {
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ destination: 'agents', selected: null }))
   })
 
-  test('offers the three destinations underneath', () => {
-    render(<SideNav view={DEFAULT_VIEW} onChange={() => {}} />)
-    expect(screen.getByRole('button', { name: /To be built/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Architecture/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Initiatives/ })).toBeInTheDocument()
-  })
-
-  test('the to-be-built count is the number of capabilities that have to be built', () => {
-    render(<SideNav view={DEFAULT_VIEW} onChange={() => {}} />)
-    expect(screen.getByRole('button', { name: /To be built/ })).toHaveTextContent(String(capabilitiesToBuild().length))
-  })
-
-  test('the initiatives count is the number of initiatives', () => {
-    render(<SideNav view={DEFAULT_VIEW} onChange={() => {}} />)
-    expect(screen.getByRole('button', { name: /Initiatives/ })).toHaveTextContent(String(initiatives.length))
-  })
-
   /**
-   * The same rule the counted entries live under. A figure beside Architecture
-   * would have to be a count of something the screen behind it shows, and that
-   * screen is a drawing rather than a list — so there is nothing there to
-   * count, and a number invented to fill the space costs every counted figure
-   * in the environment its credibility.
+   * TWO GROUPS ARE HIDDEN FOR NOW, AND THAT IS WHAT THIS PINS.
+   *
+   * *Underneath* — To be built · Architecture · Initiatives — and *Where you
+   * came out* stood below the two entrances until the owner asked for them to
+   * be hidden, so that the nav reads as the plan's own wording: Home, and the
+   * two ways in. These tests used to assert those entries existed, their
+   * counts, and that clicking one cleared the selection; every one of them now
+   * asserts something the screen does not do.
+   *
+   * So they are replaced by the two claims that are true. **What is drawn**:
+   * the front door and the two entrances, and nothing else — asked by
+   * enumerating the buttons rather than by naming absences one at a time,
+   * because a third entry appearing is exactly the regression worth catching
+   * and a list of `queryByRole(...).toBeNull()` would never see it.
+   *
+   * **What still resolves**: the four addresses, which is not this file's
+   * question — a nav that does not point somewhere cannot be asked whether the
+   * somewhere is still there — and is pinned in `App.test.tsx`, where the app
+   * that renders those screens is under test.
    */
-  test('shows no invented number beside a destination where a count would mean nothing', () => {
+  test('draws the front door and the two ways in, and nothing else', () => {
     render(<SideNav view={DEFAULT_VIEW} onChange={() => {}} />)
-    expect(screen.getByRole('button', { name: /Architecture/ })).not.toHaveTextContent(/\d/)
+    const nav = screen.getByRole('navigation', { name: 'The two ways in' })
+
+    const labels = within(nav)
+      .getAllByRole('button')
+      .map((button) => button.querySelector('.shell__block-label')?.textContent)
+      .filter((label) => label !== undefined)
+
+    expect(labels).toEqual(['Home', 'Start from a situation', 'All agents'])
   })
 
-  test('names the group, so the three read as one thing rather than three more places', () => {
+  /** And the headings those two groups were set apart under go with them. */
+  test('names no group but the one that is left', () => {
     render(<SideNav view={DEFAULT_VIEW} onChange={() => {}} />)
-    expect(screen.getByText('Underneath')).toBeInTheDocument()
-  })
 
-  test('marks the destination the visitor is on, wherever it sits', () => {
-    render(<SideNav view={{ ...DEFAULT_VIEW, destination: 'architecture' }} onChange={() => {}} />)
-    expect(screen.getByRole('button', { name: /Architecture/ })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('button', { name: /All agents/ })).not.toHaveAttribute('aria-current')
-  })
-
-  test('going underneath clears the selection, as changing destination does', async () => {
-    const user = userEvent.setup()
-    const onChange = vi.fn()
-    render(<SideNav view={{ ...DEFAULT_VIEW, selected: 'default-status' }} onChange={onChange} />)
-
-    await user.click(screen.getByRole('button', { name: /To be built/ }))
-    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ destination: 'to-be-built', selected: null }))
+    expect(screen.getByText('Start here')).toBeInTheDocument()
+    expect(screen.queryByText('Underneath')).toBeNull()
+    expect(screen.queryByText('Where you came out')).toBeNull()
   })
 
   /**
@@ -136,9 +127,6 @@ describe('SideNav', () => {
     const named: [RegExp, string][] = [
       [/Start from a situation/, 'situations, each a chain of agents working in turn'],
       [/All agents/, 'agents you can run on their own'],
-      [/To be built/, 'capabilities still to build'],
-      [/Initiatives/, 'initiatives'],
-      [/What you decided/, 'decisions you have taken'],
     ]
 
     for (const [label, counts] of named) {
@@ -148,12 +136,10 @@ describe('SideNav', () => {
     }
   })
 
-  /** And the two that count nothing name nothing, rather than naming a nought. */
+  /** And the one that counts nothing names nothing, rather than naming a nought. */
   test('the entries with nothing to count carry no name for it', () => {
     render(<SideNav view={DEFAULT_VIEW} onChange={() => {}} />)
 
-    for (const label of [/Architecture/, /^Home$/]) {
-      expect(screen.getByRole('button', { name: label })).not.toHaveAttribute('title')
-    }
+    expect(screen.getByRole('button', { name: /^Home$/ })).not.toHaveAttribute('title')
   })
 })

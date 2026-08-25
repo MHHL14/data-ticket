@@ -564,6 +564,24 @@
   color: var(--green-dark);
 }
 
+/*
+  WHAT IS NOT BUILT YET, IN A CLAUSE RATHER THAN A PARAGRAPH.
+
+  The two entrance screens each carry one line of honesty about what does not
+  work yet, and that line has to be readable without competing with the one
+  sentence above it that says what the screen is. So it is smaller and muted
+  rather than a second caption in the same weight — the difference between
+  "here is the list" and "and it does not run yet" is the difference between
+  the screen and a footnote about the screen, and setting them identically was
+  how one short intro turned back into two paragraphs.
+*/
+.list__note {
+  max-width: 76ch;
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  margin-top: var(--space-xs);
+}
+
 /* ===================================================================== TABS
    Two places inside one block, where the block holds two populations that
    answer genuinely different questions. They sit under the block's one title

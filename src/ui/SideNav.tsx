@@ -1,12 +1,11 @@
 import type { ViewState } from '../routes'
 import type { ClosingId, EntranceId, Landing, UnderneathId } from '../model/destinations'
 import type { BlockId } from '../model/types'
-import { closing, entrances, home, underneath } from '../model/destinations'
+import { entrances, home } from '../model/destinations'
 import { useEstate } from './SessionContext'
 
 /**
- * TWO WAYS IN, THE THREE VIEWS THAT SIT UNDERNEATH THE ENVIRONMENT, AND WHERE
- * THE VISITOR CAME OUT.
+ * TWO WAYS IN, AND FOR NOW NOTHING ELSE.
  *
  * THE FOUR BLOCKS USED TO BE THE TOP OF THIS LIST, AND THAT WAS THE WRONG
  * FIRST QUESTION.
@@ -37,14 +36,36 @@ import { useEstate } from './SessionContext'
  * of its own, it asks it there, and its own figures say so.
  *
  * Where there is nothing to count the entry shows a dash rather than a figure
- * someone wrote down — see `entranceCount` and `underneathCount`.
+ * someone wrote down — see `entranceCount`.
  *
- * The groups are set apart and named rather than run together as one list of
- * buttons. The two at the top are ways to begin. The three below are views *of*
- * the environment — what would have to be built for it to answer anything, how
- * that lays over the architecture the bank already has, and who has been made
- * responsible for which piece. Run them together and a visitor reads
- * "Architecture" as a third way to begin, which it is not.
+ * TWO GROUPS ARE HIDDEN HERE, TEMPORARILY, AND THIS IS THE WHOLE OF THE
+ * CHANGE.
+ *
+ * *Underneath* — To be built · Architecture · Initiatives — and *Where you
+ * came out* — What you decided — used to be drawn below the two entrances,
+ * each set apart under its own heading so that a visitor did not read
+ * "Architecture" as a third way to begin. The owner has asked for them to be
+ * hidden **for now**, so that the nav reads as the plan's own wording and
+ * nothing else: Home, and the two ways in.
+ *
+ * **Hidden is not removed, and the difference is load-bearing.** Nothing in
+ * `routes.ts`, `destinations.ts` or `App.tsx` changed. `#/to-be-built`,
+ * `#/architecture`, `#/initiatives` and `#/decided` all still resolve to their
+ * own screens, every one of those screens is untouched, and the counts behind
+ * them are still derived — `underneathCount` has not gone anywhere. Links to
+ * those four have been shared and a shared finding that dies is a finding
+ * wasted, which is why this is four lines of JSX not drawn rather than a model
+ * pulled out. Putting the groups back is putting the two `<p>`/`<ul>` pairs
+ * back, and the `closing` and `underneath` lists they read are still exported.
+ *
+ * **What it costs, said plainly rather than discovered.** Those four screens
+ * now have no click path that starts in the nav. To be built keeps one — the
+ * capability drawer and the closing screen both send a visitor there with a
+ * capability selected, and `App.tsx` wires that from seven places — so it is
+ * reachable from inside a drawer. Architecture, Initiatives and What you
+ * decided are reachable only by typing or following an address. That is the
+ * owner's call and it is deliberate; it is recorded here so that nobody later
+ * reads their absence as an accident.
  *
  * Changing destination clears the selection. A detail open in one place means
  * nothing in the next — carrying it across would either show an attribute
@@ -117,12 +138,14 @@ export function SideNav({ view, onChange }: { view: ViewState; onChange: (next: 
   }
 
   return (
-    <nav className="shell__side" aria-label="The two ways in, what sits underneath them, and where you came out">
+    <nav className="shell__side" aria-label="The two ways in">
       {/*
-        Both groups in one element on purpose. The column spaces its children
-        apart so the note sits at the bottom, and adding the second group as a
-        sibling spread the seven destinations down the whole height with the
-        group heading marooned in the middle of the gap.
+        Every group in one element on purpose. The column spaces its children
+        apart so the note sits at the bottom, and adding a group as a sibling
+        of it spread the destinations down the whole height with the group
+        heading marooned in the middle of the gap. That mattered when there
+        were three groups and it will matter again when the hidden two come
+        back, so the wrapper stays.
       */}
       <div className="shell__nav">
         {/*
@@ -166,29 +189,16 @@ export function SideNav({ view, onChange }: { view: ViewState; onChange: (next: 
           {entrances.map((entrance) => entry(entrance.id, entrance.label, estate.entranceCount(entrance.id)))}
         </ul>
 
-        <p className="shell__group" id="nav-underneath">
-          Underneath
-        </p>
-        <ul className="shell__blocks" aria-labelledby="nav-underneath">
-          {underneath.map((place) => entry(place.id, place.label, estate.underneathCount(place.id)))}
-        </ul>
-
         {/*
-          And where the visitor comes out. A group of one, set apart from the
-          other three for the reason they are set apart from each other: it is
-          not a way into the estate and not a part or a view of it — it is a
-          view of the person. Run it in with the blocks and it reads as a fifth
-          place in the ecosystem, which is exactly what it is not.
+          UNDERNEATH AND WHERE YOU CAME OUT STOOD HERE, AND ARE HIDDEN FOR NOW.
 
-          Its figure is the visitor's own decisions, which is the only count in
-          this nav that starts at nought for everybody and is theirs alone.
+          Two more groups followed: the three views *of* the environment, and
+          the one view of the visitor. The file comment above records why they
+          are not drawn, that it is temporary, and what it costs. Their
+          screens, their addresses and the counts behind them are all still
+          there — putting them back is putting two `<p>`/`<ul>` pairs back and
+          re-importing `underneath` and `closing`.
         */}
-        <p className="shell__group" id="nav-came-out">
-          Where you came out
-        </p>
-        <ul className="shell__blocks" aria-labelledby="nav-came-out">
-          {entry(closing.id, closing.label, estate.session.decisions.length)}
-        </ul>
       </div>
 
       {/*

@@ -1,7 +1,6 @@
 import { agents, agentsUnder } from '../model/agents'
 import { blocks } from '../model/blocks'
 import { entranceById } from '../model/destinations'
-import { situations } from '../model/situations'
 
 /**
  * THE SECOND OF THE TWO WAYS IN: THE TWELVE, ONE AT A TIME.
@@ -43,19 +42,28 @@ export function AgentsView() {
         <h1 className="list__title">{entrance.label}</h1>
         <hr className="list__rule" />
         {/*
-          Both figures counted, from the same two models the nav counts them
-          from. The sentence is about the difference between the two ways in,
-          and stating that difference with numbers somebody typed would be the
-          first place the two doors could disagree.
+          ONE LINE, THE SAME DISCIPLINE AS THE OTHER ENTRANCE.
+
+          Two paragraphs stood here too: one contrasting this door with the
+          situations and naming what the list is grouped by, one explaining
+          over three clauses why a row is not a button yet. The four block
+          headings below say what the grouping is by being there, and a reader
+          who never read either sentence used this screen exactly as well.
+
+          The figure stays counted rather than typed, for the reason the nav
+          counts it: the day a thirteenth agent is filed, a literal here goes
+          on saying twelve.
         */}
-        <p className="list__caption">
-          <strong>{agents().length} agents</strong>, each one run on its own — as against the {situations.length}{' '}
-          situations on the other way in, where several of them work through something in turn. Listed under the four
-          blocks of the estate, which is where those four now live.
-        </p>
-        <p className="list__caption" data-testid="not-yet">
-          A name here is a name, not yet a button. What each agent needs from you, what it hands to the next one, and
-          what it cannot do have to be said before one of them is worth opening, and that is the next piece of work.
+        <p className="list__caption">{agents().length} agents, each one run on its own.</p>
+        {/*
+          The one line that stays. An agent that ran without being able to say
+          what it may not claim is the thing this environment must never
+          demonstrate, so a row is deliberately not a button — and a screen
+          that left a visitor clicking at names without saying so would be
+          failing at the same thing more quietly.
+        */}
+        <p className="list__note" data-testid="not-yet">
+          Not openable yet — what each one needs from you has still to be said.
         </p>
       </header>
 

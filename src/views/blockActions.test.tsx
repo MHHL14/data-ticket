@@ -59,7 +59,7 @@ describe('the nav', () => {
    * list now. Nothing became unreachable: every one keeps its address, and the
    * dashboard opens all four.
    */
-  test('no longer names a block, and still names the front door and where you came out', async () => {
+  test('no longer names a block, and still names the front door and the two ways in', async () => {
     await open('#/home')
     const nav = screen.getByRole('navigation', { name: /two ways in/ })
 
@@ -69,7 +69,12 @@ describe('the nav', () => {
     expect(within(nav).getByRole('button', { name: /^Start from a situation/ })).toBeInTheDocument()
     expect(within(nav).getByRole('button', { name: /^All agents/ })).toBeInTheDocument()
     expect(within(nav).getByRole('button', { name: /^Home/ })).toBeInTheDocument()
-    expect(within(nav).getByRole('button', { name: /What you decided/ })).toBeInTheDocument()
+    /*
+      *What you decided* used to be asserted here too. It is one of the two
+      groups hidden for now — see `SideNav.tsx` — and its address still
+      resolves, which `App.test.tsx` pins from a bare link rather than from a
+      nav entry that no longer exists.
+    */
   })
 })
 

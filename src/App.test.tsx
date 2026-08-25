@@ -471,33 +471,34 @@ describe('App', () => {
   })
 
   /**
-   * The nav offers three destinations that are not blocks and never were. A
-   * destination the nav can reach and the app cannot render is a stack trace in
-   * front of the people this is being shown to, which is the one failure
-   * nothing else here can survive.
+   * FOUR ADDRESSES THAT NOTHING IN THE NAV POINTS AT ANY MORE, AND ALL FOUR
+   * STILL RESOLVE.
+   *
+   * These four used to be nav entries, in two groups below the ways in, and
+   * this test used to click them. They are hidden for now — see `SideNav.tsx`
+   * for the whole of why, and for what it costs — and hidden is not removed:
+   * links to all four have been shared, and a shared finding that dies is a
+   * finding wasted.
+   *
+   * Which makes this the test that matters most about the hiding. A nav entry
+   * taken away is one thing a reader can see; an address quietly stopping
+   * resolving is a link somebody sends round that lands on nothing, and nobody
+   * finds out until it is in front of the people it was sent to. So every one
+   * of the four is asked for by its bare address and has to draw its own
+   * screen.
    */
-  test('the three destinations underneath are reachable and land in the URL', async () => {
-    const user = await enter()
+  test.each([
+    ['#/to-be-built', 'To be built'],
+    ['#/architecture', 'Architecture'],
+    ['#/initiatives', 'Initiatives'],
+    ['#/decided', 'What you decided'],
+  ])('a shared link to %s still lands on it, with nothing in the nav pointing there', async (hash, heading) => {
+    await enter(hash)
 
-    await user.click(screen.getByRole('button', { name: /To be built/ }))
-    expect(screen.getByRole('heading', { level: 1, name: 'To be built' })).toBeInTheDocument()
-    expect(window.location.hash).toContain('to-be-built')
-
-    await user.click(screen.getByRole('button', { name: /Architecture/ }))
-    expect(screen.getByRole('heading', { level: 1, name: 'Architecture' })).toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: /Initiatives/ }))
-    expect(screen.getByRole('heading', { level: 1, name: 'Initiatives' })).toBeInTheDocument()
-  })
-
-  test('a link straight to one of them opens it', async () => {
-    window.location.hash = '#/architecture'
-    const user = userEvent.setup()
-    render(<App />)
-    await user.type(screen.getByLabelText('Password'), 'abn')
-    await user.click(screen.getByRole('button', { name: 'Enter' }))
-
-    expect(screen.getByRole('heading', { level: 1, name: 'Architecture' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: heading })).toBeInTheDocument()
+    expect(window.location.hash).toContain(hash.replace('#/', ''))
+    const nav = screen.getByRole('navigation', { name: /two ways in/ })
+    expect(within(nav).queryByRole('button', { name: new RegExp(heading) })).toBeNull()
   })
 
   /**
@@ -541,12 +542,10 @@ describe('App', () => {
    * plainly rather than render four empty panels — a management team member who
    * read rather than clicked is owed a sentence, not a blank.
    */
-  test('the closing screen is reachable, and is empty but explained', async () => {
-    const user = await enter()
-    await user.click(screen.getByRole('button', { name: /^What you decided/ }))
+  test('the closing screen is empty but explained', async () => {
+    await enter('#/decided')
 
     expect(screen.getByRole('heading', { level: 1, name: 'What you decided' })).toBeInTheDocument()
-    expect(window.location.hash).toContain('decided')
     expect(screen.getByTestId('decided-empty')).toHaveTextContent(/have not decided anything yet/i)
   })
 
@@ -555,10 +554,10 @@ describe('App', () => {
    * on the other. Carrying one across would open a drawer about something the
    * screen underneath has never heard of.
    */
-  test('going underneath drops a selected attribute rather than carrying it across', async () => {
+  test('leaving for an entrance drops a selected attribute rather than carrying it across', async () => {
     const user = await enter()
     await user.click(screen.getByRole('button', { name: /Default status of the instrument/ }))
-    await user.click(screen.getByRole('button', { name: /To be built/ }))
+    await user.click(screen.getByRole('button', { name: /^All agents/ }))
 
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
     expect(window.location.hash).not.toContain('sel=')
@@ -581,8 +580,7 @@ describe('App', () => {
    * the nav disagreeing with the screen all over again.
    */
   test('selecting a capability underneath opens its drawer and writes it to the URL', async () => {
-    const user = await enter()
-    await user.click(screen.getByRole('button', { name: /To be built/ }))
+    const user = await enter('#/to-be-built')
     await user.click(screen.getAllByRole('button', { name: /needed in/i })[0]!)
 
     expect(window.location.hash).toContain('sel=smart-control-framework')
@@ -595,15 +593,17 @@ describe('App', () => {
    * the title; this proves there is something behind it.
    */
   test('the underneath destinations each render their own screen', async () => {
-    const user = await enter()
-
-    await user.click(screen.getByRole('button', { name: /To be built/ }))
+    await enter('#/to-be-built')
     expect(screen.getByRole('table', { name: 'Capabilities still to be built' })).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: /Architecture/ }))
+    cleanup()
+    clearUnlock()
+    await enter('#/architecture')
     expect(screen.getAllByTestId('band-label')).toHaveLength(4)
 
-    await user.click(screen.getByRole('button', { name: /Initiatives/ }))
+    cleanup()
+    clearUnlock()
+    await enter('#/initiatives')
     expect(screen.getByTestId('crossings')).toBeInTheDocument()
   })
 
@@ -614,8 +614,7 @@ describe('App', () => {
    * nav disagreeing with the screen, one layer down.
    */
   test('a capability selected on the drawing opens the same drawer', async () => {
-    const user = await enter()
-    await user.click(screen.getByRole('button', { name: /Architecture/ }))
+    const user = await enter('#/architecture')
     await user.click(screen.getAllByTestId('capability-node')[0]!)
 
     expect(window.location.hash).toContain('sel=')

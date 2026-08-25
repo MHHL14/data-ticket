@@ -1,4 +1,3 @@
-import { agents } from '../model/agents'
 import { capabilityById } from '../model/capabilities'
 import { entranceById } from '../model/destinations'
 import { situationGroups, situations, situationsIn } from '../model/situations'
@@ -42,20 +41,31 @@ export function SituationsView() {
         <h1 className="list__title">{entrance.label}</h1>
         <hr className="list__rule" />
         {/*
-          Both figures counted, and both counted from the same model the nav
-          counts them from. The sentence exists to state the difference between
-          the two ways in, and a sentence that stated it with two numbers
-          somebody typed would be the first place the two doors disagreed.
+          ONE LINE, AND THE FIGURE IN IT IS COUNTED.
+
+          Two paragraphs stood here: one comparing this door to the other and
+          saying what the list was grouped by, one explaining at length that
+          nothing runs yet and why. Both were the screen explaining itself
+          rather than being legible — the group headings say what the grouping
+          is by existing, and the other way in is a click away in the nav for
+          anybody who wants to compare. A reader who skipped either sentence
+          used this screen exactly as well.
+
+          The count stays counted rather than written out, under the rule the
+          nav follows: a literal would go on saying eight for as long as it
+          took somebody to declare a ninth.
         */}
         <p className="list__caption">
-          <strong>{situations.length} situations</strong>, each one a chain of agents working in turn with a person
-          deciding between them — as against the {agents().length} agents on the other way in, each of which you run on
-          its own. Grouped as the bank groups the work.
+          {situations.length} situations, each a chain of agents working in turn. You decide between them.
         </p>
-        <p className="list__caption" data-testid="not-yet">
-          None of them runs yet. Each asks for things only this bank can supply before its first agent can start, and
-          that is the next piece of work — so what is below is the eight as they are declared: the group each belongs
-          to, and the agents each would put to work, in order.
+        {/*
+          And the one thing that cannot be cut. Nothing here runs, and a screen
+          that let a visitor believe otherwise would be the environment lying
+          about itself — which is the one thing it may never do. It is a note
+          rather than a paragraph: what is missing, in a clause.
+        */}
+        <p className="list__note" data-testid="not-yet">
+          Not running yet — what follows is the chain each one would put to work.
         </p>
       </header>
 

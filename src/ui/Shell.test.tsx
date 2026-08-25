@@ -54,15 +54,17 @@ describe('Shell', () => {
    * credibility.
    */
   /*
-    This named Integration until Integration had a model behind it to count.
-    All four blocks now carry a counted figure, and the destination that still
-    shows a dash is Architecture — a drawing rather than a list, with no single
-    population a number could be counting. The rule under test is unchanged.
+    This named Integration until Integration had a model behind it to count,
+    and then Architecture — a drawing rather than a list, with no single
+    population a number could be counting. Architecture is one of the entries
+    hidden for now, so the entry that still shows a dash is the front door:
+    the dashboard's tiles carry the counts of the four blocks, and repeating
+    one of them here would be a figure over no population of its own. The rule
+    under test has not moved, only the entry it is asked of.
   */
   test('shows no invented number beside a destination with nothing to count', () => {
     render(<Shell view={DEFAULT_VIEW} onChange={() => {}}><p>body</p></Shell>)
-    const architecture = screen.getByRole('button', { name: /Architecture/ })
-    expect(architecture).not.toHaveTextContent(/\d/)
+    expect(screen.getByRole('button', { name: /^Home/ })).not.toHaveTextContent(/\d/)
   })
 
   test('counts what each entry has to count, from the model rather than from a literal', () => {
