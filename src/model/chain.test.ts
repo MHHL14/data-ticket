@@ -1,7 +1,9 @@
 import { estateWith } from '../derive/withSession'
 import { EMPTY_SESSION } from './session'
 import { CURRENT_PERIOD } from './periods'
-import type { ActionInput, AgentAnswer } from './actions'
+import type { ActionInput, ActionOutcome, AgentAnswer } from './actions'
+import { bulkFaults, needsNobody } from './actions'
+import type { Proposal } from './proposals'
 import { handedOn, runChain, type ChainAgent } from './chain'
 
 /**
@@ -240,4 +242,144 @@ function row(id: string) {
 
 function carrying(id: string) {
   return { id, says: { 'verbal description': `what ${id} says`, 'legal reference chain': `clause for ${id}`, 'the attribute': id } }
+}
+
+/**
+ * THE SENTENCE THAT SETTLES THE REST, AND THE THREE THINGS THAT MAKE IT A LIE.
+ *
+ * §7's bulk row — *"19 rows refer to an existing term, are covered by a check
+ * that already runs, and are present for every entity. Those rows need nothing
+ * from you."* with a button that takes exactly those — is what makes a
+ * thousand-row outcome workable. `OutcomeTable` has already taken the
+ * arithmetic out of a declaration's hands: the criterion is declared, and the
+ * count, the sentence's subject and the button's target are one derived set, so
+ * it cannot say nineteen and take eighteen.
+ *
+ * What is left to get wrong is not a number. It is three things, and each of
+ * them is a way of being *nearly* right:
+ *
+ * 1. **A row that needs nobody and still carries something to accept, on a
+ *    block that has not said why.** That combination is a claim rather than a
+ *    state — everywhere else here a row with nothing to settle carries no
+ *    proposal at all — so a block making it has to say, in its own words, what
+ *    makes those rows need nobody. And where it says it, there have to be rows
+ *    it is true of, or the sentence is a caption over nothing.
+ * 2. **A sentence that does not follow "N rows".** It is a predicate in the
+ *    middle of somebody else's sentence, so a capital at the front or a stop at
+ *    the end is a sentence the shell then writes twice over.
+ * 3. **A block that is not the last one to come back.** This is the one that
+ *    matters, and it is the one a careful author still gets wrong. §7's own
+ *    criterion conjoins three different agents' findings — refers to an
+ *    existing term · is covered by a check that already runs · is present for
+ *    every entity — so no early block can evaluate it, and an early block that
+ *    tries will sweep in rows the very next agent calls a conflict. *Those rows
+ *    need nothing from you* has to still be true when the chain has finished,
+ *    which it is only where nothing comes after.
+ *
+ * The last of the three is asserted twice on purpose: once as *nothing comes
+ * back after it*, and once as *nothing after it raises a conflict, a gap or a
+ * step nobody wrote down*. The second is the property the first exists to
+ * guarantee, and stating it separately is what keeps it enforced if the first
+ * is ever relaxed for a block that could genuinely prove its sweep is clean.
+ */
+describe('the sentence that settles the rest', () => {
+  /** A row that needs nobody and still carries something to accept — the combination the whole guard is about. */
+  function settled(id: string) {
+    return { ...row(id), standing: 'ready' as const, proposal: proposal(id) }
+  }
+
+  function chainOf(...answers: AgentAnswer[]): { agents: { capabilityId: string }[]; outcome: ActionOutcome } {
+    const names = ['intake-agent', 'frim-bldm-proposal', 'control-quality-requirements', 'availability-readiness']
+    const outcome: ActionOutcome = {}
+    answers.forEach((answer, at) => {
+      outcome[names[at]!] = answer
+    })
+    return { agents: answers.map((_, at) => ({ capabilityId: names[at]! })), outcome }
+  }
+
+  test('a block whose rows need nobody and still propose has to say what makes them need nobody', () => {
+    const { agents, outcome } = chainOf({ rows: [settled('a'), settled('b')] })
+
+    expect(bulkFaults(agents, outcome)).toEqual([
+      'intake-agent — 2 rows need nobody and still carry something to accept, and the block has not said what makes them need nobody.',
+    ])
+  })
+
+  test('and where it says it, there have to be rows it is true of', () => {
+    const { agents, outcome } = chainOf({ bulk: 'refer to a term already in force', rows: [settled('a'), row('b')] })
+
+    expect(bulkFaults(agents, outcome)).toEqual([
+      'intake-agent — says what makes rows need nobody, and 1 row is one of them. A bulk of one is a longer way to open that row.',
+    ])
+  })
+
+  test('the sentence is a predicate in the middle of another one, not a sentence of its own', () => {
+    const { agents, outcome } = chainOf({
+      bulk: 'Refer to a term already in force.',
+      rows: [settled('a'), settled('b')],
+    })
+
+    expect(bulkFaults(agents, outcome)).toEqual([
+      'intake-agent — the bulk sentence starts with a capital, and it follows “2 rows”.',
+      'intake-agent — the bulk sentence ends with a stop, and the shell writes one after it.',
+    ])
+  })
+
+  /**
+   * THE ONE THE LAST ATTEMPT GOT RIGHT BY REFUSING TO WRITE IT.
+   *
+   * An intake that swept in *rows that refer to a term the lexicon already
+   * holds* would have taken two rows the very next agent names as creating a
+   * fourth definition of default status. Nothing about the sentence was wrong;
+   * the block it was on was.
+   */
+  test('a block that is not the last to come back may not carry it', () => {
+    const { agents, outcome } = chainOf(
+      { bulk: 'refer to a term already in force', rows: [settled('a'), settled('b')] },
+      { rows: [row('a')] },
+    )
+
+    expect(bulkFaults(agents, outcome)).toEqual([
+      'intake-agent — carries the bulk sentence, and frim-bldm-proposal comes back with 1 row after it.',
+    ])
+  })
+
+  test('and it is the raising of a conflict, a gap or a missing step that the rule is protecting', () => {
+    const { agents, outcome } = chainOf(
+      { bulk: 'refer to a term already in force', rows: [settled('a'), settled('b')] },
+      { rows: [{ ...row('a'), standing: 'conflict' as const }] },
+    )
+
+    expect(bulkFaults(agents, outcome)).toContain(
+      'intake-agent — carries the bulk sentence, and frim-bldm-proposal raises a conflict after it.',
+    )
+  })
+
+  test('an agent that stood down after it is not an agent that came back', () => {
+    const { agents, outcome } = chainOf(
+      { bulk: 'refer to a term already in force', rows: [settled('a'), settled('b')] },
+      { rows: [], waiting: 'Runs only where something came through — nothing did.' },
+    )
+
+    expect(bulkFaults(agents, outcome)).toEqual([])
+  })
+
+  test('and a decided row is nobody’s to sweep twice', () => {
+    expect(needsNobody(settled('a'), true)).toBe(false)
+    expect(needsNobody(settled('a'), false)).toBe(true)
+    expect(needsNobody(row('a'), false)).toBe(false)
+  })
+})
+
+function proposal(id: string): Proposal {
+  return {
+    id,
+    proposes: `Take ${id}.`,
+    basis: [],
+    confidence: { level: 'high', because: 'Made up.' },
+    openQuestion: 'Nothing.',
+    wouldChange: { hinges: 'Nothing.', otherwise: 'Nothing.', turnsOn: 'made-up' },
+    settles: { question: 'what this is', desk: 'nobody' },
+    effect: { kind: 'approve-term', termId: id },
+  }
 }

@@ -9,7 +9,7 @@ import { controls } from '../model/controls'
 import { lineageNodeId } from '../model/nodeIds'
 import { sources } from '../model/sources'
 import { agents } from '../model/agents'
-import { standingOf, tallyOf, type ActionOutcome, type RowStanding, type Runnable } from '../model/actions'
+import { bulkFaults, standingOf, tallyOf, type ActionOutcome, type RowStanding, type Runnable } from '../model/actions'
 import { isAnswered, problemsWith } from '../model/fields'
 import { SITUATION_RUNS, situationRunFor } from './index'
 
@@ -614,56 +614,70 @@ describe('the whole judgement per row', () => {
 })
 
 /**
- * THE SENTENCE THAT SETTLES THE REST, AND THE CONDITION UNDER WHICH A ROW MAY
- * CLAIM TO NEED NOBODY.
+ * THE SENTENCE THAT SETTLES THE REST, SWEPT OVER ALL EIGHT.
  *
  * §7's bulk row — *"19 rows refer to an existing term, are covered by a check
  * that already runs, and are present for every entity. Those rows need nothing
  * from you."* with a button that takes exactly those — is what makes a
- * thousand-row outcome workable, and `OutcomeTable` has already taken the
- * arithmetic out of a declaration's hands: the criterion is declared, and the
- * count, the sentence's subject and the button's target are one derived set, so
- * it cannot say nineteen and take eighteen.
+ * thousand-row outcome workable, and it is the one line on an outcome screen
+ * that is worse than useless when it is nearly right.
  *
- * What is left to get wrong is the criterion, and the failure it protects
- * against is quieter than a wrong number. The set the button takes is *rows
- * that are ready and still carry a proposal* — a row an agent has marked as
- * needing nobody while there is still something on it to accept. That
- * combination is a claim, not a state: everywhere else in this environment a
- * row with nothing to settle carries no proposal at all, and `standingOf`
- * derives exactly that. So a row may be both only where its block has said, in
- * its own words, what makes those rows need nobody — and where a block has said
- * it, there have to be rows it is true of, or the sentence is a caption over
- * nothing.
+ * What may go wrong, and what `bulkFaults` refuses, is written where the rule
+ * is. What this sweep adds is that the rule is applied to the eight chains
+ * somebody will actually run rather than to a chain in a test: every block of
+ * every one of them, over the answers the demo supplies.
  *
- * Both halves are asserted over every block in all eight chains, which is why
- * this is not a test that waits for somebody to write the first one.
+ * **No chain declares one today, and that is a finding rather than an
+ * omission.** §7's criterion conjoins three different agents' findings, so it
+ * can only be evaluated where the chain has finished — and in all eight, the
+ * block that has something to accept and the block that has the whole judgement
+ * are never the same block. That is not an accident of these declarations: it
+ * falls out of the rule the chains rest on, that a requirement you turn down
+ * must not reach the agents after it, which puts the deciding at the front and
+ * the knowing at the back. The sweep is written to be exactly as true of a
+ * chain that has one, and it is what will catch the first attempt to put one
+ * where it cannot be true.
  */
 describe('the sentence that settles the rest', () => {
-  test('a row needs nobody and still carries something to accept only where the block says why', () => {
+  test('every block of every chain is entitled to whatever it claims about the rows that need nobody', () => {
     for (const situation of situations) {
       const { run, outcome } = work(situation.id, supplied[situation.id] ?? {})
 
-      for (const agent of run.runs.agents) {
-        const answer = outcome[agent.capabilityId]
-        if (answer === undefined) continue
+      expect(bulkFaults(run.runs.agents, outcome), situation.id).toEqual([])
+    }
+  })
 
-        const settled = answer.rows.filter(
-          (row) => standingOf(row, false) === 'ready' && row.proposal !== null,
-        )
-        const where = `${situation.id} · ${agent.capabilityId}`
+  /**
+   * AND THE HALF OF IT THAT IS ABOUT WHAT COMES AFTER.
+   *
+   * Stated on its own because it is the property the rule stands in for. A
+   * block carrying the sentence is claiming that a set of rows will still need
+   * nobody once the last agent has spoken — so no agent after it may raise a
+   * conflict, a gap or a step nobody wrote down. Asserted here against the eight
+   * as they actually run, so that a chain which grows an agent behind an
+   * existing bulk row fails on the agent rather than on the sentence.
+   */
+  test('and nothing after a block that carries it comes back to take a swept row away', () => {
+    /* The three standings that are a later agent saying a row is not settled after all. */
+    const TAKES_IT_BACK: readonly RowStanding[] = ['conflict', 'sourcing', 'uncited']
 
-        if (answer.bulk === undefined) {
-          expect(settled.map((row) => row.id), where).toEqual([])
-          continue
+    for (const situation of situations) {
+      const { run, outcome } = work(situation.id, supplied[situation.id] ?? {})
+
+      run.runs.agents.forEach((agent, at) => {
+        if (outcome[agent.capabilityId]?.bulk === undefined) return
+
+        for (const later of run.runs.agents.slice(at + 1)) {
+          const raised = (outcome[later.capabilityId]?.rows ?? []).filter(
+            (row) =>
+              TAKES_IT_BACK.includes(standingOf(row, false)) ||
+              row.notes.some((note) => note.tone === 'conflict' || note.tone === 'warn'),
+          )
+          const where = `${situation.id} · ${agent.capabilityId} → ${later.capabilityId}`
+
+          expect(raised.map((row) => row.id), where).toEqual([])
         }
-
-        /* Two, not one: at one the shell draws nothing and the plural does not read. */
-        expect(settled.length, where).toBeGreaterThan(1)
-        /* "19 rows {bulk}." — so no capital at the front and no stop at the end. */
-        expect(answer.bulk[0], where).toBe(answer.bulk[0]!.toLowerCase())
-        expect(answer.bulk.trim().endsWith('.'), where).toBe(false)
-      }
+      })
     }
   })
 })

@@ -3,6 +3,7 @@ import {
   STANDINGS,
   STANDING_LABELS,
   STANDING_TABS,
+  needsNobody,
   standingOf,
   type AgentAnswer,
   type ResultRow,
@@ -169,10 +170,15 @@ export function OutcomeTable({
    * conflicts there are no rows that need nobody, and offering to settle rows
    * that are not on the screen would be asking somebody to take nineteen
    * decisions sight unseen.
+   *
+   * Which rows those are is `needsNobody` and is not written here, because the
+   * guard over the declarations counts the same set: a block may only carry a
+   * row that needs nobody and still proposes where it has said what makes them
+   * need nobody, and only where nothing after it in the chain comes back. Two
+   * expressions of one membership would eventually let the screen sweep a row
+   * the guard had cleared on other terms. See `bulkFaults`.
    */
-  const bulk = visible.filter(
-    (entry) => entry.standing === 'ready' && entry.row.proposal !== null && entry.decision === null,
-  )
+  const bulk = visible.filter((entry) => needsNobody(entry.row, entry.decision !== null))
   /*
     Two, not one. A "bulk" of a single row is a longer way to open that row —
     and the sentence is written as a plural predicate by the declaration, so at

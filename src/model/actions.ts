@@ -456,6 +456,159 @@ export function tallyOf(rows: readonly ResultRow[]): Record<RowStanding, number>
 }
 
 /**
+ * A ROW THE SENTENCE AT THE TOP IS ABOUT, WHICH IS A ROW THE BUTTON TAKES.
+ *
+ * *Ready* and *still carrying something to accept* — §7's nineteen rows, which
+ * are explicitly the ones needing nothing from anybody and are still the ones
+ * being accepted. Not a contradiction and not a third standing: *ready* is what
+ * a row still wants of a person's **judgement**, and a row can want none of
+ * that and still be theirs to sign off. The tab and the sentence therefore
+ * agree by construction — every row the sentence sweeps is counted under
+ * *Ready*, and the sentence claims only that they need no thought, never that
+ * there is nothing to do with them.
+ *
+ * Everywhere in this environment that a row genuinely has nothing to settle it
+ * carries no proposal at all, and `standingOf` derives *ready* from exactly
+ * that. So the combination is a **claim** rather than a state, and only a block
+ * that declared its criterion is allowed to make it — see `bulkFaults`.
+ *
+ * One definition, read in two places: the shell counts the sentence, the button
+ * and what the button acts on off it, and the guard over the declarations
+ * counts the same set. Written twice, the screen and the test would eventually
+ * disagree about which rows a click settles.
+ */
+export function needsNobody(row: ResultRow, decided: boolean): boolean {
+  return !decided && standingOf(row, false) === 'ready' && row.proposal !== null
+}
+
+/**
+ * What a later agent has come back with that could take a swept row away, in
+ * the words the fault is reported in — or nothing at all.
+ *
+ * Read worst first rather than row by row, so that a block is told about the
+ * conflict on its last row rather than about the warning on its first. Which of
+ * them is named changes nothing about whether it fails; it changes what somebody
+ * reads while working out where the bulk sentence actually belongs.
+ */
+function raises(answer: AgentAnswer): string | null {
+  const standings = answer.rows.map((row) => standingOf(row, false))
+  const toned = (tone: NoteTone) => answer.rows.some((row) => row.notes.some((note) => note.tone === tone))
+
+  if (standings.includes('conflict') || toned('conflict')) return 'a conflict'
+  if (standings.includes('sourcing')) return 'a gap'
+  if (standings.includes('uncited')) return 'a step nobody wrote down'
+  if (toned('warn')) return 'something it is warning about'
+  return null
+}
+
+/**
+ * WHAT IS WRONG WITH A CHAIN'S BULK SENTENCES, IN WORDS, OR NOTHING AT ALL.
+ *
+ * The counterpart of `needsNobody`, and the reason this is a function rather
+ * than a paragraph in a test: *"19 rows … Those rows need nothing from you"*
+ * with a button that takes exactly those is the single most valuable line on an
+ * outcome screen and the single most expensive one to get slightly wrong. The
+ * arithmetic is already safe — one derived set is the sentence's subject, the
+ * button's count and the button's target — so what is left to get wrong is the
+ * **claim**, and a claim is checked by reading it against the chain it sits in.
+ *
+ * Five faults, and the last is the one a careful author still walks into.
+ *
+ * §7's own criterion is a conjunction of three different agents' findings —
+ * *refers to an existing term* · *is covered by a check that already runs* ·
+ * *is present for every entity*. No early block can evaluate all three, because
+ * two of them have not happened yet; and an early block that evaluates the part
+ * it can will sweep in rows the very next agent calls a conflict. So the
+ * sentence belongs where the chain has finished and nowhere else: a block may
+ * carry it only where nothing after it comes back with anything, which is the
+ * only place *those rows need nothing from you* is still true once the last
+ * agent has spoken.
+ *
+ * That is asserted twice on purpose. Once as *nothing came back after it*,
+ * which is the rule; and once as *nothing after it raised a conflict, a gap or
+ * a step nobody wrote down*, which is the property the rule exists to
+ * guarantee. If the rule is ever relaxed for a block that can genuinely prove
+ * its own sweep is clean, the property it was standing in for is still pinned.
+ *
+ * An agent that stood down is not an agent that came back. A chain falling
+ * quiet behind a condition that did not hold is the behaviour this environment
+ * is proudest of, and it must not be the thing that stops the block before it
+ * from settling the rest.
+ */
+export function bulkFaults(
+  agents: readonly { capabilityId: string }[],
+  outcome: ActionOutcome,
+): readonly string[] {
+  const faults: string[] = []
+
+  agents.forEach((agent, at) => {
+    const answer = outcome[agent.capabilityId]
+    if (answer === undefined) return
+
+    const swept = answer.rows.filter((row) => needsNobody(row, false))
+    const said = answer.bulk
+
+    if (said === undefined) {
+      if (swept.length > 0) {
+        faults.push(
+          `${agent.capabilityId} — ${swept.length} ${swept.length === 1 ? 'row needs' : 'rows need'} nobody and still ${
+            swept.length === 1 ? 'carries' : 'carry'
+          } something to accept, and the block has not said what makes them need nobody.`,
+        )
+      }
+      return
+    }
+
+    /*
+      Two, not one. The shell draws nothing at one — a "bulk" of a single row is
+      a longer way to open that row — so a criterion true of one row is a
+      sentence nobody will ever read, and a criterion true of none is a caption
+      over nothing.
+    */
+    if (swept.length < 2) {
+      faults.push(
+        `${agent.capabilityId} — says what makes rows need nobody, and ${swept.length} ${
+          swept.length === 1 ? 'row is one of them' : 'rows are'
+        }. A bulk of one is a longer way to open that row.`,
+      )
+    }
+
+    /* "19 rows {bulk}." — a predicate in the middle of the shell's sentence, not a sentence of its own. */
+    if (said.trim() === '') {
+      faults.push(`${agent.capabilityId} — says what makes rows need nobody in no words at all.`)
+    }
+    if (said[0] !== said[0]?.toLowerCase()) {
+      faults.push(
+        `${agent.capabilityId} — the bulk sentence starts with a capital, and it follows “${swept.length} rows”.`,
+      )
+    }
+    if (said.trim().endsWith('.')) {
+      faults.push(`${agent.capabilityId} — the bulk sentence ends with a stop, and the shell writes one after it.`)
+    }
+
+    for (const later of agents.slice(at + 1)) {
+      const after = outcome[later.capabilityId]
+      if (after === undefined || after.rows.length === 0) continue
+
+      faults.push(
+        `${agent.capabilityId} — carries the bulk sentence, and ${later.capabilityId} comes back with ${after.rows.length} ${
+          after.rows.length === 1 ? 'row' : 'rows'
+        } after it.`,
+      )
+
+      const raised = raises(after)
+      if (raised !== null) {
+        faults.push(
+          `${agent.capabilityId} — carries the bulk sentence, and ${later.capabilityId} raises ${raised} after it.`,
+        )
+      }
+    }
+  })
+
+  return faults
+}
+
+/**
  * THE BUTTON AN EXCEPTION CARRIES IN THE ROW ITSELF.
  *
  * The ordinary three live on the card behind the row, because the argument
