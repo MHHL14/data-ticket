@@ -21,6 +21,7 @@ import { attributes } from '../model/attributes'
 import { conflictCount, conflictForTerm, conflicts } from './conflicts'
 import { coverageForAttribute, overallCoverage } from './coverage'
 import { entities } from '../model/entities'
+import { profileWith, type BankProfile } from '../model/bankProfile'
 import { sortByDemand } from './attributeOrder'
 import {
   attributesInNoProduct,
@@ -547,6 +548,17 @@ interface SessionAware {
    * page can print both without doing the arithmetic itself.
    */
   assumptions: () => Assumption[]
+  /**
+   * THE EIGHT FACTS ONLY THIS BANK KNOWS, AS THEY STAND FOR THIS VISITOR.
+   *
+   * Registered answers with this visitor's corrections resolved on top, which
+   * is why it has to come through here rather than being read off
+   * `registeredProfile` by whichever screen wants it. A screen reading the
+   * register directly would print the bank's perimeter beside figures counted
+   * on the visitor's, and the two would disagree with nothing on the page
+   * saying why.
+   */
+  bankProfile: () => BankProfile
   conflicts: (period: Period) => ReturnType<typeof conflicts>
   conflictCount: (period: Period) => number
   openDeviations: (period: Period) => ReturnType<typeof openDeviations>
@@ -941,6 +953,12 @@ export function estateWith(session: Session): Estate {
 
     coverageForAttribute: cachedCoverageForAttribute,
     overallCoverage: cachedOverallCoverage,
+    /*
+      Eight registered answers with this visitor's corrections resolved over
+      them, rebuilt with the estate for the reason the overlay itself is: a
+      block pre-filled before a correction must not be able to outlive it.
+    */
+    bankProfile: () => profileWith(session.bankProfile),
     /*
       Both figures per entity, because the page offering the adjustment has to
       print the record beside the one in force. Not memoised and not needing to

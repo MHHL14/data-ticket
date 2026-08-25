@@ -1,6 +1,8 @@
 import { PROPOSAL_ACTIONS, type Decision, type ProposalAction, type ProposalEffect, type Settles } from './proposals'
 import { readDemand, type RaisedDemand } from './demand'
 import { isPeriod, type Period } from './periods'
+import { readBankProfileOverlay, type BankProfileFieldId, type BankProfileOverlay } from './bankProfile'
+import type { FieldValue } from './fields'
 
 /**
  * WHAT THIS VISITOR DID — AND NOTHING ELSE.
@@ -107,6 +109,32 @@ export interface Session {
    * older reader does not read the field at all.
    */
   assumedCoverage: AssumedCoverage
+  /**
+   * THE EIGHT FACTS ABOUT THIS BANK THAT THIS VISITOR CORRECTED.
+   *
+   * Held here under exactly the argument the assumptions carry, and the
+   * argument is worth restating because this is the third field to make it and
+   * the first one somebody could reasonably have built a store of its own for.
+   * What the bank registered — its perimeter, its accounting framework, where
+   * its thresholds sit — is *data*, and it lives in `bankProfile.ts` beside
+   * every other register in this estate. What a visitor changes is a fact
+   * about the visitor: it cannot be derived, it has to survive a reload, it
+   * has to leave with the exported file, and it has to disappear on reset. All
+   * four of those are what this object is, so a correction belongs in it and
+   * a second mechanism would only be a second thing for *reset* to miss.
+   *
+   * Only the correction is stored. The eight as they stand — registered
+   * answers with corrections on top — are resolved at the moment they are
+   * shown, by `profileWith`, which is what keeps a missing entry meaning *the
+   * register speaks for itself* rather than being frozen into a copy of what
+   * the register said on the day somebody opened the screen.
+   *
+   * **The version is not bumped for it**, under the rule the demands and the
+   * assumptions already established: a session written before this existed is
+   * a session in which nothing was corrected, which is precisely what it is
+   * read as.
+   */
+  bankProfile: BankProfileOverlay
 }
 
 export const SESSION_VERSION = 1
@@ -117,6 +145,7 @@ export const EMPTY_SESSION: Session = {
   requests: [],
   demands: [],
   assumedCoverage: {},
+  bankProfile: {},
 }
 
 export const SESSION_KEY = 'fr-ecosystem-session'
@@ -202,6 +231,24 @@ export function withoutAssumptions(session: Session): Session {
   return { ...session, assumedCoverage: {} }
 }
 
+/**
+ * One of the eight corrected, or put back to what the bank registered.
+ *
+ * Putting it back removes the entry rather than writing the registered answer
+ * into it, for the reason an assumption set back does: an entry holding the
+ * registered answer is somebody who considered it and agreed, and an absent
+ * entry is the register speaking for itself — and only the second may follow
+ * the register if the register ever changes.
+ */
+export function withBankProfileValue(session: Session, fieldId: BankProfileFieldId, value: FieldValue): Session {
+  return { ...session, bankProfile: { ...session.bankProfile, [fieldId]: value } }
+}
+
+export function withoutBankProfileValue(session: Session, fieldId: BankProfileFieldId): Session {
+  const { [fieldId]: _removed, ...rest } = session.bankProfile
+  return { ...session, bankProfile: rest }
+}
+
 /** Whether the visitor has done anything at all, for the screens that say so. */
 export function isEmptySession(session: Session): boolean {
   return (
@@ -215,7 +262,14 @@ export function isEmptySession(session: Session): boolean {
       quietly discarded on reload, which is the one thing this layer exists to
       prevent.
     */
-    Object.keys(session.assumedCoverage).length === 0
+    Object.keys(session.assumedCoverage).length === 0 &&
+    /*
+      And so does a corrected fact about the bank. It changes what a whole
+      chain of agents reads before any of them starts, which is a larger act
+      than most single decisions in here, and a session reporting itself empty
+      while holding one would be cleared from storage on the next write.
+    */
+    Object.keys(session.bankProfile).length === 0
   )
 }
 
@@ -478,6 +532,8 @@ export function readSession(raw: string | null): SessionRead {
         .filter((demand): demand is RaisedDemand => demand !== null),
       /* Absent means nothing was adjusted, under the same rule as the demands. */
       assumedCoverage: readAssumedCoverage(parsed.assumedCoverage),
+      /* Absent means nothing was corrected, under the same rule again. */
+      bankProfile: readBankProfileOverlay(parsed.bankProfile),
     },
   }
 }

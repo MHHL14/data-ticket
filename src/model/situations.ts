@@ -84,20 +84,22 @@ export interface Situation {
   /** The agents, as capability ids, in the order they take their turn. */
   chain: readonly string[]
   /*
-    WHAT A SITUATION DOES NOT CARRY YET: THE FIELDS IT ASKS.
+    WHAT A SITUATION STILL DOES NOT CARRY: THE FIELDS IT ASKS.
 
-    Every one of the eight asks a person for something before its agents can
-    start — the demand in their own words, the framework and its version, the
-    consolidation basis, and the rest of what only this bank knows. Those are a
-    model of their own: a field declares its input kind, whether it is
-    required, which capability reads it and *why that agent cannot work without
-    it*, and where its options come from.
+    The field model itself has landed — `fields.ts` says what a field is, and
+    `bankProfile.ts` holds the eight facts only this bank knows. Half of what a
+    situation asks therefore needs no declaration here at all: a field names the
+    agents that read it, a situation names the agents it runs, and *what only
+    you know* is the intersection of the two, computed rather than listed. A
+    table kept here saying which situation shows which of the eight would be a
+    second place that answer lived, and it would fall out of step in silence
+    the first time a chain changed.
 
-    It is deliberately absent rather than sketched here. A field type invented
-    to fill this line would be rebuilt the moment the real one lands, and every
-    situation below would have to be rewritten against it — so the eight
-    declare what they are and what they run, and what they ask arrives with the
-    field model.
+    What is still absent is each situation's own questions — the demand in the
+    person's own words, the framework and its version, the two reports being
+    reconciled. Those are particular to one screen each and arrive with it,
+    because a list written here would be a list nothing draws and nobody could
+    tell whether it was still true.
   */
 }
 
