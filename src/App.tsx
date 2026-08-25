@@ -41,6 +41,7 @@ import { HomeView } from './views/HomeView'
 import { BlockActions, CloseAction } from './ui/BlockActions'
 import { Action as ActionShell } from './ui/Action'
 import { actionFor, type Action as ActionRecord, type ActionRun } from './model/actions'
+import { situationRunFor } from './situations'
 
 /**
  * State flows one way. The view state lives here, in one place; every change
@@ -305,6 +306,19 @@ export function App() {
     return action !== null && action.runs !== undefined ? (action as ActionRecord & { runs: ActionRun }) : null
   })()
   /*
+    THE SITUATION THE ADDRESS NAMES, WHERE IT NAMES ONE.
+
+    Resolved here for the reason the declared action above it is: this file is
+    the one place where a destination decides a screen. `situationRunFor`
+    answers null on an id nothing declares, so `#/situations?sel=nonsense`
+    lands on the list rather than on a stack trace.
+  */
+  const openSituation =
+    where.kind === 'entrance' && where.id === 'situations' && view.selected !== null
+      ? situationRunFor(view.selected)
+      : null
+
+  /*
     Which block decides which kind of selection means anything. Two blocks have
     rows now and they hold different objects, so an id is resolved against the
     block it was selected in and nowhere else.
@@ -445,7 +459,21 @@ export function App() {
                 agents listed under the four blocks that used to be the nav.
               */
               where.id === 'situations' ? (
-                <SituationsView />
+                /*
+                  ONE OF THE EIGHT, OPEN, OR THE LIST OF THEM.
+
+                  A situation runs through the same shell an action does — see
+                  `ui/Action.tsx`, which knows nothing about which of the two it
+                  is drawing — so what decides the screen here is only whether
+                  the address names a situation that has a declaration behind
+                  it. An address naming one that does not resolves to the list,
+                  on the rule every other lookup reached from a URL follows.
+                */
+                openSituation !== null ? (
+                  <ActionShell key={openSituation.id} action={openSituation} view={view} onChange={change} />
+                ) : (
+                  <SituationsView view={view} onChange={change} />
+                )
               ) : (
                 <AgentsView view={view} onChange={change} />
               )

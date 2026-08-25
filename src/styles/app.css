@@ -4141,6 +4141,53 @@
   padding: 0;
 }
 
+/* WHAT ONLY YOU KNOW, MARKED YELLOW BECAUSE THE DESIGN MARKS IT.
+
+   The block is the forty per cent no supervisory package contains, and the one
+   the design calls the best argument in the whole demonstration. It arrives
+   answered, so it is drawn as something to check rather than as something to
+   fill in — the accent says "this is yours" rather than "this is missing". */
+.action__ask--known {
+  border-left-color: var(--yellow);
+  background: var(--yellow-vlight);
+}
+
+.action__ask--known:disabled {
+  border-left-color: var(--yellow-light);
+}
+
+/* The asterisk, and it means one thing: required before the agents can start.
+   It is bold and dark rather than red — a mark on a field somebody has not
+   filled in yet is not an error. */
+.action__star {
+  font-weight: var(--fw-bold);
+  color: var(--green-dark);
+}
+
+/* And the line that says what answering this wrongly costs. Two of the eight
+   carry one and neither is optional. */
+.action__field-warning {
+  display: block;
+  margin-top: var(--space-2xs);
+  padding-left: var(--space-xs);
+  border-left: var(--border-strong) solid var(--yellow);
+  color: var(--text-body);
+}
+
+/* A figure with its unit, and — where the level it is read at is the bank's own
+   judgement rather than a caption — the basis beside it. */
+.action__measure {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  flex-wrap: wrap;
+}
+
+.action__unit {
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+}
+
 .action__fields {
   display: flex;
   flex-wrap: wrap;
@@ -4203,6 +4250,20 @@
   gap: var(--space-2xs);
 }
 
+/* A LONG LIST SCROLLS INSIDE ITSELF RATHER THAN PUSHING THE BUTTON OFF THE
+   SCREEN.
+
+   Chips exist so that a structured library is visible at once instead of hiding
+   behind a modifier key, and that argument holds at twenty articles. It stops
+   holding at two hundred elements: the field becomes a wall a reader scrolls
+   past to reach the thing they came to press, and the screen loses its shape.
+   A short list never reaches this height and is unchanged; a long one keeps
+   every option choosable and gives the page back its proportions. */
+.action__field--wide .action__chips {
+  max-height: 32vh;
+  overflow-y: auto;
+}
+
 .action__chip-detail {
   display: block;
   font-size: var(--fs-label-sm);
@@ -4258,18 +4319,29 @@
   padding: 0;
 }
 
+/*
+  THE THREE STATES OF AN AGENT, AND NONE OF THEM RESTS ON ITS COLOUR.
+
+  Each row carries a mark whose shape says the state — a tick in a ring, a ring
+  with a quarter turning, a dotted ring — and the state written out beside it in
+  words. The border colour is the third expression of it, so a reader who cannot
+  see the difference between the green one and the grey one has already been
+  told twice.
+*/
 .agentrun__step {
   display: grid;
-  grid-template-columns: minmax(18ch, 22ch) minmax(20ch, 34ch) 1fr;
+  grid-template-columns: minmax(11ch, 12ch) 1fr;
   gap: var(--space-xs);
   align-items: baseline;
   padding: var(--space-2xs) 0 var(--space-2xs) var(--space-xs);
   border-left: var(--border-strong) solid var(--light-grey);
-  font-size: var(--fs-body-sm);
-  color: var(--text-body);
 }
 
-.agentrun__step[data-state='reading'] {
+.agentrun__step + .agentrun__step {
+  margin-top: var(--space-2xs);
+}
+
+.agentrun__step[data-state='working'] {
   border-left-color: var(--yellow);
 }
 
@@ -4277,9 +4349,36 @@
   border-left-color: var(--green);
 }
 
+/* Dimmed, as the design asks — and never the only thing saying so. */
+.agentrun__step[data-state='waiting'] {
+  opacity: 0.72;
+}
+
+.agentrun__state {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  font-size: var(--fs-label);
+  letter-spacing: var(--ls-normal);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.agentrun__step[data-state='done'] .agentrun__state {
+  color: var(--green-mid);
+}
+
+.agentrun__body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2xs) var(--space-xs);
+}
+
 .agentrun__name {
   font-weight: var(--fw-bold);
   color: var(--green-dark);
+  min-width: 20ch;
 }
 
 .agentrun__reads,
@@ -4287,9 +4386,68 @@
   color: var(--text-body);
 }
 
-.agentrun__step[data-state='reading'] .agentrun__found {
+.agentrun__step[data-state='working'] .agentrun__found {
   color: var(--text-muted);
   font-style: italic;
+}
+
+/* What it waits for, and why it is waiting. Both are the point of the row. */
+.agentrun__condition,
+.agentrun__why,
+.agentrun__takes {
+  flex-basis: 100%;
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+}
+
+.agentrun__condition,
+.agentrun__takes {
+  font-style: italic;
+}
+
+.agentrun__progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  flex-basis: 100%;
+}
+
+.agentrun__bar {
+  display: block;
+  flex: 1 1 auto;
+  max-width: 28ch;
+  height: 4px;
+  background: var(--green-lighter);
+}
+
+.agentrun__bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--green);
+}
+
+.agentrun__counter {
+  font-size: var(--fs-label);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.mark--turning {
+  animation: agentrun-turn 1.1s linear infinite;
+  transform-origin: 50% 50%;
+}
+
+@keyframes agentrun-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* A ring that turns says "now"; the shape already said "working". */
+@media (prefers-reduced-motion: reduce) {
+  .mark--turning {
+    animation: none;
+  }
 }
 
 /* ------------------------------------------------- one block per agent */
@@ -4618,6 +4776,23 @@
 .agents__row {
   border-top: var(--border-default) solid var(--surface-border-light);
   padding: var(--space-xs) 0;
+}
+
+/* The row is the door. Text rather than a boxed control, on the same rule the
+   agent list follows: a row is a line in a list, and a button with a box round
+   it is the one thing this pair of screens ruled out from the start. */
+.situations__open {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.situations__open:hover {
+  color: var(--green);
 }
 
 .situations__title,

@@ -1,0 +1,290 @@
+import type { AgentAnswer, ResultRow, Runnable } from '../model/actions'
+import { chainRun, handedOn, type ChainInput } from '../model/chain'
+import { attributeById } from '../model/attributes'
+import { termById } from '../model/terms'
+import { periodLabel } from '../model/periods'
+import { deriveDataRequirements } from '../actions/deriveDataRequirements'
+import { carrying, chosen, knownBy, perimeter } from './shared'
+
+/**
+ * SET UP A NEW USE CASE — THE LONGEST CHAIN, AND THE ONE THE OTHER SEVEN ARE
+ * READ AGAINST.
+ *
+ * `intake → FRIM & BLDM → DQ Generator → availability`, and the order is the
+ * argument. The intake writes the request down; the mapping agent settles what
+ * each requirement *means* in the bank's own terms; the quality generator says
+ * what would have to hold for the figure to be trusted; and availability
+ * answers last, on purpose. Asking *can we get this* before anybody has agreed
+ * *what this is* is how a data request comes back answered about the wrong
+ * attribute, six weeks later.
+ *
+ * ─────────────────────────────────────────────────────────────────────────
+ * WHAT PASSES, AND WHAT IT MEANS THAT IT PASSES
+ * ─────────────────────────────────────────────────────────────────────────
+ *
+ * §6.1 of the design says it in these words: the intake hands each requirement
+ * its **verbal description**, its **legal reference chain** and — where the
+ * text leaves room — **the question it weighed**. The mapping agent reads those
+ * three, and hands on the term, the attribute and the reading in force. The
+ * quality generator and availability both work on that parcel, which is why
+ * availability can be two steps downstream of the agent whose answer it needs.
+ *
+ * **A row you turn down does not reach the agent after it.** That is the whole
+ * of what deciding *between* agents means, and it is what the handover exists
+ * to make true: the parcel is read off the rows and off what the visitor did
+ * with them, so rejecting a requirement makes the next agent's count fall by
+ * one and its answer change. An environment in which a decision was recorded
+ * and changed nothing downstream would be asking for consent rather than for a
+ * judgement.
+ *
+ * ─────────────────────────────────────────────────────────────────────────
+ * WHERE THE QUESTIONS COME FROM TODAY
+ * ─────────────────────────────────────────────────────────────────────────
+ *
+ * From `deriveDataRequirements`, unchanged: the report, the demand in the
+ * person's own words, the basis down to the article, the scope, and the list
+ * they already have. That action asks the same question this situation does and
+ * raises the same demand, so a second copy of its five sub-questions would be
+ * two forms to keep in step for nothing. §6.1's own field list — granularity as
+ * a first-class question, internal policies down to the clause, the inheritance
+ * dropdown, the history requirement — is Task 10's, and it lands here.
+ *
+ * What is *not* borrowed is the answer. Every agent below computes its own
+ * block out of what it was handed, which is the difference between a chain and
+ * the four-block answer that action returns in one pass.
+ */
+
+/* What the parcels carry, written once so the giver and the screen agree. */
+const FROM_INTAKE = ['verbal description', 'legal reference chain', 'the question it weighed'] as const
+const FROM_MAPPING = ['the term and its definition', 'the attribute', 'the reading in force'] as const
+
+export const setUpAUseCase: Runnable = {
+  id: 'set-up-a-use-case',
+  situationId: 'set-up-a-use-case',
+  question: 'A new report is being asked of us. What do I need, and can we actually get it?',
+  button: 'Set up a new use case',
+  returns:
+    'one row per datum this demand asks for — with the clause behind it, the term it reads, what quality would have to hold, and whether it can be delivered',
+
+  runs: chainRun({
+    asks: deriveDataRequirements.asks,
+    knows: knownBy('set-up-a-use-case'),
+    commit: deriveDataRequirements.commit,
+    exportAs: 'new-use-case',
+
+    agents: [
+      {
+        capabilityId: 'intake-agent',
+        reads: 'what you wrote, the articles you selected, and the policy library down to the clause',
+        doing: 'reading what you wrote against the names the estate holds',
+        title: 'The data requirements themselves',
+        lead: 'One row per datum this demand asks for, with the clause it came out of and what put it on the list. Take it, take it on different terms, or turn it down — and what you turn down does not reach the agents after this one.',
+        emptyBecause:
+          'The articles you selected settle no term this estate holds, and your description names nothing it can match. That is an answer rather than a failure: what you are asking for may genuinely not exist here.',
+
+        answers: ({ estate, period, subject }): AgentAnswer => {
+          const derived = subject === null ? [] : estate.derivedRequirements(subject, period)
+          const citable = derived.filter((row) => row.citations.some((citation) => citation.citable)).length
+
+          const rows: ResultRow[] = derived.map((row) => ({
+            id: row.id,
+            says: `${row.attributeName} — ${row.because}`,
+            proposal: estate.requirementProposalById(row.id, period),
+            notes: [],
+          }))
+
+          /*
+            THE PARCEL, READ OFF THE ROWS *AND* OFF WHAT WAS DECIDED ABOUT THEM.
+
+            A rejected requirement is dropped and an adjusted one goes on in the
+            words somebody adjusted it to. Both are the same rule: what the next
+            agent works on is what this bank agreed to, not what an agent
+            proposed.
+          */
+          const passed = derived.flatMap((row) => {
+            const decision = estate.decisionFor(row.id)
+            if (decision !== null && decision.action === 'reject') return []
+
+            return [
+              carrying(row.attributeId, {
+                [FROM_INTAKE[0]]: decision?.adjustment ?? row.because,
+                [FROM_INTAKE[1]]: row.citations.map((citation) => citation.label).join(' · ') || 'no clause behind it',
+                [FROM_INTAKE[2]]: row.openQuestion ?? 'nothing left open',
+              }),
+            ]
+          })
+
+          return {
+            found: `${derived.length} data ${derived.length === 1 ? 'requirement' : 'requirements'}, ${citable} of them citable down to an article`,
+            headline:
+              derived.length === 0
+                ? undefined
+                : `${derived.length} ${derived.length === 1 ? 'row' : 'rows'} out of what you supplied. ${citable} can be cited to a clause; the rest rest on your own words and say so.`,
+            rows,
+            hands: handedOn('requirements', [...FROM_INTAKE], passed),
+          }
+        },
+      },
+
+      {
+        capabilityId: 'frim-bldm-proposal',
+        takesFrom: ['intake-agent'],
+        reads: 'the lexicon, the BLDM, and the readings earlier reports already apply',
+        doing: 'matching each requirement to a term and comparing it against the readings in force',
+        title: 'The term and the attribute behind each row',
+        lead: 'The same comparison that finds the attribute finds the near-duplicate. Where a term this report asks for is already read another way, it says so — dated, and with the reports that stop reconciling.',
+        emptyBecause: 'Nothing reached this agent, so there is no term to propose and nothing to compare.',
+
+        answers: (given): AgentAnswer => {
+          const { estate, period, subject } = given
+          const over = taken(given, 'intake-agent')
+          const conflicts = subject === null ? [] : estate.demandConflicts(subject, period, over)
+
+          const rows: ResultRow[] = over.map((attributeId) => {
+            const attribute = attributeById(attributeId)
+            const term = attribute.orphan ? null : termById(attribute.termId)
+            const conflict = conflicts.find((candidate) => candidate.attributeId === attributeId) ?? null
+
+            return {
+              id: `term:${attributeId}`,
+              says:
+                term === null
+                  ? `${attribute.name} arrives in the store and no lexicon term names it. The attribute is the only thing there is; the meaning has never been settled by anybody.`
+                  : `${attribute.name} reads ${term.name}${attribute.derived ? ', which is computed rather than delivered' : ''}. ${
+                      estate.approvedAsAt(term, period)
+                        ? 'The wording is agreed and in force.'
+                        : 'The wording is proposed and nobody has agreed it yet.'
+                    }`,
+              standing: conflict === null ? undefined : 'conflict',
+              proposal: null,
+              notes:
+                conflict === null
+                  ? []
+                  : [{ tone: 'conflict', says: conflict.says, detail: `Held since ${periodLabel(conflict.since)}.` }],
+            }
+          })
+
+          return {
+            found:
+              conflicts.length === 0
+                ? `${over.length} ${over.length === 1 ? 'term' : 'terms'}, and none of them read two ways`
+                : `${over.length} terms, ${conflicts.length} of which ${conflicts.length === 1 ? 'is' : 'are'} already read another way`,
+            rows,
+            hands: handedOn(
+              'attributes',
+              [...FROM_MAPPING],
+              over.map((attributeId) => {
+                const attribute = attributeById(attributeId)
+                const term = attribute.orphan ? null : termById(attribute.termId)
+
+                return carrying(attributeId, {
+                  [FROM_MAPPING[0]]: term === null ? 'no term names it' : term.name,
+                  [FROM_MAPPING[1]]: `${attribute.name}${attribute.derived ? ', computed' : ', delivered'}`,
+                  [FROM_MAPPING[2]]:
+                    term !== null && estate.approvedAsAt(term, period) ? 'agreed and in force' : 'not agreed yet',
+                })
+              }),
+            ),
+          }
+        },
+      },
+
+      {
+        capabilityId: 'control-quality-requirements',
+        takesFrom: ['frim-bldm-proposal'],
+        reads: 'the critical-element registration, the control framework, and the quality rules already written',
+        doing: 'working out what is critical and what regime follows from it',
+        title: 'What is critical, and the quality that follows',
+        lead: 'A critical element feeding a report inherits that report’s control regime. The checks are drafted from what the record says about the datum rather than thought up from nothing — and where one already runs, saying so is a better answer than a new proposal.',
+        emptyBecause: 'Nothing reached this agent, so there is no element to be critical and no regime to follow.',
+
+        answers: (given): AgentAnswer => {
+          const { estate, period, subject } = given
+          const over = taken(given, 'frim-bldm-proposal')
+          const controls = subject === null ? [] : estate.demandControls(subject, period, over)
+          const critical = controls.filter((row) => row.cde)
+
+          const rows: ResultRow[] = controls.map((row) => ({
+            id: `quality:${row.attributeId}`,
+            says: `${row.attributeName} — ${row.cde ? 'a critical data element' : 'not a critical element'}. ${row.regime}. ${
+              row.rules.length === 0
+                ? 'No check stands over it today'
+                : `${row.rules.length} ${row.rules.length === 1 ? 'check stands' : 'checks stand'} over it today`
+            }.`,
+            proposal: null,
+            notes:
+              row.cde && row.rules.length === 0
+                ? [
+                    {
+                      tone: 'warn',
+                      says: 'A critical element with nothing standing over it.',
+                      detail: `Nothing has been written for it as at ${periodLabel(period)}, and this report would be the first to depend on that.`,
+                    },
+                  ]
+                : [],
+          }))
+
+          return {
+            found: `${critical.length} of ${controls.length} rows are critical data elements`,
+            headline:
+              controls.length === 0
+                ? undefined
+                : `${critical.length} of ${controls.length} rows are critical, and ${critical.filter((row) => row.rules.length === 0).length} of those have no quality check standing over them today.`,
+            rows,
+          }
+        },
+      },
+
+      {
+        capabilityId: 'availability-readiness',
+        takesFrom: ['frim-bldm-proposal'],
+        /*
+          The perimeter, the basis and the derogations come out of *what only
+          you know* rather than out of the chain — §6.1 says so in as many
+          words — which is why this agent's line names them beside what it was
+          handed.
+        */
+        reads: 'the store and the physical model, over the entities and the basis you registered',
+        doing: 'asking whether each row can actually be delivered',
+        title: 'Whether it can actually be delivered',
+        lead: 'Seven degrees, never a yes or a no. This is the question that costs six weeks today, which is why it does not get asked until somebody has already committed to the report.',
+        emptyBecause: 'Nothing reached this agent, so there is nothing to ask the store about.',
+
+        answers: (given): AgentAnswer => {
+          const { estate, known, period, subject } = given
+          const over = taken(given, 'frim-bldm-proposal')
+          const availability = subject === null ? null : estate.demandAvailability(subject, period, over)
+
+          const rows: ResultRow[] = (availability?.rows ?? []).map((row) => ({
+            id: `availability:${row.attributeId}`,
+            says: `${row.attributeName} — ${row.degreeLabel.toLowerCase()}. ${
+              row.basis.weakest === null
+                ? `Nothing was delivering for it as at ${periodLabel(period)}.`
+                : `Settled on ${row.basis.weakest.entityName} at ${Math.round(row.basis.weakest.fraction * 100)}% — the weakest entity in scope decides, never the average.`
+            }`,
+            standing: estate.whatItWouldTake(row.degree) === 'agreement' ? 'sourcing' : undefined,
+            proposal: null,
+            notes: [],
+          }))
+
+          return {
+            found:
+              availability === null
+                ? 'nothing to ask about'
+                : `${availability.summary.usable} usable tomorrow, ${availability.summary.decision} needing a decision, ${availability.summary.agreement} needing a delivery agreement`,
+            headline:
+              availability === null
+                ? undefined
+                : `${availability.says} Counted over ${perimeter(known)}, on the ${chosen(known, 'consolidation-basis')} perimeter.`,
+            rows,
+          }
+        },
+      },
+    ],
+  }),
+}
+
+/** The ids of what an earlier agent handed over. */
+function taken(given: ChainInput, from: string): string[] {
+  return given.handed(from).items.map((item) => item.id)
+}

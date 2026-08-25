@@ -1,14 +1,24 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type {
-  Action as ActionRecord,
   ActionField,
+  ActionKnows,
   ActionOutcome,
   ActionRun,
   AgentAnswer,
+  Runnable,
   SubQuestion,
 } from '../model/actions'
+import {
+  labelOf,
+  missingRequired,
+  mustBeSupplied,
+  optionsFor as choicesFor,
+  type Answers,
+  type Field,
+  type FieldValue,
+} from '../model/fields'
 import { capabilityById } from '../model/capabilities'
-import { AgentName } from './icons'
+import { AgentName, SituationName } from './icons'
 import { registerById } from '../model/registers'
 import { isPeriod, periodLabel, periods, type Period } from '../model/periods'
 import { asksAPeriod, periodAsked, type ViewState } from '../routes'
@@ -79,8 +89,12 @@ export function Action({
   onChange,
   pace = PACE,
 }: {
-  /** One of the fifteen, or — in a test — one this environment has never shipped. */
-  action: ActionRecord & { runs: ActionRun }
+  /**
+   * One of the fifteen actions, one of the eight situations, or — in a test —
+   * one this environment has never shipped. What the shell takes is what it
+   * draws: a question, a name for the work, the agents, and what comes back.
+   */
+  action: Runnable
   view: ViewState
   onChange: (next: ViewState) => void
   /**
@@ -100,6 +114,24 @@ export function Action({
   const [answers, setAnswers] = useState<Record<string, string | string[]>>(() =>
     initialAnswers(declaration, view),
   )
+
+  /**
+   * THE BLOCK THAT ARRIVES ANSWERED, AND WHICH THE AGENTS ACTUALLY READ.
+   *
+   * *What only you know* — the perimeter, the framework the amounts are
+   * measured on, the derogations, the lines this bank has drawn. Registered
+   * once and pre-filled everywhere they recur, which is the whole argument for
+   * having registered them: an environment that asked for the consolidation
+   * basis again in the second situation would have made the first registration
+   * worthless.
+   *
+   * Held here rather than written back to the register as somebody types, and
+   * that is the honest boundary rather than a shortcut. What the bank
+   * registered is data; what a visitor corrects for one run is an answer to
+   * this question. `Session.bankProfile` is where a correction that should
+   * outlive the run belongs, and the screen that registers it is not this one.
+   */
+  const [known, setKnown] = useState<Answers>(() => declaration.knows?.prefill(estate.bankProfile()) ?? {})
 
   /**
    * THE MONTH THE WHOLE QUESTION IS ASKED AT.
@@ -151,13 +183,32 @@ export function Action({
   }, [run, pace, declaration.agents.length])
 
   const fields = declaration.asks.flatMap((ask) => ask.fields)
-  const missing = fields.filter((field) => field.required === true && isEmpty(answers[field.id]))
+  /*
+    Both halves of the gate, in the order they are asked. The questions this
+    action puts are checked against what was typed; the registered facts are
+    checked through the field model, which knows that an empty perimeter and a
+    perimeter nobody filled in are the same unanswered question.
+  */
+  const missing: { id: string; label: string }[] = [
+    ...fields.filter((field) => field.required === true && isEmpty(answers[field.id])),
+    ...missingRequired(declaration.knows?.fields ?? [], known),
+  ]
 
   const outcome: ActionOutcome =
-    run === null ? {} : declaration.run({ answers, estate, period, subject: run.subject })
+    run === null ? {} : declaration.run({ answers, known, estate, period, subject: run.subject })
 
-  /* Only the agents that have reported have a block. The rest are still reading. */
-  const reported = run === null ? [] : declaration.agents.slice(0, run.done)
+  /*
+    Only the agents that have taken their turn have a block — and an agent that
+    stood down has none at all, whatever turn it is. A panel under an agent
+    that did not run would be an answer attributed to something that never
+    read anything, which is the one attribution this environment cannot afford.
+  */
+  const reported =
+    run === null
+      ? []
+      : declaration.agents
+          .slice(0, run.done)
+          .filter((agent) => outcome[agent.capabilityId]?.waiting === undefined)
 
   /**
    * EVERY BLOCK THIS ANSWER DRAWS, AND WHAT EACH ONE IS ATTRIBUTED TO.
@@ -179,7 +230,18 @@ export function Action({
       by: capabilityById(agent.capabilityId).name,
       says: 'What the agent says',
       reads: agent.reads,
-      emptyBecause: agent.emptyBecause,
+      /*
+        AND AN AGENT THAT STOOD DOWN SAYS THAT, RATHER THAN SAYING IT FOUND
+        NOTHING.
+
+        The two are different claims and the file is where the difference gets
+        lost: *nothing came back* reads as an agent that looked, and an agent
+        that never ran because the one before it answered everything at home is
+        the finding this chain exists to make. The screen leaves it out of the
+        results entirely; the export cannot, because a tab missing from a
+        workbook reads as something somebody took out.
+      */
+      emptyBecause: outcome[agent.capabilityId]?.waiting ?? agent.emptyBecause,
     })),
     ...counted.map((block) => ({
       key: block.id,
@@ -230,6 +292,8 @@ export function Action({
   function again() {
     setRun(null)
     setAnswers(initialAnswers(declaration, view))
+    /* Back to what the bank registered, which is where the block started. */
+    setKnown(declaration.knows?.prefill(estate.bankProfile()) ?? {})
     onChange({ ...view, demand: undefined })
   }
 
@@ -392,11 +456,36 @@ export function Action({
     (outcome[block.key]?.rows ?? []).some((row) => row.proposal !== null),
   )
 
+  /**
+   * THE NAME OF THE WORK, AND WHERE THE WORK IS A SITUATION, ITS STAR.
+   *
+   * Drawn twice — once as the heading, once on the button that sets it going —
+   * because §2 gives both of them the same words: the name of the work, never
+   * *Run*. And where those words are a situation's title they are a situation
+   * standing on the screen, so they carry the mark on the rule that holds
+   * everywhere else without exception. `SituationName` is the only way a title
+   * reaches a screen as a thing, which is what stops this being a rule somebody
+   * has to remember; `icons.test.tsx` walks all eight of these screens and
+   * would fail for the button alone.
+   */
+  const nameOfTheWork =
+    action.situationId === undefined ? action.button : <SituationName situationId={action.situationId} />
+
   return (
     <section className="action" data-testid={`action-${action.id}`}>
       {/* ------------------------------------------- 1 · the question and who answers it */}
       <header className="action__head" data-testid="action-stage-question">
-        <h1 className="list__title">{action.button}</h1>
+        {/*
+          THE NAME OF THE WORK, AND WHERE THE WORK IS A SITUATION, ITS STAR.
+
+          A situation's title is a situation standing on a screen wherever it
+          occurs, and the heading of its own screen is the most conspicuous
+          place it occurs — so it carries the mark, on the rule that holds
+          everywhere else without exception. `SituationName` is the only way a
+          title reaches a screen as a thing, which is what stops this from
+          being a rule somebody has to remember.
+        */}
+        <h1 className="list__title">{nameOfTheWork}</h1>
         <hr className="list__rule" />
         <p className="action__question">“{action.question}”</p>
         <p className="list__caption">
@@ -492,6 +581,15 @@ export function Action({
             settled={run !== null}
           />
         ))}
+
+        {declaration.knows !== undefined && (
+          <Known
+            knows={declaration.knows}
+            answers={known}
+            settled={run !== null}
+            onSet={(fieldId, value) => setKnown((current) => ({ ...current, [fieldId]: value }))}
+          />
+        )}
       </section>
 
       {/* ------------------------------------------------ 3 · the name of the work */}
@@ -499,7 +597,7 @@ export function Action({
         {run === null ? (
           <>
             <button className="button" type="button" disabled={missing.length > 0} onClick={start}>
-              {action.button}
+              {nameOfTheWork}
             </button>
             {missing.length > 0 && (
               <p className="action__gate" data-testid="action-gate">
@@ -913,6 +1011,270 @@ function Ask({
         ))}
       </div>
     </fieldset>
+  )
+}
+
+/* ------------------------------------------------------- what only you know */
+
+/**
+ * THE EIGHT FACTS NO SUPERVISORY PACKAGE CONTAINS, PRE-FILLED AND CHANGEABLE.
+ *
+ * A technical reporting package fills about sixty per cent of a requirement
+ * dossier and can never contain a fact about *this* bank. This block is the
+ * other forty per cent, and the design calls it the best argument in the whole
+ * demonstration: the machine does the part nobody enjoys and puts the part that
+ * needs judgement squarely on the table, with the reason it is being asked
+ * printed beside it.
+ *
+ * **Which fields appear is computed, never listed.** A situation names its
+ * agents; a field names its readers; the block is the intersection. Setting up
+ * a new use case asks all eight, establishing lineage asks two, and nothing in
+ * this component or in any declaration keeps a table of which is which.
+ *
+ * **The asterisk is not `required`.** §2.1 gives it one meaning — *required
+ * before the agents can start* — against *everything else is pre-filled from
+ * what this bank already registered, and changeable*. A field that arrives
+ * answered is in the second half of that sentence whatever the gate says about
+ * it, and marking it would print six asterisks on the one block the design
+ * describes as the part you do not have to fill in. So the mark is asked of the
+ * field **and the answers together**, through `mustBeSupplied`: clear the
+ * perimeter and the asterisk comes back with the gate, which is the moment it
+ * means something.
+ */
+function Known({
+  knows,
+  answers,
+  settled,
+  onSet,
+}: {
+  knows: ActionKnows
+  answers: Answers
+  settled: boolean
+  onSet: (fieldId: string, value: FieldValue) => void
+}) {
+  return (
+    <fieldset className="action__ask action__ask--known" data-testid="action-known" disabled={settled}>
+      <legend className="action__ask-title">What only you know</legend>
+      {/*
+        §2.1'S OWN LINE, AND NOTHING ELSE.
+
+        A sentence saying what the block is stood here first — *facts about this
+        bank that no supervisory package contains* — and the heading above it
+        says that by being there. What survives is the one line the design asks
+        for, because it is the only thing on this block a reader cannot work out
+        by looking: what the mark means, and that everything without one arrived
+        answered.
+      */}
+      <p className="action__ask-why">
+        Registered once, pre-filled here, and changeable. A <span className="action__star">*</span> marks what still
+        has to be supplied before the agents can start.
+      </p>
+
+      <div className="action__fields">
+        {knows.fields.map((field) => (
+          <KnownField
+            field={field}
+            value={answers[field.id]}
+            key={field.id}
+            asterisk={mustBeSupplied(field, answers)}
+            onSet={(value) => onSet(field.id, value)}
+          />
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
+/**
+ * One registered fact, drawn by its kind.
+ *
+ * Seven of the nine kinds the field model declares are drawn here, which is
+ * every kind the eight facts and the chains that read them actually use. The
+ * two that are not — a cascading framework picker and an upload — belong to the
+ * three ways of stating a demand and to the eight situations' own field lists,
+ * which are Task 6's and Tasks 10 to 12's. A control drawn for them now would
+ * have to be guessed at and then rewritten, and a stub that accepted a value
+ * nothing read would be worse than the honest absence.
+ */
+function KnownField({
+  field,
+  value,
+  asterisk,
+  onSet,
+}: {
+  field: Field
+  value: FieldValue | undefined
+  asterisk: boolean
+  onSet: (value: FieldValue) => void
+}) {
+  const id = `known-${field.id}`
+  const options = choicesFor(field)
+  const chosen = value !== undefined && value.kind === 'choices' ? value.options : []
+
+  const label = (
+    <>
+      {field.label}
+      {asterisk && (
+        <span className="action__star" data-testid={`must-supply-${field.id}`}>
+          {' '}
+          *
+        </span>
+      )}
+    </>
+  )
+
+  /* The sentence under every one of them: why the agent cannot work without it. */
+  const why = (
+    <p className="action__field-help" id={`${id}-help`}>
+      {field.why}
+      {field.warning !== undefined && (
+        <span className="action__field-warning" data-testid={`warning-${field.id}`}>
+          {field.warning}
+        </span>
+      )}
+    </p>
+  )
+
+  if (field.kind === 'multi') {
+    return (
+      <div className="action__field action__field--wide" role="group" aria-label={field.label}>
+        <span className="action__field-label">{label}</span>
+        {why}
+        <div className="action__chips">
+          {options.map((option) => (
+            <button
+              className={chosen.includes(option.id) ? 'button' : 'button button--quiet'}
+              type="button"
+              key={option.id}
+              aria-pressed={chosen.includes(option.id)}
+              onClick={() =>
+                onSet({
+                  kind: 'choices',
+                  options: chosen.includes(option.id)
+                    ? chosen.filter((entry) => entry !== option.id)
+                    : [...chosen, option.id],
+                })
+              }
+            >
+              {option.label}
+            </button>
+          ))}
+          {/*
+            A CHOSEN VALUE WITH NO LIST BEHIND IT IS STILL A CHOSEN VALUE.
+
+            The derogations that apply to this bank are selected out of a
+            structured index of policy and regulation, which is one of the six
+            preconditions nobody has built — so what a visitor has is the
+            sentence somebody wrote, and it is its own label. Drawing only the
+            options would draw nothing at all and lose the one field whose
+            emptiness this block is being honest about.
+          */}
+          {chosen
+            .filter((entry) => !options.some((option) => option.id === entry))
+            .map((entry) => (
+              <button
+                className="button"
+                type="button"
+                key={entry}
+                aria-pressed={true}
+                onClick={() => onSet({ kind: 'choices', options: chosen.filter((other) => other !== entry) })}
+              >
+                {labelOf(field, entry)}
+              </button>
+            ))}
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="action__field">
+      <label className="action__field-label" htmlFor={id}>
+        {label}
+      </label>
+      {why}
+      {field.kind === 'dropdown' ? (
+        <select
+          className="arch__select"
+          id={id}
+          value={value !== undefined && value.kind === 'choice' ? value.option : ''}
+          aria-describedby={`${id}-help`}
+          onChange={(event) => onSet({ kind: 'choice', option: event.target.value })}
+        >
+          <option value="">—</option>
+          {options.map((option) => (
+            <option value={option.id} key={option.id}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      ) : field.kind === 'measure' ? (
+        /*
+          A figure and the level it is read at, because both halves are this
+          bank's to decide. Twenty-five thousand euro per debtor and the same
+          figure per instrument count two different populations, and which one
+          this bank means is a judgement somebody made rather than a caption.
+        */
+        <span className="action__measure">
+          <input
+            className="action__input"
+            id={id}
+            inputMode="numeric"
+            aria-describedby={`${id}-help`}
+            value={value !== undefined && value.kind === 'measure' ? String(value.amount) : ''}
+            onChange={(event) =>
+              onSet({
+                kind: 'measure',
+                amount: Number(event.target.value),
+                unit: field.unit ?? '',
+                basis: value !== undefined && value.kind === 'measure' ? value.basis : '',
+              })
+            }
+          />
+          <span className="action__unit">{field.unit}</span>
+          <select
+            className="arch__select"
+            aria-label={`${field.label} — read at`}
+            value={value !== undefined && value.kind === 'measure' ? value.basis : ''}
+            onChange={(event) =>
+              onSet({
+                kind: 'measure',
+                amount: value !== undefined && value.kind === 'measure' ? value.amount : 0,
+                unit: field.unit ?? '',
+                basis: event.target.value,
+              })
+            }
+          >
+            <option value="">—</option>
+            {options.map((option) => (
+              <option value={option.id} key={option.id}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </span>
+      ) : field.kind === 'number' ? (
+        <span className="action__measure">
+          <input
+            className="action__input"
+            id={id}
+            inputMode="numeric"
+            aria-describedby={`${id}-help`}
+            value={value !== undefined && value.kind === 'amount' ? String(value.amount) : ''}
+            onChange={(event) => onSet({ kind: 'amount', amount: Number(event.target.value), unit: field.unit ?? '' })}
+          />
+          <span className="action__unit">{field.unit}</span>
+        </span>
+      ) : (
+        <input
+          className="action__input"
+          id={id}
+          aria-describedby={`${id}-help`}
+          value={value !== undefined && value.kind === 'text' ? value.text : ''}
+          onChange={(event) => onSet({ kind: 'text', text: event.target.value })}
+        />
+      )}
+    </div>
   )
 }
 

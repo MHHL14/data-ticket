@@ -15,7 +15,14 @@ import { precedentsFor, type Precedent } from './precedent'
 import { againstTheMedian, monthsIn, queueAgeing, type QueueAgeing, type Raised } from './ageing'
 import { periodIndex, periodLabel, type Period } from '../model/periods'
 
-import { availabilityBasis, availabilityFor, availabilityLabel, portfolioAvailability, MEANINGFUL_PRESENCE } from './availability'
+import {
+  availabilityBasis,
+  availabilityFor,
+  availabilityLabel,
+  portfolioAvailability,
+  whatItWouldTake,
+  MEANINGFUL_PRESENCE,
+} from './availability'
 import { blockCount, countsWhat, entranceCount, requirementTotal, termTotal, termTotalAsAt, underneathCount, wayInCount } from './counts'
 import { attributes } from '../model/attributes'
 import { conflictCount, conflictForTerm, conflicts } from './conflicts'
@@ -481,8 +488,9 @@ const PASSED_THROUGH = {
   crossingsOfSequence,
   initiativeSummaries,
 
-  /* A label for a degree, and the floor a degree is judged against. */
+  /* A label for a degree, the three-way reading of one, and the floor a degree is judged against. */
   availabilityLabel,
+  whatItWouldTake,
   MEANINGFUL_PRESENCE,
 
   /*

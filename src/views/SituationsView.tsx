@@ -1,4 +1,5 @@
 import { entranceById } from '../model/destinations'
+import type { ViewState } from '../routes'
 import { AgentName, SituationName } from '../ui/icons'
 import { situationGroups, situations, situationsIn } from '../model/situations'
 
@@ -18,21 +19,14 @@ import { situationGroups, situations, situationsIn } from '../model/situations'
  * are read out of the catalogue rather than written here, so an agent that gets
  * renamed cannot leave a chain quoting the name it used to have.
  *
- * **WHAT THIS SCREEN DOES NOT DO YET, AND WHY IT SAYS SO.**
- *
- * Nothing here runs. A situation asks a person for things before its agents
- * can start — the demand in their own words, the framework and its version,
- * the consolidation basis and the rest of what only this bank knows — and
- * those are a model that does not exist yet. So this draws exactly what the
- * model holds today: the eight, their groups, and the agents each one would
- * put to work in order.
- *
- * It says that out loud rather than offering eight buttons that do nothing.
- * This environment has one rule it cannot break — the screen and the thing
- * that pointed at it must never disagree — and a row that looks clickable and
- * is not breaks it just as thoroughly as a nav entry with no screen behind it.
+ * **AND ALL EIGHT OF THEM RUN NOW.** The row is the door: it opens the chain,
+ * with what the person supplies, the agents taking their turns, and the
+ * outcome as a table. The line that used to stand here saying nothing ran yet
+ * has gone with the thing it was being honest about — a note about what is
+ * missing is worth a line for exactly as long as it is true, and one kept past
+ * that point is the screen disagreeing with itself.
  */
-export function SituationsView() {
+export function SituationsView({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
   const entrance = entranceById('situations')
 
   return (
@@ -57,15 +51,6 @@ export function SituationsView() {
         */}
         <p className="list__caption">
           {situations.length} situations, each a chain of agents working in turn. You decide between them.
-        </p>
-        {/*
-          And the one thing that cannot be cut. Nothing here runs, and a screen
-          that let a visitor believe otherwise would be the environment lying
-          about itself — which is the one thing it may never do. It is a note
-          rather than a paragraph: what is missing, in a clause.
-        */}
-        <p className="list__note" data-testid="not-yet">
-          Not running yet — what follows is the chain each one would put to work.
         </p>
       </header>
 
@@ -97,8 +82,39 @@ export function SituationsView() {
                   intro above no longer has to say that a situation is a chain
                   of agents: the row says it.
                 */}
+                {/*
+                  THE TITLE IS THE DOOR, AND IT IS A BUTTON RATHER THAN A ROW
+                  THAT HAPPENS TO BE CLICKABLE.
+
+                  The mark is inside it, so what a listener hears is *Situation
+                  Set up a new use case* — the kind and the name, in the order
+                  somebody scanning the list reads them.
+                */}
                 <p className="situations__title">
-                  <SituationName situationId={situation.id} />
+                  <button
+                    className="situations__open"
+                    type="button"
+                    onClick={() =>
+                      onChange({
+                        ...view,
+                        selected: situation.id,
+                        /*
+                          Cleared for the reason every other move onto a run
+                          clears them: a tab, a path or a flow carried across
+                          from wherever the visitor was would leave the address
+                          claiming something this screen has never heard of.
+                        */
+                        tab: undefined,
+                        path: undefined,
+                        demand: undefined,
+                        flow: undefined,
+                        step: undefined,
+                        askedPeriod: undefined,
+                      })
+                    }
+                  >
+                    <SituationName situationId={situation.id} />
+                  </button>
                 </p>
                 {/*
                   The chain reads as a sentence with arrows in it rather than as

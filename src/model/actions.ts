@@ -1,5 +1,7 @@
 import type { BlockId, TriggerId } from './types'
 import type { Period } from './periods'
+import type { Answers, Field } from './fields'
+import type { BankProfile } from './bankProfile'
 import type { Proposal, ProposalAction } from './proposals'
 import type { RaisedDemand } from './demand'
 /*
@@ -208,6 +210,70 @@ export interface ActionAgent {
   lead: string
   /** Why a block came back with nothing. An empty panel is the one thing it may never be. */
   emptyBecause: string
+  /**
+   * WHICH EARLIER AGENTS THIS ONE TAKES ITS WORK FROM.
+   *
+   * The wiring of a chain, and it is declared on the *receiver* while what
+   * passes is declared on the giver — see `Handover`. A situation's design
+   * says, per step, exactly which fields the next agent picks up; naming them
+   * again here would be the same list in two places, and the day one of them
+   * changed the screen would go on announcing the other.
+   *
+   * Not always the step immediately before. Availability takes the attribute
+   * and the element expression from the mapping agent two steps back, with the
+   * quality generator in between working on the same parcel — which is what a
+   * chain is, rather than a queue.
+   *
+   * Absent on the first step of a chain and on every agent of the fifteen
+   * actions that predate chains: they are handed the question rather than
+   * another agent's answer.
+   */
+  takesFrom?: readonly string[]
+}
+
+/**
+ * ONE THING ONE AGENT HANDS THE NEXT.
+ *
+ * `id` is what the estate calls it — a requirement, an attribute, a deviation —
+ * because the agent receiving it has to go and read something with it. `says`
+ * is the same thing in the words the design's own handover tables use, keyed by
+ * the names in `carries`, so that what passes can be printed without the screen
+ * knowing which chain it is drawing.
+ */
+export interface HandoverItem {
+  id: string
+  says: Readonly<Record<string, string>>
+}
+
+/**
+ * WHAT PASSES FROM ONE AGENT TO THE NEXT, NAMED.
+ *
+ * §6 of the design answers this per situation and in these words: the intake
+ * hands each requirement its **verbal description**, its **legal reference
+ * chain** and, where the text leaves room, **the question itself with the
+ * options it weighed**. That list is the substance of a chain — it is what
+ * makes the second agent's answer attributable to the first's — so it is
+ * declared with the agent that hands it over and printed by the screen that
+ * receives it.
+ *
+ * **The count is never declared.** How many items pass is read off the items,
+ * because it is exactly the figure a decision moves: turn a requirement down
+ * between two agents and one fewer thing reaches the second. A declared count
+ * would go on saying twelve while eleven passed, on the one screen whose whole
+ * argument is that a decision has consequences.
+ */
+export interface Handover {
+  /**
+   * What the things being handed over are called, in the plural and in the
+   * words of the work: *requirements*, *attributes availability could not
+   * answer for*, *deviations*. The screen counts the items and puts this noun
+   * after the figure, so a declaration that wrote "items" here would have the
+   * environment describing its own data structures to a visitor.
+   */
+  of: string
+  /** What each item carries, in the order the design names them. */
+  carries: readonly string[]
+  items: readonly HandoverItem[]
 }
 
 /**
@@ -505,6 +571,39 @@ export interface AgentAnswer {
    */
   bulk?: string
   rows: readonly ResultRow[]
+  /**
+   * WHAT THIS AGENT RUNS ONLY FOR, WHERE IT RUNS ONLY FOR SOMETHING.
+   *
+   * *"Runs only for what availability cannot answer at home."* It is on the
+   * answer whether or not the condition held, because it is what the agent is
+   * for rather than a report on this particular run — and a reader who sees the
+   * expensive agent start needs the same sentence that a reader who sees it
+   * stand down does. Absent on an agent that always runs, which is most of
+   * them.
+   */
+  condition?: string
+  /**
+   * WHY THIS AGENT DID NOT RUN, WHERE IT DID NOT.
+   *
+   * The third of the three states, and the one that is not decoration: an agent
+   * that starts only where the one before it could not answer is the behaviour
+   * that makes the expensive capability affordable, and a screen that could not
+   * show it would be hiding the argument. The sentence is composed by
+   * `runChain` out of the condition and what the chain actually handed over, so
+   * it says *and* counts: nothing here is a fixed line of copy.
+   *
+   * A waiting answer carries no rows and nothing it found. It did not run.
+   */
+  waiting?: string
+  /**
+   * WHAT IT HANDED THE AGENTS AFTER IT.
+   *
+   * Read off its own rows and off what the visitor decided about them — which
+   * is what makes a decision between two agents change what the next one
+   * receives rather than merely being recorded beside it. Absent on the last
+   * step of a chain and on an agent nobody takes from.
+   */
+  hands?: Handover
 }
 
 /**
@@ -515,6 +614,20 @@ export type ActionOutcome = Record<string, AgentAnswer>
 
 export interface ActionInput {
   answers: Readonly<Record<string, string | string[]>>
+  /**
+   * THE *WHAT ONLY YOU KNOW* BLOCK AS IT STANDS, WHERE THE DECLARATION HAS ONE.
+   *
+   * The eight facts no supervisory package contains — the perimeter, the basis
+   * the amounts are measured on, the derogations, the lines this bank has
+   * drawn. They arrive pre-filled from what the bank registered and they are
+   * changeable, so the agents read **these** rather than reading the register
+   * behind them: a block a visitor can edit whose edits no agent reads is a
+   * form, and this block is the best argument in the whole demonstration.
+   *
+   * Optional because the fifteen actions predate the block and ask for none of
+   * it. See `ActionKnows`.
+   */
+  known?: Answers
   /** The estate as this visitor has left it. The only door into a derivation. */
   estate: Estate
   period: Period
@@ -568,8 +681,36 @@ export interface ActionOnward {
   go: Partial<ViewState> | ((subject: string | null) => Partial<ViewState>)
 }
 
+/**
+ * THE BLOCK OF FACTS THIS QUESTION DOES NOT ASK FOR, BECAUSE THEY ARE ALREADY
+ * REGISTERED.
+ *
+ * A situation asks for a fact about this bank when one of the agents it runs
+ * reads it — which is computed rather than listed, from *a situation names its
+ * agents* against *a field names its readers*. What a declaration carries is
+ * the answer to that computation and the pre-fill that goes with it, so the
+ * shell can draw the block, mark what still has to be supplied and hold the
+ * gate without knowing which situation it is drawing.
+ *
+ * Two field models meet here, and deliberately. `ActionField` above is a
+ * question an action asks, with a string for an answer; `Field` is a registered
+ * fact, with a typed value, a named reader, a reason and — where answering it
+ * wrongly costs something — a warning. They are different things and the second
+ * one is the block §5 of the design is about. Whether the eight situations'
+ * *own* questions eventually move onto `Field` as well is Tasks 10 to 12's to
+ * settle, when those lists are written.
+ */
+export interface ActionKnows {
+  /** The fields, in the order the block draws them: perimeter, then basis, then the lines the bank drew. */
+  fields: readonly Field[]
+  /** What they arrive answered with, out of what this bank registered. */
+  prefill: (profile: BankProfile) => Answers
+}
+
 export interface ActionRun {
   asks: readonly SubQuestion[]
+  /** The registered facts these agents read. See `ActionKnows`. */
+  knows?: ActionKnows
   agents: readonly ActionAgent[]
   /**
    * The blocks this answer counts and credits to nobody. Drawn after the
@@ -588,6 +729,42 @@ export interface ActionRun {
   run: (input: ActionInput) => ActionOutcome
   /** What the file a visitor takes away is called. */
   exportAs: string
+}
+
+/**
+ * WHAT THE SHELL TAKES, WHICH IS LESS THAN AN ACTION AND MORE THAN A CHAIN.
+ *
+ * `ui/Action.tsx` draws a question, the agents that will work on it, what you
+ * supply, the button with the name of the work, the run and the outcome. None
+ * of that needs a block or a trigger — those say where an action is *listed*,
+ * and one of the two things this shell now draws is not listed in a block at
+ * all. So the shell asks for exactly what it draws, and both an action and a
+ * situation are one of these.
+ */
+export interface Runnable {
+  id: string
+  /** The question somebody arrives with, in their words rather than the model's. */
+  question: string
+  /** The name of the work. Never "Run". */
+  button: string
+  /** What comes back. */
+  returns: string
+  /**
+   * THE SITUATION THIS IS, WHERE IT IS ONE OF THE EIGHT.
+   *
+   * The one thing the shell is told about the kind of thing it is drawing, and
+   * it is told rather than deduced for one reason: a situation is marked with a
+   * star everywhere its name stands on a screen, without exception, and the
+   * heading of its own screen is the most conspicuous place its name stands. A
+   * shell that worked it out from the id would be guessing; a shell that never
+   * marked it would put the one place a visitor cannot miss outside the rule
+   * that holds everywhere else.
+   *
+   * It says *which kind*, never *which one*. There is no branch anywhere in the
+   * shell that knows a set-up from a reconciliation.
+   */
+  situationId?: string
+  runs: ActionRun
 }
 
 export interface Action {

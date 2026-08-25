@@ -1,11 +1,15 @@
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { SituationsView } from './SituationsView'
+import { DEFAULT_VIEW, type ViewState } from '../routes'
 import { capabilityById } from '../model/capabilities'
 import { situationGroups, situations, situationsIn } from '../model/situations'
 
+const VIEW: ViewState = { ...DEFAULT_VIEW, destination: 'situations' }
+
 describe('SituationsView', () => {
   test('owns the heading the nav entry promises', () => {
-    render(<SituationsView />)
+    render(<SituationsView view={VIEW} onChange={() => {}} />)
     expect(screen.getByRole('heading', { level: 1, name: 'Start from a situation' })).toBeInTheDocument()
   })
 
@@ -16,7 +20,7 @@ describe('SituationsView', () => {
    * whatever the model holds rather than a set written out here.
    */
   test('lists every situation the model declares', () => {
-    render(<SituationsView />)
+    render(<SituationsView view={VIEW} onChange={() => {}} />)
 
     for (const situation of situations) {
       expect(screen.getByText(situation.title)).toBeInTheDocument()
@@ -25,7 +29,7 @@ describe('SituationsView', () => {
   })
 
   test('groups them as the bank groups them, in the declared order', () => {
-    render(<SituationsView />)
+    render(<SituationsView view={VIEW} onChange={() => {}} />)
 
     const headings = screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
     expect(headings).toEqual(situationGroups.map((group) => group.label))
@@ -42,7 +46,7 @@ describe('SituationsView', () => {
    * situations under it, and nothing else at all.
    */
   test('no group heading carries a line explaining it', () => {
-    render(<SituationsView />)
+    render(<SituationsView view={VIEW} onChange={() => {}} />)
 
     for (const group of situationGroups) {
       const section = screen.getByTestId(`group-${group.id}`)
@@ -51,7 +55,7 @@ describe('SituationsView', () => {
   })
 
   test('each situation sits under its own group', () => {
-    render(<SituationsView />)
+    render(<SituationsView view={VIEW} onChange={() => {}} />)
 
     for (const group of situationGroups) {
       const section = screen.getByTestId(`group-${group.id}`)
@@ -73,7 +77,7 @@ describe('SituationsView', () => {
    * renamed agent cannot leave a chain quoting the old name.
    */
   test('every situation names the agents it runs, in the order they take their turn', () => {
-    render(<SituationsView />)
+    render(<SituationsView view={VIEW} onChange={() => {}} />)
 
     for (const situation of situations) {
       const chain = screen.getByTestId(`chain-${situation.id}`)
@@ -100,8 +104,29 @@ describe('SituationsView', () => {
    * the whole argument for having marks — so this pins that the two are drawn
    * in that relation rather than merely both present somewhere on the page.
    */
+  /**
+   * AND THE ROW OPENS THE CHAIN.
+   *
+   * Pass A left the eight listed and unopenable, and said so in a line rather
+   * than offering eight rows that went nowhere. That line has gone because the
+   * thing it was being honest about has: every row is the door into its own
+   * chain, and the address names which one so a colleague can be sent to it.
+   */
+  test('every situation opens, by name, in the address', async () => {
+    const user = userEvent.setup()
+
+    for (const situation of situations) {
+      const opened: ViewState[] = []
+      const { unmount } = render(<SituationsView view={VIEW} onChange={(next) => opened.push(next)} />)
+
+      await user.click(screen.getByRole('button', { name: `Situation ${situation.title}` }))
+      expect(opened).toEqual([expect.objectContaining({ destination: 'situations', selected: situation.id })])
+      unmount()
+    }
+  })
+
   test('a situation is starred and the agents under it are not', () => {
-    render(<SituationsView />)
+    render(<SituationsView view={VIEW} onChange={() => {}} />)
 
     for (const situation of situations) {
       const row = screen.getByText(situation.title).closest('li')

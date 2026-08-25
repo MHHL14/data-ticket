@@ -5,6 +5,9 @@ import { SessionProvider } from './SessionContext'
 import { DEFAULT_VIEW, type ViewState } from '../routes'
 import type { Action as ActionRecord, ActionOutcome, ActionRun } from '../model/actions'
 import { ACTIONS } from '../model/actions'
+import { chainRun, handedOn } from '../model/chain'
+import { knownBy } from '../situations/shared'
+import { entities } from '../model/entities'
 import { capabilities, capabilityById } from '../model/capabilities'
 import { registerById } from '../model/registers'
 
@@ -282,6 +285,92 @@ const HALF_OF_IT_UNBOUGHT: Declared = {
   },
 }
 
+/* ------------------------------------------------------ a made-up chain */
+
+/**
+ * A CHAIN THIS SHELL HAS ALSO NEVER SEEN.
+ *
+ * Three agents taking their turns, the second handing the third a parcel, and
+ * the third running only where there is something in it. Made up, like the two
+ * above, and for the same reason: what is pinned below is that the shell draws
+ * the three states, the handover and the reason an agent stood down **from the
+ * declaration alone**. A chain that only worked for the eight would be eight
+ * bespoke screens wearing one component's name.
+ */
+const A_CHAIN: Declared = {
+  id: 'made-up-chain',
+  block: 'sourcing',
+  trigger: 'change',
+  question: 'A chain this environment has never run',
+  button: 'Do the chained piece of work',
+  returns: 'three blocks, one of which may not run at all',
+  answeredBy: null,
+  runs: chainRun({
+    /*
+      A real block of registered facts on a made-up chain, borrowed from one of
+      the eight — and the shell neither knows nor cares which. That is exactly
+      the split it is held to: *which* facts a situation asks for is computed in
+      the model out of the agents it runs, and the shell draws them, marks what
+      still has to be supplied and holds the gate.
+    */
+    knows: knownBy('perform-a-quality-check'),
+    asks: [
+      {
+        id: 'what',
+        asks: 'How many gaps',
+        why: 'The first agent hands on this many, and the third runs only where that is more than none.',
+        fields: [{ id: 'gaps', label: 'How many gaps', kind: 'text', required: true }],
+      },
+    ],
+    exportAs: 'a-chained-piece-of-work',
+    agents: [
+      {
+        capabilityId: 'availability-readiness',
+        reads: 'the store and the physical model',
+        doing: 'asking what the store can answer',
+        title: 'What the store can answer',
+        lead: 'The first turn.',
+        emptyBecause: 'Nothing was asked about.',
+        answers: ({ answers }) => {
+          const gaps = Number(answers.gaps ?? 0)
+          return {
+            found: `${gaps} it cannot answer`,
+            rows: [{ id: 'read', says: 'It read the store.', proposal: null, notes: [] }],
+            hands: handedOn(
+              'data the store cannot answer for',
+              ['the datum', 'what it would take'],
+              Array.from({ length: gaps }, (_, at) => ({
+                id: `gap-${at}`,
+                says: { 'the datum': `gap ${at}`, 'what it would take': 'a delivery agreement' },
+              })),
+            ),
+          }
+        },
+      },
+      {
+        capabilityId: 'golden-source',
+        takesFrom: ['availability-readiness'],
+        reads: 'the source registrations',
+        doing: 'looking for a register',
+        title: 'Where it would come from',
+        lead: 'The second turn, and it only takes one.',
+        emptyBecause: 'Nothing was handed over.',
+        runsWhen: {
+          only: 'Runs only for what availability cannot answer at home',
+          needed: (given) => given.handed('availability-readiness').items.length > 0,
+          otherwise: (given) => `availability answered all ${Number(given.answers.asked ?? 3)} of them at home.`,
+        },
+        answers: (given) => ({
+          found: `${given.handed('availability-readiness').items.length} to go looking for`,
+          rows: given
+            .handed('availability-readiness')
+            .items.map((item) => ({ id: item.id, says: `Looking for ${item.id}.`, proposal: null, notes: [] })),
+        }),
+      },
+    ],
+  }),
+}
+
 function show(action: Declared, pace = 0) {
   const view: ViewState = { ...DEFAULT_VIEW, destination: action.block, do: 'change' }
   const user = userEvent.setup()
@@ -499,6 +588,217 @@ describe('the agents run visibly, and audibly', () => {
     /* Nothing has come back, so no block claims an answer yet. */
     expect(screen.queryByTestId('result-block-intake-agent')).toBeNull()
     expect(screen.getByTestId('agent-step-intake-agent')).toHaveTextContent(/reading/)
+  })
+})
+
+/* ------------------------------------------------------- the three states */
+
+/**
+ * DONE · WORKING · WAITING, AND THE THIRD ONE IS THE ARGUMENT.
+ *
+ * An agent that starts only where the one before it came back short is the
+ * behaviour that makes the expensive capability affordable, so the state that
+ * shows it has to carry a reason rather than a grey circle. Everything below is
+ * asked of a chain this shell has never seen, which is what keeps the states a
+ * property of the shell rather than of the eight situations.
+ */
+describe('the three states of an agent', () => {
+  async function chain(gaps: string, pace = 0) {
+    const user = show(A_CHAIN, pace)
+    await user.type(screen.getByLabelText('How many gaps'), gaps)
+    await user.click(screen.getByRole('button', { name: A_CHAIN.button }))
+    return user
+  }
+
+  test('an agent that has finished shows what it read and what it found', async () => {
+    await chain('2')
+
+    const step = await screen.findByTestId('agent-step-availability-readiness')
+    expect(step).toHaveAttribute('data-state', 'done')
+    expect(step).toHaveTextContent('Done')
+    expect(step).toHaveTextContent('read the store and the physical model')
+    expect(step).toHaveTextContent('2 it cannot answer')
+  })
+
+  test('the one working shows what it is reading, with a bar and a counter', async () => {
+    await chain('2', 5_000)
+
+    const step = screen.getByTestId('agent-step-availability-readiness')
+    expect(step).toHaveAttribute('data-state', 'working')
+    expect(step).toHaveTextContent('Working')
+    expect(step).toHaveTextContent('reading the store and the physical model')
+
+    /* Drawn as a bar and announced as a figure, rather than either alone. */
+    const bar = within(step).getByRole('progressbar')
+    expect(bar).toHaveAttribute('aria-valuenow', '0')
+    expect(bar).toHaveAttribute('aria-valuemax', '2')
+    expect(bar).toHaveAttribute('aria-valuetext', '0 of 2 agents finished')
+    expect(step).toHaveTextContent('0 of 2')
+  })
+
+  test('an agent whose turn has not come says which one it is waiting on', async () => {
+    await chain('2', 5_000)
+
+    const step = screen.getByTestId('agent-step-golden-source')
+    expect(step).toHaveAttribute('data-state', 'waiting')
+    expect(step).toHaveTextContent('Waiting')
+    expect(step).toHaveTextContent('Starts when Availability & readiness agent has finished.')
+  })
+
+  /**
+   * AND IT DOES NOT SAY WHY IT WILL STAND DOWN BEFORE THE REASON HAS HAPPENED.
+   *
+   * The whole answer is computed the moment the work starts, so the row three
+   * turns away already knows it will not run. Printing that immediately would
+   * put the conclusion on the screen while its cause was still visibly being
+   * read — *availability answered all of them at home*, above an availability
+   * agent that has not finished. The sequence is the argument.
+   */
+  test('and not why it will stand down, before the agent before it has finished', async () => {
+    await chain('0', 5_000)
+
+    const step = screen.getByTestId('agent-step-golden-source')
+    expect(step).toHaveTextContent('Starts when Availability & readiness agent has finished.')
+    expect(step).not.toHaveTextContent('answered all')
+  })
+
+  /**
+   * THE ONE THE WHOLE DESIGN IS ARGUED ON.
+   *
+   * Nothing for it to do, so it does not run — and it says which condition it
+   * is waiting on and what came back instead, counted. A dimmed circle with a
+   * fixed line under it would be theatre.
+   */
+  test('an agent with nothing to do states its condition and what came back instead', async () => {
+    await chain('0')
+
+    const step = await screen.findByTestId('agent-step-golden-source')
+    expect(step).toHaveAttribute('data-state', 'waiting')
+    expect(within(step).getByTestId('agent-waiting-golden-source')).toHaveTextContent(
+      'Runs only for what availability cannot answer at home — availability answered all 3 of them at home.',
+    )
+
+    /* It did not run, so it has no block of its own to fill. */
+    expect(screen.queryByTestId('result-block-golden-source')).toBeNull()
+  })
+
+  test('and where the condition holds, it runs and has a block like any other', async () => {
+    await chain('2')
+
+    expect(await screen.findByTestId('result-block-golden-source')).toHaveTextContent('Where it would come from')
+    expect(screen.getByTestId('agent-step-golden-source')).toHaveAttribute('data-state', 'done')
+  })
+
+  /**
+   * AND ALL THREE STATES ARE LEGIBLE WITHOUT COLOUR.
+   *
+   * Each row carries the state as a word beside a mark whose shape says the
+   * same thing. This environment has already been through a pass for exactly
+   * this, and a pair of states told apart by being green and grey would put it
+   * straight back.
+   */
+  test('every state is said in words as well as drawn', async () => {
+    await chain('2', 5_000)
+
+    const words = screen
+      .getAllByTestId(/^agent-step-/)
+      .map((step) => within(step).getByText(/^(Done|Working|Waiting)$/).textContent)
+    expect(words).toEqual(['Working', 'Waiting'])
+  })
+
+  /** And the whole sequence is announced, states and reasons included. */
+  test('the run is announced, not only drawn', async () => {
+    await chain('0')
+
+    const live = await screen.findByRole('status')
+    expect(live).toHaveAttribute('aria-live', 'polite')
+    expect(live).toHaveTextContent('Waiting')
+    expect(live).toHaveTextContent('Runs only for what availability cannot answer at home')
+  })
+})
+
+/* ------------------------------------------------- what only you know */
+
+/**
+ * THE BLOCK THAT ARRIVES ANSWERED, AND THE ASTERISK THAT IS NOT `required`.
+ *
+ * §2.1 gives the mark one meaning — *required before the agents can start* —
+ * against *everything else is pre-filled from what this bank already
+ * registered, and changeable*. Both halves are true of the same field at
+ * different moments, which is why the mark is asked of the field **and the
+ * answers together**: a perimeter that arrives filled in is asking nothing of
+ * the visitor, and a perimeter they have just cleared is.
+ */
+describe('the block of registered facts', () => {
+  test('arrives answered, with nothing marked as still to supply', () => {
+    show(A_CHAIN)
+
+    const block = screen.getByTestId('action-known')
+    expect(block).toHaveTextContent('What only you know')
+    /* The perimeter this bank registered, drawn as chosen rather than as an empty list. */
+    expect(within(block).getByRole('button', { name: entities[0]!.name })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByTestId('must-supply-legal-entities')).toBeNull()
+  })
+
+  test('and every one of them says why the agent cannot work without it', () => {
+    show(A_CHAIN)
+
+    expect(screen.getByTestId('action-known')).toHaveTextContent(
+      'Availability, quality and delivery are each answered per entity',
+    )
+  })
+
+  test('clearing one marks it and closes the gate', async () => {
+    const user = show(A_CHAIN)
+    await user.type(screen.getByLabelText('How many gaps'), '2')
+
+    const block = screen.getByTestId('action-known')
+    for (const chip of within(block).getAllByRole('button', { pressed: true })) {
+      if (chip.getAttribute('aria-pressed') === 'true') await user.click(chip)
+    }
+
+    expect(screen.getByTestId('must-supply-legal-entities')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Do the chained piece of work/ })).toBeDisabled()
+    expect(screen.getByTestId('action-gate')).toHaveTextContent('Legal entities in scope')
+  })
+
+  /** And the warning the design marks yellow, on the two fields that carry one. */
+  test('a field that costs something to answer wrongly says so', () => {
+    show(A_CHAIN)
+    expect(screen.getByTestId('warning-declared-precision')).toHaveTextContent(
+      'Declaring more precision than you hold manufactures failures',
+    )
+  })
+})
+
+/* ----------------------------------------------------------- the handover */
+
+/**
+ * WHAT PASSED BETWEEN TWO AGENTS IS ON THE ROW THAT RECEIVED IT.
+ *
+ * A chain is a list of agents drawn in order until you can see what passed
+ * between them — and the count beside the named fields is read off what
+ * actually passed, never declared.
+ */
+describe('the handover', () => {
+  test('the receiving agent names what it was handed, and how much of it', async () => {
+    const user = show(A_CHAIN)
+    await user.type(screen.getByLabelText('How many gaps'), '2')
+    await user.click(screen.getByRole('button', { name: A_CHAIN.button }))
+
+    const takes = await screen.findByTestId('agent-takes-golden-source-availability-readiness')
+    expect(takes).toHaveTextContent(
+      'Takes 2 data the store cannot answer for from Availability & readiness agent — the datum · what it would take.',
+    )
+  })
+
+  test('nothing is claimed to have passed where nothing did', async () => {
+    const user = show(A_CHAIN)
+    await user.type(screen.getByLabelText('How many gaps'), '0')
+    await user.click(screen.getByRole('button', { name: A_CHAIN.button }))
+
+    await screen.findByTestId('agent-waiting-golden-source')
+    expect(screen.queryByTestId('agent-takes-golden-source-availability-readiness')).toBeNull()
   })
 })
 
@@ -813,7 +1113,8 @@ describe('a result block with no agent behind it', () => {
     await ran()
 
     const agents = await screen.findByTestId('action-stage-agents')
-    expect(agents).toHaveTextContent('1 agent is working on this')
+    /* One, counted at the end over the agents that took a turn — and the unattributed half is not one of them. */
+    expect(agents).toHaveTextContent('1 agent worked on this')
     expect(agents).not.toHaveTextContent('What turned up, and when')
     expect(screen.queryByTestId('agent-step-made-up-unwatched')).toBeNull()
   })

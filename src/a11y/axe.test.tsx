@@ -105,6 +105,13 @@ const SCREENS: readonly [name: string, hash: string][] = [
   ['requirements — the Change action', '#/requirements?do=change'],
   ['quality — the Run action', '#/quality?do=run'],
   ['quality — the Prove action', '#/quality?do=prove'],
+  ['start from a situation', '#/situations'],
+  /*
+    And one of the eight, open: the block of registered facts, the three agent
+    states and the outcome table are markup no other screen draws.
+  */
+  ['a situation, running', '#/situations?sel=set-up-a-use-case'],
+  ['all agents', '#/agents'],
   ['to be built', '#/to-be-built'],
   ['to be built with a drawer open', '#/to-be-built?sel=frim-bldm-agent'],
   ['architecture', '#/architecture'],

@@ -15,7 +15,7 @@ import { useCaseById, useCases } from '../model/useCases'
 import { controlsForAttribute, regimeLabel } from '../model/controls'
 import { rulesForAttribute } from '../model/dqRules'
 import { periodIndex, periodLabel, type Period } from '../model/periods'
-import { availabilityBasis, availabilityLabel, type AvailabilityBasis } from './availability'
+import { availabilityBasis, availabilityLabel, whatItWouldTake, type AvailabilityBasis } from './availability'
 import { goldenSourceAsAt, type SourceClaim } from './sourcing'
 import { productHolding } from './build'
 import { reconciliationsFor } from './reconciliation'
@@ -736,16 +736,6 @@ export interface DemandAvailability {
  * concept with nothing behind it and the nothing at all are both a delivery
  * agreement, which is the longest of the three by an order of magnitude.
  */
-const BUCKET: Record<AvailabilityDegree, 'usable' | 'decision' | 'agreement'> = {
-  'have-it': 'usable',
-  'have-it-partially': 'usable',
-  'have-it-differently': 'decision',
-  'have-it-elsewhere': 'decision',
-  'data-without-concept': 'decision',
-  'concept-without-data': 'agreement',
-  'have-nothing': 'agreement',
-}
-
 export function demandAvailability(
   demand: RaisedDemand,
   period: Period,
@@ -771,7 +761,7 @@ export function demandAvailability(
 
     const basis = availabilityBasis(attributeId, period, overlay, assumed)
     counts[basis.degree] += 1
-    summary[BUCKET[basis.degree]] += 1
+    summary[whatItWouldTake(basis.degree)] += 1
 
     return [
       { attributeId, attributeName: attribute.name, degree: basis.degree, degreeLabel: availabilityLabel(basis.degree), basis },
@@ -811,7 +801,7 @@ export function demandGaps(
   overlay?: TermOverlay,
 ): DemandGap[] {
   return demandAvailability(demand, period, taken, overlay)
-    .rows.filter((row) => BUCKET[row.degree] === 'agreement')
+    .rows.filter((row) => whatItWouldTake(row.degree) === 'agreement')
     .map((row): DemandGap => {
       const golden = goldenSourceAsAt(row.attributeId, period)
       const scope = demand.scope.entityIds.length === 0 ? 'every delivering entity' : `${demand.scope.entityIds.length} entities in your scope`

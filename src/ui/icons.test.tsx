@@ -475,6 +475,17 @@ describe('everywhere the same, without exception', () => {
     /* Every declared action, at the address the block it belongs to answers it on. */
     for (const action of ACTIONS) at(action.button, `#/${action.block}?do=${action.trigger}`)
 
+    /*
+      And every situation, opened. Each of the eight is a screen of its own —
+      the question, the chain that will work on it, what you supply, and the
+      run — and every one of those places names agents. Counted off the
+      declarations rather than listed, on this file's own rule: the ninth
+      situation is swept the day it is declared.
+    */
+    for (const situation of situations) {
+      at(situation.title, `#/situations?sel=${situation.id}`, { shows: `[data-testid="action-${situation.id}"]` })
+    }
+
     /* The four ways into Run, and the object each of them is asked about. */
     const run = answering('run')
     for (const path of RUN_PATHS) at(`Run · ${path}`, `#/${run.block}?do=run&path=${path}`)

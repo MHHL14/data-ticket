@@ -1,0 +1,278 @@
+import type { AgentAnswer, FieldOption, ResultRow, Runnable } from '../model/actions'
+import { chainRun, handedOn, type ChainInput } from '../model/chain'
+import { attributeById } from '../model/attributes'
+import { ruleById, rulesForAttributeAsAt } from '../model/dqRules'
+import { notRunIn } from '../model/dqRuns'
+import { entityById } from '../model/entities'
+import { lineageNodeId } from '../model/nodeIds'
+import { periodLabel } from '../model/periods'
+import { LAST_PERIOD, one } from '../actions/shared'
+import { carrying, chosenMany, knownBy } from './shared'
+
+/**
+ * PERFORM A DATA QUALITY CHECK — THE ONE THE MONTHLY CYCLE ASKS.
+ *
+ * `DQ monitoring → DQ Generator → lineage`. Monitoring finds what moved, the
+ * generator says whether a rule already covers it, and lineage answers the
+ * question a failed check always raises next: where did this figure come from.
+ *
+ * **Two things the model has to be hard about.** The rule set of today applied
+ * to an old month gives an **untrue** picture, because rules were written over
+ * time — so the checks read at a period are the ones that were in force at that
+ * period. And an entity that was not delivering reports **not run**, never
+ * *failed*: a book that was not there did not fail a check.
+ *
+ * **Lineage asks for nothing.** §6.5 says it in as many words: it comes into
+ * motion the moment a check falls, and picks up the attribute that fell. That
+ * is the third of this environment's real waiting conditions and the one whose
+ * sentence is the design's own — a close where everything passed leaves the
+ * lineage agent standing down, saying how many checks ran and that none of them
+ * fell.
+ *
+ * **What an unresolved deviation costs is capital, not effort.** A deviation
+ * left open is to be addressed *"by an additional margin of conservatism"* in
+ * the risk quantification. That consequence belongs against the decision, and
+ * it is Task 11's along with the rest of §6.5's own field list.
+ */
+
+const FELL = ['the attribute that fell', 'the check that fell', 'how large the deviation is'] as const
+
+export const performAQualityCheck: Runnable = {
+  id: 'perform-a-quality-check',
+  situationId: 'perform-a-quality-check',
+  question: 'Did the data hold this month, and what fell?',
+  button: 'Perform a data quality check',
+  returns:
+    'what ran and what fell at that close, whether a rule already covers each break, and the chain behind every attribute that fell',
+
+  runs: chainRun({
+    exportAs: 'quality-check',
+    knows: knownBy('perform-a-quality-check'),
+
+    asks: [
+      {
+        id: 'which-close',
+        asks: 'Which close',
+        why: 'The checks are read as they stood at that month. Applying today’s rule set to an old close gives a picture that is untrue rather than merely stale.',
+        fields: [
+          {
+            id: 'period',
+            label: 'Reading the close of',
+            kind: 'period',
+            initial: LAST_PERIOD,
+          },
+          {
+            id: 'floor',
+            label: 'Severity floor',
+            kind: 'choice',
+            initial: 'errors',
+            options: (): FieldOption[] => [
+              { value: 'errors', label: 'Only what deviated' },
+              { value: 'all', label: 'What deviated, and what could not run' },
+            ],
+            help: 'A check that could not run is not a check that failed — the second reading includes both and says which is which.',
+          },
+        ],
+      },
+    ],
+
+    agents: [
+      {
+        capabilityId: 'dq-monitoring',
+        reads: 'the checks that were in force at that close, and what each of them did at each entity',
+        doing: 'reading the month’s runs',
+        title: 'What ran, and what fell',
+        lead: 'One row per break, with how long it has been breaking. A deviation that started this month and one that has been there for a year are different problems, and only one of them is news.',
+        emptyBecause: 'Every check in force at that close passed at every entity that was delivering. Nothing fell.',
+
+        answers: ({ answers, estate, known, period }): AgentAnswer => {
+          const summary = estate.qualityAsAt(period)
+          const scope = chosenMany(known, 'legal-entities')
+          /*
+            Over the perimeter this bank registered, which is what makes the
+            block above more than a form: clear an entity out of it and the
+            month's breaks at that entity stop being this run's business.
+          */
+          const deviations = estate
+            .openDeviations(period)
+            .filter((deviation) => scope.length === 0 || scope.includes(deviation.entityId))
+
+          /*
+            AND A CHECK THAT COULD NOT RUN IS NOT A CHECK THAT FAILED.
+
+            §6.5 is hard about this and it is the sort of thing a screen gets
+            wrong by rounding: an entity that was not delivering that month did
+            not fail its checks, it did not run them. They are a different
+            reading rather than a lower severity, which is why the control above
+            offers *what deviated* against *what deviated and what could not
+            run* rather than a slider.
+          */
+          const missed =
+            one(answers, 'floor') === 'all'
+              ? notRunIn(period).filter((run) => scope.length === 0 || scope.includes(run.entityId))
+              : []
+
+          const rows: ResultRow[] = deviations.map((deviation) => ({
+            id: `deviation:${deviation.ruleId}:${deviation.entityId}`,
+            says: `${attributeById(deviation.attributeId).name} at ${entityById(deviation.entityId).name} — ${deviation.recordsDeviating} of ${deviation.recordsChecked} records, ${
+              deviation.deviatingSince === period
+                ? 'and this is the first month it has done so'
+                : `and it has been doing so since ${periodLabel(deviation.deviatingSince)}`
+            }.`,
+            proposal: estate.deviationProposalById(estate.deviationId(deviation), period),
+            notes: [],
+          }))
+
+          const couldNotRun: ResultRow[] = missed.map((run) => ({
+            id: `not-run:${run.ruleId}:${run.entityId}`,
+            says: `${attributeById(ruleById(run.ruleId).attributeId).name} at ${entityById(run.entityId).name} — did not run. ${run.note}`,
+            /*
+              It needs somebody rather than being ready, and it is not a
+              deviation: a book that was not there did not fail anything.
+            */
+            standing: 'decide',
+            proposal: null,
+            notes: [],
+          }))
+
+          return {
+            found: `${summary.checked} checks ran, ${summary.deviated} deviated, ${summary.notRun} could not run`,
+            headline: `${summary.deviated} of ${summary.checked} checks that ran at ${periodLabel(period)} deviated. ${summary.notRun} could not run at all — an entity that was not delivering did not fail, it did not run.`,
+            rows: [...rows, ...couldNotRun],
+            hands: handedOn(
+              'attributes a check fell on',
+              [...FELL],
+              /* One parcel entry per attribute, however many entities it fell at. */
+              [...new Set(deviations.map((deviation) => deviation.attributeId))].map((attributeId) => {
+                const fell = deviations.filter((deviation) => deviation.attributeId === attributeId)
+
+                return carrying(attributeId, {
+                  [FELL[0]]: attributeById(attributeId).name,
+                  [FELL[1]]: fell.map((deviation) => deviation.category).join(' · '),
+                  [FELL[2]]: `${fell.reduce((total, deviation) => total + deviation.recordsDeviating, 0)} records across ${fell.length} ${fell.length === 1 ? 'entity' : 'entities'}`,
+                })
+              }),
+            ),
+          }
+        },
+      },
+
+      {
+        capabilityId: 'control-quality-requirements',
+        takesFrom: ['dq-monitoring'],
+        reads: 'the checks already written for these attributes, and what the definition and the criticality would ask for',
+        doing: 'asking whether a rule already covers each break',
+        title: 'Whether a rule already covers this',
+        lead: 'Two directions at once: down from the definition, and up from the checks that already run. “Already covered by a check that runs” is a better answer than a new proposal, and it is the one nobody can give today.',
+        emptyBecause: 'Nothing fell, so there is no break for a rule to cover.',
+
+        runsWhen: {
+          only: 'Runs only for the attributes a check actually fell on',
+          needed: (given) => fallen(given).length > 0,
+          otherwise: ({ estate, period }) => {
+            const summary = estate.qualityAsAt(period)
+            return `all ${summary.checked} checks that ran at ${periodLabel(period)} passed, so there is no break to write a rule for.`
+          },
+        },
+
+        answers: (given): AgentAnswer => {
+          const { estate, period } = given
+
+          const rows: ResultRow[] = fallen(given).map((attributeId) => {
+            const standing = rulesForAttributeAsAt(attributeId, period)
+            const drafts = estate.dqDrafts(attributeId, period)
+
+            return {
+              id: `cover:${attributeId}`,
+              says: `${attributeById(attributeId).name} — ${
+                standing.length === 0
+                  ? 'nothing was standing over it at that close'
+                  : `${standing.length} ${standing.length === 1 ? 'check was' : 'checks were'} in force over it at that close`
+              }, and ${drafts.length === 0 ? 'the record asks for nothing further' : `${drafts.length} further ${drafts.length === 1 ? 'check follows' : 'checks follow'} from the definition`}.`,
+              proposal: null,
+              notes:
+                drafts.length === 0
+                  ? []
+                  : [
+                      {
+                        tone: 'plain',
+                        says: `${drafts.length} ${drafts.length === 1 ? 'check drafted' : 'checks drafted'} from the definition and the criticality.`,
+                        table: {
+                          caption: `What would be written for ${attributeById(attributeId).name}`,
+                          head: ['Kind', 'What it would check', 'Why this one'],
+                          rows: drafts.map((draft) => [draft.category, draft.checks, draft.because]),
+                        },
+                      },
+                    ],
+            }
+          })
+
+          const covered = fallen(given).filter(
+            (attributeId) => rulesForAttributeAsAt(attributeId, period).length > 0,
+          ).length
+
+          return {
+            found: `${covered} of ${rows.length} breaks were already covered by a check in force`,
+            rows,
+          }
+        },
+      },
+
+      {
+        capabilityId: 'lineage-qa',
+        takesFrom: ['dq-monitoring'],
+        reads: 'the chain behind each attribute that fell, back towards the register it comes from',
+        doing: 'walking back from what fell',
+        title: 'Where the figures that fell come from',
+        lead: 'It asks you for nothing. A check falls, and this picks up the attribute that fell and walks it back — which is the question everybody asks next and nobody can answer inside a day.',
+        emptyBecause: 'Nothing fell, so there is nothing to trace.',
+
+        /**
+         * §6.5's own sentence, and the clearest of the three conditions: the
+         * lineage agent is not asked for anything and does not start until a
+         * check falls.
+         */
+        runsWhen: {
+          only: 'Runs only when a check falls, and picks up the attribute that fell',
+          needed: (given) => fallen(given).length > 0,
+          otherwise: ({ estate, period }) => {
+            const summary = estate.qualityAsAt(period)
+            return `every one of the ${summary.checked} checks that ran at ${periodLabel(period)} passed, so nothing has to be traced.`
+          },
+        },
+
+        answers: (given): AgentAnswer => {
+          const { estate, period } = given
+
+          const rows: ResultRow[] = fallen(given).map((attributeId) => {
+            const walk = estate.walk(lineageNodeId('attribute', attributeId), 'upstream', period)
+
+            return {
+              id: `chain:${attributeId}`,
+              says: `${attributeById(attributeId).name} — ${walk.steps.length} ${walk.steps.length === 1 ? 'step' : 'steps'} back${
+                walk.breaks.length === 0
+                  ? ', and the path reads all the way to the register it comes from'
+                  : `, and the path cannot be read through ${walk.breaks.length} of them`
+              }.`,
+              standing: walk.breaks.length === 0 ? undefined : 'uncited',
+              proposal: null,
+              notes: walk.breaks.map((broken) => ({ tone: 'warn' as const, says: broken.label, detail: broken.says })),
+            }
+          })
+
+          const broken = rows.filter((row) => row.standing === 'uncited').length
+
+          return {
+            found: `${rows.length} chains walked back, ${broken} of them with a step nobody wrote down`,
+            rows,
+          }
+        },
+      },
+    ],
+  }),
+}
+
+/** The attributes a check fell on, out of the parcel. */
+function fallen(given: ChainInput): string[] {
+  return given.handed('dq-monitoring').items.map((item) => item.id)
+}

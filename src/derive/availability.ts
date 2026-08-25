@@ -33,6 +33,36 @@ export function availabilityLabel(degree: AvailabilityDegree): string {
 }
 
 /**
+ * WHAT IT WOULD TAKE TO USE A DATUM, WHICH IS THE SEVEN DEGREES READ AS THREE
+ * ANSWERS.
+ *
+ * Usable tomorrow · needs a decision · needs a delivery agreement. Somebody
+ * planning a report does not act on seven degrees; they act on whether this is
+ * a fortnight's work, an argument to have, or weeks of somebody else's time.
+ *
+ * It lives here rather than beside any one of its callers because more than one
+ * question is asked of it — the three-way summary under a demand, and *what can
+ * availability not answer at home* at the head of the sourcing chain — and two
+ * expressions of one rule is how a chain comes to go looking for a register
+ * that the screen beside it says is already there.
+ */
+export type WhatItWouldTake = 'usable' | 'decision' | 'agreement'
+
+const TAKES: Record<AvailabilityDegree, WhatItWouldTake> = {
+  'have-it': 'usable',
+  'have-it-partially': 'usable',
+  'have-it-differently': 'decision',
+  'have-it-elsewhere': 'decision',
+  'data-without-concept': 'decision',
+  'concept-without-data': 'agreement',
+  'have-nothing': 'agreement',
+}
+
+export function whatItWouldTake(degree: AvailabilityDegree): WhatItWouldTake {
+  return TAKES[degree]
+}
+
+/**
  * THE WEAKEST ENTITY DECIDES, NOT THE AVERAGE.
  *
  * This used to compare an unweighted mean across live entities against 0.55

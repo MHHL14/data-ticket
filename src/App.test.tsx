@@ -433,6 +433,30 @@ describe('App', () => {
   })
 
   /**
+   * AND A LINK STRAIGHT TO ONE OF THE EIGHT OPENS THE CHAIN ITSELF.
+   *
+   * A situation runs through the same shell an action does, so what is pinned
+   * here is only that the address reaches it — with its own heading, its star,
+   * and the agents its chain names.
+   */
+  test('a link to one of the eight situations opens its chain', async () => {
+    await enter('#/situations?sel=source-a-data-gap')
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Situation Source a data gap' })).toBeInTheDocument()
+    expect(screen.getByTestId('action-source-a-data-gap')).toHaveTextContent('Availability & readiness agent')
+  })
+
+  /**
+   * A situation id nothing declares lands on the list rather than on a stack
+   * trace — the rule every lookup reached from a URL follows here, because an
+   * address is typed, truncated and forwarded.
+   */
+  test('a link naming a situation that does not exist lands on the list of them', async () => {
+    await enter('#/situations?sel=does-not-exist')
+    expect(screen.getByRole('heading', { level: 1, name: 'Start from a situation' })).toBeInTheDocument()
+  })
+
+  /**
    * THE FOUR BLOCKS LEFT THE NAV AND KEPT THEIR ADDRESSES.
    *
    * Links to all four have been shared, and this project has already recorded
