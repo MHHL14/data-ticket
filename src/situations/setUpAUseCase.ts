@@ -1,11 +1,13 @@
 import { tallyOf, type AgentAnswer, type ResultRow, type Runnable } from '../model/actions'
 import { chainRun, handedOn, type ChainInput } from '../model/chain'
 import { attributeById } from '../model/attributes'
+import { domains } from '../model/domains'
+import { periods } from '../model/periods'
 import { measuredOnAnAccountingFramework, termById } from '../model/terms'
 import { periodLabel } from '../model/periods'
 import { bankProfileField, type BankProfileFieldId } from '../model/bankProfile'
 import { labelOf } from '../model/fields'
-import { listOf, many, one } from '../actions/shared'
+import { domainOptions, historyOptions, listOf, many, one } from '../actions/shared'
 import { deriveDataRequirements } from '../actions/deriveDataRequirements'
 import { carrying, chosen, chosenMany, knownBy, named, population, registeredThreshold } from './shared'
 
@@ -81,7 +83,56 @@ export const setUpAUseCase: Runnable = {
     'one row per datum this demand asks for — with the clause behind it, the term it reads, what quality would have to hold, and whether it can be delivered',
 
   runs: chainRun({
-    asks: deriveDataRequirements.asks,
+    /*
+      THE FIVE THAT ACTION ALREADY ASKS, AND THE TWO §6.1 ADDS TO THEM.
+
+      `deriveDataRequirements` asks the same question this situation does and
+      raises the same demand — the report, the demand in the person's own words,
+      the basis down to the article, the scope, the list they already have — so
+      a second copy of those five would be two forms to keep in step for
+      nothing.
+
+      What §6.1 adds is not about the demand at all: it is about **what the
+      agents are allowed to do with it**. How far the mapping agent may look
+      past the domain a datum arrives in, and how much history the report needs.
+      Both are pre-filled and both move figures, which is the only reason either
+      is here.
+
+      **What is not here is the cascading framework · module · templates ·
+      version.** §6.1 marks it required and it is the key to the technical
+      package — without a version the intake cites a rule that has since
+      changed. This estate holds no taxonomy register, no module list and no
+      version history, so a cascading control here would be four dropdowns of
+      names typed out by hand, indistinguishable on screen from real ones. That
+      is the one thing this environment refuses to do, and the honest cost of
+      refusing is recorded here rather than papered over with a plausible list.
+    */
+    asks: [
+      ...deriveDataRequirements.asks,
+      {
+        id: 'what-the-agents-may-do',
+        asks: 'What the agents may work with',
+        why: 'Two limits rather than two preferences. How far the mapping agent may look decides which requirements come back with a term at all, and how much history you need decides which entities can answer for it.',
+        fields: [
+          {
+            id: 'domains',
+            label: 'Domains to search',
+            kind: 'multi',
+            initial: [...domains],
+            options: domainOptions,
+            help: 'A datum arriving in a domain you leave out is not matched against the lexicon, and the row says that rather than coming back as though nothing named it.',
+          },
+          {
+            id: 'history',
+            label: 'History required',
+            kind: 'choice',
+            initial: '24',
+            options: historyOptions,
+            help: 'An entity that has not been delivering for this long cannot answer for the whole series, and the answer names which ones cannot.',
+          },
+        ],
+      },
+    ],
     knows: knownBy('set-up-a-use-case'),
     commit: deriveDataRequirements.commit,
     exportAs: 'new-use-case',
@@ -253,7 +304,7 @@ export const setUpAUseCase: Runnable = {
         emptyBecause: 'Nothing reached this agent, so there is no term to propose and nothing to compare.',
 
         answers: (given): AgentAnswer => {
-          const { estate, known, period, subject } = given
+          const { answers, estate, known, period, subject } = given
           const over = taken(given, 'intake-agent')
           const conflicts = subject === null ? [] : estate.demandConflicts(subject, period, over)
 
@@ -282,6 +333,26 @@ export const setUpAUseCase: Runnable = {
           const framework = chosen(known, 'accounting-framework')
           const onFramework = framework.startsWith('ifrs')
 
+          /*
+            HOW FAR THIS AGENT WAS ALLOWED TO LOOK.
+
+            §6.1 asks it as a question about the agent rather than about the
+            data, and that is exactly what it is: the mapping agent's cheap work
+            is inside its own domain, and looking past it is what costs. A datum
+            arriving in a domain nobody allowed is not matched against the
+            lexicon at all — and the row says so, which is a different answer
+            from *no term names it* and a much more useful one, because the fix
+            is a checkbox rather than a term nobody has written.
+
+            An unanswered field is every domain rather than none. A form that
+            arrived cleared would have the agent silently declining to look
+            anywhere, and a chain that came back saying nothing was matched
+            would be reporting an empty selection as a fact about the estate.
+          */
+          const searching = many(answers, 'domains')
+          const allowed = searching.length === 0 ? [...domains] : searching
+          const outside = over.filter((attributeId) => !allowed.includes(attributeById(attributeId).domain))
+
           const measured = over.filter((attributeId) => {
             const attribute = attributeById(attributeId)
             return !attribute.orphan && measuredOnAnAccountingFramework(termById(attribute.termId))
@@ -293,6 +364,7 @@ export const setUpAUseCase: Runnable = {
             const term = attribute.orphan ? null : termById(attribute.termId)
             const conflict = conflicts.find((candidate) => candidate.attributeId === attributeId) ?? null
             const offIt = offFramework.includes(attributeId)
+            const notLookedAt = outside.includes(attributeId)
 
             const agreed = term !== null && estate.approvedAsAt(term, period)
 
@@ -300,7 +372,8 @@ export const setUpAUseCase: Runnable = {
               id: `term:${attributeId}`,
               about: attributeId,
               cells: [
-                term === null ? 'no term names it'
+                notLookedAt ? 'not looked for'
+                : term === null ? 'no term names it'
                 : agreed ? term.name
                 : `${term.name}, not agreed`,
               ],
@@ -318,7 +391,9 @@ export const setUpAUseCase: Runnable = {
                 about it and the rest of the row goes on unchanged.
               */
               says:
-                term === null
+                notLookedAt
+                  ? `${attribute.name} arrives in the ${attribute.domain} domain, which you did not put on the list of domains this agent may search. It has not been matched against the lexicon at all — which is not the same as nothing naming it.`
+                  : term === null
                   ? `${attribute.name} arrives in the store and no lexicon term names it. The attribute is the only thing there is; the meaning has never been settled by anybody.`
                   : `${
                       term.name === attribute.name
@@ -341,7 +416,7 @@ export const setUpAUseCase: Runnable = {
               */
               standing:
                 conflict !== null ? 'conflict'
-                : term === null || !agreed || offIt ? 'decide'
+                : notLookedAt || term === null || !agreed || offIt ? 'decide'
                 : undefined,
               /*
                 THE CONFLICT IS SOMETHING TO SETTLE, NOT SOMETHING TO READ.
@@ -439,11 +514,14 @@ export const setUpAUseCase: Runnable = {
             headline:
               over.length === 0
                 ? undefined
-                : measured.length === 0
+                : (measured.length === 0
                   ? `Not one of these ${over.length} terms is measured on an accounting framework: they are classifications, flags and counts, and the framework you registered does not reach them.`
                   : offFramework.length === 0
                     ? `${measured.length} of ${over.length} terms are measured on an accounting framework, and every one of those rests on the standard behind ${labelOf(bankProfileField('accounting-framework' as BankProfileFieldId), framework).toLowerCase()} — the framework you registered.`
-                    : `${measured.length} of ${over.length} terms are measured on an accounting framework, and ${offFramework.length} of those rest on a standard you do not report on: you registered ${labelOf(bankProfileField('accounting-framework' as BankProfileFieldId), framework).toLowerCase()}.`,
+                    : `${measured.length} of ${over.length} terms are measured on an accounting framework, and ${offFramework.length} of those rest on a standard you do not report on: you registered ${labelOf(bankProfileField('accounting-framework' as BankProfileFieldId), framework).toLowerCase()}.`) +
+                  (outside.length === 0
+                    ? ''
+                    : ` ${outside.length} of them ${outside.length === 1 ? 'arrives' : 'arrive'} in a domain this agent was not allowed to search, so ${outside.length === 1 ? 'it was' : 'they were'} not matched against the lexicon at all.`),
             rows,
             hands: handedOn(
               'attributes',
@@ -455,7 +533,11 @@ export const setUpAUseCase: Runnable = {
                 const settled = conflict === null ? null : estate.decisionFor(conflict.proposal.id)
 
                 return carrying(attributeId, {
-                  [FROM_MAPPING[0]]: term === null ? 'no term names it' : term.name,
+                  [FROM_MAPPING[0]]: outside.includes(attributeId)
+                    ? 'not looked for — outside the domains this agent may search'
+                    : term === null
+                      ? 'no term names it'
+                      : term.name,
                   [FROM_MAPPING[1]]: `${attribute.name}${attribute.derived ? ', computed' : ', delivered'}`,
                   /*
                     AND WHAT PASSES IS WHAT WAS DECIDED, NOT WHAT WAS FOUND.
@@ -710,7 +792,29 @@ export const setUpAUseCase: Runnable = {
           const counted = population(known, many(answers, 'entities'))
           const availability = subject === null ? null : estate.demandAvailability(subject, period, over, counted)
 
-          const rows: ResultRow[] = (availability?.rows ?? []).map((row) => ({
+          /*
+            HOW LONG A SERIES THIS REPORT NEEDS, AND WHO CANNOT DELIVER IT.
+
+            §6.1's own line: *set it to sixty months and two entities fall
+            away*. The seven degrees answer whether a datum arrives; this
+            answers whether it has been arriving for long enough, and they are
+            different questions with different fixes — a coverage gap is a
+            delivery problem and a history gap cannot be fixed at all, because
+            nobody can go back and start delivering earlier.
+
+            Sixty months is on the list deliberately even though this record
+            opens fifty-four months ago. A report that genuinely needs five
+            years cannot be answered by anybody here, and saying that is a
+            finding about the record rather than about the entities — which is
+            why the shortfall names the record where the record is the reason.
+          */
+          const wanted = Number(one(answers, 'history') || '24')
+          const beyondTheRecord = wanted > periods.length
+
+          const rows: ResultRow[] = (availability?.rows ?? []).map((row) => {
+            const short = row.basis.judged.filter((entity) => entity.historyMonths < wanted)
+
+            return {
             id: `availability:${row.attributeId}`,
             about: row.attributeId,
             says: `${row.attributeName} — ${row.degreeLabel.toLowerCase()}. ${
@@ -731,13 +835,27 @@ export const setUpAUseCase: Runnable = {
             */
             standing:
               estate.whatItWouldTake(row.degree) === 'agreement' ? 'sourcing'
-              : estate.whatItWouldTake(row.degree) === 'decision' ? 'decide'
+              : estate.whatItWouldTake(row.degree) === 'decision' || short.length > 0 ? 'decide'
               : undefined,
             proposal: null,
-            notes: [],
-          }))
+            notes:
+              short.length === 0
+                ? []
+                : [
+                    {
+                      tone: 'warn' as const,
+                      says: `${short.length} of the ${row.basis.judged.length} ${row.basis.judged.length === 1 ? 'entity' : 'entities'} in scope ${short.length === 1 ? 'has' : 'have'} been delivering it for less than the ${wanted} months you asked for.`,
+                      detail: beyondTheRecord
+                        ? `${short.map((entity) => `${entity.entityName} — ${entity.historyMonths} months`).join(' · ')}. This record opens ${periods.length} months ago, so ${wanted} months cannot be answered for by anybody: the shortfall is the record's rather than the entity's.`
+                        : `${short.map((entity) => `${entity.entityName} — ${entity.historyMonths} months`).join(' · ')}. History is the one gap a delivery agreement cannot close, because nobody can go back and start delivering earlier.`,
+                    },
+                  ],
+            }
+          })
 
           const tally = tallyOf(rows)
+          /* Counted off the rows, once, so the clause below cannot claim a number the table does not show. */
+          const shortOfHistory = rows.filter((row) => row.notes.length > 0).length
 
           /*
             Only the answers anything actually came back in. *0 need a delivery
@@ -764,7 +882,11 @@ export const setUpAUseCase: Runnable = {
             headline:
               availability === null || reading === ''
                 ? undefined
-                : `${reading} — counted over ${named(counted)}, on the ${chosen(known, 'consolidation-basis')} perimeter${derogations(known)}`,
+                : `${reading} — counted over ${named(counted)}, on the ${chosen(known, 'consolidation-basis')} perimeter${derogations(known)}${
+                    shortOfHistory === 0
+                      ? ''
+                      : ` ${shortOfHistory} of them ${shortOfHistory === 1 ? 'has' : 'have'} less than the ${wanted} months of history you asked for.`
+                  }`,
             rows,
           }
         },

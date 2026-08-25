@@ -1,9 +1,9 @@
-import type { AgentAnswer, ResultRow, Runnable } from '../model/actions'
+import type { AgentAnswer, FieldOption, ResultRow, Runnable } from '../model/actions'
 import { chainRun, handedOn, type ChainInput } from '../model/chain'
 import { attributeById } from '../model/attributes'
 import { entityById } from '../model/entities'
 import { periodLabel } from '../model/periods'
-import { attributeOptions, LAST_PERIOD, many } from '../actions/shared'
+import { attributeOptions, entityOptions, historyOptions, LAST_PERIOD, listOf, many, one } from '../actions/shared'
 import { carrying, knownBy, population } from './shared'
 
 /**
@@ -75,6 +75,62 @@ export const sourceADataGap: Runnable = {
             initial: LAST_PERIOD,
             help: 'The month an agreement would run from, and the month the record is read at — what was registered then is what an agreement starting then would have to name.',
           },
+          {
+            /*
+              §6.3 MARKS THIS REQUIRED AND IT IS NOT, FOR THE REASON §5 GIVES.
+
+              An agreement is per supplier, so the suppliers are genuinely part
+              of the question — but which entities this bank consolidates is one
+              of the eight facts it registers **once**, and asking for it again
+              with an empty control is exactly the duplication that made every
+              intake form this replaces worth replacing. So it narrows the
+              registered perimeter where somebody narrows it, and stands aside
+              where nobody does.
+            */
+            id: 'entities',
+            label: 'Which suppliers',
+            kind: 'multi',
+            options: entityOptions,
+            help: 'An agreement is signed with a supplier rather than with a report. Leave it empty and the perimeter you registered is the population.',
+          },
+        ],
+      },
+      {
+        id: 'what-counts-as-sourced',
+        asks: 'What would count as sourced',
+        why: 'The seven degrees answer whether a datum arrives. These two answer whether what arrives is enough for this report — and a datum that arrives but falls short of them is a gap that goes on to the next agent rather than an answer that stops here.',
+        fields: [
+          {
+            id: 'history',
+            label: 'Required history',
+            kind: 'choice',
+            initial: '24',
+            options: historyOptions,
+            help: 'An entity that has not been delivering for this long cannot answer for the whole series, and history is the one gap an agreement cannot close.',
+          },
+          {
+            id: 'quality',
+            label: 'Minimum quality',
+            kind: 'choice',
+            initial: 'any',
+            options: (): FieldOption[] => [
+              { value: 'any', label: 'Whatever the store has', detail: 'The seven degrees decide on their own.' },
+              { value: '90', label: 'At least 90% of rows arriving' },
+              { value: '95', label: 'At least 95% of rows arriving' },
+            ],
+            help: 'This bank has registered no floor, so the degree decides until you set one — and the weakest entity in scope is what it is read against.',
+          },
+          {
+            id: 'proxy',
+            label: 'Is a proxy acceptable',
+            kind: 'choice',
+            initial: 'no',
+            options: (): FieldOption[] => [
+              { value: 'no', label: 'No — it has to be the datum itself' },
+              { value: 'yes', label: 'Yes, with its limitations recorded' },
+            ],
+            help: 'It changes what there is to look for where no register holds the datum at all: with a proxy, something adjacent can be agreed; without one, the answer is that this has to be sourced from nothing.',
+          },
         ],
       },
     ],
@@ -117,18 +173,51 @@ export const sourceADataGap: Runnable = {
         answers: ({ answers, estate, known, period }): AgentAnswer => {
           const wanted = many(answers, 'attributes')
           /*
-            The perimeter this bank registered, and the store is asked about
-            exactly it. This chain has no scope of its own to narrow by — it is
-            asked about data rather than about a report — so the registered
-            perimeter is the population, and the line below already said the
-            answer was over that many entities while the degrees were settled
-            over every delivering entity in the record.
+            The perimeter this bank registered, narrowed by the suppliers
+            somebody named. This chain has no report scope to narrow by — it is
+            asked about data rather than about a report — so where nobody names
+            a supplier the registered perimeter is the whole population.
           */
-          const scope = population(known)
+          const scope = population(known, many(answers, 'entities'))
+
+          /*
+            WHAT WOULD COUNT AS SOURCED, WHICH IS NOT THE SAME QUESTION AS
+            WHETHER IT ARRIVES.
+
+            §6.3 asks for both and says what they decide: *what may be called
+            sourced*. The seven degrees answer whether the store holds the
+            datum; these two answer whether what it holds is enough for this
+            report. A datum that arrives, but for eleven of the twenty-four
+            months you need, or at eighty per cent when you need ninety-five, is
+            a gap — and it goes on to the agent that looks for a register rather
+            than stopping here as an answer.
+
+            The floor is *whatever the store has* until somebody sets one,
+            because this bank has registered no minimum and a figure invented
+            here would be a boundary nobody drew.
+          */
+          const needsMonths = Number(one(answers, 'history') || '24')
+          const askedQuality = one(answers, 'quality')
+          const floor = askedQuality === 'any' || askedQuality === '' ? null : Number(askedQuality) / 100
 
           const read = wanted.map((attributeId) => {
             const basis = estate.availabilityBasis(attributeId, period, scope)
-            return { attributeId, basis, takes: estate.whatItWouldTake(basis.degree) }
+            const short = basis.judged.filter((entity) => entity.historyMonths < needsMonths)
+            const thin =
+              floor === null ? [] : basis.judged.filter((entity) => entity.fraction < floor)
+
+            /*
+              Arriving is not enough on its own. A datum that falls short of
+              either floor takes a **decision** rather than an agreement: you
+              cannot negotiate history retroactively, so what is on the table is
+              whether the shorter series will do — and that is a person's call,
+              not a supplier's.
+            */
+            const falls = short.length > 0 || thin.length > 0
+            const would = estate.whatItWouldTake(basis.degree)
+            const takes = would !== 'usable' ? would : falls ? 'decision' : 'usable'
+
+            return { attributeId, basis, takes, short, thin }
           })
 
           const rows: ResultRow[] = read.map((entry) => ({
@@ -142,7 +231,23 @@ export const sourceADataGap: Runnable = {
             cells: [estate.availabilityLabel(entry.basis.degree)],
             standing: entry.takes === 'usable' ? 'ready' : 'sourcing',
             proposal: null,
-            notes: [],
+            notes:
+              entry.short.length === 0 && entry.thin.length === 0
+                ? []
+                : [
+                    {
+                      tone: 'warn' as const,
+                      says: `It arrives, and not on the terms this report needs.`,
+                      detail: listOf([
+                        entry.short.length === 0
+                          ? null
+                          : `${entry.short.map((entity) => `${entity.entityName} has been delivering it for ${entity.historyMonths} months against the ${needsMonths} you asked for`).join(' · ')}`,
+                        entry.thin.length === 0
+                          ? null
+                          : `${entry.thin.map((entity) => `${entity.entityName} is delivering ${Math.round(entity.fraction * 100)}% of rows against the ${Math.round(floor! * 100)}% you asked for`).join(' · ')}`,
+                      ]),
+                    },
+                  ],
           }))
 
           const gaps = read.filter((entry) => entry.takes !== 'usable')
@@ -232,7 +337,20 @@ export const sourceADataGap: Runnable = {
         },
 
         answers: (given): AgentAnswer => {
-          const { estate, period } = given
+          const { answers, estate, period } = given
+          /*
+            WHETHER THERE IS ANYTHING TO LOOK FOR WHERE NOTHING HOLDS IT.
+
+            §6.3 gives this agent one question of its own and this is it. Where a
+            register of record exists the proxy answer changes nothing — the
+            datum is there. Where none does, it is the difference between two
+            entirely different pieces of work: agreeing something adjacent and
+            recording what it does not capture, or starting a sourcing
+            negotiation from nothing. The environment cannot decide which, and it
+            can say which one the answer puts on the table.
+          */
+          const proxyAllowed = one(answers, 'proxy') === 'yes'
+
           const found = gaps(given).map((attributeId) => ({
             attributeId,
             golden: estate.goldenSourceAsAt(attributeId, period),
@@ -243,7 +361,11 @@ export const sourceADataGap: Runnable = {
             about: entry.attributeId,
             says:
               entry.golden.status === 'none'
-                ? `${attributeById(entry.attributeId).name} — nothing is registered as the record for it as at ${periodLabel(period)}. That is a source to find and an agreement to negotiate rather than a mapping to draw.`
+                ? `${attributeById(entry.attributeId).name} — nothing is registered as the record for it as at ${periodLabel(period)}. ${
+                    proxyAllowed
+                      ? 'You have said a proxy is acceptable, so what is on the table is agreeing something adjacent and recording what it does not capture.'
+                      : 'You have said it has to be the datum itself, so this is a source to find and an agreement to negotiate from nothing rather than a mapping to draw.'
+                  }`
                 : entry.golden.status === 'contested'
                   ? `${attributeById(entry.attributeId).name} — ${entry.golden.candidates.length} registers both claim to be the record for it. That is a contest, not a choice.`
                   : `${attributeById(entry.attributeId).name} — ${entry.golden.source!.name} is the register of record as at ${periodLabel(period)}.`,
@@ -257,12 +379,42 @@ export const sourceADataGap: Runnable = {
           }))
 
           const registered = found.filter((entry) => entry.golden.status === 'registered').length
+          const nowhere = found.filter((entry) => entry.golden.status === 'none').length
 
           return {
             found:
               registered === 0
                 ? `not one of ${found.length} has a register of record`
                 : `${registered} of ${found.length} already ${registered === 1 ? 'has' : 'have'} a register of record`,
+            /*
+              The count that the proxy answer moves, and it moves nothing else:
+              a datum with a register of record is unaffected by it, which is
+              why the clause is written about the ones with none.
+            */
+            /*
+              THE GROUNDS ARE ON BOTH BRANCHES, BECAUSE THEY ARE THE GROUNDS.
+
+              *Authoritative* appears once in the risk-data principles — as
+              something to strive towards, per risk type, and not in the
+              glossary — and nowhere in the supervisor's own guide. What is
+              actually required is owners, uniform definitions and a path
+              traceable at attribute level, and that sentence belongs under this
+              block whether or not anything came back unregistered. Printed only
+              where something was missing, it would read as an excuse rather
+              than as what this agent stands on.
+            */
+            headline:
+              found.length === 0
+                ? undefined
+                : `${
+                    nowhere === 0
+                      ? `Every one of these ${found.length} has a register claiming it, so nothing here has to be sourced from nothing.`
+                      : `${nowhere} of ${found.length} ${nowhere === 1 ? 'has' : 'have'} no register of record at all. ${
+                          proxyAllowed
+                            ? `A proxy is acceptable for ${nowhere === 1 ? 'it' : 'them'}, so what is on the table is something adjacent with its limitations recorded.`
+                            : `A proxy is not acceptable, so ${nowhere === 1 ? 'it has' : 'they have'} to be sourced from nothing.`
+                        }`
+                  } Nothing here rests on a requirement to hold a golden source: what a supervisor asks for is owners, uniform definitions and a path traceable at attribute level.`,
             rows,
             hands: handedOn(
               'data with a source to agree',

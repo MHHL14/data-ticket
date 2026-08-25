@@ -6,6 +6,7 @@ import { PORTFOLIOS } from '../model/demand'
 import { library } from '../model/policyLibrary'
 import { terms } from '../model/terms'
 import { transformations } from '../model/transformations'
+import { domains, domainLabel } from '../model/domains'
 import { periods } from '../model/periods'
 
 /**
@@ -48,6 +49,30 @@ export function articleOptions(): FieldOption[] {
       group: `${document.kind === 'policy' ? 'Internal policy' : 'Regulation'} · ${document.name}`,
     })),
   )
+}
+
+/** The four domains, out of the one table five screens already read. */
+export function domainOptions(): FieldOption[] {
+  return domains.map((domain) => ({ value: domain, label: domainLabel(domain) }))
+}
+
+/**
+ * HOW MUCH HISTORY A REPORT NEEDS, AND WHY SIXTY IS ON THE LIST.
+ *
+ * Four lengths, and the last of them is deliberately longer than this record
+ * is. Fifty-four months is the whole of what the estate holds, so a report that
+ * genuinely needs five years of history cannot be answered by anybody — and the
+ * environment saying that plainly is worth more than a list that stops at what
+ * it happens to be able to satisfy.
+ */
+export const HISTORY_LENGTHS: readonly number[] = [12, 24, 36, 60]
+
+export function historyOptions(): FieldOption[] {
+  return HISTORY_LENGTHS.map((months) => ({
+    value: String(months),
+    label: `${months} months`,
+    detail: months >= periods.length ? 'Longer than this record runs, so nothing can answer for all of it.' : undefined,
+  }))
 }
 
 export function entityOptions(): FieldOption[] {

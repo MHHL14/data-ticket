@@ -7,6 +7,7 @@ import { lineageNodeId } from '../model/nodeIds'
 import { sources } from '../model/sources'
 import { useCaseById, useCases } from '../model/useCases'
 import { attributes } from '../model/attributes'
+import { unsourcedAttributes } from '../model/sources'
 import { lookBackWindow, retrospection } from '../model/retrospection'
 import { classify } from '../model/sourceChangeClass'
 import type { ActionOutcome, ResultRow, Runnable } from '../model/actions'
@@ -382,6 +383,145 @@ describe('the source-change situation reads the classification', () => {
     const { outcome } = impacting()
     const said = `${outcome[IMPACT]?.headline ?? ''}`.toLowerCase()
     expect(said).toContain('no quantitative threshold')
+  })
+})
+
+/* ========================================================================= */
+/*  THE TWO LIMITS §6.1 PUTS ON THE AGENTS THEMSELVES                        */
+/* ========================================================================= */
+
+/**
+ * Both are questions about what the agents may do rather than about the demand,
+ * and both are pre-filled — which is exactly the shape of field that gets added
+ * to a form, never read, and quietly believed in. So each is checked the only
+ * way that means anything: change it and a figure moves.
+ */
+describe('how far the agents may look, and how long a series they need', () => {
+  const DEMAND: Record<string, string | string[]> = {
+    name: 'Internal credit risk MI — concentration and early warning',
+    kind: 'internal',
+    cadence: 'Monthly',
+    granularity: 'Portfolio',
+    purpose: 'Steering the book against the concentration limits, monthly.',
+    wording: 'A monthly view of default status and collateral value across the book, with days past due behind it.',
+    basis: library.flatMap((document) => document.articles.map((article) => article.id)),
+    inherits: '',
+    outside: '',
+    entities: ['mainbank', 'ics'],
+    portfolios: [],
+    from: AT,
+    listName: '',
+    listRows: '',
+  }
+
+  test('a domain left out is a domain the mapping agent says it did not search', () => {
+    const everywhere = work('set-up-a-use-case', { ...DEMAND, domains: ['credits', 'consumer', 'markets', 'accounting'] })
+    const narrowed = work('set-up-a-use-case', { ...DEMAND, domains: ['credits'] })
+
+    const notLookedFor = (outcome: ActionOutcome) =>
+      rowsOf(outcome, 'frim-bldm-proposal').filter((row) => row.cells?.[0] === 'not looked for').length
+
+    expect(notLookedFor(everywhere.outcome)).toBe(0)
+    expect(notLookedFor(narrowed.outcome)).toBeGreaterThan(0)
+  })
+
+  /**
+   * *Set it to sixty months and two entities fall away.* Here it is stronger
+   * than that: this record opens fifty-four months ago, so five years cannot be
+   * answered for by anybody — and the environment says the shortfall is the
+   * record's rather than the entity's.
+   */
+  test('a longer history requirement takes entities out of the answer', () => {
+    const ordinary = work('set-up-a-use-case', { ...DEMAND, history: '24' })
+    const long = work('set-up-a-use-case', { ...DEMAND, history: '60' })
+
+    const short = (outcome: ActionOutcome) =>
+      rowsOf(outcome, 'availability-readiness').filter((row) => row.notes.length > 0).length
+
+    expect(short(ordinary.outcome)).toBe(0)
+    expect(short(long.outcome)).toBeGreaterThan(0)
+    expect(long.outcome['availability-readiness']?.headline ?? '').toContain('60 months of history')
+  })
+})
+
+/* ========================================================================= */
+/*  WHAT WOULD COUNT AS SOURCED                                              */
+/* ========================================================================= */
+
+/**
+ * §6.3 gives the gap chain three questions of its own, and every one of them is
+ * the kind that gets added to a form and never read. What each has to do is
+ * change what comes back: the two floors decide what may be *called* sourced,
+ * and the proxy answer decides what there is to look for where nothing holds
+ * the datum at all.
+ */
+describe('the floors decide what counts as sourced', () => {
+  /*
+    Six the estate holds, and among them one nothing is registered as the record
+    for — because the proxy question is only about those, and a fixture of six
+    fully-registered data would have made it look like a field that changes
+    nothing.
+  */
+  const HELD = [
+    ...unsourcedAttributes().slice(0, 2).map((attribute) => attribute.id),
+    ...attributes.filter((attribute) => !attribute.orphan).slice(0, 4).map((attribute) => attribute.id),
+  ]
+
+  function sourcing(over: Record<string, string | string[]> = {}) {
+    return work('source-a-data-gap', {
+      attributes: HELD,
+      from: AT,
+      entities: [],
+      history: '24',
+      quality: 'any',
+      proxy: 'no',
+      ...over,
+    })
+  }
+
+  /** What availability handed on, which is the whole of what the next agent works on. */
+  function passedOn(outcome: ActionOutcome): number {
+    return outcome['availability-readiness']?.hands?.items.length ?? 0
+  }
+
+  test('a minimum quality nobody meets turns answers into gaps', () => {
+    expect(passedOn(sourcing({ quality: '95' }).outcome)).toBeGreaterThan(passedOn(sourcing().outcome))
+  })
+
+  test('a history requirement longer than the record does the same', () => {
+    expect(passedOn(sourcing({ history: '60' }).outcome)).toBeGreaterThan(passedOn(sourcing().outcome))
+  })
+
+  test('and the datum that falls short says it arrives, rather than that it does not', () => {
+    const short = rowsOf(sourcing({ history: '60' }).outcome, 'availability-readiness').find(
+      (row) => row.notes.length > 0,
+    )!
+
+    expect(short.notes[0]!.says.toLowerCase()).toContain('arrives')
+    expect(short.notes[0]!.detail ?? '').toContain('60')
+  })
+
+  test('the proxy answer changes what the golden source agent says about a datum nothing holds', () => {
+    const without = sourcing({ quality: '95' }).outcome['golden-source']?.headline ?? ''
+    const with_ = sourcing({ quality: '95', proxy: 'yes' }).outcome['golden-source']?.headline ?? ''
+
+    expect(with_).not.toBe(without)
+  })
+
+  /** §6.3 · the grounds on screen are owners, definitions and lineage — never a golden source the supervisor demands. */
+  test('nothing in it claims the supervisor requires a golden source', () => {
+    const block = sourcing({ quality: '95' }).outcome['golden-source']
+    const said = `${block?.found ?? ''} ${block?.headline ?? ''} ${(block?.rows ?? []).map((row) => row.says).join(' ')}`
+
+    expect(said.toLowerCase()).not.toMatch(/(supervisor|regulator)[^.]{0,40}(requires|demands)/)
+    expect(said.toLowerCase()).toContain('owners, uniform definitions')
+  })
+
+  test('naming a supplier narrows the population the store is asked about', () => {
+    const everywhere = sourcing().outcome['availability-readiness']
+    const one = sourcing({ entities: ['mainbank'] }).outcome['availability-readiness']
+
+    expect(one?.headline).not.toBe(everywhere?.headline)
   })
 })
 
