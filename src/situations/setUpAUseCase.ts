@@ -1,6 +1,7 @@
 import { tallyOf, type AgentAnswer, type ResultRow, type Runnable } from '../model/actions'
 import { chainRun, handedOn, type ChainInput } from '../model/chain'
 import { attributeById } from '../model/attributes'
+import type { AvailabilityRow } from '../derive/intake'
 import { domains } from '../model/domains'
 import { periods } from '../model/periods'
 import { measuredOnAnAccountingFramework, termById } from '../model/terms'
@@ -691,7 +692,7 @@ export const setUpAUseCase: Runnable = {
                     },
                   ]
                 : []),
-              ...(mustAggregate && row.rules.length === 0
+              ...(mustAggregate && toDraft.includes(row)
                 ? [
                     {
                       tone: 'warn' as const,
@@ -811,8 +812,17 @@ export const setUpAUseCase: Runnable = {
           const wanted = Number(one(answers, 'history') || '24')
           const beyondTheRecord = wanted > periods.length
 
+          /*
+            One predicate, called twice — on the row and on the count above it —
+            rather than written twice. The clause under this block claims a
+            number of rows, and a count worked out from *whether a row happens
+            to carry a note* would go on agreeing with the table only until some
+            other note was attached to one.
+          */
+          const shortFor = (row: AvailabilityRow) => row.basis.judged.filter((entity) => entity.historyMonths < wanted)
+
           const rows: ResultRow[] = (availability?.rows ?? []).map((row) => {
-            const short = row.basis.judged.filter((entity) => entity.historyMonths < wanted)
+            const short = shortFor(row)
 
             return {
             id: `availability:${row.attributeId}`,
@@ -854,8 +864,8 @@ export const setUpAUseCase: Runnable = {
           })
 
           const tally = tallyOf(rows)
-          /* Counted off the rows, once, so the clause below cannot claim a number the table does not show. */
-          const shortOfHistory = rows.filter((row) => row.notes.length > 0).length
+          /* Counted over the same rows the table draws, through the same predicate they were marked by. */
+          const shortOfHistory = (availability?.rows ?? []).filter((row) => shortFor(row).length > 0).length
 
           /*
             Only the answers anything actually came back in. *0 need a delivery
