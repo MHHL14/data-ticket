@@ -628,12 +628,23 @@ describe('the entities you choose are the entities it counts over', () => {
 describe('what a block says when there is nothing to say', () => {
   const ENDS = [AT, '2022-01'] as const
 
+  /**
+   * And with nothing supplied at all, which is the state every one of these
+   * clauses reaches nought in at once. A visitor cannot press the button from
+   * here — the gate holds it shut until the required questions are answered —
+   * but every branch below is one keystroke away from being read, and a
+   * sentence that only holds while somebody has filled the form in is a
+   * sentence that has not been written yet.
+   */
+  const HANDED = [true, false] as const
+
   function everyLine(): { where: string; line: string }[] {
     const lines: { where: string; line: string }[] = []
 
     for (const situation of situations) {
       for (const period of ENDS) {
-        const answers = { ...(supplied[situation.id] ?? {}), period, from: period }
+        for (const given of HANDED) {
+        const answers = { ...(given ? (supplied[situation.id] ?? {}) : {}), period, from: period }
         const run = situationRunFor(situation.id)!
         let session: Session = EMPTY_SESSION
 
@@ -663,6 +674,7 @@ describe('what a block says when there is nothing to say', () => {
           if (answer.found !== undefined) lines.push({ where: `${where} · found`, line: answer.found })
           if (answer.headline !== undefined) lines.push({ where: `${where} · headline`, line: answer.headline })
           if (answer.waiting !== undefined) lines.push({ where: `${where} · waiting`, line: answer.waiting })
+        }
         }
       }
     }

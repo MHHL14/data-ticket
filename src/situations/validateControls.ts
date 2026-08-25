@@ -165,16 +165,28 @@ export const validateControls: Runnable = {
           )
 
           return {
-            found: `${assurance.rules} ${assurance.rules === 1 ? 'check' : 'checks'} in force, ${
-              assurance.deviations === 0
-                ? 'and nothing deviated at that close'
-                : `${assurance.deviations} ${assurance.deviations === 1 ? 'deviation' : 'deviations'} at that close`
-            }`,
-            headline: `${assurance.rules} ${assurance.rules === 1 ? 'check stood' : 'checks stood'} over this at ${periodLabel(period)}, and ${assurance.controls} ${assurance.controls === 1 ? 'control claims' : 'controls claim'} it — ${
-              assurance.evidenced === 0
-                ? 'not one of them with a pack actually assembled'
-                : `${assurance.evidenced} of those with a pack actually assembled`
-            }.`,
+            found:
+              assurance.rules === 0
+                ? 'no check stood over this at that close, which is itself the finding'
+                : `${assurance.rules} ${assurance.rules === 1 ? 'check' : 'checks'} in force, ${
+                    assurance.deviations === 0
+                      ? 'and nothing deviated at that close'
+                      : `${assurance.deviations} ${assurance.deviations === 1 ? 'deviation' : 'deviations'} at that close`
+                  }`,
+            headline:
+              assurance.rules === 0
+                ? `Nothing stood over this at ${periodLabel(period)}, so the pack has no runs to show — which is the finding rather than an absence of one.`
+                : `${assurance.rules} ${assurance.rules === 1 ? 'check stood' : 'checks stood'} over this at ${periodLabel(period)}, and ${
+                    assurance.controls === 0 ? 'no control claims' : `${assurance.controls} ${assurance.controls === 1 ? 'control claims' : 'controls claim'}`
+                  } it${
+                    assurance.controls === 0
+                      ? ''
+                      : ` — ${
+                          assurance.evidenced === 0
+                            ? 'not one of them with a pack actually assembled'
+                            : `${assurance.evidenced} of those with a pack actually assembled`
+                        }`
+                  }.`,
             rows:
               rows.length > 0
                 ? rows

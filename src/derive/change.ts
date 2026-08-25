@@ -442,7 +442,9 @@ export function reaches(
     reports === 0 ? null : `${reports} ${reports === 1 ? 'report' : 'reports'}`,
   ].filter((kind): kind is string => kind !== null)
 
-  const said = kinds.length <= 1 ? (kinds[0] ?? '') : `${kinds.slice(0, -1).join(', ')} and ${kinds[kinds.length - 1]}`
+  if (kinds.length === 0) return 'Nothing in the estate reads this, so a change to it reaches nothing.'
+
+  const said = kinds.length === 1 ? kinds[0]! : `${kinds.slice(0, -1).join(', ')} and ${kinds[kinds.length - 1]}`
 
   if (reports === 0) return `${said}, and no report among them.`
   return `${said}, ${regulatory === 0 ? 'none of them regulatory' : `${regulatory} of them regulatory`}.`

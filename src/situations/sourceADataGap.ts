@@ -130,9 +130,11 @@ export const sourceADataGap: Runnable = {
           */
           return {
             found:
-              gaps.length === 0
-                ? `all ${read.length} can be answered at home`
-                : `${gaps.length} of ${read.length} cannot be answered at home`,
+              read.length === 0
+                ? 'no datum was named, so there is nothing to ask the store about'
+                : gaps.length === 0
+                  ? `all ${read.length} can be answered at home`
+                  : `${gaps.length} of ${read.length} cannot be answered at home`,
             headline:
               read.length === 0
                 ? undefined
@@ -185,7 +187,9 @@ export const sourceADataGap: Runnable = {
           */
           otherwise: (given) => {
             const asked = many(given.answers, 'attributes').length
-            return `availability answered all ${asked} of them at home, so there is nothing to go looking for.`
+            return asked === 0
+              ? 'no datum was named, so there is nothing to go looking for.'
+              : `availability answered all ${asked} of them at home, so there is nothing to go looking for.`
           },
         },
 

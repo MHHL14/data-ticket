@@ -189,7 +189,9 @@ export const reconcileTwoReports: Runnable = {
           needed: (given) => disputed(given).length > 0,
           otherwise: ({ answers, estate, period }) => {
             const shared = sharedTerms(estate, one(answers, 'left'), one(answers, 'right'), period).length
-            return `the two read all ${shared} shared ${shared === 1 ? 'term' : 'terms'} the same way at ${periodLabel(period)}, so there is no bridge to walk.`
+            return shared === 0
+              ? `these two ask for nothing in common at ${periodLabel(period)}, so there is no bridge to walk.`
+              : `the two read all ${shared} shared ${shared === 1 ? 'term' : 'terms'} the same way at ${periodLabel(period)}, so there is no bridge to walk.`
           },
         },
 

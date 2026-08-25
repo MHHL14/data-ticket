@@ -125,9 +125,12 @@ export const setUpAUseCase: Runnable = {
           const uncited = derived.length - citable
 
           return {
-            found: `${derived.length} data ${derived.length === 1 ? 'requirement' : 'requirements'}, ${
-              uncited === 0 ? 'every one of them citable' : `${citable} of them citable`
-            } down to an article`,
+            found:
+              derived.length === 0
+                ? 'nothing this estate holds answers to what you supplied'
+                : `${derived.length} data ${derived.length === 1 ? 'requirement' : 'requirements'}, ${
+                    uncited === 0 ? 'every one of them citable' : `${citable} of them citable`
+                  } down to an article`,
             headline:
               derived.length === 0
                 ? undefined
@@ -201,9 +204,11 @@ export const setUpAUseCase: Runnable = {
 
           return {
             found:
-              conflicts.length === 0
-                ? `${over.length} ${over.length === 1 ? 'term' : 'terms'}, and none of them read two ways`
-                : `${over.length} terms, ${conflicts.length} of which ${conflicts.length === 1 ? 'is' : 'are'} already read another way`,
+              over.length === 0
+                ? 'nothing reached this agent, so there is no term to settle'
+                : conflicts.length === 0
+                  ? `${over.length} ${over.length === 1 ? 'term' : 'terms'}, and none of them read two ways`
+                  : `${over.length} terms, ${conflicts.length} of which ${conflicts.length === 1 ? 'is' : 'are'} already read another way`,
             rows,
             hands: handedOn(
               'attributes',
@@ -264,9 +269,11 @@ export const setUpAUseCase: Runnable = {
 
           return {
             found:
-              critical.length === 0
-                ? `not one of ${controls.length} rows is a critical data element`
-                : `${critical.length} of ${controls.length} rows are critical data elements`,
+              controls.length === 0
+                ? 'nothing reached this agent, so there is nothing to be critical'
+                : critical.length === 0
+                  ? `not one of ${controls.length} rows is a critical data element`
+                  : `${critical.length} of ${controls.length} rows are critical data elements`,
             headline:
               controls.length === 0
                 ? undefined

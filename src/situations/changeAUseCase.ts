@@ -205,7 +205,12 @@ export const changeAUseCase: Runnable = {
           const moved = parcel.items.filter((item) => item.says[DELTA[2]] === NEWLY_ASKED)
 
           return {
-            found: `${parcel.items.length} ${parcel.items.length === 1 ? 'requirement' : 'requirements'} settled against the lexicon, ${moved.length} of them new`,
+            found:
+              parcel.items.length === 0
+                ? 'the delta reached this agent empty, so there is no term to settle'
+                : `${parcel.items.length} ${parcel.items.length === 1 ? 'requirement' : 'requirements'} settled against the lexicon, ${
+                    moved.length === 0 ? 'and none of them new' : `${moved.length} of them new`
+                  }`,
             rows,
             /*
               Handed on unchanged, because what the next agent needs is which of
@@ -241,7 +246,9 @@ export const changeAUseCase: Runnable = {
           needed: (given) => newlyAsked(given).length > 0,
           otherwise: (given) => {
             const held = given.handed('frim-bldm-proposal').items.length
-            return `Nothing new is being asked for — all ${held} ${held === 1 ? 'requirement' : 'requirements'} this touches already arrive, so no supplier's delivery moves.`
+            return held === 0
+              ? 'this change touches nothing at all, so no supplier’s delivery moves.'
+              : `Nothing new is being asked for — all ${held} ${held === 1 ? 'requirement' : 'requirements'} this touches already arrive, so no supplier's delivery moves.`
           },
         },
 
@@ -316,11 +323,14 @@ export const changeAUseCase: Runnable = {
           const tally = tallyOf(rows)
 
           return {
-            found: `${rows.length} read at ${periodLabel(period)}, ${
-              tally.sourcing === 0
-                ? 'none of them needing a delivery agreement'
-                : `${tally.sourcing} of them needing a delivery agreement`
-            }`,
+            found:
+              rows.length === 0
+                ? `nothing reached this agent, so there is nothing to read at ${periodLabel(period)}`
+                : `${rows.length} read at ${periodLabel(period)}, ${
+                    tally.sourcing === 0
+                      ? 'none of them needing a delivery agreement'
+                      : `${tally.sourcing} of them needing a delivery agreement`
+                  }`,
             rows,
           }
         },

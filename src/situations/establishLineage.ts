@@ -108,9 +108,12 @@ export const establishLineage: Runnable = {
           const scopeIsTheAnswer = 'Completeness here is the scope you set, not a percentage anybody publishes.'
 
           return {
-            found: `${walked.length} ${walked.length === 1 ? 'path' : 'paths'} walked, ${
-              broken === 0 ? 'and not one of them breaks' : `${broken} of them with a break in them`
-            }`,
+            found:
+              walked.length === 0
+                ? 'no element was declared critical, so there is no path to walk'
+                : `${walked.length} ${walked.length === 1 ? 'path' : 'paths'} walked, ${
+                    broken === 0 ? 'and not one of them breaks' : `${broken} of them with a break in them`
+                  }`,
             headline:
               walked.length === 0
                 ? undefined
@@ -156,7 +159,9 @@ export const establishLineage: Runnable = {
           needed: (given) => unanchored(given).length > 0,
           otherwise: (given) => {
             const walked = given.handed('lineage-qa').items.length
-            return `all ${walked} ${walked === 1 ? 'path' : 'paths'} already end in a register of record, so both ends are anchored.`
+            return walked === 0
+              ? 'no path was walked, so there is no end to anchor.'
+              : `all ${walked} ${walked === 1 ? 'path' : 'paths'} already end in a register of record, so both ends are anchored.`
           },
         },
 
@@ -225,13 +230,20 @@ export const establishLineage: Runnable = {
           })
 
           return {
-            found: `${assurance.controls} controls over ${over.length} elements, ${
-              assurance.uncovered === 0
-                ? 'and every critical one has something standing over it'
-                : `${assurance.uncovered} critical ones with nothing standing over them`
-            }`,
+            found:
+              over.length === 0
+                ? 'nothing reached this agent, so there is no step to find a control for'
+                : assurance.controls === 0
+                  ? `nothing stands over these ${over.length} elements at all`
+                  : `${assurance.controls} controls over ${over.length} elements, ${
+                      assurance.uncovered === 0
+                        ? 'and every critical one has something standing over it'
+                        : `${assurance.uncovered} critical ones with nothing standing over them`
+                    }`,
             headline:
-              assurance.controls === 0
+              over.length === 0
+                ? undefined
+                : assurance.controls === 0
                 ? `Nothing stands over these elements at ${periodLabel(period)} at all, so there is no pack to assemble.`
                 : assurance.evidenced === 0
                   ? `Not one of the ${assurance.controls} controls over these elements has a pack actually assembled for ${periodLabel(period)}.`

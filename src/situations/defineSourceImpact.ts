@@ -112,13 +112,18 @@ export const defineSourceImpact: Runnable = {
           )
 
           return {
-            found: `${impact.attributes.length} ${impact.attributes.length === 1 ? 'attribute' : 'attributes'}, ${
-              impact.reports.length === 0
-                ? 'and no report among them'
-                : `${impact.reports.length} ${impact.reports.length === 1 ? 'report' : 'reports'}, ${
-                    impact.regulatoryCount === 0 ? 'none of them regulatory' : `${impact.regulatoryCount} of them regulatory`
-                  }`
-            }`,
+            found:
+              impact.attributes.length === 0 && impact.reports.length === 0
+                ? 'nothing in the estate reads this, so a change to it reaches nothing'
+                : `${impact.attributes.length} ${impact.attributes.length === 1 ? 'attribute' : 'attributes'}, ${
+                    impact.reports.length === 0
+                      ? 'and no report among them'
+                      : `${impact.reports.length} ${impact.reports.length === 1 ? 'report' : 'reports'}, ${
+                          impact.regulatoryCount === 0
+                            ? 'none of them regulatory'
+                            : `${impact.regulatoryCount} of them regulatory`
+                        }`
+                  }`,
             headline: impact.says,
             rows,
             hands: handedOn(
@@ -183,9 +188,12 @@ export const defineSourceImpact: Runnable = {
           const broken = walked.filter((entry) => entry.walk.breaks.length > 0).length
 
           return {
-            found: `${walked.length} ${walked.length === 1 ? 'path' : 'paths'} walked, ${
-              broken === 0 ? 'and not one of them breaks' : `${broken} of them with a break in them`
-            }`,
+            found:
+              walked.length === 0
+                ? 'nothing reached this agent, so there is no path to walk'
+                : `${walked.length} ${walked.length === 1 ? 'path' : 'paths'} walked, ${
+                    broken === 0 ? 'and not one of them breaks' : `${broken} of them with a break in them`
+                  }`,
             rows,
             hands: handedOn(
               'attributes whose path was walked',

@@ -154,7 +154,7 @@ export const performAQualityCheck: Runnable = {
             the one thing that is true instead.
           */
           const ran = listOf([
-            `${summary.checked} ${summary.checked === 1 ? 'check' : 'checks'} ran`,
+            summary.checked === 0 ? 'no check ran' : `${summary.checked} ${summary.checked === 1 ? 'check' : 'checks'} ran`,
             summary.deviated === 0 ? null : `${summary.deviated} deviated`,
             summary.notRun === 0 ? null : `${summary.notRun} could not run`,
           ])
@@ -163,9 +163,14 @@ export const performAQualityCheck: Runnable = {
             'an entity that was not delivering did not fail, it did not run'
 
           return {
-            found: summary.deviated === 0 && summary.notRun === 0 ? `${ran}, and every one of them passed` : ran,
+            found:
+              summary.checked === 0 ? ran
+              : summary.deviated === 0 && summary.notRun === 0 ? `${ran}, and every one of them passed`
+              : ran,
             headline:
-              summary.deviated === 0
+              summary.checked === 0
+                ? `Nothing ran at ${periodLabel(period)} over the perimeter you registered.`
+                : summary.deviated === 0
                 ? `Every one of the ${summary.checked} checks that ran at ${periodLabel(period)} passed.${
                     summary.notRun === 0 ? '' : ` ${summary.notRun} could not run at all — ${notRunSays}.`
                   }`
