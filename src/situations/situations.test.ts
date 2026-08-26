@@ -13,6 +13,7 @@ import {
   bulkFaults,
   needsNobodyOn,
   standingOf,
+  STANDING_TABS,
   tallyOf,
   wholeRows,
   type ActionOutcome,
@@ -506,6 +507,8 @@ function outcomeOf(situationId: string): ActionOutcome {
 const COUNTS_ROWS_STANDING: readonly { claim: RegExp; standing: RowStanding }[] = [
   { claim: /(\d+) (?:of these )?(?:is |are )?usable tomorrow/g, standing: 'ready' },
   { claim: /(\d+) (?:of these )?(?:need|needs|needing) a decision/g, standing: 'decide' },
+  /* And the words the availability block moved to when its own sentence had to stop reading as the tab. */
+  { claim: /(\d+)(?: that)? would take a decision/g, standing: 'decide' },
   { claim: /(\d+) (?:of them )?(?:need|needs|needing) a delivery agreement/g, standing: 'sourcing' },
 ]
 
@@ -537,6 +540,70 @@ describe('what a block says about itself', () => {
 
     /* A sweep that matched nothing would pass for ever and check nothing. */
     expect(checked).toBeGreaterThan(0)
+  })
+
+  /**
+   * AND WHEN A LINE SPEAKS IN THE TABLE'S OWN WORDS, IT IS COUNTING THE
+   * TABLE'S OWN ROWS.
+   *
+   * The sweep above holds a block's sentence to the block's own rows, which is
+   * right and is not enough. A chain draws four blocks into one table, and over
+   * that table sits a strip of tabs counting the *whole* row — the worst
+   * standing any of the four gave it, which is what `wholeRows` computes and
+   * what `STANDING_TABS` names. So there are two tallies of one word on one
+   * screen, and on the flagship chain they disagreed: the availability block
+   * said *10 need a decision* and the tab two inches below it read *Needs a
+   * decision 14*, because every row also carried a proposal from the intake
+   * agent and a decision at the front of the chain outranks a reading at the
+   * back of it.
+   *
+   * Both figures were correct and the screen was not, which is the exact
+   * failure this environment has now had seven of. **Neither tally is wrong,
+   * so the fix is not arithmetic: it is that a block's sentence may not be
+   * phrased as though it were counting the tab.** The blocks have their own
+   * vocabulary for their own findings — availability answers *what it would
+   * take*, which is a different question from *what still needs you* — and
+   * where a line reaches for the tab's words instead, the number in front of
+   * them has to be the tab's number.
+   *
+   * The claim is asked of the phrases a reader would take for a tab, not of
+   * every figure in a sentence: *3 of 17 terms are measured on an accounting
+   * framework* is a fact about terms and no tab counts it.
+   */
+  const READS_AS_A_TAB: readonly { claim: RegExp; standing: RowStanding }[] = [
+    { claim: /(\d+)(?: of \w+)? (?:need|needs|needing) a decision/g, standing: 'decide' },
+    { claim: /(\d+)(?: of \w+)? (?:need|needs|needing) sourcing/g, standing: 'sourcing' },
+    { claim: /(\d+)(?: of \w+)? (?:is|are) ready/g, standing: 'ready' },
+  ]
+
+  test('a summary line that speaks in a tab’s words carries that tab’s figure', () => {
+    for (const situation of situations) {
+      const { run, outcome } = work(situation.id, supplied[situation.id] ?? {})
+      if (run.runs.about === undefined) continue
+
+      /* The tally the strip over the table actually draws, built the way `OutcomeTable` builds it. */
+      const joined = wholeRows(
+        run.runs.agents.map((agent) => ({ key: agent.capabilityId, takesFrom: agent.takesFrom })),
+        outcome,
+        () => null,
+      )
+
+      for (const agent of run.runs.agents) {
+        const answer = outcome[agent.capabilityId]
+        if (answer === undefined) continue
+
+        const line = `${answer.found ?? ''} ${answer.headline ?? ''}`
+
+        for (const { claim, standing } of READS_AS_A_TAB) {
+          for (const said of line.matchAll(claim)) {
+            expect(
+              Number(said[1]),
+              `${situation.id} · ${agent.capabilityId} · “${said[0]}” against the ${STANDING_TABS[standing]} tab`,
+            ).toBe(joined.filter((row) => row.standing === standing).length)
+          }
+        }
+      }
+    }
   })
 
   /** And the same line reads as English at one as it does at six. */

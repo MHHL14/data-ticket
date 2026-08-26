@@ -956,16 +956,35 @@ export const setUpAUseCase: Runnable = {
             agreement* is a clause about no rows at all, and the three-way split
             is at its most useful when two of the three are absent — that is the
             whole finding.
+
+            AND THE MIDDLE ONE SAYS *WOULD TAKE* RATHER THAN *NEEDS*, WHICH IS
+            THE WHOLE OF THE DIFFERENCE BETWEEN THIS LINE AND THE TAB UNDER IT.
+
+            It read *10 need a decision*, over a table whose tab strip counted
+            *Needs a decision 14*. Both figures were right. This block is
+            answering `whatItWouldTake` about availability, on its own rows; the
+            strip counts the worst standing any of the four agents gave a row,
+            and every row here also carries a proposal from the intake agent, so
+            four more of them stand at *decide* for a reason that has nothing to
+            do with whether the data arrives. Two tallies of one word, one above
+            the other, and a reader with no way to know they were answers to
+            different questions.
+
+            Neither tally can be made to move — they are both counted, and both
+            of what they say they are — so what changes is the words. The block
+            keeps its own vocabulary and the strip keeps the table's, and a
+            sweep in `situations.test.ts` fails any line that reaches for the
+            strip's words with a figure that is not the strip's.
           */
           const costs = listOf([
             tally.ready === 0 ? null : `${tally.ready} usable tomorrow`,
-            tally.decide === 0 ? null : `${tally.decide} needing a decision`,
+            tally.decide === 0 ? null : `${tally.decide} that would take a decision`,
             tally.sourcing === 0 ? null : `${tally.sourcing} needing a delivery agreement`,
           ])
 
           const reading = listOf([
             tally.ready === 0 ? null : `${tally.ready} ${tally.ready === 1 ? 'is' : 'are'} usable tomorrow`,
-            tally.decide === 0 ? null : `${tally.decide} ${tally.decide === 1 ? 'needs' : 'need'} a decision`,
+            tally.decide === 0 ? null : `${tally.decide} would take a decision`,
             tally.sourcing === 0
               ? null
               : `${tally.sourcing} ${tally.sourcing === 1 ? 'needs' : 'need'} a delivery agreement`,
