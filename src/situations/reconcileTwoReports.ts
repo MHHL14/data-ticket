@@ -151,7 +151,7 @@ export const reconcileTwoReports: Runnable = {
     agents: [
       {
         capabilityId: 'reconciliation-explanation',
-        reads: 'what both reports ask for, the readings each of them applies, and the chains behind both',
+        reads: 'what both reports ask for, the books behind them at each of their own closes, and the readings each of them applies',
         doing: 'comparing the two, term by term',
         /*
           A BRIDGE IS A TABLE, AND IT WAS BEING WRITTEN OUT AS PROSE.
@@ -478,7 +478,8 @@ export const reconcileTwoReports: Runnable = {
         columns: ['The lexicon wording'],
         title: 'What would have to be settled',
         lead: 'The commonest reason two reports disagree is that one term is being read two ways, and a bridge that stops at the number leaves that unsaid. Which reading holds is a decision for a person; what this can say is that they differ and since when.',
-        emptyBecause: 'The two agree on every term they share, so there is no reading to settle.',
+        emptyBecause:
+          'The two agree on every term they share and nothing between them is left unnamed, so nothing reached this agent.',
 
         answers: (given): AgentAnswer => {
           const { answers, estate, period } = given
