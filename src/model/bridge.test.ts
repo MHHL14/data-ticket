@@ -1,11 +1,13 @@
 import {
   AXES,
   AXIS_GROUPS,
+  BAND,
   axisById,
   bridgeOf,
   toleranceFrom,
   type Driver,
 } from './bridge'
+import { bankProfileField } from './bankProfile'
 
 /**
  * THE BRIDGE, AS ARITHMETIC RATHER THAN AS A SENTENCE.
@@ -54,9 +56,23 @@ describe('the spine of causes', () => {
    *
    * The row headings are *provided for illustrative purposes only and should be
    * adapted by the bank*, so a cause somebody names themselves is not an escape
-   * hatch — it is the expected path, and it has to reach the arithmetic on the
-   * same terms as an axis off the spine.
+   * hatch — it is the expected path. Which is a claim about `bridgeOf` rather
+   * than about the list: nothing in the arithmetic knows a spine axis from a
+   * name somebody typed, and this is where that is held to.
    */
+  test('a cause nobody declared moves the residual exactly as an axis off the spine does', () => {
+    const offTheSpine = bridgeOf(1000, 400, [driver(AXES[1]!.id, 250)], EXACT)
+    const yourOwn = bridgeOf(
+      1000,
+      400,
+      [{ axisId: 'nothing-in-this-file-has-heard-of-this', label: 'Ours', amount: 250, says: '', named: true }],
+      EXACT,
+    )
+
+    expect(yourOwn.residual).toBe(offTheSpine.residual)
+    expect(yourOwn.ending).toBe(offTheSpine.ending)
+  })
+
   /**
    * WHICH OF THEM THIS ENVIRONMENT CAN ACTUALLY PUT A FIGURE AGAINST.
    *
@@ -141,6 +157,26 @@ describe('a residual of nothing and an unexplained remainder are different endin
     expect(bridgeOf(1000, 400, [driver('a', 600)], EXACT).ending).not.toBe('nothing-to-explain')
   })
 
+  /**
+   * AND TWO CAUSES THAT CANCEL ARE NOT NOTHING EITHER.
+   *
+   * A book that grew and a population that shrank by the same amount leave two
+   * figures agreeing for a reason somebody found. *Nothing to explain* over
+   * that throws the finding away, and says in as many words that nobody
+   * explained anything on a row where two causes did.
+   */
+  test('two figures that agree because two named causes cancel are explained, not empty', () => {
+    const cancelled = bridgeOf(1000, 1000, [driver('a', 200), driver('b', -200)], EXACT)
+
+    expect(cancelled.residual).toBe(0)
+    expect(cancelled.ending).toBe('explained')
+  })
+
+  /** A cause that turned out to be worth nothing is not somebody having explained something. */
+  test('a cause worth nothing beside two figures that agree is still nothing to explain', () => {
+    expect(bridgeOf(1000, 1000, [driver('a', 0), driver('b', null)], EXACT).ending).toBe('nothing-to-explain')
+  })
+
   test('a remainder inside the band is neither explained nor unexplained', () => {
     const band = toleranceFrom('declared-precision', 'thousands')
     expect(bridgeOf(1000, 400, [driver('a', 500)], band).ending).toBe('within-tolerance')
@@ -167,10 +203,8 @@ describe('the band a difference is judged inside comes from the declared precisi
   })
 
   test('the same remainder is a break at the unit and inside the band at the million', () => {
-    const remainder = [driver('a', 0)]
-
-    expect(bridgeOf(4_000, 0, remainder, toleranceFrom('declared-precision', 'units')).withinTolerance).toBe(false)
-    expect(bridgeOf(4_000, 0, remainder, toleranceFrom('declared-precision', 'millions')).withinTolerance).toBe(true)
+    expect(bridgeOf(4_000, 0, [], toleranceFrom('declared-precision', 'units')).withinTolerance).toBe(false)
+    expect(bridgeOf(4_000, 0, [], toleranceFrom('declared-precision', 'millions')).withinTolerance).toBe(true)
   })
 
   test('exact is a band of nothing, and it says so', () => {
@@ -182,5 +216,38 @@ describe('the band a difference is judged inside comes from the declared precisi
   /** A precision nobody registered cannot narrow anything, so it does not pretend to. */
   test('an unregistered precision falls back to exact rather than to a band nobody chose', () => {
     expect(toleranceFrom('declared-precision', '').width).toBe(0)
+  })
+
+  /**
+   * AND EVERY PRECISION THE BANK CAN ACTUALLY REGISTER HAS A BAND.
+   *
+   * The two lists are written apart — the options are a field on the bank
+   * profile, the widths are here — because a width is not a fact about a form.
+   * Written apart they can drift, and drift here is quiet: a fourth option
+   * would fall through to a width of nothing under a sentence reading *no
+   * precision is registered*, which is false, on the one field section 9 calls
+   * a trap.
+   */
+  test('every precision this bank can register carries a band', () => {
+    const options = bankProfileField('declared-precision').options
+    const offered = options.from === 'list' ? options.options.map((option) => option.id) : []
+
+    expect(offered.length).toBeGreaterThan(0)
+    for (const id of offered) expect(toleranceFrom('declared-precision', id).width, id).toBeGreaterThan(0)
+    expect(Object.keys(BAND).sort()).toEqual([...offered].sort())
+  })
+
+  /**
+   * AND THE ONE STEP IN THIS FILE NOTHING COUNTED IS ON THE SCREEN.
+   *
+   * A declared precision is a money precision; this bridge is denominated in
+   * records. Reading one across to the other is an assumption, and an
+   * assumption inside a formula is invisible. It is in the sentence the band
+   * carries, where a reader who does not accept it can set the tolerance to
+   * exact instead.
+   */
+  test('the band says that reading a money precision across to records is an assumption', () => {
+    expect(toleranceFrom('declared-precision', 'thousands').says).toContain('nothing here counted')
+    expect(toleranceFrom('exact', '').says).not.toContain('nothing here counted')
   })
 })

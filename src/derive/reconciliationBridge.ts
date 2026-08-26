@@ -1,4 +1,4 @@
-import { attributeById, attributes } from '../model/attributes'
+import { attributes } from '../model/attributes'
 import { recordsInScope } from '../model/dqRuns'
 import { deliversIn, entityById } from '../model/entities'
 import { periodIndex, periodLabel, periods, type Period } from '../model/periods'
@@ -83,7 +83,8 @@ export interface ReportAt {
   useCaseId: string
   useCaseName: string
   cadence: string
-  close: Period
+  /** The close it is struck on, or null where the record does not reach back to one. */
+  close: Period | null
   /** The entities inside the perimeter that were delivering at that close. */
   entityIds: readonly string[]
   /** The data of this term it asks for at that close. */
@@ -144,33 +145,42 @@ function filesAt(cadence: string, period: Period): boolean {
 }
 
 /**
- * THE LATEST CLOSE AT OR BEFORE THE REFERENCE DATE THAT THIS REPORT FILES ON.
+ * THE LATEST CLOSE AT OR BEFORE THE REFERENCE DATE THAT THIS REPORT FILES ON,
+ * OR NOTHING.
  *
- * Clamped to the record rather than reaching behind it: an annual return asked
- * about in June 2022 would be struck on December 2021, which this record does
- * not hold, and a figure counted over a month that does not exist would be
- * nought presented as a population. Where there is no earlier close the record
- * holds, the earliest month it does hold is used and `sameClose` tells the
- * reader the two are not as far apart as their cadences imply.
+ * Null where the record does not reach back far enough: an annual return asked
+ * about in June 2022 was last struck in December 2021, and this record opens in
+ * January 2022. It used to answer January 2022 — the earliest month it holds —
+ * which is a month that return does not file on, and the driver beside it then
+ * said *"is annual and strikes on Jan 2022"* in as many words. A clamp that
+ * nothing downstream can see is a clamp that gets stated as a fact.
+ *
+ * Null rather than a throw, because the pair and the period both arrive from an
+ * address somebody typed. What the caller does with it is say so.
  */
-export function closeOf(useCaseId: string, period: Period): Period {
+export function closeOf(useCaseId: string, period: Period): Period | null {
   const { cadence } = useCaseById(useCaseId)
-  const upTo = periodIndex(period)
 
-  for (let at = upTo; at >= 0; at -= 1) {
+  for (let at = periodIndex(period); at >= 0; at -= 1) {
     const candidate = periods[at]!
     if (filesAt(cadence, candidate)) return candidate
   }
 
-  return periods[0]!
+  return null
 }
 
 /* ======================================================================== */
 /*  WHAT ONE REPORT COUNTS                                                  */
 /* ======================================================================== */
 
-/** The data in the store carrying one term. */
-function attributesOfTerm(termId: string): string[] {
+/**
+ * The data in the store carrying one term.
+ *
+ * Exported because the situation walks the same set to draw the chains behind
+ * a term, and two spellings of *which attributes carry this* is two answers to
+ * one question waiting to disagree.
+ */
+export function attributesOfTerm(termId: string): string[] {
   return attributes
     .filter((attribute) => !attribute.orphan && attribute.termId === termId)
     .map((attribute) => attribute.id)
@@ -243,6 +253,17 @@ export function bridgeFor(estate: Estate, asked: BridgeAsked): TermBridge {
   const at = (useCaseId: string): ReportAt => {
     const useCase = useCaseById(useCaseId)
     const close = closeOf(useCaseId, asked.period)
+
+    /*
+      A report whose close is behind the record counts nothing, and says so
+      through `close: null` rather than through a nought that looks like a
+      population. Everything downstream reads the null: the row's own line, the
+      reference-date driver, and the ending.
+    */
+    if (close === null) {
+      return { useCaseId, useCaseName: useCase.name, cadence: useCase.cadence, close, entityIds: [], attributeIds: [], counted: 0 }
+    }
+
     const asksFor = new Set(
       estate.requirementsForUseCase(useCaseId, close).map((requirement) => requirement.attributeId),
     )
@@ -275,44 +296,87 @@ export function bridgeFor(estate: Estate, asked: BridgeAsked): TermBridge {
   const onlyLeft = left.entityIds.filter((entityId) => !right.entityIds.includes(entityId))
   const onlyRight = right.entityIds.filter((entityId) => !left.entityIds.includes(entityId))
 
-  /** What each of the three axes the registers reach is worth, asked independently. */
-  const worth: Record<string, number> = {
-    'reference-date':
-      population(coverage, shared, left.attributeIds, left.close) -
-      population(coverage, shared, left.attributeIds, right.close),
-    'reporting-unit':
-      population(coverage, onlyLeft, left.attributeIds, left.close) -
-      population(coverage, onlyRight, left.attributeIds, right.close),
-    population:
-      population(coverage, right.entityIds, left.attributeIds, right.close) -
-      population(coverage, right.entityIds, right.attributeIds, right.close),
+  /**
+   * WHAT EACH OF THE THREE AXES THE REGISTERS REACH IS WORTH, ASKED
+   * INDEPENDENTLY — AND ASKED ONLY WHERE SOMEBODY EXPECTED IT.
+   *
+   * Six walks over the deliveries apiece, and on a forty-five-term pair that is
+   * two hundred and seventy of them computed and thrown away where nobody
+   * ticked a cause. Lazy, so a bridge costs what its author asked for.
+   */
+  const worth = (axisId: string): number => {
+    /* A report whose close is behind the record counted nothing, so nothing separates it from anything. */
+    if (left.close === null || right.close === null) return 0
+
+    switch (axisId) {
+      case 'reference-date':
+        return (
+          population(coverage, shared, left.attributeIds, left.close) -
+          population(coverage, shared, left.attributeIds, right.close)
+        )
+      case 'reporting-unit':
+        return (
+          population(coverage, onlyLeft, left.attributeIds, left.close) -
+          population(coverage, onlyRight, left.attributeIds, right.close)
+        )
+      case 'population':
+        return (
+          population(coverage, right.entityIds, left.attributeIds, right.close) -
+          population(coverage, right.entityIds, right.attributeIds, right.close)
+        )
+      default:
+        return 0
+    }
   }
 
-  const says: Record<string, string> = {
-    'reference-date':
-      left.close === right.close
-        ? `Both are struck on ${periodLabel(left.close)}, so the close accounts for nothing.`
-        : `${left.useCaseName} is ${left.cadence.toLowerCase()} and strikes on ${periodLabel(left.close)}; ${right.useCaseName} is ${right.cadence.toLowerCase()} and strikes on ${periodLabel(right.close)}. This is what the book did between the two.`,
-    'reporting-unit':
-      onlyLeft.length === 0 && onlyRight.length === 0
-        ? 'The same entities were delivering at both closes, so the reporting unit accounts for nothing.'
-        : `${onlyLeft.length + onlyRight.length} ${onlyLeft.length + onlyRight.length === 1 ? 'entity was' : 'entities were'} delivering at one of the two closes and not the other.`,
-    population:
-      left.attributeIds.length === right.attributeIds.length
-        ? 'The two ask for the same data of this term, so the population accounts for nothing.'
-        : `${left.useCaseName} asks for ${left.attributeIds.length} of this term's data and ${right.useCaseName} asks for ${right.attributeIds.length}.`,
+  /**
+   * AND WHAT EACH ONE SAYS, INCLUDING WHEN IT TURNS OUT TO BE WORTH NOTHING.
+   *
+   * Read off the amount rather than off a resemblance to it. The population
+   * sentence used to branch on the two attribute lists being the same *length*,
+   * so two reports asking for two different data of one term would have carried
+   * a figure beside a sentence saying it accounted for nothing — a driver
+   * arguing with its own number. No term in this record is carried by more than
+   * one attribute today, which is the only reason that never showed.
+   */
+  const says = (axisId: string, amount: number): string => {
+    if (left.close === null || right.close === null) {
+      const behind = left.close === null ? left : right
+      return `The record does not reach back to ${behind.useCaseName}'s close — it is ${behind.cadence.toLowerCase()} and was last struck before this record opens — so there is nothing here to count it at.`
+    }
+
+    switch (axisId) {
+      case 'reference-date':
+        return amount === 0 && left.close === right.close
+          ? `Both are struck on ${periodLabel(left.close)}, so the close accounts for nothing.`
+          : `${left.useCaseName} is ${left.cadence.toLowerCase()} and strikes on ${periodLabel(left.close)}; ${right.useCaseName} is ${right.cadence.toLowerCase()} and strikes on ${periodLabel(right.close)}. This is what the book did between the two.`
+      case 'reporting-unit':
+        return amount === 0
+          ? 'The same entities were delivering at both closes, so the reporting unit accounts for nothing.'
+          : `${onlyLeft.length + onlyRight.length} ${onlyLeft.length + onlyRight.length === 1 ? 'entity was' : 'entities were'} delivering at one of the two closes and not the other.`
+      case 'population':
+        return amount === 0
+          ? 'The two ask for the same data of this term, so the population accounts for nothing.'
+          : `${left.useCaseName} asks for ${left.attributeIds.length} of this term's data at its close and ${right.useCaseName} asks for ${right.attributeIds.length} at its own.`
+      default:
+        return ''
+    }
   }
 
   /*
     In the spine's own order rather than in the order somebody happened to tick
     them, so that two bridges of the same pair read the same way down the page.
   */
-  const drivers: Driver[] = AXES.filter((axis) => asked.expected.includes(axis.id)).map((axis) => ({
-    axisId: axis.id,
-    label: axis.label,
-    amount: axis.uncounted === null ? (worth[axis.id] ?? 0) : null,
-    says: axis.uncounted ?? says[axis.id] ?? '',
-  }))
+  const drivers: Driver[] = AXES.filter((axis) => asked.expected.includes(axis.id)).map((axis) => {
+    const amount = axis.uncounted === null ? worth(axis.id) : null
+
+    return {
+      axisId: axis.id,
+      label: axis.label,
+      amount,
+      says: axis.uncounted ?? says(axis.id, amount ?? 0),
+    }
+  })
 
   /*
     AND THE CAUSE SOMEBODY NAMED THEMSELVES, LAST AND ON EQUAL TERMS.
@@ -342,7 +406,7 @@ export function bridgeFor(estate: Estate, asked: BridgeAsked): TermBridge {
     left,
     right,
     bridge: bridgeOf(left.counted, right.counted, drivers, asked.tolerance),
-    sameClose: left.close === right.close,
+    sameClose: left.close !== null && left.close === right.close,
     asked: left.attributeIds.length > 0 || right.attributeIds.length > 0,
   }
 }
@@ -374,9 +438,4 @@ function coverageReader(estate: Estate): Coverage {
     held.set(key, fresh)
     return fresh
   }
-}
-
-/** The name of one datum, for the note that lists what each report asks for. */
-export function attributeName(attributeId: string): string {
-  return attributeById(attributeId).name
 }

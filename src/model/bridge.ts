@@ -312,8 +312,25 @@ export interface Tolerance {
  * An unregistered precision gives a band of nothing rather than a default,
  * because a band nobody chose is a tolerance nobody could defend.
  */
-const BAND: Record<string, number> = { units: 1, thousands: 1_000, millions: 1_000_000 }
+export const BAND: Record<string, number> = { units: 1, thousands: 1_000, millions: 1_000_000 }
 
+/**
+ * AND THE ONE ASSUMPTION IN THIS FILE, STATED WHERE IT IS MADE.
+ *
+ * A declared precision is the precision figures are **reported** to, and it is
+ * registered as a money precision. This bridge is denominated in records,
+ * because records are what the estate holds and a monetary bridge would have to
+ * be invented. Reading one as the other is a step nothing counted, and it is
+ * the sort of step that is invisible once it is inside a formula.
+ *
+ * So it is not inside a formula. The sentence the band carries says what the
+ * step is, on the row where the band is applied, and a reader who does not
+ * accept it can set the tolerance to exact and get the arithmetic without it.
+ * That is the honest shape available here: the alternative is to drop the band
+ * altogether, and with it §9's whole point — that declaring more precision than
+ * you hold narrows your own tolerance until differences that were always there
+ * report as breaks.
+ */
 export function toleranceFrom(basis: ToleranceBasis, declaredPrecision: string): Tolerance {
   if (basis === 'exact') {
     return {
@@ -331,7 +348,7 @@ export function toleranceFrom(basis: ToleranceBasis, declaredPrecision: string):
     says:
       width === 0
         ? 'No precision is registered, so there is no interval to judge inside and the reconciliation is judged exactly.'
-        : `Judged inside the precision you declared — ${width.toLocaleString('en-GB')} records. Declaring a finer one narrows this band, and every difference that was always there starts arriving as a break.`,
+        : `Judged inside the precision you declared — read across to ${width.toLocaleString('en-GB')} records, which is a step nothing here counted and the one assumption in this bridge. Declaring a finer precision narrows the band, and every difference that was always there starts arriving as a break.`,
   }
 }
 
@@ -419,8 +436,16 @@ export function bridgeOf(
     identically as a number and mean opposite things about the work, so the
     first branch is the one that separates them.
   */
+  const named = drivers.some((driver) => driver.amount !== null && driver.amount !== 0)
+
   const ending: Ending =
-    difference === 0 && residual === 0 ? 'nothing-to-explain'
+    /*
+      Two figures that already agreed **and** nothing named as being at work.
+      Two causes that cancel — a book that grew and a population that shrank by
+      the same amount — are two figures that agree for a reason somebody found,
+      and calling that *nothing to explain* would throw the finding away.
+    */
+    difference === 0 && residual === 0 && !named ? 'nothing-to-explain'
     : residual === 0 ? 'explained'
     : withinTolerance ? 'within-tolerance'
     : 'unexplained'

@@ -100,7 +100,9 @@ export const bankProfileFields: readonly Field[] = [
       The intake needs it to know what it is writing a requirement about; the
       availability agent needs it because coverage is answered over a
       perimeter; the reconciliation agent needs it because consolidation scope
-      is the first of the fourteen axes on which two reports differ.
+      is the first of the axes on which two reports differ. The number that
+      belongs in that sentence is read off `model/bridge.ts` and never written
+      down: the design says fourteen and then enumerates twenty.
     */
     readBy: ['intake-agent', 'availability-readiness', 'reconciliation-explanation'],
     why: 'Which entities are added together decides what every figure below is a figure of',

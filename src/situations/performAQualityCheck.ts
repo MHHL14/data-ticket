@@ -119,6 +119,18 @@ function attributeOfBreak(id: string): string {
 function theMonthsBreaks(given: ChainInput) {
   const scope = chosenMany(given.known, 'legal-entities')
   const inScope = (entityId: string) => scope.length === 0 || scope.includes(entityId)
+  /*
+    AND A PERIMETER OF NOTHING WIDENS BACK HERE AND NOT IN THE RECONCILIATION,
+    WHICH IS ONE REGISTERED FACT READ TWO WAYS.
+
+    `situations/shared.ts` argues the opposite case in as many words — *widening
+    back to the estate would be the same lie in a quieter place* — and it is
+    right about a coverage figure, which is an answer about a population. A
+    month's checks are not: they either ran or they did not, at books that exist
+    whether or not anybody registered a perimeter, and answering *nothing ran*
+    over a bank whose checks demonstrably ran would be the quieter lie in the
+    other direction.
+  */
   const everywhere = scope.length === 0 ? entities.map((entity) => entity.id) : scope
 
   /*
@@ -135,6 +147,7 @@ function theMonthsBreaks(given: ChainInput) {
   const inForce = rulesAsAt(given.period)
 
   return {
+    /** What the bank registered, which is empty where it registered none. */
     scope,
     /** Every entity this run is about: the registered perimeter, or the estate where none is. */
     population: everywhere,
@@ -206,7 +219,7 @@ export const performAQualityCheck: Runnable = {
       },
     ],
 
-    about: { column: 'What fell', name: nameOfBreak },
+    about: { column: 'The check', name: nameOfBreak },
 
     agents: [
       {
@@ -228,12 +241,12 @@ export const performAQualityCheck: Runnable = {
         */
         columns: ['What happened', 'Records', 'Since'],
         title: 'What ran, and what fell',
-        lead: 'One row per break, with how long it has been breaking. A deviation that started this month and one that has been there for a year are different problems, and only one of them is news.',
+        lead: 'One row per break, with how long it has been breaking — and one row per book that was not there at all.',
         emptyBecause: 'Every check in force at that close passed at every entity that was delivering. Nothing fell.',
 
         answers: (given): AgentAnswer => {
           const { estate, period } = given
-          const { population, deviations, missed, notLive, inForce, writtenSince } = theMonthsBreaks(given)
+          const { scope, population, deviations, missed, notLive, inForce, writtenSince } = theMonthsBreaks(given)
           /*
             THE MONTH'S RUNS, OVER THE PERIMETER THIS BANK REGISTERED.
 
@@ -287,21 +300,15 @@ export const performAQualityCheck: Runnable = {
               — a list, at whatever length that list turns out to be — and a
               cell holding a list is a card wearing a table's markup.
             */
-            notes: [
-              {
-                tone: 'warn' as const,
-                ...(({ says, detail }) => ({ says, detail }))(
-                  costOfLeavingOpen(deviation.consumers, deviation.takingAnExtract),
-                ),
-              },
-            ],
+            notes: [{ tone: 'warn' as const, ...cost(deviation) }],
           }))
 
           const couldNotRun: ResultRow[] = missed.map((run) => ({
             id: breakId('not-run', run.ruleId, run.entityId),
             about: breakId('not-run', run.ruleId, run.entityId),
             says: `${attributeById(ruleById(run.ruleId).attributeId).name} at ${entityById(run.entityId).name} — did not run. ${run.note}`,
-            cells: ['it did not run', 'nothing was checked', periodLabel(period)],
+            /* And no month under *Since*: a check that has never had anything to read did not start doing so in June. */
+            cells: ['it did not run', 'nothing was checked', 'it never has'],
             /*
               It needs somebody rather than being ready, and it is not a
               deviation: a book that was not there did not fail anything.
@@ -358,8 +365,29 @@ export const performAQualityCheck: Runnable = {
             summary.notRun === 0 ? null : `${summary.notRun} could not run`,
           ])
 
-          const notRunSays =
-            'an entity that was not delivering did not fail, it did not run'
+          /*
+            A CHECK CAN FAIL TO RUN FOR TWO DIFFERENT REASONS, AND ONE CAUSE WAS
+            BEING PUT AGAINST BOTH.
+
+            *N could not run — an entity that was not delivering did not fail,
+            it did not run* was appended to the whole figure, and most of the
+            figure is not that at all: a check at a book that was perfectly
+            present, on an attribute no register delivers, has nothing to read
+            either. At the latest close every one of the five is the second kind
+            and the sentence named the first. Two counts, and each says the
+            reason it is the count of.
+          */
+          const absent = notLive.length * inForce.length
+          const unfed = summary.notRun - absent
+
+          const couldNot = listOf([
+            absent === 0
+              ? null
+              : `${absent} could not run because a book was not there — an entity that was not delivering did not fail, it did not run`,
+            unfed === 0
+              ? null
+              : `${unfed} could not run because no register delivers what ${unfed === 1 ? 'it reads' : 'they read'}`,
+          ])
 
           /*
             WHICH RULE SET THE CLOSE WAS JUDGED AGAINST, SAID ONCE AND COUNTED.
@@ -375,7 +403,10 @@ export const performAQualityCheck: Runnable = {
             writtenSince === 0
               ? ', which is every check the book holds'
               : `, not the ${writtenSince} written since`
-          }.`
+          }.${
+            /* Where nobody registered a perimeter, the figures above are the whole estate's — said, not left to be assumed. */
+            scope.length === 0 ? ' You have registered no perimeter, so this reads over every entity in the estate.' : ''
+          }`
 
           return {
             found:
@@ -385,13 +416,11 @@ export const performAQualityCheck: Runnable = {
             headline:
               summary.checked === 0
                 ? `Nothing ran at ${periodLabel(period)} over the perimeter you registered. ${readOn}`
-                : summary.deviated === 0
-                ? `Every one of the ${summary.checked} checks that ran at ${periodLabel(period)} passed.${
-                    summary.notRun === 0 ? '' : ` ${summary.notRun} could not run at all — ${notRunSays}.`
-                  } ${readOn}`
-                : `${summary.deviated} of ${summary.checked} checks that ran at ${periodLabel(period)} deviated.${
-                    summary.notRun === 0 ? '' : ` ${summary.notRun} could not run at all — ${notRunSays}.`
-                  } ${readOn}`,
+                : `${
+                    summary.deviated === 0
+                      ? `Every one of the ${summary.checked} checks that ran at ${periodLabel(period)} passed.`
+                      : `${summary.deviated} of ${summary.checked} checks that ran at ${periodLabel(period)} deviated.`
+                  }${couldNot === '' ? '' : ` ${capitalised(couldNot)}.`} ${readOn}`,
             rows: [...rows, ...couldNotRun, ...notThere],
             hands: handedOn(
               'attributes a check fell on',
@@ -435,16 +464,13 @@ export const performAQualityCheck: Runnable = {
         */
         columns: ['Already standing over it'],
         title: 'Whether a rule already covers this',
-        lead: 'Two directions at once: down from the definition, and up from the checks that already run. “Already covered by a check that runs” is a better answer than a new proposal, and it is the one nobody can give today.',
+        lead: 'Two directions at once: down from the definition, and up from the checks that already stood over it at that close.',
         emptyBecause: 'Nothing fell, so there is no break for a rule to cover.',
 
         runsWhen: {
           only: 'Runs only for the attributes a check actually fell on',
           needed: (given) => fallen(given).length > 0,
-          otherwise: ({ estate, period }) => {
-            const summary = estate.qualityAsAt(period)
-            return `all ${summary.checked} checks that ran at ${periodLabel(period)} passed, so there is no break to write a rule for.`
-          },
+          otherwise: (given) => `${theCloseWent(given)}, so there is no break to write a rule for.`,
         },
 
         answers: (given): AgentAnswer => {
@@ -514,7 +540,7 @@ export const performAQualityCheck: Runnable = {
         */
         columns: ['How far back', 'Where it breaks'],
         title: 'Where the figures that fell come from',
-        lead: 'It asks you for nothing. A check falls, and this picks up the attribute that fell and walks it back — which is the question everybody asks next and nobody can answer inside a day.',
+        lead: 'It asks you for nothing. A check falls, and this picks up the attribute that fell and walks it back.',
         emptyBecause: 'Nothing fell, so there is nothing to trace.',
 
         /**
@@ -525,10 +551,7 @@ export const performAQualityCheck: Runnable = {
         runsWhen: {
           only: 'Runs only when a check falls, and picks up the attribute that fell',
           needed: (given) => fallen(given).length > 0,
-          otherwise: ({ estate, period }) => {
-            const summary = estate.qualityAsAt(period)
-            return `every one of the ${summary.checked} checks that ran at ${periodLabel(period)} passed, so nothing has to be traced.`
-          },
+          otherwise: (given) => `${theCloseWent(given)}, so nothing has to be traced.`,
         },
 
         answers: (given): AgentAnswer => {
@@ -576,6 +599,49 @@ export const performAQualityCheck: Runnable = {
   }),
 }
 
+/** A clause promoted to a sentence, because the shell writes no capital for a declaration. */
+function capitalised(clause: string): string {
+  return clause.charAt(0).toUpperCase() + clause.slice(1)
+}
+
+/**
+ * What leaving one deviation open costs, as the note the row carries.
+ *
+ * `says` is the line drawn in the row; `detail` is the argument behind the
+ * click. Both come off one call, because the two halves are one answer about
+ * one break and computing them twice is two chances to disagree.
+ */
+function cost(deviation: { consumers: string[]; takingAnExtract: string[] }) {
+  const { says, detail } = costOfLeavingOpen(deviation.consumers, deviation.takingAnExtract)
+  return { says, detail }
+}
+
+/**
+ * WHY AN AGENT IS STANDING DOWN, COUNTED OVER THE POPULATION THIS RUN IS ABOUT.
+ *
+ * The two agents behind lineage's condition each said *all N checks that ran at
+ * that close passed* out of `qualityAsAt`, which is the **whole estate** — over
+ * a perimeter of one entity that had not onboarded, the monitoring block said
+ * *nothing ran* and the two under it said two hundred and fourteen checks ran
+ * and every one of them passed. Both halves of that are wrong: the figure is
+ * counted over a bank nobody asked about, and thirty of those two hundred and
+ * fourteen deviated somewhere else entirely.
+ *
+ * The comment above `summarised` records this being found once and fixed in one
+ * of the three places it stood. So it is written once here, and the two
+ * conditions read it rather than counting again.
+ */
+function theCloseWent(given: ChainInput): string {
+  const { population, inForce } = theMonthsBreaks(given)
+  const summary = summarised(given.estate, population, given.period, inForce.length)
+
+  if (summary.checked === 0) {
+    return `nothing ran at ${periodLabel(given.period)} over the perimeter you registered`
+  }
+
+  return `all ${summary.checked} checks that ran at ${periodLabel(given.period)} over the perimeter you registered passed`
+}
+
 /**
  * THE MONTH'S CHECKS OVER A PERIMETER, ADDED UP PER ENTITY.
  *
@@ -598,7 +664,7 @@ function summarised(
   period: Period,
   inForce: number,
 ): QualitySummary {
-  return population.reduce<QualitySummary>(
+  const added = population.reduce<QualitySummary>(
     (total, entityId) => {
       const live = deliversIn(entityById(entityId), period)
       const here = live
@@ -616,6 +682,16 @@ function summarised(
     },
     { period, checked: 0, passed: 0, deviated: 0, notRun: 0, passRate: 0 },
   )
+
+  /*
+    AND THE RATE LAST, BECAUSE IT IS A RATIO AND NOT A SUM.
+
+    It carried a nought through the fold — harmless while nothing read it, and
+    a figure asserted into a structure whose own definition says *passed over
+    checked* the moment anything did. This summary is the perimeter-narrowed
+    one, which is exactly the one a later reader reaches for first.
+  */
+  return { ...added, passRate: added.checked === 0 ? 0 : added.passed / added.checked }
 }
 
 /** The attributes a check fell on, out of the parcel. */

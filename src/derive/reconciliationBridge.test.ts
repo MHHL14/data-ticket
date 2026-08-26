@@ -1,6 +1,7 @@
 import { estateWith } from './withSession'
 import { EMPTY_SESSION } from '../model/session'
-import { CURRENT_PERIOD, periodIndex, type Period } from '../model/periods'
+import { CURRENT_PERIOD, periodIndex, periods, type Period } from '../model/periods'
+import { useCaseById } from '../model/useCases'
 import { entities } from '../model/entities'
 import { recordsInScope } from '../model/dqRuns'
 import { toleranceFrom } from '../model/bridge'
@@ -58,16 +59,48 @@ describe('each report is struck on its own close', () => {
   test('no report is struck on a close later than the date asked about', () => {
     for (const period of ['2022-01', '2023-07', '2026-05', AT] as Period[]) {
       for (const useCaseId of [MONTHLY, QUARTERLY, ANNUAL]) {
-        expect(periodIndex(closeOf(useCaseId, period)), `${useCaseId} at ${period}`).toBeLessThanOrEqual(
-          periodIndex(period),
-        )
+        const close = closeOf(useCaseId, period)
+        if (close === null) continue
+        expect(periodIndex(close), `${useCaseId} at ${period}`).toBeLessThanOrEqual(periodIndex(period))
       }
     }
   })
 
-  /** And it stays inside the record rather than reaching behind its first month. */
-  test('an annual return asked about before the record has a December stays inside the record', () => {
-    expect(closeOf(ANNUAL, '2022-06' as Period)).toBe('2022-01')
+  /**
+   * AND EVERY CLOSE IT ANSWERS IS ONE THE REPORT ACTUALLY FILES ON.
+   *
+   * It used to clamp to the earliest month the record holds, so an annual
+   * return asked about in June 2022 came back struck on January 2022 — a month
+   * it does not file on — and the bridge went on to say so in as many words.
+   * The property, not the constant: whatever comes back is a close of that
+   * cadence, or nothing at all.
+   */
+  test('an annual return asked about before the record has a December answers nothing', () => {
+    expect(closeOf(ANNUAL, '2022-06' as Period)).toBeNull()
+  })
+
+  test('every close it does answer is one that cadence files on', () => {
+    for (const period of periods) {
+      for (const useCaseId of [MONTHLY, QUARTERLY, ANNUAL]) {
+        const close = closeOf(useCaseId, period)
+        if (close === null) continue
+
+        const month = Number(close.split('-')[1])
+        const cadence = useCaseById(useCaseId).cadence
+
+        if (cadence === 'Quarterly') expect(month % 3, `${useCaseId} at ${period}`).toBe(0)
+        if (cadence === 'Annual') expect(month, `${useCaseId} at ${period}`).toBe(12)
+      }
+    }
+  })
+
+  /** And a report whose close is behind the record counts nothing, and says so rather than reporting nought. */
+  test('a report struck behind the record is not a report that counted nothing', () => {
+    const built = bridgeFor(estate, ask({ period: '2022-06' as Period, expected: ['reference-date'] }))
+
+    expect(built.right.close).toBeNull()
+    expect(built.right.counted).toBe(0)
+    expect(built.bridge.drivers[0]!.says).toContain('does not reach back')
   })
 })
 
@@ -108,7 +141,7 @@ describe('what each report counts', () => {
   test('the population is the records carrying the datum, not the whole book', () => {
     const built = bridgeFor(estate, ask())
     const book = built.left.entityIds.reduce(
-      (total, entityId) => total + recordsInScope(entityId, built.left.close),
+      (total, entityId) => total + recordsInScope(entityId, built.left.close!),
       0,
     )
 

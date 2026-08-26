@@ -956,8 +956,17 @@ describe('an entity that was not delivering reports not run, never failed', () =
     const shown = workAt('perform-a-quality-check', { period: OLD, floor: 'all' }, OLD)
     const hidden = workAt('perform-a-quality-check', { period: OLD, floor: 'errors' }, OLD)
 
+    /*
+      Both clauses, added. A check can fail to run because the book was not
+      there or because no register delivers what it reads, and those are two
+      different findings with two different fixes — so the sentence carries two
+      counts and this reads them both rather than a total neither of them is.
+    */
     const notRun = (outcome: ActionOutcome) =>
-      Number(/(\d+) could not run/.exec(outcome['dq-monitoring']?.headline ?? '')?.[1] ?? '-1')
+      [...(outcome['dq-monitoring']?.headline ?? '').matchAll(/(\d+) could not run/g)].reduce(
+        (total, found) => total + Number(found[1]),
+        0,
+      )
 
     /*
       The whole rule set of that close, per book that was not there, on top of
@@ -975,11 +984,80 @@ describe('an entity that was not delivering reports not run, never failed', () =
       .filter((entityId) => deliversIn(entityById(entityId), OLD))
       .reduce((total, entityId) => total + estate.qualityForEntity(entityId, OLD).notRun, 0)
 
-    expect(notRun(shown.outcome)).toBe(fromTheRuns + absentAt(OLD).length * rulesAsAt(OLD).length)
+    const absent = absentAt(OLD).length * rulesAsAt(OLD).length
+
+    expect(notRun(shown.outcome)).toBe(fromTheRuns + absent)
+    /* And each clause says which of the two kinds it is the count of. */
+    expect(shown.outcome['dq-monitoring']?.headline).toContain(`${absent} could not run because a book was not there`)
+    expect(shown.outcome['dq-monitoring']?.headline).toContain(
+      `${fromTheRuns} could not run because no register delivers`,
+    )
     expect(notRun(hidden.outcome)).toBe(notRun(shown.outcome))
     expect(rowsOf(hidden.outcome, 'dq-monitoring').length).toBeLessThan(
       rowsOf(shown.outcome, 'dq-monitoring').length,
     )
+  })
+
+  /**
+   * AND WHERE THE PERIMETER IS EMPTY THE SCREEN SAYS WHOSE FIGURES THESE ARE.
+   *
+   * The quality situation widens back to the whole estate where nothing is
+   * registered and the reconciliation deliberately does not, which is one
+   * registered fact read two ways. Both readings are defensible for what they
+   * are counting — a month's checks either ran or they did not; a coverage
+   * figure is an answer about a population — and what is not defensible is a
+   * visitor being told about a bank they did not describe without being told.
+   */
+  test('with no perimeter registered, the sentence says the figures are the whole estate’s', () => {
+    const session = withBankProfileValue(EMPTY_SESSION, 'legal-entities', { kind: 'choices', options: [] })
+    const run = situationRunFor('perform-a-quality-check')!
+
+    const said = (start: typeof EMPTY_SESSION) =>
+      run.runs.run({
+        answers: { period: AT, floor: 'errors' },
+        known: run.runs.knows!.prefill(estateWith(start).bankProfile()),
+        estate: estateWith(start),
+        period: AT,
+        subject: null,
+      })['dq-monitoring']?.headline ?? ''
+
+    expect(said(session)).toContain('You have registered no perimeter')
+    expect(said(EMPTY_SESSION)).not.toContain('You have registered no perimeter')
+  })
+
+  /**
+   * AND THE TWO AGENTS BEHIND IT COUNT OVER THE SAME POPULATION.
+   *
+   * The generator and the lineage agent each stand down saying what the close
+   * did, and each said it out of the whole estate while the block above them
+   * counted over the registered perimeter. Over a perimeter of one book that
+   * had not onboarded, the monitoring block said nothing ran and the two under
+   * it said two hundred and fourteen checks ran and every one of them passed —
+   * a figure about a bank nobody asked about, and a clean month that did not
+   * happen anywhere.
+   */
+  test('an agent standing down counts over the perimeter the run is about', () => {
+    const OLD = '2023-01' as Period
+    const session = withBankProfileValue(EMPTY_SESSION, 'legal-entities', {
+      kind: 'choices',
+      options: ['aahg'],
+    })
+    const run = situationRunFor('perform-a-quality-check')!
+
+    const outcome = run.runs.run({
+      answers: { period: OLD, floor: 'all' },
+      known: run.runs.knows!.prefill(estateWith(session).bankProfile()),
+      estate: estateWith(session),
+      period: OLD,
+      subject: null,
+    })
+
+    expect(outcome['dq-monitoring']?.headline).toContain('Nothing ran at Jan 2023')
+
+    for (const key of ['control-quality-requirements', 'lineage-qa']) {
+      expect(outcome[key]?.waiting, key).toContain('nothing ran at Jan 2023 over the perimeter you registered')
+      expect(outcome[key]?.waiting, key).not.toContain('passed')
+    }
   })
 })
 
@@ -1338,6 +1416,40 @@ describe('a reconciliation comes back as a bridge with a residual', () => {
     expect(orphaned.says).toContain('nothing to compare')
     expect(orphaned.says).not.toContain('already agree')
     expect(orphaned.standing).toBe('decide')
+  })
+
+  /**
+   * AND TWO FIGURES OF NOTHING ARE NOT TWO REPORTS THAT AGREE.
+   *
+   * Clear the registered perimeter and both sides count nought for every term,
+   * which every ending in the model reads as *they already agree*. They do not
+   * agree; nothing was counted. The gate stops a visitor reaching this — the
+   * perimeter is required before the agents may start — and the answer still
+   * has to be true when it is asked for, because the day it is reachable is not
+   * the day to find out what it says.
+   */
+  test('a perimeter of no entities does not report a clean reconciliation', () => {
+    const session = withBankProfileValue(EMPTY_SESSION, 'legal-entities', { kind: 'choices', options: [] })
+    const run = situationRunFor('reconcile-two-reports')!
+
+    const answer = run.runs.run({
+      answers: { left: MONTHLY, right: ANNUAL, period: AT, causes: COUNTED },
+      known: run.runs.knows!.prefill(estateWith(session).bankProfile()),
+      estate: estateWith(session),
+      period: AT,
+      subject: null,
+    })['reconciliation-explanation']!
+
+    expect(answer.headline).toContain('No entity is registered in your perimeter')
+    expect(answer.headline).not.toContain('count the same population')
+    expect(answer.found).toContain('no entity registered')
+
+    for (const row of answer.rows) {
+      expect(row.cells![0], row.id).toBe('nothing counted')
+      expect(row.cells![2], row.id).toBe('nothing to compare')
+      expect(row.standing, row.id).not.toBe('ready')
+      expect(row.says, row.id).not.toContain('already agree')
+    }
   })
 
   /**

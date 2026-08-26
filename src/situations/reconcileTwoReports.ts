@@ -1,14 +1,14 @@
 import type { AgentAnswer, FieldOption, ResultNote, ResultRow, Runnable } from '../model/actions'
 import type { Estate } from '../derive/withSession'
 import { chainRun, handedOn, type ChainInput } from '../model/chain'
-import { attributeById, attributes } from '../model/attributes'
+import { attributeById } from '../model/attributes'
 import { lineageNodeId } from '../model/nodeIds'
 import { periodLabel, type Period } from '../model/periods'
 import { termById } from '../model/terms'
 import { useCases } from '../model/useCases'
 import { LAST_PERIOD, many, one } from '../actions/shared'
 import { AXES, AXIS_GROUPS, ENDING_SAYS, toleranceFrom, type Bridge, type Tolerance } from '../model/bridge'
-import { bridgeFor, closeOf, knownAxes, type TermBridge } from '../derive/reconciliationBridge'
+import { attributesOfTerm, bridgeFor, closeOf, knownAxes, type TermBridge } from '../derive/reconciliationBridge'
 import type { Reconciliation } from '../derive/reconciliation'
 import { carrying, chosen, knownBy, population } from './shared'
 
@@ -176,9 +176,8 @@ export const reconcileTwoReports: Runnable = {
         */
         columns: ['Differs by', 'What names it', 'Residual'],
         title: 'The bridge, term by term',
-        lead: 'Two populations, each at its own close, and every cause you expected priced against the gap between them. A difference explained by a method is a valid ending; what is never valid is a difference nobody can name.',
-        emptyBecause:
-          'These two ask for nothing in common as at that close — or they are the same report — so there is nothing to reconcile between them.',
+        lead: 'Two populations, each at its own close, with every cause you expected priced against the gap between them.',
+        emptyBecause: 'These two ask for nothing in common at that date, so there is nothing to reconcile between them.',
 
         answers: ({ answers, estate, known, period }): AgentAnswer => {
           const left = one(answers, 'left')
@@ -199,6 +198,20 @@ export const reconcileTwoReports: Runnable = {
           }
 
           const shared = sharedTerms(estate, left, right, period)
+          const perimeter = population(known)
+          /*
+            AND A PERIMETER OF NOTHING IS NOT TWO REPORTS THAT AGREE.
+
+            Clear the registered entities and both figures come back nought for
+            every term, which every ending below reads as *the two count the
+            same population*. They do not count the same population; they count
+            no population, and the row's own line knows it — `counts` says *had
+            no book inside your perimeter*. Known one function away and thrown
+            away at the summary, which is where three of this task's four worst
+            findings turned out to live.
+          */
+          const nobody = perimeter.length === 0
+
           const expected = knownAxes(many(answers, 'causes'))
           const own = ownCause(answers)
           const tolerance = toleranceOf(answers, known)
@@ -224,7 +237,7 @@ export const reconcileTwoReports: Runnable = {
               right,
               termId,
               period,
-              perimeter: population(known),
+              perimeter,
               expected,
               own,
               tolerance,
@@ -238,7 +251,9 @@ export const reconcileTwoReports: Runnable = {
               id: `term:${entry.termId}`,
               about: entry.termId,
               says: `${termById(entry.termId).name} — ${counts(entry.built.left)} and ${counts(entry.built.right)}. ${
-                entry.built.asked
+                nobody
+                  ? 'Nothing is counted over a perimeter of no entities, so these two figures agreeing says nothing about the two reports.'
+                  : entry.built.asked
                   ? ENDING_SAYS[bridge.ending]
                   : `Both ask for it at ${periodLabel(period)}, and neither of them files a return that reaches it — so at the two months these figures are actually struck on there is nothing to compare.`
               }${
@@ -247,7 +262,8 @@ export const reconcileTwoReports: Runnable = {
                   : ` And they do not mean the same thing by it: they part company in ${entry.parted.divergences[0]!.where}.`
               }`,
               cells: [
-                !entry.built.asked ? 'neither asked for it'
+                nobody ? 'nothing counted'
+                : !entry.built.asked ? 'neither asked for it'
                 : bridge.difference === 0 ? 'they tie'
                 : records(bridge.difference),
                 /*
@@ -262,7 +278,7 @@ export const reconcileTwoReports: Runnable = {
                 : `${bridge.drivers.length} ${bridge.drivers.length === 1 ? 'cause' : 'causes'}, ${records(
                     bridge.difference - bridge.residual,
                   )}`,
-                entry.built.asked ? residualCell(entry.built) : 'nothing to compare',
+                nobody || !entry.built.asked ? 'nothing to compare' : residualCell(entry.built),
               ],
               /*
                 A DIFFERENCE NOBODY CAN NAME RESTS ON NOBODY'S WORDS, WHICH IS
@@ -276,7 +292,8 @@ export const reconcileTwoReports: Runnable = {
                 and no arithmetic settles it.
               */
               standing:
-                bridge.ending === 'unexplained' ? 'uncited'
+                nobody ? 'decide'
+                : bridge.ending === 'unexplained' ? 'uncited'
                 : entry.parted !== null ? 'decide'
                 /*
                   A term both reports ask for that neither of them files at the
@@ -310,7 +327,8 @@ export const reconcileTwoReports: Runnable = {
           const nowhere = `and no validation rule anywhere links these two reports, so this comparison is the bank's own control and nobody else's`
 
           const outcome =
-            open.length > 0 ? `${open.length} of them carry a difference nothing you expected names`
+            nobody ? 'No entity is registered in your perimeter, so neither of them counts anything and there is nothing to bridge'
+            : open.length > 0 ? `${open.length} of them carry a difference nothing you expected names`
             : banded > 0 ? 'Every difference between them is either named or inside the band your declared precision gives'
             : tied === shared.length ? 'The two count the same population for every one of them'
             : 'Every difference between them is named and quantified'
@@ -319,17 +337,17 @@ export const reconcileTwoReports: Runnable = {
             found:
               shared.length === 0
                 ? 'nothing these two both ask for, so there is nothing to reconcile'
-                : `${shared.length} shared ${shared.length === 1 ? 'term' : 'terms'}, ${
-                    open.length === 0
-                      ? 'and nothing between them is left unnamed'
-                      : `${open.length} of them differing by something nothing names`
-                  }`,
+                : nobody
+                  ? `${shared.length} shared ${shared.length === 1 ? 'term' : 'terms'}, and no entity registered to count any of them over`
+                  : `${shared.length} shared ${shared.length === 1 ? 'term' : 'terms'}, ${
+                      open.length === 0
+                        ? 'and nothing between them is left unnamed'
+                        : `${open.length} of them differing by something nothing names`
+                    }`,
             headline:
               shared.length === 0
                 ? undefined
-                : `${shared.length} ${shared.length === 1 ? 'term is' : 'terms are'} asked for by both, struck on ${periodLabel(
-                    closeOf(left, period),
-                  )} and ${periodLabel(closeOf(right, period))}. ${outcome} — ${nowhere}.`,
+                : `${shared.length} ${shared.length === 1 ? 'term is' : 'terms are'} asked for by both at ${periodLabel(period)}, and the two are struck on ${closeSays(left, period)} and ${closeSays(right, period)}. ${outcome} — ${nowhere}.`,
             rows,
             hands: handedOn(
               'terms that did not come out clean',
@@ -367,7 +385,7 @@ export const reconcileTwoReports: Runnable = {
         */
         columns: ['How far back', 'Where it breaks'],
         title: 'Where the two chains split',
-        lead: 'A difference in a figure is a difference somewhere in a chain. This is the walk back to the node where the two stop sharing one — which is what turns a number nobody can explain into a cause somebody can price.',
+        lead: 'The walk back to the node where the two chains stop sharing one.',
         emptyBecause: 'Nothing was handed to this agent, so there is no chain to walk.',
 
         runsWhen: {
@@ -492,7 +510,7 @@ export const reconcileTwoReports: Runnable = {
         */
         columns: ['The lexicon wording'],
         title: 'What would have to be settled',
-        lead: 'The commonest reason two reports disagree is that one term is being read two ways, and a bridge that stops at the number leaves that unsaid. Which reading holds is a decision for a person; what this can say is that they differ and since when.',
+        lead: 'Whether the lexicon holds a wording for each of these, and whether either report departs from it.',
         emptyBecause:
           'The two agree on every term they share and nothing between them is left unnamed, so nothing reached this agent.',
 
@@ -501,7 +519,7 @@ export const reconcileTwoReports: Runnable = {
           const left = one(answers, 'left')
           const right = one(answers, 'right')
 
-          const rows: ResultRow[] = disputed(given).map((termId) => {
+          const rows: ResultRow[] = walked(given).map((termId) => {
             const term = termById(termId)
             const inForce = estate.approvedAsAt(term, period)
             /*
@@ -609,6 +627,15 @@ function records(count: number): string {
  * in front of a reader that nobody ever filed.
  */
 function counts(at: TermBridge['left']): string {
+  /*
+    And a third way of counting nothing, which is the record's rather than the
+    bank's: an annual return asked about before this record holds a December was
+    last struck behind the first month there is. It did not file nought; there
+    is nowhere here to read what it filed.
+  */
+  if (at.close === null) {
+    return `the record does not reach back to ${at.useCaseName}'s ${at.cadence.toLowerCase()} close`
+  }
   if (at.attributeIds.length === 0) {
     return `${at.useCaseName} did not ask for it at ${periodLabel(at.close)}`
   }
@@ -616,6 +643,12 @@ function counts(at: TermBridge['left']): string {
     return `${at.useCaseName} had no book inside your perimeter at ${periodLabel(at.close)}`
   }
   return `${at.useCaseName} counts ${records(at.counted)} at ${periodLabel(at.close)}`
+}
+
+/** A close as the headline names it, or the fact that the record does not hold one. */
+function closeSays(useCaseId: string, period: Period): string {
+  const close = closeOf(useCaseId, period)
+  return close === null ? 'a close this record does not reach' : periodLabel(close)
 }
 
 /**
@@ -709,14 +742,17 @@ function heaviest(bridge: Bridge): string {
       : 'Not one of the causes you named accounts for any of it.'
   }
 
-  return `${carrying.label} carries ${records(carrying.amount!)} of it.`
+  return carrying.amount! < 0
+    ? `${carrying.label} carries ${records(Math.abs(carrying.amount!))} of it, the other way.`
+    : `${carrying.label} carries ${records(carrying.amount!)} of it.`
 }
 
 /**
  * Where the two mean different things by the word, beside the bridge rather
- * than inside it. The first divergence is already on the row's own line; these
- * are the rest of them, which is where a term that parts company in two places
- * at once puts its second one.
+ * than inside it. All of them, including the first: the row's own line names
+ * only *where* they part — in the definition, in the demand, in the chain — and
+ * the argument itself is a sentence with a date on it that has nowhere to go in
+ * a cell. The first is the loud one and is toned as the conflict it is.
  */
 function divergenceNotes(parted: Reconciliation | null): ResultNote[] {
   return (parted?.divergences ?? []).map((divergence, at) => ({
@@ -811,12 +847,25 @@ function sharedTerms(estate: Estate, left: string, right: string, period: Period
   return [...termsOf(right)].filter((termId) => ours.has(termId))
 }
 
-/** The terms the two read differently, out of the parcel. */
+/** The terms that did not come out clean, out of the reconciliation agent's parcel. */
 function disputed(given: ChainInput): string[] {
   return given.handed('reconciliation-explanation').items.map((item) => item.id)
 }
 
-/** The attributes in the store that carry one term. */
-function attributesOfTerm(termId: string): string[] {
-  return attributes.filter((attribute) => !attribute.orphan && attribute.termId === termId).map((attribute) => attribute.id)
+/**
+ * AND THE TERMS THE MAPPING AGENT WAS ACTUALLY HANDED, WHICH IS LINEAGE'S
+ * PARCEL AND NOT THE ONE TWO STEPS BACK.
+ *
+ * It declared it takes from lineage and read the reconciliation agent's parcel,
+ * which is two different claims about the same chain: nothing read what lineage
+ * handed on, so the parcel existed to be drawn rather than to be used, and a
+ * term turned down between the second agent and the third reached the third
+ * anyway. The handover rule is the whole of what *you decide between them*
+ * means, and a declaration that routes around it is the one shape this file is
+ * not allowed to have.
+ */
+function walked(given: ChainInput): string[] {
+  return given.handed('lineage-qa').items.map((item) => item.id)
 }
+
+
