@@ -390,6 +390,30 @@ population to compare against. Wiring it in means the card knowing about the
 list it happens to be in, which is a worse trade than an absolute figure a
 reader can compare for themselves.
 
+### Three of §9's four silences are on a screen; the fourth is on none
+
+§9 of the design names four places where the regulation says nothing and the
+environment is required to say so: no threshold for deciding a change to a
+source is material, no notice period for warning a consumer, no retention
+obligation for reference data, and no validation rule between the two returns
+everybody wants to tie. Three of the four are said, in the answer a chain comes
+back with or in the lead above it. **The retention one is said nowhere.**
+
+Retiring a source is described correctly, and in the right place, as an exit,
+lifecycle and retention problem rather than a heavier schema change. But that
+names the *kind* of problem it is; it never says that how long the data has to
+be kept afterwards is not written down anywhere, which is the silence §9 is
+about.
+
+**Left, deliberately.** One clause on the source-impact screen would close it,
+and writing that clause while building the test that found the gap would mean
+the environment showing a silence it had never decided to show. It belongs to
+whoever builds the retirement path, beside the exit strategy and the named
+alternative, where a reader has a reason to care. Until then `model/claims.test.ts`
+asserts *these three and not the fourth* in so many words — so the test fails if
+one of the three stops being said, **and fails when the fourth starts being
+said**, which is when somebody moves it across.
+
 ---
 
 ## Still true after the rebuild

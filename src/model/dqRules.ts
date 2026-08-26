@@ -44,6 +44,34 @@ import { createRng, int, pick, type Rng } from './rng'
  * consistency and plausibility, a delivered one for completeness and validity.
  */
 
+/**
+ * WHAT A CLEAN MONTH IS NOT, IN THE WORDS THAT HAVE TO GO BESIDE IT.
+ *
+ * §9 of the design forbids the one sentence a monitoring screen most wants to
+ * print. *Every check passed* is a fact about the checks and reads on screen as
+ * a fact about the figures, and those are not the same claim: of the published
+ * validation rules, some have been deactivated because they were wrong, some
+ * cannot be expressed as a machine check at all, and in a handful of open
+ * defects the instruction from the supervisor is to file a figure known to be
+ * wrong with an explanation beside it. A close where nothing fell is a close
+ * where nothing that is still switched on and can be automated found anything.
+ *
+ * **So the caveat travels with the claim rather than sitting a click away.**
+ * The full version of it — all three grounds — is on the monitoring agent, in
+ * *what it cannot do*, where `capabilities.ts` puts every one of §9's rules and
+ * where a reader who wants the argument goes. What is here is the short form,
+ * for the reader who is not going to open a panel: two grounds, in the same
+ * breath as the all-clear, because a reassurance and its qualification on two
+ * different surfaces is a reassurance.
+ *
+ * It is a constant rather than two sentences because there are two places that
+ * can say everything passed — the close where the agent found nothing, and the
+ * empty block that follows from it — and two hand-written caveats are one
+ * caveat and one that quietly stopped matching it.
+ */
+export const PASSING_IS_NOT_PROOF =
+  'Passing is not proof the figures are right: some published checks have been deactivated as wrong, and some cannot be made into a machine check at all.'
+
 export type RuleCategory = 'completeness' | 'validity' | 'consistency' | 'timeliness' | 'plausibility'
 
 export const RULE_CATEGORIES: readonly RuleCategory[] = [

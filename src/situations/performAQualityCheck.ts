@@ -1,7 +1,7 @@
 import type { AgentAnswer, FieldOption, ResultRow, Runnable } from '../model/actions'
 import { chainRun, handedOn, type ChainInput } from '../model/chain'
 import { attributeById } from '../model/attributes'
-import { dqRules, ruleById, rulesAsAt, rulesForAttributeAsAt } from '../model/dqRules'
+import { PASSING_IS_NOT_PROOF, dqRules, ruleById, rulesAsAt, rulesForAttributeAsAt } from '../model/dqRules'
 import { notRunIn } from '../model/dqRuns'
 import { costOfLeavingOpen } from '../model/conservatism'
 import { deliversIn, entities, entityById } from '../model/entities'
@@ -242,7 +242,7 @@ export const performAQualityCheck: Runnable = {
         columns: ['What happened', 'Records', 'Since'],
         title: 'What ran, and what fell',
         lead: 'One row per break, with how long it has been breaking — and one row per book that was not there at all.',
-        emptyBecause: 'Every check in force at that close passed at every entity that was delivering. Nothing fell.',
+        emptyBecause: `Every check in force at that close passed at every entity that was delivering. Nothing fell. ${PASSING_IS_NOT_PROOF}`,
 
         answers: (given): AgentAnswer => {
           const { estate, period } = given
@@ -419,7 +419,7 @@ export const performAQualityCheck: Runnable = {
                 ? `Nothing ran at ${periodLabel(period)} over the perimeter you registered. ${readOn}`
                 : `${
                     summary.deviated === 0
-                      ? `Every one of the ${summary.checked} checks that ran at ${periodLabel(period)} passed.`
+                      ? `Every one of the ${summary.checked} checks that ran at ${periodLabel(period)} passed. ${PASSING_IS_NOT_PROOF}`
                       : `${summary.deviated} of ${summary.checked} checks that ran at ${periodLabel(period)} deviated.`
                   }${couldNot === '' ? '' : ` ${couldNot}`} ${readOn}`,
             rows: [...rows, ...couldNotRun, ...notThere],
