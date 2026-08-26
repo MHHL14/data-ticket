@@ -2,12 +2,13 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { ChangeView, touchpoints } from './ChangeView'
-import { STEPS } from './NewUseCaseFlow'
+import { readsLine, STEPS } from './NewUseCaseFlow'
 import { RequirementsView } from '../RequirementsView'
 import { declaredTouchpoints } from '../touchpointDeclarations'
 import { SessionProvider } from '../../ui/SessionContext'
 import { DEFAULT_VIEW, type ViewState } from '../../routes'
 import { capabilityById } from '../../model/capabilities'
+import { registerById } from '../../model/registers'
 
 /**
  * THE ONE PATH A VISITOR USES RATHER THAN WATCHES.
@@ -279,7 +280,17 @@ describe('what the agent makes of it', () => {
     await user.click(within(screen.getByTestId('proposal-requirement:user-1:default-status')).getByRole('button', { name: 'Accept' }))
     await user.click(within(screen.getByTestId('flow-steps')).getByRole('button', { name: /Availability/ }))
 
-    expect(screen.getByTestId('portfolio-picture')).toHaveTextContent('usable tomorrow')
+    /*
+      One clause, not the word *usable*. This asked for *usable tomorrow*, and
+      the single row accepted here needs a decision — so the assertion was only
+      passing while the line printed *0 of these are usable tomorrow*, a clause
+      about no rows at all. What the test is about is that the picture comes
+      first and is counted: it names one of the three costs, over the row that
+      was taken.
+    */
+    expect(screen.getByTestId('portfolio-picture')).toHaveTextContent(
+      /1 (?:is usable tomorrow|needs a decision|needs a delivery agreement)/,
+    )
     expect(screen.getByTestId('degree-default-status')).toBeInTheDocument()
   })
 
@@ -378,6 +389,39 @@ describe('what it declares', () => {
     for (const line of requires) {
       expect(line).toHaveTextContent(/^Requires · /)
       expect(within(line as HTMLElement).getByRole('img', { name: 'Agent' })).toBeInTheDocument()
+    }
+  })
+
+  /**
+   * AND IT ONLY SAYS WHAT IS MISSING WHERE SOMETHING IS.
+   *
+   * The same line ends *Reads A · B · C — of which N do not exist today*, and
+   * that clause was unguarded. Four of the capabilities this flow stands on
+   * read only registers that already exist, so those panels printed *of which
+   * 0 do not exist today* — a clause that subtracts nothing, about a set with
+   * nothing in it, on the screen whose subject is what would have to be built.
+   *
+   * Asked of `readsLine` over every capability the flow declares rather than
+   * of a rendered panel, because the panels that print nought sit past a
+   * demand and a derivation: a rule that can only be reached by walking eight
+   * steps is a rule nothing checks. Both branches are asserted to be reached,
+   * so this cannot pass against a catalogue in which the case has gone away.
+   */
+  test('a capability that reads nothing unbuilt says nothing about what is unbuilt', () => {
+    const reading = touchpoints.map((touchpoint) => capabilityById(touchpoint.capabilityId))
+    const complete = reading.filter((capability) =>
+      capability.reads.every((id) => registerById(id).status !== 'to-build'),
+    )
+
+    expect(complete.length).toBeGreaterThan(0)
+    expect(complete.length).toBeLessThan(reading.length)
+
+    for (const capability of reading) {
+      const said = readsLine(capability)
+      const missing = said.match(/of which (\d+) do not exist today/)
+
+      if (complete.includes(capability)) expect(missing, said).toBeNull()
+      else expect(Number(missing?.[1]), said).toBeGreaterThan(0)
     }
   })
 })

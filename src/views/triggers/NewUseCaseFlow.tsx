@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import type { ViewState } from '../../routes'
 import type { RaisedDemand } from '../../model/demand'
 import type { RaisedRequest } from '../../model/session'
-import type { UseCaseKind } from '../../model/types'
+import type { Capability, UseCaseKind } from '../../model/types'
 import {
   ORIGIN_LABELS,
   PILE_LABELS,
@@ -24,6 +24,7 @@ import { capabilityAt, ToBuild} from '../../ui/ObjectDrawer'
 import { AgentName } from '../../ui/icons'
 import { ordinalWord } from '../../model/demand'
 import { registerById } from '../../model/registers'
+
 import { touchpoints } from './changeTouchpoints'
 
 /**
@@ -1415,6 +1416,28 @@ function ExistsStep({
 
 /* --------------------------------------------------------- the furniture */
 
+/**
+ * WHAT AN AGENT ON THIS FLOW READS, AND — ONLY WHERE THERE IS ONE — WHAT OF IT
+ * IS NOT THERE YET.
+ *
+ * The second clause was unguarded, and printed *— of which 0 do not exist
+ * today* on any panel whose agent happens to read only registers that already
+ * exist. Four of the capabilities this flow stands on are in that position. A
+ * clause that subtracts nothing, about a set with nothing in it, on the screen
+ * whose whole subject is what this programme would have to build.
+ *
+ * It is a function rather than three lines of JSX because the rule is worth
+ * testing and a rule inside a panel that only draws once a demand has been
+ * raised and derived is a rule nothing can reach. Here it is asked of every
+ * capability the flow declares.
+ */
+export function readsLine(capability: Capability): string {
+  const missing = capability.reads.filter((id) => registerById(id).status === 'to-build').length
+  const reads = `Reads ${capability.reads.map((id) => registerById(id).name).join(' · ')}`
+
+  return missing === 0 ? `${reads}.` : `${reads} — of which ${missing} do not exist today.`
+}
+
 function Panel({
   title,
   lead,
@@ -1438,10 +1461,7 @@ function Panel({
         <p className="callout__requires">
           Requires · <AgentName capabilityId={capability.id} />
           {capability.status === 'to-build' && <ToBuild />}
-          <span className="change__reads">
-            Reads {capability.reads.map((id) => registerById(id).name).join(' · ')} — of which{' '}
-            {capability.reads.filter((id) => registerById(id).status === 'to-build').length} do not exist today.
-          </span>
+          <span className="change__reads">{readsLine(capability)}</span>
         </p>
       )}
     </section>

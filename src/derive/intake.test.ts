@@ -226,6 +226,36 @@ describe('the availability answer over the whole demand', () => {
     expect(answer.says).toContain('usable')
   })
 
+  /**
+   * AND THE LINE HOLDS ONLY THE BUCKETS THAT HAVE SOMETHING IN THEM.
+   *
+   * *4 of these are usable tomorrow, 0 need a decision, and 0 need a delivery
+   * agreement* spends a reader's attention twice on nothing, and the three-way
+   * split is at its most useful exactly when two of the three are absent —
+   * that is the finding. `listOf` in `actions/shared.ts` was written for this
+   * sentence and its docstring quotes it; the situations layer has used it for
+   * some time and the derivation that feeds the intake flow never did.
+   *
+   * The fixture is chosen so a bucket really is empty, and that is asserted
+   * before the sentence is, so a record in which all three fill up fails here
+   * rather than quietly stopping.
+   */
+  test('the summary line carries no clause about an empty bucket', () => {
+    const answer = demandAvailability(STEERING, AT, taken)
+    const buckets = [answer.summary.usable, answer.summary.decision, answer.summary.agreement]
+
+    expect(buckets.some((count) => count === 0)).toBe(true)
+    expect(answer.says).not.toMatch(/\b0 \w+/)
+    for (const [count, clause] of [
+      [answer.summary.usable, 'usable tomorrow'],
+      [answer.summary.decision, 'a decision'],
+      [answer.summary.agreement, 'a delivery agreement'],
+    ] as const) {
+      if (count === 0) expect(answer.says).not.toContain(clause)
+      else expect(answer.says).toContain(clause)
+    }
+  })
+
   test('says nothing at all when nothing has been taken yet', () => {
     expect(demandAvailability(STEERING, AT, []).rows).toEqual([])
   })

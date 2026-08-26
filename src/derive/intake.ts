@@ -7,6 +7,7 @@ import { ORIGIN_LABELS, PILE_LABELS, PILE_ORDER, ordinalWord } from '../model/de
 import type { Citation } from '../model/policyLibrary'
 import { articleById, citationFor, termsUnder } from '../model/policyLibrary'
 import { matchAList } from '../model/inputModes'
+import { listOf } from '../actions/shared'
 import { attributeById, attributes, findAttribute } from '../model/attributes'
 import { approvedAsAt, definitionAt, existsAsAt, termById, type TermOverlay } from '../model/terms'
 import type { AssumedCoverage } from '../model/session'
@@ -970,10 +971,29 @@ export function demandAvailability(
     says:
       rows.length === 0
         ? 'Nothing has been taken into this report yet, so there is nothing to answer about.'
-        : /* One row is one row: *1 of these are usable* is the count reading correctly and the sentence not. */
-          `${summary.usable} of these ${summary.usable === 1 ? 'is' : 'are'} usable tomorrow, ${summary.decision} ${
-            summary.decision === 1 ? 'needs' : 'need'
-          } a decision, and ${summary.agreement} ${summary.agreement === 1 ? 'needs' : 'need'} a delivery agreement.`,
+        : /*
+            ONLY THE BUCKETS THAT HAVE SOMETHING IN THEM.
+
+            This wrote all three clauses unconditionally, so a demand every row
+            of which is usable tomorrow said *4 of these are usable tomorrow, 0
+            need a decision, and 0 need a delivery agreement* — two clauses
+            about no rows at all, on the panel a visitor reaches one click from
+            the front door. `listOf` was written for this sentence and quotes
+            it in its own docstring; the situations layer has used it since,
+            and this derivation was the one that never did.
+
+            One row is one row, as well: *1 of these are usable* is the count
+            reading correctly and the sentence not.
+          */
+          `${listOf([
+            summary.usable === 0 ? null : `${summary.usable} of these ${summary.usable === 1 ? 'is' : 'are'} usable tomorrow`,
+            summary.decision === 0
+              ? null
+              : `${summary.decision} ${summary.decision === 1 ? 'needs' : 'need'} a decision`,
+            summary.agreement === 0
+              ? null
+              : `${summary.agreement} ${summary.agreement === 1 ? 'needs' : 'need'} a delivery agreement`,
+          ])}.`,
   }
 }
 
