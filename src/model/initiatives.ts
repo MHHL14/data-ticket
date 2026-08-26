@@ -22,25 +22,25 @@ export const initiatives: readonly Initiative[] = [
   {
     id: 'translation',
     name: 'Translation from regulation to data requirements',
-    owner: 'Willem Klomp',
+    owner: 'Willem',
     primaryBlock: 'requirements',
   },
   {
     id: 'sourcing',
     name: 'Data availability & sourcing',
-    owner: 'Christel Rademan',
+    owner: 'Christel',
     primaryBlock: 'sourcing',
   },
   {
     id: 'control',
     name: 'Control framework & data quality',
-    owner: 'Martijn Blaak / Cynthia Moussa',
+    owner: 'Martijn / Cynthia',
     primaryBlock: 'quality',
   },
   {
     id: 'lineage',
     name: 'Data lineage & impact analysis',
-    owner: 'Cynthia Moussa',
+    owner: 'Cynthia',
     primaryBlock: 'quality',
   },
 ]

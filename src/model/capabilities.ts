@@ -211,7 +211,7 @@ export const capabilities: readonly Capability[] = [
     initiativeIds: ['translation'],
     dependsOn: ['structured-lexicon-index', 'structured-policy-index'],
     unbuiltDependencies: [],
-    submittedBy: 'Willem Klomp',
+    submittedBy: 'Willem',
     composedOf: [],
     worksFrom:
       'It works from what you write in your own words — that text is what it takes apart, and every requirement it proposes points back at a phrase in it — together with the framework, module, templates and version you select, and the internal policies you select down to the clause, because the clause is what gives each requirement its citation.',
@@ -300,7 +300,7 @@ export const capabilities: readonly Capability[] = [
     initiativeIds: ['translation'],
     dependsOn: ['structured-lexicon-index', 'structured-policy-index'],
     unbuiltDependencies: [],
-    submittedBy: 'Willem Klomp',
+    submittedBy: 'Willem',
     composedOf: [],
     worksFrom:
       'It works from what the intake handed over — each requirement’s verbal description, its chain of legal references, and where the text left room, the question itself with the options that were weighed — read against the granularity you set, because one concept at instrument level and the same concept at counterparty level are two attributes and not one.',
@@ -384,7 +384,7 @@ export const capabilities: readonly Capability[] = [
     initiativeIds: ['translation'],
     dependsOn: ['structured-lexicon-index'],
     unbuiltDependencies: [],
-    submittedBy: 'Willem Klomp',
+    submittedBy: 'Willem',
     composedOf: [],
     worksFrom:
       'It works from the attribute and the element expression the FRIM & BLDM agent handed over, over the entities this bank consolidates, and from the history you require — set that to sixty months and two entities drop out of the answer, which is the setting doing the work rather than the estate changing.',
@@ -426,7 +426,7 @@ export const capabilities: readonly Capability[] = [
     initiativeIds: ['translation'],
     dependsOn: ['frim-bldm-proposal'],
     unbuiltDependencies: [],
-    submittedBy: 'Willem Klomp, with Frits',
+    submittedBy: 'Willem, with Frits',
     composedOf: [],
     worksFrom:
       'It works from the requirement, the term and the attribute the FRIM & BLDM agent settled, read against the physical model and what the store actually holds. No chain in this environment runs it, so what reaches it is what you carry to it.',
@@ -755,7 +755,7 @@ export const capabilities: readonly Capability[] = [
     initiativeIds: ['control'],
     dependsOn: ['control-evidence-store', 'dq-monitoring'],
     unbuiltDependencies: [],
-    submittedBy: 'Cynthia Moussa',
+    submittedBy: 'Cynthia',
     composedOf: [],
     worksFrom:
       'It works from the control or report you name, the period or range, who is asking — supervisor, internal audit or model validation, which decides what goes in — and whether you are testing design or operation, read against the criticality this bank recorded.',
@@ -1055,7 +1055,7 @@ export const capabilities: readonly Capability[] = [
     initiativeIds: ['translation'],
     dependsOn: ['structured-lexicon-index'],
     unbuiltDependencies: [],
-    submittedBy: 'Willem Klomp',
+    submittedBy: 'Willem',
     composedOf: [],
   },
   {

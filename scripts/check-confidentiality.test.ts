@@ -80,13 +80,34 @@ describe('findViolations — general behaviour', () => {
       'Bethmann',
       'Clearing',
       'New10',
-      'Willem Klomp',
-      'Christel Rademan',
-      'Martijn Blaak',
-      'Cynthia Moussa',
+      'Willem',
+      'Christel',
+      'Martijn',
+      'Cynthia',
     ]
     for (const term of allowed) {
       expect(findViolations('a.ts', `The ${term} process is on track.`)).toEqual([])
+    }
+  })
+
+  /**
+   * AND THE SURNAMES ARE OUT, BECAUSE THE AUDIENCE CHANGED.
+   *
+   * Naming colleagues has always been allowed and the environment names
+   * eight people. What changed is who can read it: a password-protected link
+   * goes to a management team who know these people, a public repository is
+   * indexed and cloned by anybody, and a full name on a synthetic bank's
+   * investment agenda is a different thing there. The owners are first names
+   * now, and this is what stops a surname coming back the next time somebody
+   * pastes a table out of a deck.
+   *
+   * Asked as the pair rather than as either half: the first name is what the
+   * product is meant to print, and it goes on being allowed above.
+   */
+  test('flags an owner’s surname, wherever it lands', () => {
+    for (const surname of ['Klomp', 'Rademan', 'Blaak', 'Moussa']) { // confidentiality-check:allow-example
+      const found = findViolations('src/model/initiatives.ts', `    owner: 'Someone ${surname}',`)
+      expect(found.map((violation) => violation.pattern)).toEqual(['owner surname'])
     }
   })
 

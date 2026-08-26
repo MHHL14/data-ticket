@@ -89,9 +89,9 @@ describe('CapabilityDrawer', () => {
 
     expect(line).toHaveTextContent(/not submitted/i)
     /* Its own owner's whole three, the shape stated rather than the desk named. */
-    expect(line).toHaveTextContent(/3 of 3 under Christel Rademan/)
+    expect(line).toHaveTextContent(/3 of 3 under Christel/)
     /* And the contrast that makes the other three rows mean something. */
-    expect(line).toHaveTextContent(/every one of the 5 under Willem Klomp has been filed/)
+    expect(line).toHaveTextContent(/every one of the 5 under Willem has been filed/)
   })
 
   test('a use case somebody filed names them', () => {

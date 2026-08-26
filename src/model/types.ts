@@ -326,7 +326,7 @@ export interface Capability {
    * the owner column of the same table — and a column that repeats its
    * neighbour on every row is one a reader stops reading, and worse, one that
    * makes the repetition look like information. The single pairing that did
-   * carry a second name, *Willem Klomp, with Frits*, turned out to be on a
+   * carry a second name, *Willem, with Frits*, turned out to be on a
    * filed row, so it lives in this field verbatim where it belongs.
    *
    * Empty for the six preconditions. They have no owner either, for the same

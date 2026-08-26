@@ -682,11 +682,11 @@ describe('the thirteen, as their owners name them', () => {
     { id: string; name: string; lever: string; build: string; materiality: string; submittedBy: string }[]
   > = {
     translation: [
-      { id: 'one-integrated-workflow', name: 'One integrated workflow', lever: 'automation', build: 'XL', materiality: 'L', submittedBy: 'Willem Klomp' },
-      { id: 'intake-agent', name: 'Intake agent', lever: 'ai', build: 'L', materiality: 'XL', submittedBy: 'Willem Klomp' },
-      { id: 'frim-bldm-proposal', name: 'FRIM & BLDM agent', lever: 'ai', build: 'L', materiality: 'XL', submittedBy: 'Willem Klomp' },
-      { id: 'availability-readiness', name: 'Availability & readiness agent', lever: 'ai', build: 'L', materiality: 'L', submittedBy: 'Willem Klomp' },
-      { id: 'pdm-functional-mapping', name: 'PDM functional mapping agent', lever: 'ai', build: 'L', materiality: 'L', submittedBy: 'Willem Klomp, with Frits' },
+      { id: 'one-integrated-workflow', name: 'One integrated workflow', lever: 'automation', build: 'XL', materiality: 'L', submittedBy: 'Willem' },
+      { id: 'intake-agent', name: 'Intake agent', lever: 'ai', build: 'L', materiality: 'XL', submittedBy: 'Willem' },
+      { id: 'frim-bldm-proposal', name: 'FRIM & BLDM agent', lever: 'ai', build: 'L', materiality: 'XL', submittedBy: 'Willem' },
+      { id: 'availability-readiness', name: 'Availability & readiness agent', lever: 'ai', build: 'L', materiality: 'L', submittedBy: 'Willem' },
+      { id: 'pdm-functional-mapping', name: 'PDM functional mapping agent', lever: 'ai', build: 'L', materiality: 'L', submittedBy: 'Willem, with Frits' },
     ],
     sourcing: [
       { id: 'golden-source', name: 'Golden source agent', lever: 'ai', build: 'M', materiality: 'L', submittedBy: '' },
@@ -697,7 +697,7 @@ describe('the thirteen, as their owners name them', () => {
       { id: 'control-quality-requirements', name: 'Data Quality Generator', lever: 'ai', build: 'M', materiality: 'M', submittedBy: 'Frits' },
       { id: 'dq-monitoring', name: 'DQ Monitoring & Anomaly Detection', lever: 'ai', build: 'L', materiality: 'L', submittedBy: '' },
       { id: 'reconciliation-explanation', name: 'Reconciliation agent', lever: 'ai', build: 'L', materiality: 'M', submittedBy: '' },
-      { id: 'smart-control-framework', name: 'Smart Control Framework', lever: 'both', build: 'M', materiality: 'M', submittedBy: 'Cynthia Moussa' },
+      { id: 'smart-control-framework', name: 'Smart Control Framework', lever: 'both', build: 'M', materiality: 'M', submittedBy: 'Cynthia' },
     ],
     lineage: [
       { id: 'lineage-qa', name: 'Lineage Q&A agent', lever: 'ai', build: 'M', materiality: 'M', submittedBy: '' },

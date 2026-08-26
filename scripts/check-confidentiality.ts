@@ -39,6 +39,26 @@ const RULES: { name: string; regex: RegExp }[] = [
   // letters-only TLD and so do not trip this pattern.
   { name: 'email address', regex: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/gi },
 
+  /*
+    THE FOUR SURNAMES, NOW THAT THIS REPOSITORY IS PUBLIC.
+
+    Colleagues may be named — the confidentiality rule has always allowed
+    that, and the environment names eight people — but the audience changed
+    underneath the rule. A password-protected link goes to a management team
+    who know these people; a public repository is indexed, cloned and read by
+    anybody, and a full name on a synthetic bank's investment agenda is a
+    different thing there. So the owners are first names, and this is what
+    stops a surname coming back the next time somebody pastes a table out of
+    a deck.
+
+    First names are not checked, because they are what the product is meant to
+    print. It is the pairing that is out.
+  */
+  {
+    name: 'owner surname',
+    regex: /\b(?:Klomp|Rademan|Blaak|Moussa)\b/g, // confidentiality-check:allow-example
+  },
+
   // Raw IPv4 addresses point at real infrastructure. None appear anywhere in
   // the repository today (checked with a broad four-dot-group scan), and the
   // content in this prototype has no legitimate reason to quote one, so this
