@@ -1,7 +1,7 @@
 import type { AgentAnswer, FieldOption, ResultNote, ResultRow, Runnable } from '../model/actions'
 import { chainRun, handedOn, type ChainInput } from '../model/chain'
 import { attributeById, attributes } from '../model/attributes'
-import { controlsForAttribute, regimeLabel, whyNoControlAsAt } from '../model/controls'
+import { controlsAsAt, controlsForAttribute, regimeLabel, whyNoControlAsAt } from '../model/controls'
 import { dataProductById } from '../model/dataProducts'
 import { lineageNodeId } from '../model/nodeIds'
 import { periodLabel, type Period } from '../model/periods'
@@ -379,8 +379,17 @@ export const establishLineage: Runnable = {
           const over = given.handed('lineage-qa').items.map((item) => item.id)
           const assurance = estate.assuranceOf(over, period)
 
+          /*
+            Standing at that close, not standing today. Read off the whole
+            register this row could name two frameworks in a dossier drawn as at
+            2022 and, in the same sentence, say why nothing stood over it — one
+            row contradicting itself, which is the failure `controls.ts` records
+            having already fixed once on the screen next door.
+          */
+          const standing = new Set(controlsAsAt(period).map((control) => control.id))
+
           const rows: ResultRow[] = over.map((attributeId) => {
-            const claims = controlsForAttribute(attributeId)
+            const claims = controlsForAttribute(attributeId).filter((control) => standing.has(control.id))
             const why = whyNoControlAsAt(attributeId, period)
 
             return {

@@ -1987,6 +1987,34 @@ describe('establishing lineage', () => {
   })
 
   /**
+   * AND WHAT IS WATCHING EACH STEP IS WHAT WAS WATCHING IT THEN.
+   *
+   * A row naming two frameworks in a dossier drawn as at an old close, beside
+   * a sentence saying why nothing stood over it, is one row contradicting
+   * itself — and the whole point of asking the question at a period is that the
+   * answer moves.
+   */
+  test('a control that had not been stood up yet is not named as watching an old close', () => {
+    /* An element whose framework was stood up inside the record rather than before it opened. */
+    const later = { ...DOSSIER, cdes: ['commitment-amount'] }
+
+    const watching = (period: Period) =>
+      rowsOf(workAt('establish-lineage', later, period).outcome, 'smart-control-framework').map(
+        (row) => `${row.about}:${row.cells![0]}`,
+      )
+
+    expect(watching(periods[0]!)).not.toEqual(watching(AT))
+
+    /* And the row and its own line agree about it, whichever close is asked about. */
+    for (const period of [periods[0]!, AT]) {
+      for (const row of rowsOf(workAt('establish-lineage', later, period).outcome, 'smart-control-framework')) {
+        if (row.cells![0] === 'nothing stands over it') expect(row.says, row.id).toMatch(/nothing stands over it/)
+        else expect(row.says, row.id).not.toMatch(/nothing stands over it/)
+      }
+    }
+  })
+
+  /**
    * AND THE MANUAL-STEP DOSSIER, WHICH FALLS OUT OF NOTHING. Its exit
    * condition is the field that changes the conversation: manual work with a
    * stated end is a piece of work, and manual work with a monitoring frequency
