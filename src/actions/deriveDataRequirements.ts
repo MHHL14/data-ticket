@@ -17,6 +17,7 @@ import { periodLabel } from '../model/periods'
 import { termById } from '../model/terms'
 import { controlsForAttribute, regimeLabel } from '../model/controls'
 import { rulesForAttribute } from '../model/dqRules'
+import { periodAsked } from '../routes'
 import {
   LAST_PERIOD,
   articleOptions,
@@ -221,7 +222,14 @@ export const deriveDataRequirements: ActionRun = {
       fields: [
         { id: 'entities', label: 'Entities', kind: 'multi', required: true, options: entityOptions },
         { id: 'portfolios', label: 'Portfolios', kind: 'multi', options: portfolioOptions },
-        { id: 'from', label: 'Serving from', kind: 'period', initial: LAST_PERIOD },
+        /*
+          The month the visitor was already looking at, where there is one.
+          This ask is shared with *Set up a new use case*, which is what the
+          intake run hands on to — and a literal here dropped the month the
+          person had set one screen earlier. `periodAsked` answers the latest
+          close where nothing was asked, so arriving cold is unchanged.
+        */
+        { id: 'from', label: 'Serving from', kind: 'period', initial: (view) => periodAsked(view) },
       ],
     },
     {

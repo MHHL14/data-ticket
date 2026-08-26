@@ -307,11 +307,22 @@ export function Action({
 
     setRun({ subject, done: pace <= 0 ? declaration.agents.length : 0 })
     /*
-      The subject and the month, both into the address, so that the answer
-      forwards and a reload lands on it rather than on an empty form. The month
-      only where the declaration asked for one — writing it otherwise would put
-      a `period=` on a question with no month in it, which is the ambient switch
+      The subject and the month, both into the view, so that the answer forwards
+      rather than being left behind on a door out of this run. The month only
+      where the declaration asked for one — writing it otherwise would put a
+      `period=` on a question with no month in it, which is the ambient switch
       back under another name.
+
+      **Into the view, and only sometimes into the address.** This said *into
+      the address, so that … a reload lands on it rather than on an empty
+      form*, and outside Run and Prove that is not true: `asksAPeriod` in
+      `routes.ts` decides what gets serialised, and it answers false for a
+      situation and for a solo run, so `period=` is never written for either.
+      The month survives a click through a door, because the view object is
+      carried; it does not survive a reload or a pasted link. Making it survive
+      those means teaching `routes.ts` which declarations ask a month, which it
+      cannot see today — named in `docs/WHAT-A-STRANGER-NOTICED.md` rather than
+      half-done here.
     */
     onChange({
       ...view,

@@ -1,4 +1,5 @@
 import { estateWith } from '../derive/withSession'
+import { DEFAULT_VIEW, type ViewState } from '../routes'
 import { EMPTY_SESSION, withDemand, type Session } from '../model/session'
 import { CURRENT_PERIOD } from '../model/periods'
 import { agents, onlyInAChain } from '../model/agents'
@@ -295,6 +296,46 @@ describe('the way onward from a run', () => {
         expect(situationRunFor(go.selected!)).not.toBeNull()
       }
     }
+  })
+
+  /**
+   * AND THE MONTH SOMEBODY ASKED SURVIVES THE DOOR.
+   *
+   * A run that asks a month and then hands on to a question that also asks one
+   * is the only place in this environment where an answer is forwarded, and
+   * the answer was being dropped: the question on the other side declared the
+   * latest close as a literal, so a person who had read the availability run
+   * at an older close arrived at the sourcing question silently reset to June
+   * 2026. The default is unchanged — `periodAsked` answers the latest close
+   * where nothing was asked — so what this pins is that the field asks the
+   * view rather than announcing an answer of its own.
+   *
+   * Counted off the declarations rather than written down: any run that gains
+   * a door into a question with a month in it is checked the day it gains one.
+   */
+  test('a month asked inside a run survives being forwarded', () => {
+    let checked = 0
+
+    for (const run of SOLO_RUNS) {
+      for (const onward of run.runs.seeAlso ?? []) {
+        const go = typeof onward.go === 'function' ? onward.go(null) : onward.go
+        if (go.destination !== 'situations') continue
+
+        const asksAMonthHere = run.runs.asks.flatMap((ask) => ask.fields).some((field) => field.kind === 'period')
+        if (!asksAMonthHere) continue
+
+        for (const field of situationRunFor(go.selected!)!.runs.asks.flatMap((ask) => ask.fields)) {
+          if (field.kind !== 'period') continue
+          checked += 1
+
+          expect(typeof field.initial, `${run.id} → ${go.selected} · ${field.id}`).toBe('function')
+          const asked = (field.initial as (view: ViewState) => string)({ ...DEFAULT_VIEW, askedPeriod: '2024-06' })
+          expect(asked, `${run.id} → ${go.selected} · ${field.id}`).toBe('2024-06')
+        }
+      }
+    }
+
+    expect(checked).toBeGreaterThan(0)
   })
 })
 

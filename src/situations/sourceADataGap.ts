@@ -3,7 +3,8 @@ import { chainRun, handedOn, type ChainInput } from '../model/chain'
 import { attributeById } from '../model/attributes'
 import { entityById } from '../model/entities'
 import { periodLabel } from '../model/periods'
-import { attributeOptions, entityOptions, historyOptions, LAST_PERIOD, listOf, many, one } from '../actions/shared'
+import { periodAsked } from '../routes'
+import { attributeOptions, entityOptions, historyOptions, listOf, many, one } from '../actions/shared'
 import { carrying, knownBy, population } from './shared'
 
 /**
@@ -72,7 +73,24 @@ export const sourceADataGap: Runnable = {
             id: 'from',
             label: 'Wanted from',
             kind: 'period',
-            initial: LAST_PERIOD,
+            /*
+              THE MONTH THE VISITOR WAS ALREADY LOOKING AT, WHERE THERE IS ONE.
+              
+              This was the literal latest close, and this question is the one
+              place in the environment something is forwarded *into*: the
+              availability run ends in *Source what is missing*, which opens
+              this. A person who had set that run to an older close arrived
+              here on a question silently reset to the latest one — their own
+              answer dropped between two screens, with nothing saying so.
+
+              `periodAsked` answers the latest close where nothing was asked,
+              so the cold arrival is exactly what it was. Every other period
+              field in the situations and the solo runs still declares the
+              literal; they are not forwarded into today, and the larger change
+              is named in `docs/WHAT-A-STRANGER-NOTICED.md` rather than made
+              here.
+            */
+            initial: (view) => periodAsked(view),
             help: 'The month an agreement would run from, and the month the record is read at — what was registered then is what an agreement starting then would have to name.',
           },
           {
