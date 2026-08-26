@@ -516,6 +516,63 @@ const A_WHOLE_ROW: Declared = {
   }),
 }
 
+/**
+ * A CHAIN OF ONE, WHICH IS WHAT A SINGLE AGENT RUN ON ITS OWN IS.
+ *
+ * The same shape as the chain above with one agent in it, and it exists to pin
+ * the two things that only go wrong at one: the heading over the run, which
+ * used to say a lone agent had worked *in turn*, and the counted sentence over
+ * the table, which the joined table draws only where there is more than one
+ * name to attribute a line to.
+ */
+const A_CHAIN_OF_ONE: Declared = {
+  id: 'made-up-alone',
+  block: 'sourcing',
+  trigger: 'change',
+  question: 'A piece of work this environment has never done, with one agent doing all of it',
+  button: 'Do the single piece of work',
+  returns: 'one row per datum, with the one agent’s finding',
+  answeredBy: null,
+  runs: chainRun({
+    about: { column: 'Datum', name: (id) => `Datum ${id.slice(1)}` },
+    asks: [
+      {
+        id: 'what',
+        asks: 'How many data',
+        why: 'The one agent answers about this many.',
+        fields: [{ id: 'many', label: 'How many data', kind: 'text', required: true }],
+      },
+    ],
+    exportAs: 'a-single-piece-of-work',
+    agents: [
+      {
+        capabilityId: 'golden-source',
+        reads: 'the registrations',
+        doing: 'working out where each of these originates',
+        columns: ['Where it comes from'],
+        title: 'Where each of these originates',
+        lead: 'The only turn there is.',
+        emptyBecause: 'Nothing was asked about.',
+        answers: ({ answers }) => {
+          const many = Number(answers.many ?? 0)
+          return {
+            found: `${many} read`,
+            headline: `${many} of them come from somewhere this record has been told about.`,
+            rows: Array.from({ length: many }, (_unused, at) => ({
+              id: `d${at + 1}`,
+              about: `d${at + 1}`,
+              says: `Datum ${at + 1} comes from a register.`,
+              cells: ['A register of record'],
+              proposal: null,
+              notes: [],
+            })),
+          }
+        },
+      },
+    ],
+  }),
+}
+
 function show(action: Declared, pace = 0) {
   const view: ViewState = { ...DEFAULT_VIEW, destination: action.block, do: 'change' }
   const user = userEvent.setup()
@@ -1476,6 +1533,7 @@ describe('a result block with no agent behind it', () => {
     expect(screen.queryByTestId('agent-step-made-up-unwatched')).toBeNull()
   })
 
+
   test('the question says up front that part of the answer has nobody behind it', async () => {
     show(HALF_OF_IT_UNBOUGHT)
 
@@ -1773,5 +1831,75 @@ describe('the shape of the agent panel and what follows it', () => {
     expect(declaredIn('.action__results > .action__block:first-child', 'border-top')).toBe('0')
     expect(declaredIn('.action__results > .action__block:first-child', 'padding-top')).toBe('0')
     expect(declaredIn('.action__results > .action__block:first-child', 'margin-top')).toBe('0')
+  })
+})
+
+/**
+ * A CHAIN OF ONE, WHICH IS WHAT THE AGENT LIST OPENS ELEVEN TIMES OVER.
+ *
+ * Everything about the shell is written for several agents taking turns, and
+ * two things in it only read wrongly at one. Both are pinned here rather than
+ * on any of the eleven declarations, because neither is a fact about a
+ * particular run: they are facts about what the shell does when the count is
+ * one, and the shell still has no idea which run it is drawing.
+ */
+describe('a run with one agent in it', () => {
+  async function ran(many = '3') {
+    const user = show(A_CHAIN_OF_ONE)
+    await user.type(screen.getByLabelText('How many data'), many)
+    await user.click(screen.getByRole('button', { name: A_CHAIN_OF_ONE.button }))
+    return user
+  }
+
+  /**
+   * THE COUNTED SENTENCE SURVIVES, WHICH IT DID NOT.
+   *
+   * A joined table says what each agent found above the rows, with the agent's
+   * name in front of each line, and draws that list only where there is more
+   * than one name to attribute a line to. At one agent it drew nothing at all —
+   * so the answer opened with a heading and went straight into a table, and the
+   * one counted claim the run makes about its own rows was computed and thrown
+   * away.
+   */
+  test('the one agent’s counted sentence is over its table', async () => {
+    await ran()
+
+    const said = await screen.findByTestId('result-says-made-up-alone')
+    expect(said).toHaveTextContent('3 of them come from somewhere this record has been told about.')
+  })
+
+  /** And it is said once. The same sentence twice, two inches apart, reads as two findings. */
+  test('and it is said once rather than over the table and inside it', async () => {
+    await ran()
+    await screen.findByTestId('result-chain-made-up-alone')
+
+    const everywhere = screen.queryAllByText(/come from somewhere this record has been told about/)
+    expect(everywhere).toHaveLength(1)
+  })
+
+  /** The heading counts one agent, and one agent did not take a turn. */
+  test('the run heading does not say a lone agent worked in turn', async () => {
+    await ran()
+
+    const agents = await screen.findByTestId('action-stage-agents')
+    expect(agents).toHaveTextContent('1 agent worked on this')
+    expect(agents).not.toHaveTextContent('in turn')
+  })
+
+  /**
+   * AND WHERE THERE ARE SEVERAL, THE SENTENCE STAYS WHERE IT WAS.
+   *
+   * The other half of the change, and the half that keeps it honest: a chain of
+   * three still says what each of its agents found inside the table, attributed,
+   * and draws nothing above it. A fix that moved the line for everybody would
+   * have moved it on eight screens nobody asked about.
+   */
+  test('a chain of several says nothing above its table', async () => {
+    const user = show(A_WHOLE_ROW)
+    await user.type(screen.getByLabelText('How many data'), '3')
+    await user.click(screen.getByRole('button', { name: A_WHOLE_ROW.button }))
+
+    await screen.findByTestId('result-chain-made-up-whole-row')
+    expect(screen.queryByTestId('result-says-made-up-whole-row')).toBeNull()
   })
 })

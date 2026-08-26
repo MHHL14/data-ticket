@@ -102,7 +102,16 @@ export function AgentRun({
         {running
           ? `${agents.length} ${agents.length === 1 ? 'agent is' : 'agents are'} working on this`
           : stoodDown === 0
-            ? `${agents.length} ${agents.length === 1 ? 'agent' : 'agents'} worked on this, in turn`
+            ? /*
+                AND *IN TURN* IS ONLY TRUE WHERE THERE WAS A TURN TO TAKE.
+
+                The heading was written for a chain of four and read *1 agent
+                worked on this, in turn* over every action with a single agent
+                in it — including all eleven of the runs the agent list opens,
+                each of which is a chain of one. Decided on the count, which the
+                shell already has, and not on which action it is drawing.
+              */
+              `${agents.length} ${agents.length === 1 ? 'agent worked on this' : 'agents worked on this, in turn'}`
             : `${answered} of ${agents.length} agents ran — ${stoodDown} had nothing to do`}
       </h2>
       {/*

@@ -101,3 +101,50 @@ export function whatYouDoWith(agentId: string): string {
   if (line === undefined) throw new Error(`No line saying what you do with: ${agentId}`)
   return line
 }
+
+/**
+ * THE AGENT WHOSE WORK IS ONLY MEANINGFUL IN COMPANY, AND WHY.
+ *
+ * Eleven of the twelve open a run of their own. One does not, and the entrance
+ * says so in that agent's own words rather than leaving a row that looks
+ * pressable and is not.
+ *
+ * **This is a refusal rather than a gap in the authoring.** The sourcing impact
+ * agent asks which downstream products depend on a source, and the forward walk
+ * that would answer it — *Impact analysis* — was put in front of the owners and
+ * left out of the thirteen. What it can do without a neighbour is name the
+ * elements a register is the record for and stop; the paths from there, the
+ * consumers at the far end and the places those paths cannot be read through
+ * are the lineage agent's, one step later in the chain. A run of its own would
+ * therefore have been the one screen in this environment that answered a
+ * question the catalogue records as unanswerable — and answered it half way,
+ * under the agent's own name, contradicting the boundary its own info panel
+ * states. `capabilities.ts` carries the same fact twice already, once as an
+ * unbuilt dependency and once as the first thing this agent says it cannot do.
+ *
+ * It is not unreachable, and that is what makes the refusal affordable: it
+ * leads the chain in *Define impact of a changing source*, where the lineage
+ * agent walks each of those paths as far as the graph can be read and the
+ * agreement agent says which supplier arrangements would have to move.
+ *
+ * **A map with one entry rather than a field on the capability**, because what
+ * is recorded here is a fact about *this environment's doors* — which agents
+ * this entrance opens — and not about the capability itself. A capability has
+ * no home and no navigation; putting a sentence about what the agent list draws
+ * onto the investment catalogue would be the second time this project put a
+ * screen's business into that file.
+ */
+const ONLY_IN_A_CHAIN: Record<string, string> = {
+  'impact-of-sourcing-change': 'Only in a chain — nothing on the selected list computes its reach',
+}
+
+/**
+ * Why this agent has no run of its own, or null where it has one.
+ *
+ * Null rather than a throw, and it is the one lookup in this file that
+ * defaults: the eleven that open a run are the ordinary case, and a screen
+ * asking *is there a reason here* has to be able to be told no.
+ */
+export function onlyInAChain(agentId: string): string | null {
+  return ONLY_IN_A_CHAIN[agentId] ?? null
+}

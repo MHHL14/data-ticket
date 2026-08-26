@@ -1,5 +1,6 @@
-import { agents, agentsUnder, whatYouDoWith } from '../model/agents'
-import { actionsRunning, soloActionsFor } from '../model/actions'
+import { agents, agentsUnder, onlyInAChain, whatYouDoWith } from '../model/agents'
+import { soloActionsFor } from '../model/actions'
+import { opensARunOfItsOwn, soloRunFor } from '../solo'
 import { blocks } from '../model/blocks'
 import { entranceById } from '../model/destinations'
 import type { ViewState } from '../routes'
@@ -37,29 +38,31 @@ import { AgentName } from '../ui/icons'
  * owners' own words and starts with a verb, and a row is one line high because
  * twelve rows of two lines is a screen you scroll rather than a list you scan.
  *
- * **WHAT A ROW OPENS, AND THE THREE HONEST ANSWERS TO THAT.**
+ * **WHAT A ROW OPENS, AND THE TWO DOORS THAT ARE THE SAME DOOR.**
  *
- * A row should open an action in which this agent is the whole of the work.
- * Offering an action that runs four agents from a row naming one would set
- * three of them going that nobody asked for, so the destination is a *solo*
- * action or it is nothing — see `soloActionsFor` for the argument in full.
+ * A row opens work in which this agent is the whole of the work. Offering an
+ * action that runs four agents from a row naming one would set three of them
+ * going that nobody asked for, so what a row opens runs exactly one agent or it
+ * opens nothing.
  *
- * Asked of the fifteen declared actions, that question has three answers, and
- * this screen draws all three rather than flattening them into two:
+ * That work is declared in one of two places and a visitor cannot tell which,
+ * which is the point. Four of the twelve are already the whole of one of the
+ * fifteen actions — the lineage agent twice over — and those rows offer the
+ * action, at the address the block that owns it answers on. The rest have a run
+ * declared for them in `solo/`, and those rows open it here, at this entrance,
+ * under the agent's own id. Both are drawn by the same shell and neither knows
+ * about the other; `opensARunOfItsOwn` is the one place the two are counted as
+ * one thing, so the figure in the note and the doors on the rows cannot come to
+ * disagree.
  *
- * - **One solo action.** Three agents have exactly one, and the row carries it,
- *   under the name of the work rather than under the word *open*.
- * - **More than one.** The lineage agent has two, and the row offers both. A
- *   destination chosen by whichever action was declared first would be a
- *   destination chosen by nobody, which is the tie-break `model/agents.ts`
- *   already refuses to make about a heading.
- * - **None.** Seven agents are only ever run with others beside them, and one —
- *   the sourcing impact agent, whose blast radius waits on lineage work nobody
- *   selected — is in no declared action at all. Those rows say so in their own
- *   third column. A row that looked pressable and did nothing would break the
- *   one rule this environment cannot break, and drawing an action to fill the
- *   gap would be worse: it would be the environment claiming a capability it
- *   has not been given.
+ * **And one row opens nothing, which is the finding this screen exists to
+ * make.** The sourcing impact agent asks which downstream products depend on a
+ * source, and the forward walk that would answer it was put in front of the
+ * owners and not selected. It says so in its own words rather than being drawn
+ * as a control that does nothing — and rather than being pointed at a run
+ * written to fill the gap, which would be the environment claiming a capability
+ * it has not been given. `onlyInAChain` in `model/agents.ts` carries the
+ * argument in full.
  */
 export function AgentsView({
   view,
@@ -69,7 +72,7 @@ export function AgentsView({
   onChange: (next: ViewState) => void
 }) {
   const entrance = entranceById('agents')
-  const openable = agents().filter((agent) => soloActionsFor(agent.id).length > 0)
+  const openable = agents().filter((agent) => opensARunOfItsOwn(agent.id))
 
   return (
     <section className="list">
@@ -85,12 +88,12 @@ export function AgentsView({
           headings below say what the grouping is by being there, and a reader
           who never read either sentence used this screen exactly as well.
 
-          It used to end "each one run on its own", which was the contrast with
-          the other door and has stopped being true of the estate: most of the
-          twelve are only ever run with others beside them, and a caption
-          claiming otherwise would be contradicted by eight rows underneath it.
-          The contrast survives in what the door offers rather than in what it
-          promises.
+          It used to end "each one run on its own". That was written when eight
+          of the twelve had no run of their own and would have been contradicted
+          by eight rows underneath it; eleven of them open one now, and the
+          sentence still does not come back — the contrast with the other door
+          belongs in what this one offers rather than in what it promises, and
+          the note below counts it instead.
 
           The figure stays counted rather than typed, for the reason the nav
           counts it: the day a thirteenth agent is filed, a literal here goes
@@ -104,7 +107,7 @@ export function AgentsView({
           is why this is a count and not a list of exceptions.
         */}
         <p className="list__note" data-testid="how-many-open">
-          {openable.length} of the {agents().length} open an action of their own.
+          {openable.length} of the {agents().length} open a run of their own.
         </p>
       </header>
 
@@ -123,7 +126,18 @@ export function AgentsView({
 
           <ul className="agents__list">
             {agentsUnder(block.id).map((agent) => {
+              /*
+                THE TWO KINDS OF DOOR, AND THE ONE ROW THAT HAS NEITHER.
+
+                An action of the fifteen in which this agent is the whole of the
+                work, a run declared for this agent alone, or the reason there
+                is none. They are read separately because they are three
+                different facts about the estate, and joined only in the count
+                above, where what a reader wants is one figure.
+              */
               const solo = soloActionsFor(agent.id)
+              const own = soloRunFor(agent.id)
+              const why = onlyInAChain(agent.id)
 
               return (
                 <li className="agents__row" key={agent.id} data-testid="agent">
@@ -131,45 +145,77 @@ export function AgentsView({
                   <p className="agents__does">{whatYouDoWith(agent.id)}</p>
 
                   <p className="agents__opens">
-                    {solo.length > 0 ? (
-                      solo.map((action) => (
-                        <button
-                          className="agents__open"
-                          type="button"
-                          key={action.id}
-                          /*
-                            The same move the block screens make onto an action,
-                            and the same clearing-out: a selection, a path or a
-                            flow carried across from wherever the visitor was
-                            would leave the address claiming something the
-                            action has never heard of.
-                          */
-                          onClick={() =>
-                            onChange({
-                              ...view,
-                              destination: action.block,
-                              do: action.trigger,
-                              selected: null,
-                              path: undefined,
-                              demand: undefined,
-                              flow: undefined,
-                              step: undefined,
-                              askedPeriod: undefined,
-                            })
-                          }
-                        >
-                          {action.button}
-                        </button>
-                      ))
-                    ) : (
+                    {solo.map((action) => (
+                      <button
+                        className="agents__open"
+                        type="button"
+                        key={action.id}
+                        /*
+                          The same move the block screens make onto an action,
+                          and the same clearing-out: a selection, a path or a
+                          flow carried across from wherever the visitor was
+                          would leave the address claiming something the action
+                          has never heard of.
+                        */
+                        onClick={() =>
+                          onChange({
+                            ...view,
+                            destination: action.block,
+                            do: action.trigger,
+                            selected: null,
+                            path: undefined,
+                            demand: undefined,
+                            flow: undefined,
+                            step: undefined,
+                            askedPeriod: undefined,
+                          })
+                        }
+                      >
+                        {action.button}
+                      </button>
+                    ))}
+
+                    {own !== null && (
+                      <button
+                        className="agents__open"
+                        type="button"
+                        /*
+                          It stays at this entrance and names the agent, which is
+                          the address a run of its own has: `#/agents?sel=` and
+                          the capability's own id. The same clearing-out as
+                          above, and `do` with it — a trigger carried across from
+                          a block would leave the address naming an action
+                          inside an entrance that has none.
+                        */
+                        onClick={() =>
+                          onChange({
+                            ...view,
+                            selected: own.id,
+                            do: undefined,
+                            tab: undefined,
+                            path: undefined,
+                            demand: undefined,
+                            flow: undefined,
+                            step: undefined,
+                            askedPeriod: undefined,
+                          })
+                        }
+                      >
+                        {own.button}
+                      </button>
+                    )}
+
+                    {why !== null && (
                       /*
-                        The two ways a row can go nowhere, and they are said
-                        differently because they are different facts. One agent
-                        is in no declared action at all; the other seven are in
-                        actions that always run somebody else beside them.
+                        And the one row that opens nothing. It said *only
+                        alongside other agents*, which was a shrug: true of most
+                        of the list at the time, actionable for nobody, and
+                        identical on seven rows. What stands here now is this
+                        agent's own reason, and the ⓘ beside its name carries the
+                        whole of it under *what it cannot do*.
                       */
                       <span className="agents__nowhere" data-testid={`nowhere-${agent.id}`}>
-                        {actionsRunning(agent.id).length > 0 ? 'only alongside other agents' : 'no action runs it'}
+                        {why}
                       </span>
                     )}
                   </p>

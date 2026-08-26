@@ -1,6 +1,6 @@
 import type { AgentAnswer, FieldOption, ResultNote, ResultRow, Runnable } from '../model/actions'
 import type { Estate } from '../derive/withSession'
-import { chainRun, handedOn, type ChainInput } from '../model/chain'
+import { chainRun, handedOn, type ChainAgent, type ChainInput } from '../model/chain'
 import { attributeById } from '../model/attributes'
 import { lineageNodeId } from '../model/nodeIds'
 import { periodLabel, type Period } from '../model/periods'
@@ -54,6 +54,246 @@ import { carrying, chosen, knownBy, population } from './shared'
 
 const PARTED = ['the term', 'where the two part company', 'what nothing names yet'] as const
 const WALKED = ['the term', 'the attribute behind it', 'where the two chains split'] as const
+
+/**
+ * THE BRIDGE ITSELF, AS AN AGENT THAT TAKES ITS TURN — AND IT TAKES THE FIRST
+ * OF THREE HERE OR THE ONLY ONE IN A CHAIN OF ONE.
+ *
+ * Lifted out of the array below and given a name so that the agent list can run
+ * it on its own. That door asks the same question this situation asks and gets
+ * this same block back; what it does not do is start the two agents after it.
+ * See `solo/bridgeTwoReports.ts`, which sets out why the two doors are
+ * different and why the block is nevertheless written once.
+ *
+ * **It is the same object in both places rather than a copy, and that is the
+ * whole reason it was moved rather than rewritten.** A bridge is the one
+ * artefact in this environment that §8 says *is* the thing the process exists
+ * for, so two expressions of one bridge — two tables, two residuals, two
+ * readings of what a cause is worth — would be the failure this environment
+ * argues against, in the place it would cost the most.
+ */
+export const theBridge: ChainAgent = {
+  capabilityId: 'reconciliation-explanation',
+  reads: 'what both reports ask for, the books behind them at each of their own closes, and the readings each of them applies',
+  doing: 'comparing the two, term by term',
+  /*
+    A BRIDGE IS A TABLE, AND IT WAS BEING WRITTEN OUT AS PROSE.
+
+    Whether the two read a term the same way, where they part and since
+    when — and the question the whole situation asks is answered by
+    reading down the first of them. The divergence's own sentence is not a
+    cell: it is an argument about one term and it is where arguments go,
+    on the row that opens.
+  */
+  /*
+    THE THREE FIGURES A BRIDGE IS, AND NOTHING ELSE ACROSS THE ROW.
+
+    What the gap is, what somebody's explanation accounts for, and what is
+    left. Those are the whole of the answer §6.6 asks for, and the last of
+    them is the one the situation exists to produce: a reconciliation that
+    comes back *they do not tie* has told nobody anything.
+
+    Where the two part company at the level of meaning is not a cell. It
+    is an argument about one term, dated, and it goes where arguments go —
+    on the row that opens, beside the bridge itself.
+  */
+  columns: ['Differs by', 'What names it', 'Residual'],
+  title: 'The bridge, term by term',
+  lead: 'Two populations, each at its own close, with every cause you expected priced against the gap between them.',
+  emptyBecause: 'These two ask for nothing in common at that date, so there is nothing to reconcile between them.',
+
+  answers: ({ answers, estate, known, period }): AgentAnswer => {
+    const left = one(answers, 'left')
+    const right = one(answers, 'right')
+
+    /*
+      The same report twice ties by construction, and every row would say
+      so — sixty-one of them, all agreeing, which reads as a reconciliation
+      that came out clean. It is the one comparison this situation cannot
+      make, so it says that instead of drawing it.
+    */
+    if (left === right) {
+      return {
+        found: 'the same report on both sides',
+        headline: 'Both sides name the same report, so every term ties by construction. Two different ones tie for a reason worth reading.',
+        rows: [],
+      }
+    }
+
+    const shared = sharedTerms(estate, left, right, period)
+    const perimeter = population(known)
+    /*
+      AND A PERIMETER OF NOTHING IS NOT TWO REPORTS THAT AGREE.
+
+      Clear the registered entities and both figures come back nought for
+      every term, which every ending below reads as *the two count the
+      same population*. They do not count the same population; they count
+      no population, and the row's own line knows it — `counts` says *had
+      no book inside your perimeter*. Known one function away and thrown
+      away at the summary, which is where three of this task's four worst
+      findings turned out to live.
+    */
+    const nobody = perimeter.length === 0
+
+    const expected = knownAxes(many(answers, 'causes'))
+    const own = ownCause(answers)
+    const tolerance = toleranceOf(answers, known)
+
+    const compared = shared.map((termId) => ({
+      termId,
+      /*
+        The estate's own reconciliation, taken for exactly this pair. Every
+        pair it returns has a divergence in it by construction — two
+        readings of one definition tie by construction and are left out —
+        so a term that comes back with no pair is a term these two agree
+        on, and that is an answer rather than an absence.
+
+        It is read alongside the bridge rather than folded into it. Where
+        two reports mean different things by a word there is nothing in
+        this estate that says what that is worth in records, and a
+        divergence entered as a driver of nought would read as a cause
+        that turned out not to matter.
+      */
+      parted: partedFor(estate, left, right, termId, period),
+      built: bridgeFor(estate, {
+        left,
+        right,
+        termId,
+        period,
+        perimeter,
+        expected,
+        own,
+        tolerance,
+      }),
+    }))
+
+    const rows: ResultRow[] = compared.map((entry) => {
+      const { bridge } = entry.built
+
+      return {
+        id: `term:${entry.termId}`,
+        about: entry.termId,
+        says: `${termById(entry.termId).name} — ${counts(entry.built.left)} and ${counts(entry.built.right)}. ${
+          nobody
+            ? 'Nothing is counted over a perimeter of no entities, so these two figures agreeing says nothing about the two reports.'
+            : entry.built.asked
+            ? ENDING_SAYS[bridge.ending]
+            : `Both ask for it at ${periodLabel(period)}, and neither of them files a return that reaches it — so at the two months these figures are actually struck on there is nothing to compare.`
+        }${
+          entry.parted === null
+            ? ''
+            : ` And they do not mean the same thing by it: they part company in ${entry.parted.divergences[0]!.where}.`
+        }`,
+        cells: [
+          nobody ? 'nothing counted'
+          : !entry.built.asked ? 'neither asked for it'
+          : bridge.difference === 0 ? 'they tie'
+          : records(bridge.difference),
+          /*
+            Nothing to name is not the same as *three causes worth
+            nothing*. Where the two already agree there was never anything
+            for a cause to account for, and printing the count of what
+            somebody ticked over it would credit an explanation to a gap
+            that does not exist.
+          */
+          bridge.difference === 0 ? 'nothing to name'
+          : bridge.drivers.length === 0 ? 'nothing you expected'
+          : `${bridge.drivers.length} ${bridge.drivers.length === 1 ? 'cause' : 'causes'}, ${records(
+              bridge.difference - bridge.residual,
+            )}`,
+          nobody || !entry.built.asked ? 'nothing to compare' : residualCell(entry.built),
+        ],
+        /*
+          A DIFFERENCE NOBODY CAN NAME RESTS ON NOBODY'S WORDS, WHICH IS
+          WHAT *NO CITATION* MEANS.
+
+          And it is the right standing rather than a near one: there is no
+          validation rule anywhere between these two, so a remainder here
+          is not a rule somebody failed — it is a figure with nothing
+          behind it. A term read two ways still needs a person even where
+          the populations tie, because that is a decision about meaning
+          and no arithmetic settles it.
+        */
+        standing:
+          nobody ? 'decide'
+          : bridge.ending === 'unexplained' ? 'uncited'
+          : entry.parted !== null ? 'decide'
+          /*
+            A term both reports ask for that neither of them files at the
+            months they are compared at is not a clean row. Somebody asked
+            to reconcile it and got no comparison, and what to do about
+            that — compare at another date, or accept that these two are
+            never comparable on it — is a person's call rather than an
+            answer this environment has.
+          */
+          : !entry.built.asked ? 'decide'
+          : 'ready',
+        proposal: null,
+        notes: [bridgeNote(entry.built), ...divergenceNotes(entry.parted)],
+      }
+    })
+
+    /*
+      FOUR ENDINGS, COUNTED, AND NOT ONE OF THEM COLLAPSED INTO ANOTHER.
+
+      *Every difference is named* said over rows that all tied is a claim
+      about work nobody did, and said over rows that fell inside the band
+      is a claim the band is doing quietly. They are four different states
+      of a reconciliation and the sentence at the top has to be able to
+      say which one it came out at.
+    */
+    const tied = compared.filter((entry) => entry.built.bridge.ending === 'nothing-to-explain').length
+    const banded = compared.filter((entry) => entry.built.bridge.ending === 'within-tolerance').length
+    const open = compared.filter((entry) => entry.built.bridge.ending === 'unexplained')
+
+    /* Two reports agreeing on everything they share is the good ending, and it is not *0 of them read two ways*. */
+    const nowhere = `and no validation rule anywhere links these two reports, so this comparison is the bank's own control and nobody else's`
+
+    const outcome =
+      nobody ? 'No entity is registered in your perimeter, so neither of them counts anything and there is nothing to bridge'
+      : open.length > 0 ? `${open.length} of them carry a difference nothing you expected names`
+      : banded > 0 ? 'Every difference between them is either named or inside the band your declared precision gives'
+      : tied === shared.length ? 'The two count the same population for every one of them'
+      : 'Every difference between them is named and quantified'
+
+    return {
+      found:
+        shared.length === 0
+          ? 'nothing these two both ask for, so there is nothing to reconcile'
+          : nobody
+            ? `${shared.length} shared ${shared.length === 1 ? 'term' : 'terms'}, and no entity registered to count any of them over`
+            : `${shared.length} shared ${shared.length === 1 ? 'term' : 'terms'}, ${
+                open.length === 0
+                  ? 'and nothing between them is left unnamed'
+                  : `${open.length} of them differing by something nothing names`
+              }`,
+      headline:
+        shared.length === 0
+          ? undefined
+          : `${shared.length} ${shared.length === 1 ? 'term is' : 'terms are'} asked for by both at ${periodLabel(period)}, and the two are struck on ${closeSays(left, period)} and ${closeSays(right, period)}. ${outcome} — ${nowhere}.`,
+      rows,
+      hands: handedOn(
+        'terms that did not come out clean',
+        [...PARTED],
+        compared
+          .filter((entry) => entry.parted !== null || entry.built.bridge.ending === 'unexplained')
+          .map((entry) =>
+            carrying(entry.termId, {
+              [PARTED[0]]: termById(entry.termId).name,
+              [PARTED[1]]:
+                entry.parted === null
+                  ? 'nowhere the lexicon can see — the two agree on what it means'
+                  : entry.parted.divergences[0]!.where,
+              [PARTED[2]]:
+                entry.built.bridge.residual === 0
+                  ? 'nothing — the whole difference is named'
+                  : records(entry.built.bridge.residual),
+            }),
+          ),
+      ),
+    }
+  },
+}
 
 export const reconcileTwoReports: Runnable = {
   id: 'reconcile-two-reports',
@@ -149,228 +389,7 @@ export const reconcileTwoReports: Runnable = {
     about: { column: 'Term', name: (id) => termById(id).name },
 
     agents: [
-      {
-        capabilityId: 'reconciliation-explanation',
-        reads: 'what both reports ask for, the books behind them at each of their own closes, and the readings each of them applies',
-        doing: 'comparing the two, term by term',
-        /*
-          A BRIDGE IS A TABLE, AND IT WAS BEING WRITTEN OUT AS PROSE.
-
-          Whether the two read a term the same way, where they part and since
-          when — and the question the whole situation asks is answered by
-          reading down the first of them. The divergence's own sentence is not a
-          cell: it is an argument about one term and it is where arguments go,
-          on the row that opens.
-        */
-        /*
-          THE THREE FIGURES A BRIDGE IS, AND NOTHING ELSE ACROSS THE ROW.
-
-          What the gap is, what somebody's explanation accounts for, and what is
-          left. Those are the whole of the answer §6.6 asks for, and the last of
-          them is the one the situation exists to produce: a reconciliation that
-          comes back *they do not tie* has told nobody anything.
-
-          Where the two part company at the level of meaning is not a cell. It
-          is an argument about one term, dated, and it goes where arguments go —
-          on the row that opens, beside the bridge itself.
-        */
-        columns: ['Differs by', 'What names it', 'Residual'],
-        title: 'The bridge, term by term',
-        lead: 'Two populations, each at its own close, with every cause you expected priced against the gap between them.',
-        emptyBecause: 'These two ask for nothing in common at that date, so there is nothing to reconcile between them.',
-
-        answers: ({ answers, estate, known, period }): AgentAnswer => {
-          const left = one(answers, 'left')
-          const right = one(answers, 'right')
-
-          /*
-            The same report twice ties by construction, and every row would say
-            so — sixty-one of them, all agreeing, which reads as a reconciliation
-            that came out clean. It is the one comparison this situation cannot
-            make, so it says that instead of drawing it.
-          */
-          if (left === right) {
-            return {
-              found: 'the same report on both sides',
-              headline: 'Both sides name the same report, so every term ties by construction. Two different ones tie for a reason worth reading.',
-              rows: [],
-            }
-          }
-
-          const shared = sharedTerms(estate, left, right, period)
-          const perimeter = population(known)
-          /*
-            AND A PERIMETER OF NOTHING IS NOT TWO REPORTS THAT AGREE.
-
-            Clear the registered entities and both figures come back nought for
-            every term, which every ending below reads as *the two count the
-            same population*. They do not count the same population; they count
-            no population, and the row's own line knows it — `counts` says *had
-            no book inside your perimeter*. Known one function away and thrown
-            away at the summary, which is where three of this task's four worst
-            findings turned out to live.
-          */
-          const nobody = perimeter.length === 0
-
-          const expected = knownAxes(many(answers, 'causes'))
-          const own = ownCause(answers)
-          const tolerance = toleranceOf(answers, known)
-
-          const compared = shared.map((termId) => ({
-            termId,
-            /*
-              The estate's own reconciliation, taken for exactly this pair. Every
-              pair it returns has a divergence in it by construction — two
-              readings of one definition tie by construction and are left out —
-              so a term that comes back with no pair is a term these two agree
-              on, and that is an answer rather than an absence.
-
-              It is read alongside the bridge rather than folded into it. Where
-              two reports mean different things by a word there is nothing in
-              this estate that says what that is worth in records, and a
-              divergence entered as a driver of nought would read as a cause
-              that turned out not to matter.
-            */
-            parted: partedFor(estate, left, right, termId, period),
-            built: bridgeFor(estate, {
-              left,
-              right,
-              termId,
-              period,
-              perimeter,
-              expected,
-              own,
-              tolerance,
-            }),
-          }))
-
-          const rows: ResultRow[] = compared.map((entry) => {
-            const { bridge } = entry.built
-
-            return {
-              id: `term:${entry.termId}`,
-              about: entry.termId,
-              says: `${termById(entry.termId).name} — ${counts(entry.built.left)} and ${counts(entry.built.right)}. ${
-                nobody
-                  ? 'Nothing is counted over a perimeter of no entities, so these two figures agreeing says nothing about the two reports.'
-                  : entry.built.asked
-                  ? ENDING_SAYS[bridge.ending]
-                  : `Both ask for it at ${periodLabel(period)}, and neither of them files a return that reaches it — so at the two months these figures are actually struck on there is nothing to compare.`
-              }${
-                entry.parted === null
-                  ? ''
-                  : ` And they do not mean the same thing by it: they part company in ${entry.parted.divergences[0]!.where}.`
-              }`,
-              cells: [
-                nobody ? 'nothing counted'
-                : !entry.built.asked ? 'neither asked for it'
-                : bridge.difference === 0 ? 'they tie'
-                : records(bridge.difference),
-                /*
-                  Nothing to name is not the same as *three causes worth
-                  nothing*. Where the two already agree there was never anything
-                  for a cause to account for, and printing the count of what
-                  somebody ticked over it would credit an explanation to a gap
-                  that does not exist.
-                */
-                bridge.difference === 0 ? 'nothing to name'
-                : bridge.drivers.length === 0 ? 'nothing you expected'
-                : `${bridge.drivers.length} ${bridge.drivers.length === 1 ? 'cause' : 'causes'}, ${records(
-                    bridge.difference - bridge.residual,
-                  )}`,
-                nobody || !entry.built.asked ? 'nothing to compare' : residualCell(entry.built),
-              ],
-              /*
-                A DIFFERENCE NOBODY CAN NAME RESTS ON NOBODY'S WORDS, WHICH IS
-                WHAT *NO CITATION* MEANS.
-
-                And it is the right standing rather than a near one: there is no
-                validation rule anywhere between these two, so a remainder here
-                is not a rule somebody failed — it is a figure with nothing
-                behind it. A term read two ways still needs a person even where
-                the populations tie, because that is a decision about meaning
-                and no arithmetic settles it.
-              */
-              standing:
-                nobody ? 'decide'
-                : bridge.ending === 'unexplained' ? 'uncited'
-                : entry.parted !== null ? 'decide'
-                /*
-                  A term both reports ask for that neither of them files at the
-                  months they are compared at is not a clean row. Somebody asked
-                  to reconcile it and got no comparison, and what to do about
-                  that — compare at another date, or accept that these two are
-                  never comparable on it — is a person's call rather than an
-                  answer this environment has.
-                */
-                : !entry.built.asked ? 'decide'
-                : 'ready',
-              proposal: null,
-              notes: [bridgeNote(entry.built), ...divergenceNotes(entry.parted)],
-            }
-          })
-
-          /*
-            FOUR ENDINGS, COUNTED, AND NOT ONE OF THEM COLLAPSED INTO ANOTHER.
-
-            *Every difference is named* said over rows that all tied is a claim
-            about work nobody did, and said over rows that fell inside the band
-            is a claim the band is doing quietly. They are four different states
-            of a reconciliation and the sentence at the top has to be able to
-            say which one it came out at.
-          */
-          const tied = compared.filter((entry) => entry.built.bridge.ending === 'nothing-to-explain').length
-          const banded = compared.filter((entry) => entry.built.bridge.ending === 'within-tolerance').length
-          const open = compared.filter((entry) => entry.built.bridge.ending === 'unexplained')
-
-          /* Two reports agreeing on everything they share is the good ending, and it is not *0 of them read two ways*. */
-          const nowhere = `and no validation rule anywhere links these two reports, so this comparison is the bank's own control and nobody else's`
-
-          const outcome =
-            nobody ? 'No entity is registered in your perimeter, so neither of them counts anything and there is nothing to bridge'
-            : open.length > 0 ? `${open.length} of them carry a difference nothing you expected names`
-            : banded > 0 ? 'Every difference between them is either named or inside the band your declared precision gives'
-            : tied === shared.length ? 'The two count the same population for every one of them'
-            : 'Every difference between them is named and quantified'
-
-          return {
-            found:
-              shared.length === 0
-                ? 'nothing these two both ask for, so there is nothing to reconcile'
-                : nobody
-                  ? `${shared.length} shared ${shared.length === 1 ? 'term' : 'terms'}, and no entity registered to count any of them over`
-                  : `${shared.length} shared ${shared.length === 1 ? 'term' : 'terms'}, ${
-                      open.length === 0
-                        ? 'and nothing between them is left unnamed'
-                        : `${open.length} of them differing by something nothing names`
-                    }`,
-            headline:
-              shared.length === 0
-                ? undefined
-                : `${shared.length} ${shared.length === 1 ? 'term is' : 'terms are'} asked for by both at ${periodLabel(period)}, and the two are struck on ${closeSays(left, period)} and ${closeSays(right, period)}. ${outcome} — ${nowhere}.`,
-            rows,
-            hands: handedOn(
-              'terms that did not come out clean',
-              [...PARTED],
-              compared
-                .filter((entry) => entry.parted !== null || entry.built.bridge.ending === 'unexplained')
-                .map((entry) =>
-                  carrying(entry.termId, {
-                    [PARTED[0]]: termById(entry.termId).name,
-                    [PARTED[1]]:
-                      entry.parted === null
-                        ? 'nowhere the lexicon can see — the two agree on what it means'
-                        : entry.parted.divergences[0]!.where,
-                    [PARTED[2]]:
-                      entry.built.bridge.residual === 0
-                        ? 'nothing — the whole difference is named'
-                        : records(entry.built.bridge.residual),
-                  }),
-                ),
-            ),
-          }
-        },
-      },
+      theBridge,
 
       {
         capabilityId: 'lineage-qa',

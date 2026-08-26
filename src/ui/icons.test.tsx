@@ -17,6 +17,7 @@ import { situations } from '../model/situations'
 import { blocks } from '../model/blocks'
 import { CLOSING_ID, closing, entrances, home, underneath } from '../model/destinations'
 import { ACTIONS } from '../model/actions'
+import { SOLO_RUNS } from '../solo'
 import type { TriggerId } from '../model/types'
 import { CHANGE_FLOWS, EXPLORE_PATHS, MAX_STEP, PROVE_PATHS, RUN_PATHS } from '../routes'
 import { attributes } from '../model/attributes'
@@ -486,6 +487,17 @@ describe('everywhere the same, without exception', () => {
       at(situation.title, `#/situations?sel=${situation.id}`, { shows: `[data-testid="action-${situation.id}"]` })
     }
 
+    /*
+      And every agent that runs on its own, opened. Each is a screen of its own
+      at the other entrance — the question, the one agent that will work on it,
+      what you supply, and the run — and every one of those names an agent.
+      Counted off the declarations on this file's own rule: the twelfth is swept
+      the day a run is declared for it.
+    */
+    for (const run of SOLO_RUNS) {
+      at(run.button, `#/agents?sel=${run.id}`, { shows: `[data-testid="action-${run.id}"]` })
+    }
+
     /* The four ways into Run, and the object each of them is asked about. */
     const run = answering('run')
     for (const path of RUN_PATHS) at(`Run · ${path}`, `#/${run.block}?do=run&path=${path}`)
@@ -626,6 +638,7 @@ describe('everywhere the same, without exception', () => {
       blocks.length +
       blocks.reduce((total, block) => total + block.tabs.length, 0) +
       ACTIONS.length +
+      SOLO_RUNS.length +
       RUN_PATHS.length +
       PROVE_PATHS.length +
       EXPLORE_PATHS.length +

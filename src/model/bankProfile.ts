@@ -1,4 +1,4 @@
-import { situationById, situations, type Situation } from './situations'
+import { situationById, situations } from './situations'
 import { entities } from './entities'
 import { matches, readFieldValue, type Answers, type Field, type FieldValue } from './fields'
 
@@ -361,7 +361,7 @@ export function profileWith(overlay: BankProfileOverlay): BankProfile {
 }
 
 /**
- * THE ONE RULE, WRITTEN ONCE: A SITUATION ASKS FOR A FACT WHEN ONE OF THE
+ * THE ONE RULE, WRITTEN ONCE: A QUESTION ASKS FOR A FACT WHEN ONE OF THE
  * AGENTS IT RUNS READS IT.
  *
  * Both of the questions below are this question asked from opposite ends —
@@ -369,15 +369,23 @@ export function profileWith(overlay: BankProfileOverlay): BankProfile {
  * are two views of one predicate rather than two rules. Written out twice they
  * would eventually disagree, and the disagreement would show up as a field
  * pre-filled on a screen that never asked for it.
+ *
+ * **It takes a chain rather than a situation, and that is what let the twelve
+ * agents each get a run of their own without a second rule.** A run of one
+ * agent is a chain of one: the same predicate, over a list with a single id in
+ * it, answers which registered facts *it* reads. Had this asked a situation for
+ * its own opinion, the solo runs would have needed a rule of their own beside
+ * it — and two rules about which facts a screen asks for is exactly the pair
+ * that comes to disagree.
  */
-function asks(situation: Situation, field: Field): boolean {
-  return field.readBy.some((capabilityId) => situation.chain.includes(capabilityId))
+function asks(chain: readonly string[], field: Field): boolean {
+  return field.readBy.some((capabilityId) => chain.includes(capabilityId))
 }
 
 /** The situations that ask for this fact. */
 export function recursIn(id: BankProfileFieldId): string[] {
   const field = bankProfileField(id)
-  return situations.filter((situation) => asks(situation, field)).map((situation) => situation.id)
+  return situations.filter((situation) => asks(situation.chain, field)).map((situation) => situation.id)
 }
 
 /**
@@ -390,8 +398,17 @@ export function recursIn(id: BankProfileFieldId): string[] {
  * happens to run first would reshuffle it on every screen.
  */
 export function whatOnlyYouKnow(situationId: string): Field[] {
-  const situation = situationById(situationId)
-  return bankProfileFields.filter((field) => asks(situation, field))
+  return whatOnlyYouKnowRunning(situationById(situationId).chain)
+}
+
+/**
+ * The same block for whatever set of agents is about to run — one of them, or
+ * eight of them. `whatOnlyYouKnow` above is this asked about a situation's own
+ * chain, and it stays because half the environment names a situation rather
+ * than a list of agents.
+ */
+export function whatOnlyYouKnowRunning(chain: readonly string[]): Field[] {
+  return bankProfileFields.filter((field) => asks(chain, field))
 }
 
 /**
@@ -399,8 +416,13 @@ export function whatOnlyYouKnow(situationId: string): Field[] {
  * its form before anybody has typed anything.
  */
 export function prefill(situationId: string, profile: BankProfile): Answers {
+  return prefillRunning(situationById(situationId).chain, profile)
+}
+
+/** And the same for whatever set of agents is about to run. */
+export function prefillRunning(chain: readonly string[], profile: BankProfile): Answers {
   const answers: Record<string, FieldValue> = {}
-  for (const field of whatOnlyYouKnow(situationId)) answers[field.id] = profile[field.id as BankProfileFieldId]
+  for (const field of whatOnlyYouKnowRunning(chain)) answers[field.id] = profile[field.id as BankProfileFieldId]
   return answers
 }
 

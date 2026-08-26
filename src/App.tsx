@@ -42,6 +42,7 @@ import { BlockActions, CloseAction } from './ui/BlockActions'
 import { Action as ActionShell } from './ui/Action'
 import { actionFor, type Action as ActionRecord, type ActionRun } from './model/actions'
 import { situationRunFor } from './situations'
+import { soloRunFor } from './solo'
 
 /**
  * State flows one way. The view state lives here, in one place; every change
@@ -317,6 +318,20 @@ export function App() {
     where.kind === 'entrance' && where.id === 'situations' && view.selected !== null
       ? situationRunFor(view.selected)
       : null
+  /*
+    AND THE AGENT THE ADDRESS NAMES, WHERE IT NAMES ONE THAT RUNS ALONE.
+
+    The same move at the other entrance, and deliberately the same shape: a run
+    of one agent is a chain of one, drawn by the shell that draws the eight and
+    the fifteen. `soloRunFor` answers null for an agent that has no run of its
+    own — the sourcing impact agent — and for an id nothing declares, so both
+    `#/agents?sel=impact-of-sourcing-change` and `#/agents?sel=nonsense` land on
+    the list rather than on a stack trace.
+  */
+  const openSoloRun =
+    where.kind === 'entrance' && where.id === 'agents' && view.selected !== null
+      ? soloRunFor(view.selected)
+      : null
 
   /*
     Which block decides which kind of selection means anything. Two blocks have
@@ -474,6 +489,17 @@ export function App() {
                 ) : (
                   <SituationsView view={view} onChange={change} />
                 )
+              ) : /*
+                  ONE OF THE TWELVE, RUNNING ALONE, OR THE LIST OF THEM.
+
+                  Eleven of the twelve open a run of their own; the twelfth says
+                  on the list why it does not. Which of the two happens here is
+                  decided only by whether the address names an agent with a
+                  declaration behind it — nothing in this file, and nothing in
+                  the shell, knows which agent that is.
+                */
+              openSoloRun !== null ? (
+                <ActionShell key={openSoloRun.id} action={openSoloRun} view={view} onChange={change} />
               ) : (
                 <AgentsView view={view} onChange={change} />
               )

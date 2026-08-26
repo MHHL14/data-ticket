@@ -3,8 +3,9 @@ import { join } from 'node:path'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { AgentsView } from './AgentsView'
-import { agents, agentsUnder, whatYouDoWith } from '../model/agents'
-import { actionsRunning, soloActionsFor } from '../model/actions'
+import { agents, agentsUnder, onlyInAChain, whatYouDoWith } from '../model/agents'
+import { soloActionsFor } from '../model/actions'
+import { opensARunOfItsOwn, soloRunFor } from '../solo'
 import { blocks } from '../model/blocks'
 import { DEFAULT_VIEW } from '../routes'
 
@@ -152,7 +153,7 @@ describe('AgentsView', () => {
     )
   })
 
-  test('every agent with actions of its own offers all of them, and nothing else does', () => {
+  test('every agent offers every run in which it is the whole of the work, and nothing else', () => {
     show()
 
     for (const agent of agents()) {
@@ -163,37 +164,97 @@ describe('AgentsView', () => {
           The ⓘ beside the name is not one of this row's offers. Every agent
           carries one wherever its name stands on a screen and it opens the
           panel that says what the agent needs and what it cannot do; this
-          claim is about which of the declared actions a row can start, so it
-          counts the controls in the column that starts them.
+          claim is about which pieces of work a row can start, so it counts the
+          controls in the column that starts them.
         */
         .filter((button) => button.closest('.agents__opens') !== null)
         .map((button) => button.textContent)
 
-      expect(offered).toEqual(soloActionsFor(agent.id).map((action) => action.button))
+      /*
+        Both kinds of door, in the order the row draws them: the actions of the
+        fifteen in which this agent is the whole of the work, and then its own
+        run where one is declared. Read off the declarations rather than written
+        here, so a row can never claim work the model does not hold.
+      */
+      const own = soloRunFor(agent.id)
+      expect(offered).toEqual([
+        ...soloActionsFor(agent.id).map((action) => action.button),
+        ...(own === null ? [] : [own.button]),
+      ])
     }
   })
 
   /**
-   * A ROW THAT GOES NOWHERE SAYS SO, AND SAYS WHICH KIND OF NOWHERE.
+   * A RUN OF ITS OWN OPENS AT THIS ENTRANCE, UNDER THE AGENT'S OWN NAME.
    *
-   * Seven of the twelve are only ever run with other agents beside them; one is
-   * in no declared action at all. Those are different facts about the estate —
-   * the second is the capability whose blast radius waits on lineage work
-   * nobody selected — and a screen that drew them the same way would hide the
-   * second inside the first. Neither may be drawn as a control that does
-   * nothing: this environment's one unbreakable rule is that the screen and the
-   * thing pointing at it never disagree.
+   * The same shape the other entrance uses for a situation — the door stays
+   * where the list is and the selection names the thing — so that a run of one
+   * agent is forwardable as an address like everything else here. And the
+   * trigger is cleared with the rest: a `do=` carried across from a block would
+   * leave the URL naming an action inside an entrance that has none.
    */
-  test('a row with no action of its own says which kind of nothing it has', () => {
+  test('a row with a run of its own opens it here, naming the agent', async () => {
+    const { onChange, user } = show()
+    const own = soloRunFor('availability-readiness')!
+
+    await user.click(screen.getByRole('button', { name: own.button }))
+
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({ destination: 'agents', selected: own.id, do: undefined }),
+    )
+  })
+
+  /**
+   * A ROW THAT GOES NOWHERE SAYS WHY, IN THAT AGENT'S OWN WORDS.
+   *
+   * One row does, and only one. It said *only alongside other agents* while
+   * eight of the twelve went nowhere, which was a shrug — true of most of the
+   * list, identical on seven rows, and actionable for nobody. What stands there
+   * now is the reason this particular agent has none, which a reader can do
+   * something with: it is not that nothing has been built here, it is that the
+   * thing that would answer its question was not selected.
+   *
+   * Neither may ever be drawn as a control that does nothing. This
+   * environment's one unbreakable rule is that the screen and the thing
+   * pointing at it never disagree.
+   */
+  test('the row that opens nothing says why, and no other row says anything there', () => {
     show()
 
     for (const agent of agents()) {
-      if (soloActionsFor(agent.id).length > 0) continue
+      const why = onlyInAChain(agent.id)
 
-      const said = screen.getByTestId(`nowhere-${agent.id}`)
-      expect(said.textContent).toBe(
-        actionsRunning(agent.id).length > 0 ? 'only alongside other agents' : 'no action runs it',
+      if (why === null) {
+        expect(screen.queryByTestId(`nowhere-${agent.id}`)).toBeNull()
+        continue
+      }
+
+      expect(screen.getByTestId(`nowhere-${agent.id}`).textContent).toBe(why)
+      /* And it is not a control: a row that looked pressable and did nothing is the one thing this screen may not draw. */
+      const row = screen.getByText(agent.name).closest('li') as HTMLElement
+      expect(within(row).queryAllByRole('button').filter((button) => button.closest('.agents__opens') !== null)).toEqual(
+        [],
       )
+    }
+  })
+
+  /**
+   * AND THE REASON IS NOT A LINE THAT WOULD FIT ANY OF THE TWELVE.
+   *
+   * The failure this replaces is not a missing sentence, it is a sentence that
+   * says nothing — so what is asked is that the words on the screen are about
+   * this agent's own boundary rather than about the shape of the list.
+   */
+  test('the reason on that row is about that agent rather than about the list', () => {
+    show()
+
+    for (const agent of agents()) {
+      const why = onlyInAChain(agent.id)
+      if (why === null) continue
+
+      const said = screen.getByTestId(`nowhere-${agent.id}`).textContent ?? ''
+      expect(said).not.toMatch(/only alongside other agents|no action runs it|not built/i)
+      expect(said.length).toBeGreaterThan('only alongside other agents'.length)
     }
   })
 
@@ -201,8 +262,21 @@ describe('AgentsView', () => {
   test('the note counts the rows that open, rather than asserting a figure', () => {
     show()
 
-    const opening = agents().filter((agent) => soloActionsFor(agent.id).length > 0).length
-    expect(screen.getByTestId('how-many-open').textContent).toBe(`${opening} of the ${agents().length} open an action of their own.`)
+    const opening = agents().filter((agent) => opensARunOfItsOwn(agent.id)).length
+    expect(screen.getByTestId('how-many-open').textContent).toBe(
+      `${opening} of the ${agents().length} open a run of their own.`,
+    )
+
+    /*
+      And it is a count of the doors actually drawn, not of the declarations
+      beside it. Every row that opens something is one of the rows the figure is
+      about, so the two are compared against each other rather than each against
+      the model.
+    */
+    const drawn = screen
+      .getAllByTestId('agent')
+      .filter((row) => within(row).queryAllByRole('button').some((button) => button.closest('.agents__opens') !== null))
+    expect(drawn).toHaveLength(opening)
   })
 
   /**

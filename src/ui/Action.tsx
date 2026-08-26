@@ -723,7 +723,35 @@ export function Action({
                     )}
                   </>
                 ) : (
-                  <OutcomeTable
+                  <>
+                    {/*
+                      AND THE ONE AGENT'S COUNTED SENTENCE, WHERE THERE IS ONLY
+                      ONE AGENT.
+
+                      A chain of several says what each of its agents found in
+                      the table itself, above the rows, with the name of the
+                      agent in front of each line — see `OutcomeTable`, which
+                      draws that list only where there is more than one name to
+                      attribute anything to. At one agent it draws nothing, and
+                      the reasoning is sound about the *name*: an attribution
+                      over the only agent on the screen repeats the only name
+                      there is.
+
+                      It is not sound about the sentence. That line is the
+                      summary of the whole answer, counted off the same rows the
+                      table draws, and on a run of one agent it is the only
+                      sentence between the question and a table of rows. So it
+                      is drawn here instead, in the same place and the same
+                      shape the fifteen actions draw theirs, and the count
+                      decides it — nothing here knows which run it is drawing.
+                    */}
+                    {declaration.agents.length === 1 &&
+                      outcome[declaration.agents[0]!.capabilityId]?.headline !== undefined && (
+                        <p className="action__headline" data-testid={`result-says-${action.id}`}>
+                          {outcome[declaration.agents[0]!.capabilityId]!.headline}
+                        </p>
+                      )}
+                    <OutcomeTable
                     id={action.id}
                     /*
                       The same list the file and the workbook walk, with the name
@@ -743,7 +771,8 @@ export function Action({
                     bulk={declaration.bulk}
                     label={action.button}
                     period={period}
-                  />
+                    />
+                  </>
                 )}
               </section>
             )}
