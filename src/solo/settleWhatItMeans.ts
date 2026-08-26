@@ -225,7 +225,19 @@ export const settleWhatItMeans: Runnable = {
                 readers.size === 0 ? 'nobody asks for it' : `${readers.size}`,
               ],
               standing: entry.conflict !== null ? 'conflict' : undefined,
-              proposal: entry.bound ? null : estate.proposalById(`term-approval:${entry.term.id}`, period),
+              /*
+                THE ONE ROAD A TERM APPROVAL COMES DOWN, AND NO SECOND TEST OF
+                WHETHER IT IS ON OFFER.
+
+                This read `bound ? null : proposalById(…)`, which is the same
+                question asked twice: `proposalById` already answers null for a
+                term approved as at the period, through the same `approvedAsAt`
+                and the same overlay this row reads two lines above. Two
+                expressions of one condition is how the day comes when one of
+                them moves — an approval taken in this session, say — and the
+                other goes on saying otherwise.
+              */
+              proposal: estate.proposalById(`term-approval:${entry.term.id}`, period),
               notes,
             }
           })

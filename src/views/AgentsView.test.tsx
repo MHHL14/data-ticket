@@ -262,21 +262,28 @@ describe('AgentsView', () => {
   test('the note counts the rows that open, rather than asserting a figure', () => {
     show()
 
-    const opening = agents().filter((agent) => opensARunOfItsOwn(agent.id)).length
-    expect(screen.getByTestId('how-many-open').textContent).toBe(
-      `${opening} of the ${agents().length} open a run of their own.`,
+    /*
+      BOTH FIGURES ARE COUNTED OFF THE ROWS UNDERNEATH THEM, NOT OFF THE MODEL
+      BESIDE THEM.
+
+      A literal that happens to be right today is indistinguishable from a count
+      when it is compared against the same model the screen read — twelve
+      against twelve passes either way. So the sentence is read against what is
+      actually drawn: how many rows there are, and how many of them offer
+      anything. That is the disagreement the note exists to be incapable of.
+    */
+    const rows = screen.getAllByTestId('agent')
+    const opening = rows.filter((row) =>
+      within(row)
+        .queryAllByRole('button')
+        .some((button) => button.closest('.agents__opens') !== null),
     )
 
-    /*
-      And it is a count of the doors actually drawn, not of the declarations
-      beside it. Every row that opens something is one of the rows the figure is
-      about, so the two are compared against each other rather than each against
-      the model.
-    */
-    const drawn = screen
-      .getAllByTestId('agent')
-      .filter((row) => within(row).queryAllByRole('button').some((button) => button.closest('.agents__opens') !== null))
-    expect(drawn).toHaveLength(opening)
+    expect(screen.getByTestId('how-many-open').textContent).toBe(
+      `${opening.length} of the ${rows.length} open a run of their own.`,
+    )
+    /* And the model agrees with the screen, which is the other direction of the same claim. */
+    expect(opening).toHaveLength(agents().filter((agent) => opensARunOfItsOwn(agent.id)).length)
   })
 
   /**

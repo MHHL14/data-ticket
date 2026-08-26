@@ -650,6 +650,26 @@ describe('everywhere the same, without exception', () => {
   })
 
   /**
+   * AND THE TWO ENTRANCES' OWN SCREENS WERE ALL OPENED, WHICH THE ARITHMETIC
+   * ABOVE DELIBERATELY DOES NOT SAY.
+   *
+   * That count is a floor with slack in it — the walk visits more addresses
+   * than the model declares, because a chain anchored on a node and a report
+   * chosen inside Run are addresses no declaration enumerates — so dropping a
+   * whole group of routes out of the enumeration leaves it comfortably
+   * satisfied. It was satisfied with the eight situations gone, and it was
+   * satisfied with the eleven runs an agent can be given on its own gone. Both
+   * are the screens where an agent's name stands on its own most often, so
+   * their membership is asked for by name.
+   */
+  test('the walk opens every situation, and every run an agent can be given on its own', () => {
+    const opened = [...walk.hashes]
+
+    for (const situation of situations) expect(opened).toContain(`#/situations?sel=${situation.id}`)
+    for (const run of SOLO_RUNS) expect(opened).toContain(`#/agents?sel=${run.id}`)
+  })
+
+  /**
    * AND EVERY ROUTE THAT CLAIMED TO REACH SOMETHING REACHED IT.
    *
    * The eighteen routes that carry a subject or drive a click are the ones that

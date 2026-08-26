@@ -453,6 +453,14 @@ const A_WHOLE_ROW: Declared = {
 
           return {
             found: `${rows.length} asked for`,
+            /*
+              A counted line of its own, so that where this chain says what its
+              first agent found — inside the joined table, with the agent's name
+              in front of it — is something a test can be about. Without one the
+              claim that a chain of several says nothing *above* its table was
+              true of a chain with nothing to say anywhere.
+            */
+            headline: `${rows.length} of them were asked for by this demand.`,
             rows,
             hands: handedOn(
               'data',
@@ -1899,7 +1907,9 @@ describe('a run with one agent in it', () => {
     await user.type(screen.getByLabelText('How many data'), '3')
     await user.click(screen.getByRole('button', { name: A_WHOLE_ROW.button }))
 
-    await screen.findByTestId('result-chain-made-up-whole-row')
+    const table = await screen.findByTestId('result-chain-made-up-whole-row')
     expect(screen.queryByTestId('result-says-made-up-whole-row')).toBeNull()
+    /* And it is not lost either: it is inside the table, attributed, where a chain of several says it. */
+    expect(table).toHaveTextContent('3 of them were asked for by this demand.')
   })
 })
