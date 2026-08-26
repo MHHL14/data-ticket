@@ -7,6 +7,8 @@ import { declaredTouchpoints } from '../touchpointDeclarations'
 import { SessionProvider } from '../../ui/SessionContext'
 import { DEFAULT_VIEW, type ViewState } from '../../routes'
 import { capabilities, capabilityById } from '../../model/capabilities'
+import { leadTimeFor } from '../../derive/leadTime'
+import { CURRENT_PERIOD } from '../../model/periods'
 
 /**
  * RUN IS SOMETHING YOU ACT IN, NOT A DASHBOARD.
@@ -88,6 +90,81 @@ describe('the four ways in', () => {
 
     expect(within(panel).getByTestId('run-delivered')).toHaveTextContent(/could not be delivered/i)
     expect(within(panel).getByTestId('run-because')).toBeInTheDocument()
+  })
+
+  /**
+   * A DEVIATION IS A RUN, AND THE SENTENCE HAS TO SAY SO.
+   *
+   * *96 checks stand over the data behind it, and 141 of them deviated* — a
+   * hundred and forty-one of ninety-six, printed under the report panel of the
+   * screen a reader opens to find out whether last month holds. Both figures
+   * were counted correctly: a check is written once and runs once per
+   * delivering entity per month, so the runs outnumber the checks by however
+   * many books there are. What was false was *of them*.
+   *
+   * The precondition is asserted rather than assumed, so that a record in which
+   * the runs no longer outnumber the checks fails here instead of quietly
+   * testing nothing.
+   */
+  test('a report’s deviations are counted as runs rather than as a part of the checks', async () => {
+    const user = userEvent.setup()
+    renderRun({ ...AT, path: 'report' })
+
+    await user.click(screen.getByRole('button', { name: /IFRS 9/ }))
+    const said = screen.getByTestId('run-report-checks').textContent ?? ''
+    const [, checks, deviated] = said.match(/(\d[\d,]*) checks stand over .*?(\d[\d,]*) of the runs behind them/) ?? []
+
+    expect(checks).toBeDefined()
+    expect(Number((deviated ?? '').replace(/,/g, ''))).toBeGreaterThan(Number((checks ?? '').replace(/,/g, '')))
+  })
+
+  /**
+   * AND THE SHARE IS THE SHARE OF WHAT IT STANDS BESIDE.
+   *
+   * *812 passed and 256 deviated — 76.0% of what ran* put the pass rate hard
+   * against the deviation count on both the period panel and the entity panel.
+   * 256 of 1,068 is 24%, so the line as printed told a risk reader that three
+   * quarters of the book had failed. The claim asked here is the relationship
+   * rather than the wording: whichever figure the percentage is printed beside
+   * is the figure it is a percentage of.
+   */
+  test.each([
+    ['the period', { ...AT }, 'run-checks-said', undefined],
+    ['an entity', { ...AT, path: 'entity' }, 'run-entity-said', /Clearing/],
+  ])('on %s, the share stands beside the count it is a share of', async (_which, at, testId, open) => {
+    const user = userEvent.setup()
+    renderRun(at as never)
+    if (open !== undefined) await user.click(screen.getByRole('button', { name: open }))
+
+    const said = screen.getByTestId(testId as string).textContent ?? ''
+    const [, ran, passed, share] = said.match(/(\d[\d,]*) checks ran[^—]*— (\d[\d,]*) passed, (\d+\.\d)% of what ran/) ?? []
+    const count = (figure: string | undefined) => Number((figure ?? '').replace(/,/g, ''))
+
+    expect(share).toBeDefined()
+    expect(Number(share)).toBeCloseTo((count(passed) / count(ran)) * 100, 1)
+  })
+
+  /**
+   * AND THE LEAD TIME NAMES THE CLOCK IT WAS MEASURED ON.
+   *
+   * *The close took 11 working days* stood two lines above *it published on
+   * day 16*, on a panel whose day numbers are working days after the close.
+   * Eleven and sixteen for one month, and no way for a reader to see that the
+   * eleven starts at the first delivery rather than at the close. The claim
+   * pinned here is the arithmetic that reconciles them: the span, the day it
+   * published and the day the first book landed are one statement, and the
+   * sentence has to be readable as one.
+   */
+  test('the lead time and the day it published are on one clock', () => {
+    renderRun()
+    const said = screen.getByTestId('run-lead').textContent ?? ''
+    const [, span, published] = said.match(/took (\d+) working days.*published on day (\d+)/) ?? []
+    const lead = leadTimeFor(AT.askedPeriod ?? CURRENT_PERIOD)!
+
+    expect(span).toBeDefined()
+    /* The span is not the day, and the sentence says which two moments it runs between. */
+    expect(Number(published) - Number(span)).toBe(lead.firstDeliveryDay)
+    expect(said).toMatch(/From the first delivery/)
   })
 
   test('from an entity: the pattern over the history, drawn rather than described', async () => {

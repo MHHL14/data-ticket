@@ -42,6 +42,43 @@ describe('Assurance', () => {
     expect(screen.getByTestId('assurance-summary')).toHaveTextContent(/nothing here for a check to read/i)
   })
 
+  /**
+   * A DEVIATION IS A RUN, AND A CHECK IS NOT A RUN.
+   *
+   * The plural sentence read *25 checks between them, of which 37 deviated
+   * this month* — thirty-seven of twenty-five, on a screen whose entire claim
+   * is that every figure on it was counted. Neither figure was wrong. A check
+   * is written once and runs once per delivering entity per month, so a book
+   * of twenty-five checks over six entities produces a hundred and fifty runs
+   * and can perfectly well deviate thirty-seven times. What was wrong was *of
+   * which*, which makes the second figure a part of the first.
+   *
+   * The singular branch three lines above had this right all along — *and 6 of
+   * the runs behind them deviated this month* — so this was one sentence out
+   * of step with its own neighbour, printed on every register drawer and every
+   * product drawer in the estate.
+   *
+   * The fixture is chosen for the property rather than the property picked to
+   * suit the fixture: the assertion above the sentence is that this really is
+   * a set where the runs outnumber the checks, so a later record in which they
+   * did not would fail here rather than quietly stop testing anything.
+   */
+  test('a month’s deviations are counted as runs rather than as a part of the checks', () => {
+    const carried = registrationsForSource('arrears-register', CURRENT_PERIOD).map(
+      (registration) => registration.attributeId,
+    )
+    const summary = assuranceOf(carried, CURRENT_PERIOD)
+
+    expect(summary.guarded).toBeGreaterThan(1)
+    expect(summary.deviations).toBeGreaterThan(summary.rules)
+
+    render(<Assurance attributeIds={carried} period={CURRENT_PERIOD} carries="this register is the record for" />)
+
+    expect(screen.getByTestId('assurance-summary')).toHaveTextContent(
+      `${summary.deviations} of the runs behind them deviated this month`,
+    )
+  })
+
   test('one attribute reads in the singular and counts its own checks', () => {
     render(<Assurance attributeIds={[ATTRIBUTE]} period={CURRENT_PERIOD} carries="this attribute is" />)
     const summary = assuranceOf([ATTRIBUTE], CURRENT_PERIOD)

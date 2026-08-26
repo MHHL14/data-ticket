@@ -75,8 +75,21 @@ export function Assurance({
             <strong>
               {summary.guarded} of the {summary.attributes} attributes {carries} carry a check
             </strong>{' '}
-            in force as at {periodLabel(period)} — {summary.rules} checks between them, of which{' '}
-            {summary.deviations === 0 ? 'none deviated' : `${summary.deviations} deviated`} this month.
+            in force as at {periodLabel(period)} — {summary.rules} checks between them, and{' '}
+            {/*
+              A RUN, NOT A PART OF THE CHECKS.
+
+              This said *of which N deviated*, and printed *25 checks between
+              them, of which 37 deviated* on every register drawer in the
+              estate. A check is written once and runs once per delivering
+              entity per month, so the runs outnumber the checks and the second
+              figure was never a part of the first. The singular branch above
+              had it right; this is now the same sentence.
+            */}
+            {summary.deviations === 0
+              ? 'none of the runs behind them deviated'
+              : `${summary.deviations} of the runs behind them deviated`}{' '}
+            this month.
           </>
         )}
       </p>

@@ -320,21 +320,45 @@ function FromThePeriod({ view, onOpen }: { view: ViewState; onOpen: (deviation: 
 
       <section className="change__panel" data-testid="run-checks">
         <h2 className="change__panel-title">What ran, and what it found</h2>
-        <p className="change__headline">
-          {month.quality.checked.toLocaleString('en-GB')} checks ran, {month.quality.passed.toLocaleString('en-GB')}{' '}
-          passed and {month.quality.deviated.toLocaleString('en-GB')} deviated — {percent(month.quality.passRate)} of
-          what ran. {month.quality.notRun} could not run at all.
+        {/*
+          THE SHARE SITS BESIDE THE FIGURE IT IS A SHARE OF.
+
+          This read *1,068 checks ran, 812 passed and 256 deviated — 76.0% of
+          what ran*, with the percentage hard against the deviation count. It
+          is the pass rate, and 256 of 1,068 is 24%; a risk reader scanning the
+          line saw three quarters of the book failing. Nothing was miscounted —
+          the clause was in the wrong place.
+        */}
+        <p className="change__headline" data-testid="run-checks-said">
+          {month.quality.checked.toLocaleString('en-GB')} checks ran —{' '}
+          {month.quality.passed.toLocaleString('en-GB')} passed, {percent(month.quality.passRate)} of what ran, and{' '}
+          {month.quality.deviated.toLocaleString('en-GB')} deviated. {month.quality.notRun} could not run at all.
         </p>
         <p className="change__lead">
           {month.standing.length} of those breaks were already there before this month. A check that has deviated every
           month for two years reads exactly like one that broke this morning on any screen showing only the current
           month, which is why they are counted apart.
         </p>
+        {/*
+          WHAT THE ELEVEN DAYS ARE ELEVEN DAYS OF.
+
+          It said *the close took 11 working days*, three lines under a table
+          whose own scale is *working days after the close, and the books shut
+          on day 15*, and two lines above *it published on day 16*. Eleven and
+          sixteen, on one panel, for one month. Nothing was miscounted:
+          `leadTimeFor` measures from the first delivery landing, not from the
+          close — waiting is first delivery to last, computing is last delivery
+          to last publish — and on this month the first book arrived on day
+          five. So the figure was right and the clock it was hung on was never
+          stated. It is now, in the same sentence, and the day the last product
+          published is what ties the two scales together.
+        */}
         {lead !== null && (
-          <p className="change__note">
-            The close took {lead.totalDays} working days: {lead.waitingDays} waiting for the last delivery and{' '}
-            {lead.computingDays} building once everything had arrived. It published on day {lead.lastPublishedDay}, which
-            is {lead.withinClose ? 'inside' : 'past'} the day the books shut.
+          <p className="change__note" data-testid="run-lead">
+            From the first delivery to the last product published took {lead.totalDays} working days:{' '}
+            {lead.waitingDays} waiting for the last delivery and {lead.computingDays} building once everything had
+            arrived. It published on day {lead.lastPublishedDay}, which is {lead.withinClose ? 'inside' : 'past'} the
+            day the books shut.
           </p>
         )}
 
@@ -454,9 +478,20 @@ function FromAReport({
             ))}
           </tbody>
         </table>
-        <p className="change__note">
+        {/*
+          RUNS, NOT A PART OF THE CHECKS.
+
+          This read *96 checks stand over the data behind it, and 141 of them
+          deviated* — a subset larger than the set it was drawn from, on the
+          screen a reader goes to when they want to know whether last month
+          holds. Both figures were counted and both were right: a check is
+          written once and runs once per delivering entity per month, so the
+          runs outnumber the checks. It was *of them* that was wrong, and the
+          same sentence in `Assurance` was wrong in the same way.
+        */}
+        <p className="change__note" data-testid="run-report-checks">
           {run.checks} checks stand over the data behind it as at {periodLabel(period)}, and{' '}
-          {run.deviations.length} of them deviated.
+          {run.deviations.length} of the runs behind them deviated.
         </p>
       </section>
 
@@ -587,10 +622,12 @@ function FromAnEntity({
 
       <section className="change__panel">
         <h2 className="change__panel-title">And what its book failed on this month</h2>
-        <p className="change__note">
-          {run.quality.checked.toLocaleString('en-GB')} checks ran against this book in {periodLabel(period)} and{' '}
-          {run.quality.deviated.toLocaleString('en-GB')} deviated — {percent(run.quality.passRate)} of what ran. The
-          estate-wide figure is an average over six books in wildly different health, and is true of none of them.
+        {/* The same misplaced clause as on the period panel; see the comment there. */}
+        <p className="change__note" data-testid="run-entity-said">
+          {run.quality.checked.toLocaleString('en-GB')} checks ran against this book in {periodLabel(period)} —{' '}
+          {run.quality.passed.toLocaleString('en-GB')} passed, {percent(run.quality.passRate)} of what ran, and{' '}
+          {run.quality.deviated.toLocaleString('en-GB')} deviated. The estate-wide figure is an average over six books
+          in wildly different health, and is true of none of them.
         </p>
         {run.deviations.length > 0 && (
           <ul className="change__breaks">
