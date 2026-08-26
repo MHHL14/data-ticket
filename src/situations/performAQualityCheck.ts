@@ -173,7 +173,7 @@ export const performAQualityCheck: Runnable = {
   question: 'Did the data hold this month, and what fell?',
   button: 'Perform a data quality check',
   returns:
-    'what ran and what fell at that close, whether a rule already covers each break, and the chain behind every attribute that fell',
+    'what ran, what fell and what could not run at that close, whether a rule already covers each break, what leaving one open costs in capital, and the chain behind every attribute that fell',
 
   runs: chainRun({
     exportAs: 'quality-check',

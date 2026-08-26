@@ -61,7 +61,7 @@ export const reconcileTwoReports: Runnable = {
   question: 'These two ought to agree. Can I explain, line by line, why they do not?',
   button: 'Reconcile two data sets or reports',
   returns:
-    'every term the two share, the ones they read differently, where in the chain they part company, and what would have to be settled to close each difference',
+    'a bridge for every term the two share — what they differ by, what each cause you expected is worth, and what is left over that nothing names',
 
   runs: chainRun({
     exportAs: 'reconciliation',
@@ -555,10 +555,10 @@ function reportOptions(): FieldOption[] {
  * to a cause and *netting* on its own is a word rather than a question.
  *
  * **Only three of them carry a line, and the line is the point.** Every one of
- * the twenty had its sentence under it, and seventeen of those ended *nothing
- * here can size it* — seventeen repetitions of one fact, which is what makes
- * repetition look like content and what turned a question into six hundred
- * pixels of chips. What is left underneath is the three the registers actually
+ * the twenty had its sentence under it, and seventeen of those ended by saying
+ * the registers could not size it — seventeen repetitions of one fact, which
+ * is what makes repetition look like content and what turned a question into
+ * six hundred pixels of chips. What is left underneath is the three the registers actually
  * reach, saying so; the other seventeen are this trade's own vocabulary and
  * read correctly with nothing under them. A reader sees three marked chips and
  * knows before choosing which of their expectations will come back with a
