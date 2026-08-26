@@ -3,6 +3,7 @@ import { chainRun } from '../model/chain'
 import { attributeById, findAttribute } from '../model/attributes'
 import { periodLabel } from '../model/periods'
 import { attributeOptions, historyOptions, LAST_PERIOD, listOf, longerThanTheRecord, many, one } from '../actions/shared'
+import { settledOn } from '../actions/exploreActions'
 import { population } from '../situations/shared'
 import { knownByOne } from './shared'
 
@@ -124,35 +125,33 @@ export const checkWhatWeCanGet: Runnable = {
             const arrives = would === 'usable'
 
             /*
-              THE HISTORY FLOOR IS ONLY ASKED ABOUT WHERE THE DATUM ARRIVES.
+              THE HISTORY FLOOR IS ONLY ASKED ABOUT WHERE THE DATUM ARRIVES, AND
+              IT IS MEASURED OVER EVERY BOOK IN THE PERIMETER.
 
               Measuring the depth of a series with nothing in it reads on screen
               as *it arrives, and not for long enough* over a datum at nought per
               cent. The floor answers the second question, and the second
               question only exists once the first has been answered yes.
 
-              And what `historyMonths` measures is worth being exact about: it is
-              how long **this entity** has been delivering into the record at
+              And *every book* is where this run parts company with the chain
+              that asks the same agent the same thing. A chain sourcing a gap
+              reads the depth off the books the *degree* was settled on, because
+              what it is about to do with the answer is negotiate a delivery
+              agreement, and a book still onboarding is not somebody to
+              negotiate with. This question is about the history itself, over
+              the perimeter this bank consolidates — and the book that has been
+              live for nine months is precisely the one an answer of *forty-two
+              months* would hide. *We have it for four of the six, one of which
+              only since last year* is the finding this run exists to produce,
+              so the shallow book is counted rather than set aside, and the note
+              beside the row says why it is shallow.
+
+              What `historyMonths` measures is worth being exact about too: it
+              is how long **this entity** has been delivering into the record at
               all, not how long this datum has been arriving from it. The estate
               holds no per-attribute start date, so what can honestly be said is
               that a book is too new to answer for a series this long — which is
               a fact about the perimeter and is said as one.
-            */
-            /*
-              AND IT IS MEASURED OVER EVERY BOOK IN THE PERIMETER, INCLUDING THE
-              ONES INSIDE THEIR FIRST YEAR — WHICH IS WHERE THIS RUN PARTS
-              COMPANY WITH THE CHAIN THAT ASKS THE SAME AGENT THE SAME THING.
-
-              A chain sourcing a gap reads the depth off the books the *degree*
-              was settled on, because what it is about to do with the answer is
-              negotiate a delivery agreement, and a book still onboarding is not
-              somebody to negotiate with. This question is about the history
-              itself, over the perimeter this bank consolidates — and the book
-              that has been live for nine months is precisely the one an answer
-              of *forty-two months* would hide. *We have it for four of the six,
-              one of which only since last year* is the finding this run exists
-              to produce, so the shallow book is counted rather than set aside,
-              and the note beside the row says why it is shallow.
             */
             const books = [...basis.judged, ...basis.onboarding]
             const short = arrives ? books.filter((entity) => entity.historyMonths < needsMonths) : []
@@ -213,7 +212,7 @@ export const checkWhatWeCanGet: Runnable = {
               notes.push({
                 tone: 'warn',
                 says: 'The answer is about meaning or sourcing rather than about coverage.',
-                detail: REASON[entry.basis.reason] ?? 'Nothing the record holds decides it either way.',
+                detail: `Settled on ${settledOn[entry.basis.reason] ?? 'nothing the record holds'}.`,
               })
             }
 
@@ -305,15 +304,4 @@ function shortSays(
   return `${entity.entityName} has been delivering into this record for ${entity.historyMonths} months, against the ${needsMonths} you asked for${
     migrating ? ' — it is inside its first year, so its coverage figure is a migration figure too' : ''
   }`
-}
-
-/** Why the degree came out where it did, in words rather than as its own identifier. */
-const REASON: Record<string, string> = {
-  'no-term': 'No lexicon term names it at all, so there is nothing for coverage to be coverage of.',
-  'term-not-yet-requested': 'Nobody had asked for the term yet as at this close.',
-  'awaiting-approval': 'The term is still sitting on somebody’s desk, so the bank is not bound by any wording for it.',
-  conflict: 'Consumers read the agreed definition differently anyway, which is a question about meaning rather than supply.',
-  'not-sourced': 'No register is registered for it, so nothing is supposed to be delivering it.',
-  'nothing-delivered': 'No book delivers it meaningfully as at this close.',
-  'weakest-entity': 'The weakest book in scope decided it, because a report covering all of them covers that one too.',
 }

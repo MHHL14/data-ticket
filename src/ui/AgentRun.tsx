@@ -107,8 +107,8 @@ export function AgentRun({
 
                 The heading was written for a chain of four and read *1 agent
                 worked on this, in turn* over every action with a single agent
-                in it — including all eleven of the runs the agent list opens,
-                each of which is a chain of one. Decided on the count, which the
+                in it — which is every one of the runs the agent list opens, and
+                four of the fifteen besides. Decided on the count, which the
                 shell already has, and not on which action it is drawing.
               */
               `${agents.length} ${agents.length === 1 ? 'agent worked on this' : 'agents worked on this, in turn'}`

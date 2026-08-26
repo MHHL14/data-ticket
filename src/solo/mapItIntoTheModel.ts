@@ -42,7 +42,13 @@ export const mapItIntoTheModel: Runnable = {
     'the product each datum would land in, the registers feeding that product and the consumer data sets that would be rebuilt with it — with a draft mapping where nothing publishes it yet',
 
   runs: chainRun({
-    exportAs: 'proposed-mapping',
+    /*
+      Its own name, and not the Change action's. That action proposes a mapping
+      for one datum and this one reads a list of them; two files called
+      `proposed-mapping` in a downloads folder is the reader working out which
+      question each of them answered.
+    */
+    exportAs: 'where-these-would-land',
 
     asks: [
       {
@@ -71,16 +77,17 @@ export const mapItIntoTheModel: Runnable = {
     about: { column: 'Datum', name: (id) => attributeById(id).name },
 
     /*
-      WHAT MAKES A ROW NEED NOBODY.
+      AND NO SENTENCE ABOUT THE ROWS THAT NEED NOBODY, BECAUSE THERE ARE NONE.
 
-      A datum with a register of record behind it and a chain out of that
-      register already running into a product: the draft is where to put it, and
-      there is nothing else outstanding. The two things that take a row out of
-      the sweep are on the row itself — a chain that cannot be read end to end,
-      and a datum no lexicon term names — because each of them is a reason a
-      modeller would want to look before accepting.
+      One stood here, and it was a caption over nothing. Every mapping this
+      agent proposes is proposed *because* something is wrong — nothing
+      publishes the datum yet, or the chain that does cannot be read end to end
+      — and each of those is a warning on the row that takes it out of the sweep
+      before the count is taken. Run over the whole estate, not one of two
+      hundred rows qualifies. That is the agent working: a mapping with nothing
+      to say about it is a mapping that already exists and needs nobody, and it
+      carries no proposal for a click to settle.
     */
-    bulk: 'have a register of record behind them and a chain out of it already running into a product',
 
     agents: [
       {

@@ -5,6 +5,8 @@ import { periodLabel, recordDateLabel } from '../model/periods'
 import { measuredOnAnAccountingFramework, terms, termById } from '../model/terms'
 import { useCaseById } from '../model/useCases'
 import { LAST_PERIOD, listOf, many, termOptions } from '../actions/shared'
+import { bankProfileField } from '../model/bankProfile'
+import { labelOf } from '../model/fields'
 import { chosen } from '../situations/shared'
 import { knownByOne } from './shared'
 
@@ -173,7 +175,14 @@ export const settleWhatItMeans: Runnable = {
             if (entry.conflict !== null) {
               notes.push({
                 tone: 'conflict',
-                says: `${entry.conflict.deviations.length} of the ${entry.conflict.useCaseIds.length} consumers asking for ${entry.term.name.toLowerCase()} read it their own way, and have since ${periodLabel(entry.conflict.since)}.`,
+                /*
+                  Counted through the same set the cell beside it counts. The
+                  conflict carries its own list of readers, and reading the note
+                  off that one and the cell off this one is two expressions of
+                  *who asks for this term* two inches apart — which is the one
+                  disagreement this environment cannot afford on its own screen.
+                */
+                says: `${entry.conflict.deviations.length} of the ${readers.size} consumers asking for ${entry.term.name.toLowerCase()} read it their own way, and have since ${periodLabel(entry.conflict.since)}.`,
                 detail:
                   'Which reading holds is the two consumers’ decision and the definition owner’s. It may also be that both are legitimate and have to be named apart — a term read two ways under one name is what stops two reports reconciling, and renaming one of them is a valid ending.',
                 list: entry.conflict.deviations.map((deviation) => ({
@@ -197,7 +206,7 @@ export const settleWhatItMeans: Runnable = {
               notes.push({
                 tone: 'plain',
                 says: `Measured on the accounting framework you registered.`,
-                detail: `Read against ${frameworkSays(framework)}. The same wording measured on another basis selects a different population, which is why this is one of the facts no supervisory package can contain.`,
+                detail: `Read against ${labelOf(bankProfileField('accounting-framework'), framework)}. The same wording measured on another basis selects a different population, which is why this is one of the facts no supervisory package can contain.`,
               })
             }
 
@@ -224,7 +233,20 @@ export const settleWhatItMeans: Runnable = {
                   : entry.carriedBy.map((attribute) => attribute.name).join(' · '),
                 readers.size === 0 ? 'nobody asks for it' : `${readers.size}`,
               ],
-              standing: entry.conflict !== null ? 'conflict' : undefined,
+              /*
+                AND A TERM THE BANK WAS BOUND BY NOTHING FOR IS NOT A CLEAN ROW.
+
+                Anything reported under that name at that close was reported
+                under a meaning nobody was bound by, which is a finding rather
+                than an absence of one — and *no citation* is what this table
+                calls a row resting on nobody's words. Left to derive, a term
+                with no wording and nothing on offer to approve came back
+                reading *Ready*.
+              */
+              standing:
+                entry.conflict !== null ? 'conflict'
+                : entry.wording === null ? 'uncited'
+                : undefined,
               /*
                 THE ONE ROAD A TERM APPROVAL COMES DOWN, AND NO SECOND TEST OF
                 WHETHER IT IS ON OFFER.
@@ -242,9 +264,21 @@ export const settleWhatItMeans: Runnable = {
             }
           })
 
+          /*
+            THREE COUNTS THAT OVERLAP, SO NONE OF THEM IS THE OTHERS SUBTRACTED
+            AWAY.
+
+            A term can be read two ways *and* still be sitting on somebody's
+            desk — the readings depart from a wording nobody has agreed, which
+            is the worst of the three states and not a fourth one. Counted as
+            `read.length - disputed - unbound` the clean figure double-subtracts
+            it, and on a set where every term is both it goes negative. Each of
+            the three is therefore counted for itself, and the clean one is the
+            positive statement rather than the leftovers.
+          */
           const disputed = read.filter((entry) => entry.conflict !== null).length
           const unbound = read.filter((entry) => !entry.bound).length
-          const clean = read.length - disputed - unbound
+          const clean = read.filter((entry) => entry.conflict === null && entry.bound).length
 
           return {
             found:
@@ -264,23 +298,11 @@ export const settleWhatItMeans: Runnable = {
                     unbound === 0 ? null : `${unbound} ${unbound === 1 ? 'has' : 'have'} no wording the bank is bound by`,
                   ])}.`,
             /* Drawn whether or not a row reached it: on this block, none is an answer worth seeing. */
-            tabs: ['conflict'],
+            tabs: ['conflict', 'uncited'],
             rows,
           }
         },
       },
     ],
   }),
-}
-
-/** The registered framework in the words the field offers it in, rather than as its own identifier. */
-function frameworkSays(framework: string): string {
-  return (
-    {
-      'ifrs-endorsed': 'IFRS as endorsed for use here',
-      'ifrs-issued': 'IFRS as issued',
-      'ngaap-banking': 'national GAAP under the banking regime',
-      'ngaap-general': 'national GAAP under the general regime',
-    }[framework] ?? framework
-  )
 }

@@ -237,7 +237,7 @@ export const draftTheQualityChecks: Runnable = {
                       : `${drafted} ${drafted === 1 ? 'check follows' : 'checks follow'} from what the record says about ${wanted.length === 1 ? 'this datum' : `these ${wanted.length} data`} as at ${periodLabel(period)}`,
                     covered === 0 || drafted === 0
                       ? null
-                      : `${covered} of them ${covered === 1 ? 'needs' : 'need'} nothing new`,
+                      : `${covered} of the ${wanted.length} ${covered === 1 ? 'needs' : 'need'} nothing new`,
                   ])}.${
                     drafted === 0
                       ? ''

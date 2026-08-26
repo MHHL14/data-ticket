@@ -72,14 +72,20 @@ export const findWhereItOriginates: Runnable = {
     about: { column: 'Datum', name: (id) => attributeById(id).name },
 
     /*
-      WHAT MAKES A ROW NEED NOBODY, IN THIS RUN'S OWN TERMS.
+      AND NO SENTENCE ABOUT THE ROWS THAT NEED NOBODY, BECAUSE THERE ARE NONE.
 
-      A datum with exactly one register claiming it and a draft registration
-      waiting is a row where the only thing outstanding is the acceptance. A
-      contested one is not — its note says two chains lead back to two origins —
-      and `needsNobodyOn` takes it out of the sweep before the count is taken.
+      One stood here — *have one register claiming them and nothing
+      contradicting it* — and it was a caption over nothing. The only thing this
+      agent proposes is a registration for a datum whose claim is contested, and
+      a contested row carries the contest as a conflict, which takes it out of
+      the sweep before the count is ever taken. Run over the whole estate, not
+      one of two hundred rows qualifies. A criterion true of nothing is worse
+      than no criterion: it reads as a claim about work somebody could take in
+      one click, over a table where there is none. `solo.test.ts` runs every
+      declared criterion over a question generous enough to reach it, so the day
+      this agent proposes something uncontested the absence fails rather than
+      the sentence lying.
     */
-    bulk: 'have one register claiming them and nothing contradicting it',
 
     agents: [
       {
@@ -101,17 +107,30 @@ export const findWhereItOriginates: Runnable = {
         emptyBecause: 'No datum was named, so there is no registration to read.',
 
         answers: ({ answers, estate, period }): AgentAnswer => {
-          const wanted = many(answers, 'attributes').filter((id) => findAttribute(id) !== null)
+          /*
+            Read once per datum, and the counts below read off the same list.
+            Asking the registrations three times for one answer is three chances
+            for the sentence over the table to stop agreeing with the rows in it.
+          */
+          const read = many(answers, 'attributes')
+            .filter((id) => findAttribute(id) !== null)
+            .map((attributeId) => ({ attributeId, golden: estate.goldenSourceAsAt(attributeId, period) }))
 
-          const rows: ResultRow[] = wanted.map((attributeId) => {
-            const golden = estate.goldenSourceAsAt(attributeId, period)
+          const rows: ResultRow[] = read.map(({ attributeId, golden }) => {
             const attribute = attributeById(attributeId)
             const notes: ResultNote[] = []
 
             if (golden.status === 'contested') {
               notes.push({
                 tone: 'conflict',
-                says: `Two registers both claim to be the record for ${attribute.name.toLowerCase()}.`,
+                /*
+                  Counted rather than written. It said *two registers*, which is
+                  what a contest is in this record today and is not what a
+                  contest is: `goldenSourceAsAt` calls anything with more than
+                  one authoritative claim contested, and the cell beside this
+                  note has always counted them.
+                */
+                says: `${golden.candidates.length} registers all claim to be the record for ${attribute.name.toLowerCase()}.`,
                 detail:
                   'Which one this report reads is a decision for a person, not something the environment can settle. What it can do is put the contradiction on the table inside a minute instead of inside a fortnight of asking around — and say that until somebody settles it, two chains lead back to two different origins for one figure.',
                 list: golden.candidates.map((candidate) => ({
@@ -120,10 +139,17 @@ export const findWhereItOriginates: Runnable = {
                 })),
               })
             } else if (golden.candidates[0] !== undefined) {
+              /*
+                The register on the row's own line and its claim one click away.
+                A note's line is drawn beside the row while the row is shut, and
+                what a register *claims* is a sentence — printed there it turned
+                a table of forty data into a page, which is the shape this table
+                exists to get away from.
+              */
               notes.push({
                 tone: 'plain',
-                says: `${golden.candidates[0].source.name} — ${golden.candidates[0].claim}`,
-                detail: `Registered as the record for it since ${recordDateLabel(golden.candidates[0].from)}.`,
+                says: `Registered as the record for it since ${recordDateLabel(golden.candidates[0].from)}.`,
+                detail: golden.candidates[0].claim,
               })
             }
 
@@ -152,7 +178,7 @@ export const findWhereItOriginates: Runnable = {
               about: attributeId,
               says:
                 golden.status === 'contested'
-                  ? `${attribute.name} — ${golden.candidates.map((candidate) => candidate.source.name).join(' and ')} both claim to be the record for it as at ${periodLabel(period)}.`
+                  ? `${attribute.name} — ${listOf(golden.candidates.map((candidate) => candidate.source.name))} all claim to be the record for it as at ${periodLabel(period)}.`
                   : golden.source === null
                     ? `${attribute.name} — no register is registered as the record for it as at ${periodLabel(period)}, so every chain behind it ends somewhere nobody assessed.`
                     : `${attribute.name} — ${golden.source.name} is the record for it as at ${periodLabel(period)}.`,
@@ -170,9 +196,9 @@ export const findWhereItOriginates: Runnable = {
             }
           })
 
-          const contested = wanted.filter((id) => estate.goldenSourceAsAt(id, period).status === 'contested').length
-          const unregistered = wanted.filter((id) => estate.goldenSourceAsAt(id, period).status === 'none').length
-          const settled = wanted.length - contested - unregistered
+          const contested = read.filter((entry) => entry.golden.status === 'contested').length
+          const unregistered = read.filter((entry) => entry.golden.status === 'none').length
+          const settled = read.length - contested - unregistered
 
           /*
             EVERY CLAUSE OF THIS COUNTS SOMETHING, OR IT IS NOT WRITTEN.
@@ -186,17 +212,17 @@ export const findWhereItOriginates: Runnable = {
             answer somebody actually wanted.
           */
           const clauses = listOf([
-            settled === 0 ? null : `${settled === wanted.length ? `all ${wanted.length}` : `${settled} of ${wanted.length}`} ${settled === 1 ? 'has' : 'have'} exactly one register claiming ${settled === 1 ? 'it' : 'them'}`,
-            contested === 0 ? null : `${contested} ${contested === 1 ? 'is' : 'are'} claimed by two`,
+            settled === 0 ? null : `${settled === read.length ? `all ${read.length}` : `${settled} of ${read.length}`} ${settled === 1 ? 'has' : 'have'} exactly one register claiming ${settled === 1 ? 'it' : 'them'}`,
+            contested === 0 ? null : `${contested} ${contested === 1 ? 'is' : 'are'} claimed by more than one`,
             unregistered === 0 ? null : `${unregistered} ${unregistered === 1 ? 'is' : 'are'} registered to nobody at all`,
           ])
 
           return {
             found:
-              wanted.length === 0
+              read.length === 0
                 ? 'no datum was named, so there is no registration to read'
                 : clauses,
-            headline: wanted.length === 0 ? undefined : `As at ${periodLabel(period)}, ${clauses}.`,
+            headline: read.length === 0 ? undefined : `As at ${periodLabel(period)}, ${clauses}.`,
             /* Drawn whether or not a row reached it: on this block, none is an answer worth seeing. */
             tabs: ['conflict', 'sourcing'],
             rows,

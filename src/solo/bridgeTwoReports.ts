@@ -1,6 +1,5 @@
 import type { Runnable } from '../model/actions'
 import { chainRun } from '../model/chain'
-import { termById } from '../model/terms'
 import { reconcileTwoReports, theBridge } from '../situations/reconcileTwoReports'
 import { knownByOne } from './shared'
 
@@ -62,7 +61,12 @@ export const bridgeTwoReports: Runnable = {
     */
     asks: reconcileTwoReports.runs.asks,
 
-    about: { column: 'Term', name: (id) => termById(id).name },
+    /*
+      And what one row of it is about, from the same declaration. It is one line
+      either way; two of them is one line that can come to disagree, on the join
+      key the whole table is built on.
+    */
+    about: reconcileTwoReports.runs.about,
 
     agents: [
       {

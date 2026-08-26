@@ -1,5 +1,4 @@
-import type { Runnable } from '../model/actions'
-import { soloActionsFor } from '../model/actions'
+import { soloActionsFor, type Runnable } from '../model/actions'
 import { bridgeTwoReports } from './bridgeTwoReports'
 import { checkWhatWeCanGet } from './checkWhatWeCanGet'
 import { draftTheQualityChecks } from './draftTheQualityChecks'
@@ -25,27 +24,44 @@ import { writeTheRequest } from './writeTheRequest'
  * about the rows that need nobody. Nothing in `ui/Action.tsx` learned that
  * these exist, which is the property this whole codebase is built on.
  *
- * **Eleven and not twelve, and the twelfth is the finding.** The sourcing
- * impact agent has no declaration here, because the forward walk that would
- * answer its question was put in front of the owners and not selected — see
- * `onlyInAChain` in `model/agents.ts`, which carries the reason the entrance
- * prints. Drawing a run to fill the gap would have been the environment
- * claiming a capability it has not been given.
+ * **Seven declarations, eleven agents that open a run, and the twelfth is the
+ * finding.** The three figures are different and each of them is worth being
+ * exact about.
  *
- * **Four of the eleven are not here either, and for the opposite reason.** The
- * lineage agent, the monitoring agent, the control framework and the agreement
- * agent are already the whole of the work in one of the fifteen declared
- * actions — twice over, in the lineage agent's case. A declaration here beside
- * those would be two doors onto one agent asking one question, so the entrance
- * offers the action that already exists. `soloRunsAndActions` is where the two
- * kinds of door are counted as one, so that no screen has to know which kind it
- * is offering.
+ * *Seven here.* Four of the twelve are already the whole of the work in one of
+ * the fifteen declared actions — the lineage agent twice over, and the
+ * monitoring agent, the control framework and the agreement agent once each. A
+ * declaration here beside those would be two doors onto one agent asking one
+ * question, so the entrance offers the action that already exists.
+ * `opensARunOfItsOwn` below is where the two kinds of door are counted as one,
+ * so that no screen has to know which kind it is offering.
+ *
+ * *And the twelfth opens nothing.* The sourcing impact agent has no declaration
+ * here, because the forward walk that would answer its question was put in
+ * front of the owners and not selected — see `onlyInAChain` in
+ * `model/agents.ts`, which carries the reason the entrance prints. Drawing a
+ * run to fill the gap would have been the environment claiming a capability it
+ * has not been given.
  *
  * **Kept apart from `model/agents.ts` on the rule the situations follow.** The
  * list of twelve is read by half the environment and must stay cheap to import;
  * a declaration pulls in the whole estate.
  */
-export const SOLO_RUNS: readonly Runnable[] = [checkWhatWeCanGet, findWhereItOriginates, draftTheQualityChecks, mapItIntoTheModel, bridgeTwoReports, settleWhatItMeans, writeTheRequest]
+/*
+  In the order the entrance draws them — requirements, sourcing, integration,
+  quality — rather than in the order they were written. A reader who has just
+  scanned the list of twelve and wants to see what one of the rows opens should
+  find these in the order they scanned.
+*/
+export const SOLO_RUNS: readonly Runnable[] = [
+  writeTheRequest,
+  settleWhatItMeans,
+  checkWhatWeCanGet,
+  findWhereItOriginates,
+  mapItIntoTheModel,
+  draftTheQualityChecks,
+  bridgeTwoReports,
+]
 
 /**
  * The declaration behind one agent's own run, or null.

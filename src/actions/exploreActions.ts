@@ -292,8 +292,8 @@ export const checkAvailability: ActionRun = {
 
     return {
       'availability-readiness': {
-        found: `${estate.availabilityLabel(basis.degree).toLowerCase()} — settled on ${REASON[basis.reason]}`,
-        headline: `${attribute.name} is “${estate.availabilityLabel(basis.degree)}” as the estate stands at ${periodLabel(CURRENT_PERIOD)}, settled on ${REASON[basis.reason]}${
+        found: `${estate.availabilityLabel(basis.degree).toLowerCase()} — settled on ${settledOn[basis.reason]}`,
+        headline: `${attribute.name} is “${estate.availabilityLabel(basis.degree)}” as the estate stands at ${periodLabel(CURRENT_PERIOD)}, settled on ${settledOn[basis.reason]}${
           term === null ? ', and no lexicon term names it at all' : `, under the lexicon term ${term.name.toLowerCase()}`
         }.`,
         rows:
@@ -308,7 +308,7 @@ export const checkAvailability: ActionRun = {
                     {
                       tone: 'warn',
                       says: 'The answer is about meaning or sourcing rather than about coverage.',
-                      detail: REASON[basis.reason],
+                      detail: settledOn[basis.reason],
                     },
                   ],
                 },
@@ -355,8 +355,22 @@ export const checkAvailability: ActionRun = {
   exportAs: 'availability',
 }
 
-/** Why the degree came out where it did, in words rather than as its own identifier. */
-const REASON: Record<string, string> = {
+/**
+ * WHY THE DEGREE CAME OUT WHERE IT DID, IN WORDS RATHER THAN AS ITS OWN
+ * IDENTIFIER — AND EXPORTED, BECAUSE A SECOND COPY WOULD BE A SECOND ANSWER.
+ *
+ * A fragment rather than a sentence, because both readers of it put it after
+ * *settled on*. The run of its own the agent list opens asks the same agent the
+ * same question over a list rather than over one datum, and a wording of its
+ * own there would be two sentences about what `not-sourced` means, on two
+ * screens, drifting apart from the first time one of them is edited.
+ *
+ * `AttributeDrawer` writes a third and much longer account of the same reason,
+ * with the figures the basis carries in it. That one is a deliberate third
+ * register rather than a third copy — it is the paragraph a reader gets having
+ * stopped at one element — and it predates both of these.
+ */
+export const settledOn: Record<string, string> = {
   'no-term': 'the fact that no lexicon term names it at all',
   'term-not-yet-requested': 'the fact that nobody had asked for the term yet',
   'awaiting-approval': 'the term still sitting on somebody’s desk',

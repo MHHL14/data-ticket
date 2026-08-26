@@ -9,7 +9,15 @@ import { measuredOnAnAccountingFramework, terms } from '../model/terms'
 import { entities } from '../model/entities'
 import { library } from '../model/policyLibrary'
 import { capabilityById } from '../model/capabilities'
-import { ACTIONS, bulkFaults, soloActionsFor, type ActionOutcome, type Runnable } from '../model/actions'
+import {
+  ACTIONS,
+  bulkFaults,
+  needsNobodyOn,
+  soloActionsFor,
+  wholeRows,
+  type ActionOutcome,
+  type Runnable,
+} from '../model/actions'
 import { SOLO_RUNS, soloRunFor, opensARunOfItsOwn } from './index'
 import { situationRunFor } from '../situations'
 
@@ -42,7 +50,13 @@ const SOME_DATA = [
   ...attributes.filter((attribute) => !attribute.cde).slice(0, 1),
 ].map((attribute) => attribute.id)
 
-/** Two consumers of this estate that genuinely share terms, so the bridge has something to bridge. */
+/**
+ * Two consumers of this estate that genuinely share terms, so the bridge has
+ * something to bridge. Named rather than derived — *which two reports disagree
+ * interestingly* is not something a filter answers — and held honest by the
+ * sweep below, which asks every run for rows and gets none out of a pair that
+ * does not resolve.
+ */
 const TWO_REPORTS = ['corep-credit', 'anacredit']
 
 /**
@@ -56,8 +70,8 @@ const SOME_TERMS = [
   ...terms.filter((term) => !measuredOnAnAccountingFramework(term)).slice(0, 3),
 ].map((term) => term.id)
 
-/** And one article out of the library, so the intake has a clause to cite rather than only a description. */
-const SOME_ARTICLES = library.flatMap((document) => document.articles).map((article) => article.id)
+/** Every article the library holds, so that the intake has clauses to cite rather than only a description. */
+const EVERY_ARTICLE = library.flatMap((document) => document.articles).map((article) => article.id)
 
 /**
  * WHAT EACH RUN IS ASKED, AND WHY IT IS WRITTEN OUT RATHER THAN GENERATED.
@@ -79,7 +93,7 @@ const SUPPLIED: Record<string, Record<string, string | string[]>> = {
     cadence: 'Monthly',
     granularity: 'Portfolio',
     wording: 'A monthly view of default status and days past due across the book.',
-    basis: [SOME_ARTICLES[0] ?? ''],
+    basis: [EVERY_ARTICLE[0] ?? ''],
     entities: entities.slice(0, 2).map((entity) => entity.id),
   },
   'golden-source': { attributes: SOME_DATA },
@@ -257,6 +271,33 @@ describe('a run of its own is a chain of one', () => {
   })
 })
 
+/**
+ * WHERE AN ANSWER GOES ON TO, AND THE FACT THAT IT GOES SOMEWHERE.
+ *
+ * Two of these runs end by naming the situation that picks the question up —
+ * the availability answer that came back *no* becomes a gap to source, and a
+ * request that is written becomes a chain to take it through. A way onward is
+ * worth exactly as much as the address behind it, and an address naming a
+ * situation nothing declares is a button that lands on a list.
+ */
+describe('the way onward from a run', () => {
+  test('every way onward names something this environment draws', () => {
+    for (const run of SOLO_RUNS) {
+      for (const onward of run.runs.seeAlso ?? []) {
+        expect(onward.label.trim()).not.toBe('')
+        expect(onward.detail.trim()).not.toBe('')
+
+        /* The two that name a situation are the two that have to resolve to one. */
+        const go = typeof onward.go === 'function' ? onward.go(null) : onward.go
+        if (go.destination !== 'situations') continue
+
+        expect(go.selected).toBeTruthy()
+        expect(situationRunFor(go.selected!)).not.toBeNull()
+      }
+    }
+  })
+})
+
 describe('each run answers over the estate', () => {
   test.each(SOLO_RUNS.map((run) => [run.id, run] as const))('%s comes back with rows', (id, run) => {
     const { outcome } = work(id, SUPPLIED[id] ?? {})
@@ -289,6 +330,58 @@ describe('each run answers over the estate', () => {
       expect(run.runs.about!.name(row.about!).trim()).not.toBe('')
     }
   })
+})
+
+/**
+ * A CRITERION IS ASKED WHETHER IT IS TRUE OF ANYTHING AT ALL.
+ *
+ * `bulkFaults` deliberately does not check the count on a chain: a chain's
+ * criterion is evaluated against whatever somebody supplied, so refusing it
+ * because *this* run swept nothing would be refusing it for the answer rather
+ * than for the claim. What that leaves unguarded is the criterion that is true
+ * of nothing whatever anybody supplies — a sentence promising a click that
+ * settles rows, over a table where no row can ever qualify. Two of these runs
+ * carried one, and each was removed rather than reworded.
+ *
+ * So the question is asked at the other end: run over as much of the estate as
+ * the question will take, does the criterion reach two rows. It is the same
+ * sweep `situations/situations.test.ts` runs over the eight, and it bites in
+ * both directions — a declaration that stops being reachable fails, and so does
+ * a run that starts sweeping rows without saying what makes them need nobody.
+ */
+describe('what a run says about the rows that need nobody', () => {
+  /** As much of the estate as each question will take, so a criterion has every chance to be true of something. */
+  const GENEROUS: Record<string, Record<string, string | string[]>> = {
+    'availability-readiness': { attributes: attributes.map((attribute) => attribute.id) },
+    'golden-source': { attributes: attributes.map((attribute) => attribute.id) },
+    'control-quality-requirements': { attributes: attributes.map((attribute) => attribute.id) },
+    'pdm-functional-mapping': { attributes: attributes.map((attribute) => attribute.id) },
+    'frim-bldm-proposal': { terms: terms.map((term) => term.id) },
+    'reconciliation-explanation': SUPPLIED['reconciliation-explanation']!,
+    'intake-agent': {
+      ...SUPPLIED['intake-agent'],
+      basis: EVERY_ARTICLE,
+      entities: entities.map((entity) => entity.id),
+    },
+  }
+
+  function sweptBy(run: Runnable) {
+    const { outcome } = work(run.id, GENEROUS[run.id] ?? {})
+    return { outcome, swept: wholeRows([{ key: run.id }], outcome, () => null).filter(needsNobodyOn) }
+  }
+
+  test.each(SOLO_RUNS.map((run) => [run.id, run] as const))('%s claims nothing it cannot, at any size', (_id, run) => {
+    expect(bulkFaults(run.runs, sweptBy(run).outcome)).toEqual([])
+  })
+
+  test.each(SOLO_RUNS.map((run) => [run.id, run] as const))(
+    '%s says what makes a row need nobody exactly where rows do',
+    (_id, run) => {
+      const { swept } = sweptBy(run)
+      /* Two, not one: the shell draws nothing at one, so a criterion true of one row is a sentence nobody reads. */
+      expect(`${run.id}: ${run.runs.bulk !== undefined}`).toBe(`${run.id}: ${swept.length > 1}`)
+    },
+  )
 })
 
 describe('the fifteen actions are left where they were', () => {
