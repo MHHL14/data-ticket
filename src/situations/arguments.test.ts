@@ -1084,6 +1084,23 @@ describe('a reconciliation comes back as a bridge with a residual', () => {
     return found === null ? 0 : Number(found[0].replace(/,/g, ''))
   }
 
+  /** The same run with this bank's declared precision set the way a visitor sets it. */
+  function atPrecision(precision: string, causes: readonly string[]) {
+    const session = withBankProfileValue(EMPTY_SESSION, 'declared-precision', {
+      kind: 'choice',
+      option: precision,
+    })
+    const run = situationRunFor('reconcile-two-reports')!
+
+    return run.runs.run({
+      answers: { left: MONTHLY, right: ANNUAL, period: AT, causes: [...causes] },
+      known: run.runs.knows!.prefill(estateWith(session).bankProfile()),
+      estate: estateWith(session),
+      period: AT,
+      subject: null,
+    })['reconciliation-explanation']!
+  }
+
   test('there is something to reconcile, and the two are struck on different closes', () => {
     const rows = bridgeRows()
 
@@ -1217,6 +1234,84 @@ describe('a reconciliation comes back as a bridge with a residual', () => {
   })
 
   /**
+   * THE FOUR ENDINGS A WHOLE RECONCILIATION CAN COME OUT AT.
+   *
+   * The sentence at the top is the only thing most readers will take away, and
+   * three of these four are ways of being nearly right: two reports that tie on
+   * every term have not had their differences explained, and a set of
+   * remainders that fell inside a band nobody looked at has not either. Each
+   * one is reached over the estate rather than asserted, and each says
+   * something the others do not.
+   */
+  test('the sentence at the top says which of the four endings it came out at', () => {
+    const said = (over: Record<string, string | string[]>) =>
+      reconcile(over).outcome['reconciliation-explanation']?.headline ?? ''
+
+    /* Two returns on one cadence are struck on one close, so they tie by population. */
+    const ties = work('reconcile-two-reports', { left: MONTHLY, right: 'ifrs9-ecl', period: AT }).outcome[
+      'reconciliation-explanation'
+    ]!
+
+    expect(ties.headline).toContain('count the same population')
+    /*
+      And per row, the same distinction. A term the two already agree on has
+      nothing for a cause to account for, so crediting the causes somebody
+      ticked would put an explanation against a gap that does not exist.
+    */
+    for (const row of ties.rows) expect(row.cells![1], row.id).toBe('nothing to name')
+    expect(said({ causes: COUNTED })).toContain('named and quantified')
+
+    /*
+      And the ending that only exists because of the declared precision: every
+      remainder still there, none of them named, and all of them inside a band
+      wide enough to swallow them. It is not the same claim as *named*, and a
+      sentence that said it was would have the band doing quietly what the
+      causes were supposed to do out loud.
+    */
+    expect(atPrecision('millions', ['reporting-unit', 'population']).headline).toContain(
+      'inside the band your declared precision gives',
+    )
+    expect(said({ causes: [] })).toMatch(/\d+ of them carry a difference nothing you expected names/)
+    expect(said({ causes: ['reporting-unit', 'population'] })).toMatch(
+      /\d+ of them carry a difference nothing you expected names/,
+    )
+  })
+
+  /**
+   * AND IT COUNTS IN ENGLISH AT ONE AS IT DOES AT FORTY-FIVE.
+   *
+   * The demo pair shares forty-five terms and no fixture would ever have caught
+   * this. Two reports that share exactly one are an ordinary pair to ask about
+   * and the sentence has to read.
+   */
+  test('a pair that shares one term says so in the singular', () => {
+    const OPENING = '2022-01' as Period
+    const pair = workAt(
+      'reconcile-two-reports',
+      { left: MONTHLY, right: 'stress-test', period: OPENING },
+      OPENING,
+    ).outcome['reconciliation-explanation']!
+
+    expect(pair.rows).toHaveLength(1)
+    expect(pair.headline).toContain('1 term is asked for by both')
+    expect(pair.headline).not.toContain('1 terms')
+  })
+
+  /** And two reports with nothing in common say that, rather than counting nothing as clean. */
+  test('two reports that share nothing do not report a clean reconciliation', () => {
+    const OPENING = '2022-01' as Period
+    const nothing = workAt(
+      'reconcile-two-reports',
+      { left: 'model-validation', right: 'stress-test', period: OPENING },
+      OPENING,
+    ).outcome['reconciliation-explanation']!
+
+    expect(nothing.rows).toHaveLength(0)
+    expect(nothing.headline).toBeUndefined()
+    expect(nothing.found).toContain('nothing to reconcile')
+  })
+
+  /**
    * AND THE THING THE USER MOST NEEDS TO KNOW, SAID ONCE.
    *
    * Between the two returns everybody wants to tie there is not one validation
@@ -1241,25 +1336,10 @@ describe('a reconciliation comes back as a bridge with a residual', () => {
    * because of a dropdown that looks like a formatting choice.
    */
   test('declaring a finer precision turns remainders that were inside the band into breaks', () => {
-    const at = (precision: string) => {
-      const session = withBankProfileValue(EMPTY_SESSION, 'declared-precision', {
-        kind: 'choice',
-        option: precision,
-      })
-      const run = situationRunFor('reconcile-two-reports')!
-      const known = run.runs.knows!.prefill(estateWith(session).bankProfile())
+    const breaks = (precision: string) =>
+      atPrecision(precision, ['reporting-unit', 'population']).rows.filter((row) => row.standing === 'uncited')
+        .length
 
-      return run.runs
-        .run({
-          answers: { left: MONTHLY, right: ANNUAL, period: AT, causes: ['reporting-unit', 'population'] },
-          known,
-          estate: estateWith(session),
-          period: AT,
-          subject: null,
-        })
-        ['reconciliation-explanation']!.rows.filter((row) => row.standing === 'uncited').length
-    }
-
-    expect(at('units')).toBeGreaterThan(at('millions'))
+    expect(breaks('units')).toBeGreaterThan(breaks('millions'))
   })
 })

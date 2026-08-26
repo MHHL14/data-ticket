@@ -244,11 +244,18 @@ export const reconcileTwoReports: Runnable = {
               }`,
               cells: [
                 bridge.difference === 0 ? 'they tie' : records(bridge.difference),
-                bridge.drivers.length === 0
-                  ? 'nothing you expected'
-                  : `${bridge.drivers.length} ${bridge.drivers.length === 1 ? 'cause' : 'causes'}, ${records(
-                      bridge.difference - bridge.residual,
-                    )}`,
+                /*
+                  Nothing to name is not the same as *three causes worth
+                  nothing*. Where the two already agree there was never anything
+                  for a cause to account for, and printing the count of what
+                  somebody ticked over it would credit an explanation to a gap
+                  that does not exist.
+                */
+                bridge.difference === 0 ? 'nothing to name'
+                : bridge.drivers.length === 0 ? 'nothing you expected'
+                : `${bridge.drivers.length} ${bridge.drivers.length === 1 ? 'cause' : 'causes'}, ${records(
+                    bridge.difference - bridge.residual,
+                  )}`,
                 residualCell(entry.built),
               ],
               /*
@@ -271,28 +278,43 @@ export const reconcileTwoReports: Runnable = {
             }
           })
 
-          const parted = compared.filter((entry) => entry.parted !== null)
+          /*
+            FOUR ENDINGS, COUNTED, AND NOT ONE OF THEM COLLAPSED INTO ANOTHER.
+
+            *Every difference is named* said over rows that all tied is a claim
+            about work nobody did, and said over rows that fell inside the band
+            is a claim the band is doing quietly. They are four different states
+            of a reconciliation and the sentence at the top has to be able to
+            say which one it came out at.
+          */
+          const tied = compared.filter((entry) => entry.built.bridge.ending === 'nothing-to-explain').length
+          const banded = compared.filter((entry) => entry.built.bridge.ending === 'within-tolerance').length
           const open = compared.filter((entry) => entry.built.bridge.ending === 'unexplained')
 
           /* Two reports agreeing on everything they share is the good ending, and it is not *0 of them read two ways*. */
           const nowhere = `and no validation rule anywhere links these two reports, so this comparison is the bank's own control and nobody else's`
 
+          const outcome =
+            open.length > 0 ? `${open.length} of them carry a difference nothing you expected names`
+            : banded > 0 ? 'Every difference between them is either named or inside the band your declared precision gives'
+            : tied === shared.length ? 'The two count the same population for every one of them'
+            : 'Every difference between them is named and quantified'
+
           return {
-            found: `${shared.length} shared ${shared.length === 1 ? 'term' : 'terms'}, ${
-              open.length === 0
-                ? 'and every difference between them is named'
-                : `${open.length} of them differing by something nothing names`
-            }`,
+            found:
+              shared.length === 0
+                ? 'nothing these two both ask for, so there is nothing to reconcile'
+                : `${shared.length} shared ${shared.length === 1 ? 'term' : 'terms'}, ${
+                    open.length === 0
+                      ? 'and nothing between them is left unnamed'
+                      : `${open.length} of them differing by something nothing names`
+                  }`,
             headline:
               shared.length === 0
                 ? undefined
-                : `${shared.length} terms are asked for by both, struck on ${periodLabel(
+                : `${shared.length} ${shared.length === 1 ? 'term is' : 'terms are'} asked for by both, struck on ${periodLabel(
                     closeOf(left, period),
-                  )} and ${periodLabel(closeOf(right, period))}. ${
-                    open.length === 0
-                      ? 'Every difference between them is named and quantified'
-                      : `${open.length} of them carry a difference nothing you expected names`
-                  } — ${nowhere}.`,
+                  )} and ${periodLabel(closeOf(right, period))}. ${outcome} — ${nowhere}.`,
             rows,
             hands: handedOn(
               'terms that did not come out clean',
