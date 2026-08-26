@@ -5,6 +5,7 @@ import type { DataProduct } from '../model/dataProducts'
 import type { Rebuild } from '../model/rebuilds'
 import { CURRENT_PERIOD, periodLabel, type Period } from '../model/periods'
 import { attributes } from '../model/attributes'
+import { unsourcedAttributes } from '../model/sources'
 import { blockById, blocks, tabsFor, defaultTab } from '../model/blocks'
 import {
   attributesIn,
@@ -308,7 +309,23 @@ function ProductsTab({ view, onChange, tabs, query }: TabProps) {
             printing 204.
           */
           figure: `${outsideAnyProduct.length} of ${attributes.length}`,
-          note: `${outsideAnyProduct.filter((attribute) => attribute.orphan).length} arrive every month with no lexicon term against them, so nobody ever built anything from them; the other ${outsideAnyProduct.filter((attribute) => !attribute.orphan).length} are the attributes the sourcing block counts as having no register at all, seen from this end — there is nothing to build them from.`,
+          /*
+            AND THE SECOND CLAUSE POINTS AT ANOTHER SCREEN'S FIGURE, SO IT HAS
+            TO BE THAT SCREEN'S FIGURE.
+
+            It read *the other 6 are the attributes the sourcing block counts
+            as having no register at all*. Sourcing counts nine, and says so on
+            its own screen, on the requirements screen and on the front door.
+            These six are nine minus the three that no register feeds and a
+            product publishes anyway — a subset, and the sentence claimed an
+            identity. Naming a count another screen holds and then not being it
+            is worse than not pointing at all, because a reader who follows the
+            pointer finds the environment disagreeing with itself.
+
+            So the denominator is asked of sourcing's own list rather than
+            written down, and the six are *among* the nine rather than the nine.
+          */
+          note: `${outsideAnyProduct.filter((attribute) => attribute.orphan).length} arrive every month with no lexicon term against them, so nobody ever built anything from them; the other ${outsideAnyProduct.filter((attribute) => !attribute.orphan).length} are among the ${unsourcedAttributes().length} the sourcing block counts as having no register at all, seen from this end — there is nothing to build them from.`,
         },
         {
           id: 'finding-broken-chains',

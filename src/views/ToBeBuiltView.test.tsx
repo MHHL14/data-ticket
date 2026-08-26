@@ -148,6 +148,33 @@ describe('ToBeBuiltView', () => {
   })
 
   /**
+   * THE FIGURE OVER THE TABLE AND THE COLUMN INSIDE IT ARE ONE QUANTITY.
+   *
+   * The note said *17 of the 19 have nothing in their way once their wave
+   * comes* over a column in which fifteen rows read *Nothing ahead of it*. Two
+   * predicates over one set: `unblocked()` asked only whether anything is
+   * scheduled ahead of a capability, while the column also asks whether
+   * anything it rests on is being built at all — and a prerequisite nobody
+   * selected is in the way permanently, which is a harder blockage than a
+   * scheduled one rather than a softer one.
+   *
+   * A reader who counts the column is the reader this screen is for. So the
+   * claim is asked as the screen makes it: the number in the sentence is the
+   * number of rows saying so.
+   */
+  test('the note’s count of what has nothing in its way is the count of rows saying so', () => {
+    render(<ToBeBuiltView view={view} onChange={() => {}} />)
+    const rows = within(investmentTable()).getAllByRole('row').slice(1)
+    const clear = rows.filter((row) => /nothing ahead of it/i.test(row.textContent ?? ''))
+
+    expect(clear.length).toBeGreaterThan(0)
+    expect(clear.length).toBeLessThan(rows.length)
+    expect(screen.getByTestId('object-note')).toHaveTextContent(
+      `${clear.length} of the ${rows.length} have nothing in their way`,
+    )
+  })
+
+  /**
    * Said once at the top as well, counted, so that a reader who never scrolls
    * to those two rows still meets what the selection cost. Counted rather than
    * written down: the day one of the missing two goes back on the list, the

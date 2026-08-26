@@ -3,8 +3,10 @@ import userEvent from '@testing-library/user-event'
 import { IntegrationView, touchpoints } from './IntegrationView'
 import { declaredTouchpoints } from './touchpointDeclarations'
 import { DEFAULT_VIEW } from '../routes'
+import { unsourcedAttributes } from '../model/sources'
+import { CURRENT_PERIOD } from '../model/periods'
 import type { ViewState } from '../routes'
-import { dataProductById, dataProductsAsAt } from '../model/dataProducts'
+import { attributesIn, dataProductById, dataProductsAsAt } from '../model/dataProducts'
 import { rebuildsIn } from '../model/rebuilds'
 import { transformations, undocumentedTransformations, transformationsOutsidePlatform } from '../model/transformations'
 import { capabilities, capabilityById } from '../model/capabilities'
@@ -31,6 +33,35 @@ function bodyRows(table: HTMLElement) {
 }
 
 describe('IntegrationView', () => {
+  /**
+   * A FIGURE BORROWED FROM ANOTHER SCREEN IS THAT SCREEN'S FIGURE.
+   *
+   * The finding about attributes no product publishes ends by pointing at the
+   * sourcing block — *the other 6 are the attributes the sourcing block counts
+   * as having no register at all*. Sourcing counts nine, on its own screen, on
+   * requirements and on the front door, and these six are nine minus the three
+   * that no register feeds and a product publishes regardless. A pointer at
+   * another screen's count that is not that count is worse than no pointer:
+   * the reader who follows it finds the environment disagreeing with itself.
+   *
+   * Two claims, because the sentence makes two: the denominator is sourcing's
+   * own list, and the six really are among the nine rather than merely equal in
+   * number to some other filter.
+   */
+  test('the attributes no product publishes name the sourcing block’s own figure', () => {
+    render(<IntegrationView view={AT_2026} onChange={() => {}} />)
+    const unsourced = unsourcedAttributes()
+    const published = new Set(
+      dataProductsAsAt(CURRENT_PERIOD).flatMap((product) => attributesIn(product.id, CURRENT_PERIOD)),
+    )
+    const seenFromHere = unsourced.filter((attribute) => !published.has(attribute.id))
+
+    expect(seenFromHere.length).toBeLessThan(unsourced.length)
+    expect(screen.getByTestId('finding-no-product')).toHaveTextContent(
+      `the other ${seenFromHere.length} are among the ${unsourced.length}`,
+    )
+  })
+
   test('opens on the products tab, one row per product standing at the period', () => {
     render(<IntegrationView view={AT_2026} onChange={() => {}} />)
 

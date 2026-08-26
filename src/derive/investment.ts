@@ -364,16 +364,32 @@ export function loadBearing(): InvestmentSummary[] {
 
 /**
  * What could be started, in wave order — nothing it needs is still ahead of
- * it or beside it.
+ * it or beside it, and nothing it needs went unselected.
  *
  * Read the wave alongside it. This is not "start all of these on Monday": for
  * anything past wave 1 it means the schedule has already put its prerequisites
  * in front of it, so when its wave comes nothing will be holding it up. What
  * can begin literally today is the head of this list, the entries in wave 1.
+ *
+ * **The second clause was missing and the screen caught it.** This asked only
+ * `blockedBy`, and the investment table's own column asks `blockedBy` *and*
+ * whether anything the capability rests on is being built at all — so the
+ * sentence over the table said seventeen while fifteen rows underneath it read
+ * *Nothing ahead of it*. One quantity, two predicates, which is the fault this
+ * environment has been bitten by more than any other.
+ *
+ * It is the harder clause that was missing, not the softer one. A prerequisite
+ * scheduled for an earlier wave will arrive; a prerequisite the owners did not
+ * select will not arrive at all, and a capability resting on one cannot be
+ * started in any wave. So it belongs here on the meaning of the word as well
+ * as on the arithmetic.
  */
 export function unblocked(): InvestmentSummary[] {
   return capabilitiesToBuild()
     .map((capability) => investmentFor(capability.id))
-    .filter((summary) => summary.blockedBy.length === 0)
+    .filter(
+      (summary) =>
+        summary.blockedBy.length === 0 && capabilityById(summary.capabilityId).unbuiltDependencies.length === 0,
+    )
     .sort((a, b) => a.wave - b.wave || a.capabilityId.localeCompare(b.capabilityId))
 }
