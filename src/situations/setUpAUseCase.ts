@@ -1,13 +1,14 @@
-import { tallyOf, type AgentAnswer, type ResultRow, type Runnable } from '../model/actions'
+import { tallyOf, type AgentAnswer, type ResultRow, type RowStanding, type Runnable } from '../model/actions'
 import { chainRun, handedOn, type ChainInput } from '../model/chain'
 import { attributeById } from '../model/attributes'
-import type { AvailabilityRow } from '../derive/intake'
+import { unrecognisedImportLines, type AvailabilityRow } from '../derive/intake'
 import { domains } from '../model/domains'
 import { periods } from '../model/periods'
 import { measuredOnAnAccountingFramework, termById } from '../model/terms'
 import { periodLabel } from '../model/periods'
 import { bankProfileField } from '../model/bankProfile'
 import { labelOf } from '../model/fields'
+import { lineOfUnrecognisedId, unrecognisedLineId } from '../model/inputModes'
 import { domainOptions, historyOptions, listOf, longerThanTheRecord, many, one } from '../actions/shared'
 import { deriveDataRequirements } from '../actions/deriveDataRequirements'
 import { carrying, chosen, chosenMany, knownBy, named, population, registeredThreshold } from './shared'
@@ -152,7 +153,12 @@ export const setUpAUseCase: Runnable = {
       every agent after it works on exactly those ids. So the join is identity
       on something the chain was already passing.
     */
-    about: { column: 'Datum', name: (id) => attributeById(id).name },
+    /*
+      Every row of this table is about a datum, except the ones that are about a
+      line of somebody's list that names no datum at all. That is exactly what
+      those rows report, so they name themselves.
+    */
+    about: { column: 'Datum', name: (id) => lineOfUnrecognisedId(id) ?? attributeById(id).name },
 
     /**
      * §7'S OWN SENTENCE, AND THE REASON IT COULD NOT BE WRITTEN UNTIL NOW.
@@ -210,16 +216,52 @@ export const setUpAUseCase: Runnable = {
         answers: ({ estate, period, subject }): AgentAnswer => {
           const derived = subject === null ? [] : estate.derivedRequirements(subject, period)
           const citable = derived.filter((row) => row.citations.some((citation) => citation.citable)).length
+          const demand = subject === null ? null : estate.demandById(subject)
 
           const rows: ResultRow[] = derived.map((row) => ({
             id: row.id,
             /* The datum this row is about, which is what every agent after this one works on. */
             about: row.attributeId,
+            /*
+              A row with no clause behind it stands at *no citation*, which is
+              §4's mode C keeping its own promise: a description produces
+              candidates without a citation **and says so**. The tab is already
+              in this table; what was missing was the rows reaching it.
+            */
+            standing: row.citations.some((citation) => citation.citable) ? undefined : ('uncited' as RowStanding),
             says: `${row.attributeName} — ${row.because}`,
-            cells: [row.citations.map((citation) => citation.label).join(' · ') || 'your own words'],
+            cells: [
+              row.citations.some((citation) => citation.citable)
+                ? row.citations.map((citation) => citation.label).join(' · ')
+                : `No clause · ${row.citations.map((citation) => citation.label).join(' · ') || 'your own words'}`,
+            ],
             proposal: estate.requirementProposalById(row.id, period),
             notes: [],
           }))
+
+          /**
+           * AND THE LINES OF THEIR LIST THAT NAME NOTHING HERE — MODE B'S OTHER
+           * HALF, IN THE CHAIN'S OWN TABLE.
+           *
+           * §4 says this mode **reports what it does not recognise rather than
+           * dropping it**, and a count in a sentence is not a report. Each line
+           * is a row about itself rather than about an attribute — which is the
+           * finding — so it joins the table under an identity of its own, and
+           * the agents after this one are silent on it for the honest reason
+           * that it was never handed on to them.
+           */
+          const unrecognised: ResultRow[] =
+            demand === null
+              ? []
+              : unrecognisedImportLines(demand).map((line, at) => ({
+                  id: unrecognisedLineId(at, line),
+                  about: unrecognisedLineId(at, line),
+                  standing: 'uncited' as RowStanding,
+                  says: `“${line}” is on the list you brought and names nothing this estate holds — no term in the lexicon and no attribute in the model. It is not that the datum is missing; it is that nobody can tell whether it is.`,
+                  cells: [`No clause · A row in ${demand.imported?.fileName ?? 'the list you brought'}`],
+                  proposal: null,
+                  notes: [],
+                }))
 
           /*
             THE PARCEL, READ OFF THE ROWS *AND* OFF WHAT WAS DECIDED ABOUT THEM.
@@ -259,16 +301,35 @@ export const setUpAUseCase: Runnable = {
                     uncited === 0 ? 'every one of them citable' : `${citable} of them citable`
                   } down to an article`,
             headline:
-              derived.length === 0
+              derived.length === 0 && unrecognised.length === 0
                 ? undefined
-                : `${derived.length} ${derived.length === 1 ? 'row' : 'rows'} out of what you supplied. ${
-                    uncited === 0
-                      ? 'Every one of them can be cited to a clause.'
-                      : citable === 0
-                        ? `Not one of them can be cited to a clause: ${uncited === 1 ? 'it rests' : 'they rest'} on your own words and ${uncited === 1 ? 'says' : 'say'} so.`
-                        : `${citable} can be cited to a clause; the other ${uncited} ${uncited === 1 ? 'rests' : 'rest'} on your own words and ${uncited === 1 ? 'says' : 'say'} so.`
-                  }`,
-            rows,
+                : derived.length === 0
+                  ? `Nothing this estate holds answers to what you supplied, and ${unrecognised.length} ${
+                      unrecognised.length === 1 ? 'line' : 'lines'
+                    } of the list you brought ${unrecognised.length === 1 ? 'names' : 'name'} nothing here either.`
+                  : /*
+                      *Requirements* rather than *rows*, because the table below
+                      counts both these and the lines of somebody's list that
+                      named nothing — and a sentence saying four over a tab
+                      reading six is the kind of disagreement this environment
+                      is least able to afford.
+                    */
+                    `${derived.length} ${derived.length === 1 ? 'requirement' : 'requirements'} out of what you supplied. ${
+                      uncited === 0
+                        ? 'Every one of them can be cited to a clause.'
+                        : citable === 0
+                          ? `Not one of them can be cited to a clause: ${uncited === 1 ? 'it rests' : 'they rest'} on your own words and ${uncited === 1 ? 'says' : 'say'} so.`
+                          : `${citable} can be cited to a clause; the other ${uncited} ${uncited === 1 ? 'rests' : 'rest'} on your own words and ${uncited === 1 ? 'says' : 'say'} so.`
+                    }${
+                      unrecognised.length === 0
+                        ? ''
+                        : ` And ${unrecognised.length} ${unrecognised.length === 1 ? 'line' : 'lines'} of the list you brought ${
+                            unrecognised.length === 1 ? 'names' : 'name'
+                          } nothing here.`
+                    }`,
+            /* Drawn whether or not a row reached it: on this block, none is an answer worth seeing. */
+            tabs: ['uncited'],
+            rows: [...rows, ...unrecognised],
             hands: handedOn('requirements', [...FROM_INTAKE], passed),
           }
         },

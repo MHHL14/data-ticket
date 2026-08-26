@@ -2,10 +2,10 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { Action } from './Action'
+import { Action, said } from './Action'
 import { SessionProvider } from './SessionContext'
 import { DEFAULT_VIEW, type ViewState } from '../routes'
-import type { Action as ActionRecord, ActionOutcome, ActionRun } from '../model/actions'
+import type { Action as ActionRecord, ActionField, ActionOutcome, ActionRun } from '../model/actions'
 import { ACTIONS } from '../model/actions'
 import { chainRun, handedOn } from '../model/chain'
 import { knownBy } from '../situations/shared'
@@ -173,7 +173,12 @@ const FIVE_SUB_QUESTIONS: Declared = {
         id: 'five',
         asks: 'The list you already have',
         why: 'Optional.',
-        fields: [{ id: 'rows', label: 'How many rows', kind: 'number' }],
+        /* The one line a block is allowed to draw between its legend and its fields. */
+        costs: 'Matched line by line, and what it does not recognise comes back rather than being dropped.',
+        fields: [
+          { id: 'rows', label: 'How many rows', kind: 'number' },
+          { id: 'file', label: 'Your list, as a csv', kind: 'file', placeholder: '.csv,text/csv' },
+        ],
       },
     ],
     agents: [
@@ -202,13 +207,29 @@ const FIVE_SUB_QUESTIONS: Declared = {
         emptyBecause: 'Nothing has been taken into this report yet, so there is nothing to be delivered.',
       },
     ],
-    run: (): ActionOutcome => ({
+    run: ({ answers }): ActionOutcome => ({
       'intake-agent': {
         found: 'two requirements',
         headline: '2 rows, both citable.',
         rows: [
           { id: 'a', says: 'Default status, out of Clause 5.1.', proposal: null, notes: [] },
           { id: 'b', says: 'Days past due, out of Article 7.', proposal: null, notes: [] },
+          /*
+            What the file field handed over, echoed by the declaration rather
+            than by the shell: the name it was called and the text it held. A
+            shell that read one of the two, or neither, could not produce this
+            row — and no part of `Action.tsx` knows what a line of it means.
+          */
+          ...(Array.isArray(answers.file) && answers.file.length === 2
+            ? [
+                {
+                  id: 'file',
+                  says: `${answers.file[0]} held ${answers.file[1]!.trim().split('\n').length} lines.`,
+                  proposal: null,
+                  notes: [],
+                },
+              ]
+            : []),
         ],
       },
       'frim-bldm-proposal': {
@@ -666,6 +687,67 @@ describe('the form is the form', () => {
   test('and the block of them does not open by saying what a block of fields is', () => {
     show(FIVE_SUB_QUESTIONS)
     expect(screen.getByTestId('action-stage-supply')).not.toHaveTextContent('Only what those agents need')
+  })
+
+  /**
+   * ONE EXCEPTION, AND IT IS DECLARED RATHER THAN GUESSED AT.
+   *
+   * `why` does not reach the form: a reader who skips *what this question is
+   * for* still fills it in correctly. `costs` is the other case — it says what
+   * answering this way can and cannot produce, and a reader who skips it fills
+   * the form in **wrongly**. So it is drawn, on the blocks that declare one and
+   * on no others, which is what keeps a rule from becoming a habit.
+   */
+  test('a block that says what answering it this way costs you draws that line, and only it does', () => {
+    show(FIVE_SUB_QUESTIONS)
+
+    expect(screen.getByTestId('action-ask-five')).toHaveTextContent(
+      'Matched line by line, and what it does not recognise comes back rather than being dropped.',
+    )
+    /* Not the reason it is asked, which is still declared and still not drawn. */
+    expect(screen.getByTestId('action-ask-five')).not.toHaveTextContent('Optional.')
+    for (const ask of ['one', 'two', 'three', 'four']) {
+      expect(screen.getByTestId(`action-ask-${ask}`).querySelector('.action__ask-costs')).toBeNull()
+    }
+  })
+
+  /**
+   * AND THE COVER OF THE FILE THAT LEAVES THE ROOM SAYS WHAT THE FILE WAS, NOT
+   * WHAT WAS IN IT.
+   *
+   * §8 puts *the context you supplied* on the cover, and every other answer on
+   * these forms is a phrase. A list is a document: printed the way the others
+   * are, somebody's whole spreadsheet would stand where the question, the
+   * grounds and the perimeter are meant to be legible.
+   */
+  test('a file on the cover of an export is its name and its size, never its contents', () => {
+    const field: ActionField = { id: 'file', label: 'Your list, as a csv', kind: 'file' }
+
+    expect(said(['mine.csv', 'Days past due\n\nIFRS 9 stage\n'], field)).toBe('mine.csv — 2 lines')
+    expect(said(['mine.csv', 'Days past due'], field)).toBe('mine.csv — 1 line')
+    expect(said([], field)).toBe('Nothing supplied.')
+  })
+
+  /**
+   * A file is the one thing on these forms that comes off the visitor's own
+   * machine, and the shell does exactly two things with it: reads the text and
+   * remembers the name. What a line of it means belongs to the declaration that
+   * asked for the file, which is why this fixture — an action this environment
+   * has never shipped — can ask for one at all.
+   */
+  test('a field that takes a file takes the types its declaration named, and hands over name and contents', async () => {
+    const user = show(FIVE_SUB_QUESTIONS)
+
+    const input = screen.getByLabelText('Your list, as a csv')
+    expect(input).toHaveAttribute('accept', '.csv,text/csv')
+
+    await user.upload(input, new File(['Days past due\nIFRS 9 stage\n'], 'mine.csv', { type: 'text/csv' }))
+    await user.type(screen.getByLabelText('What is it called'), 'A report')
+    await user.selectOptions(screen.getByLabelText('Entities'), 'x')
+    await user.click(screen.getByRole('button', { name: FIVE_SUB_QUESTIONS.button }))
+
+    /* Both halves reached the declaration: the name it was called and what it held. */
+    expect(await screen.findByTestId('result-block-intake-agent')).toHaveTextContent('mine.csv held 2 lines.')
   })
 
   /**

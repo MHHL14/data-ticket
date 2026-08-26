@@ -166,6 +166,41 @@ describe('raising a demand', () => {
     expect(within(screen.getByTestId('selected-basis')).getByText('Outside the library')).toBeInTheDocument()
   })
 
+  /**
+   * §4's mode B, in the flow that has always asked for a list. It used to ask
+   * how many rows the file had and resolve three quarters of that number to the
+   * estate's most-asked-for attributes — a plausible figure standing in for work
+   * nobody had done. Now the lines are matched, and what could not be placed is
+   * printed as it was written: that is the finding, and it is not that the datum
+   * is missing but that nobody can tell whether it is.
+   */
+  test('matches the list you brought line by line, and prints what it could not place', async () => {
+    const user = userEvent.setup()
+    renderChange()
+
+    await user.type(screen.getByLabelText('What is it called'), 'CRE concentration MI')
+    await user.type(screen.getByLabelText('What is the list called'), 'cre-mi-requirements.csv')
+    await user.type(
+      screen.getByLabelText('The names on it, one to a line'),
+      'Forbearance status\nCounterparty vibe score, monthly',
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Next — the scope' }))
+    await user.click(within(screen.getByTestId('scope-entities')).getByRole('button', { name: /Mainbank/ }))
+    await user.click(screen.getByRole('button', { name: 'Raise it — and see what the agent makes of it' }))
+
+    const residue = screen.getByTestId('import-residue')
+    expect(residue).toHaveTextContent('1 of 2 lines names nothing here')
+    /*
+      Quoted whole, comma and all. In a file a comma separates columns; in a box
+      headed *one name to a line* it is part of a name, and cutting it there
+      would put half of somebody's phrase in the residue.
+    */
+    expect(residue).toHaveTextContent('“Counterparty vibe score, monthly”')
+    /* And the line it did place is not among them. */
+    expect(residue).not.toHaveTextContent('Forbearance status')
+  })
+
   test('will not scope a report that has no name, or raise one with no entity', async () => {
     const user = userEvent.setup()
     renderChange()

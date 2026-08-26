@@ -1053,10 +1053,27 @@ export function Action({
  * fortnight cannot check anything against. The label the person chose from is
  * what they saw, so it is what the file says — and where the field offered no
  * list, what they typed is already the words.
+ *
+ * Exported so that the one answer nobody can read off the screen can still be
+ * pinned. Everything else this produces is visible in the form it came from; a
+ * file's cover line is composed here and appears only inside a workbook a test
+ * would have to download to open.
  */
-function said(value: string | string[] | undefined, field: ActionField): string {
+export function said(value: string | string[] | undefined, field: ActionField): string {
   const chosen = value === undefined ? [] : Array.isArray(value) ? value : [value]
   if (chosen.length === 0 || chosen.every((entry) => entry.trim() === '')) return 'Nothing supplied.'
+
+  /*
+    A file says what it was called and how much of it there was. The contents
+    are the one answer on these forms that is somebody else's document, and
+    pasting a spreadsheet into the cover of an export would bury the question,
+    the basis and the perimeter under it.
+  */
+  if (field.kind === 'file') {
+    const [fileName = '', contents = ''] = chosen
+    const lines = contents.split(/\r?\n/).filter((line) => line.trim() !== '').length
+    return `${fileName} — ${lines} ${lines === 1 ? 'line' : 'lines'}`
+  }
 
   const options = field.options?.() ?? []
 
@@ -1090,7 +1107,8 @@ function initialAnswers(declaration: ActionRun, view: ViewState): Record<string,
         comes to date its figures a month apart from the block behind it.
       */
       answers[field.id] =
-        initial ?? (field.kind === 'period' ? periodAsked(view) : field.kind === 'multi' ? [] : '')
+        initial ??
+        (field.kind === 'period' ? periodAsked(view) : field.kind === 'multi' || field.kind === 'file' ? [] : '')
     }
   }
 
@@ -1129,6 +1147,19 @@ function Ask({
         longest of these screens and they were a fifth of everything a reader
         had to get past before the button.
       */}
+
+      {/*
+        AND ONE LINE THAT IS NOT THAT.
+
+        `ask.costs` is the exception the rule above proves. It is on three of
+        the blocks in this environment — the three ways §4 gives of stating a
+        demand — and what it says is that they are not equal: this one gives
+        every requirement a clause, this one matches your list and invents
+        nothing, this one produces candidates with no citation at all. A reader
+        who skips it fills the form in wrongly rather than slowly, which is the
+        only thing that earns a sentence a place between a legend and a box.
+      */}
+      {ask.costs !== undefined && <p className="action__ask-costs">{ask.costs}</p>}
 
       <div className="action__fields">
         {ask.fields.map((field) => (
@@ -1468,6 +1499,49 @@ function Field({
     reaches the panel that describes the form; it does not reach the gap between
     a label and its box.
   */
+
+  /**
+   * A FILE, READ HERE AND UNDERSTOOD NOWHERE IN THIS COMPONENT.
+   *
+   * The one control that takes something off the visitor's own machine, and it
+   * does exactly two things with it: reads the text and remembers the name. It
+   * does not know what a line of that text means, which is what keeps this a
+   * kind in the vocabulary rather than mode B's control — the declaration that
+   * asked for the file is the thing that matches it against the estate.
+   *
+   * Which types it takes is the declaration's too: the label says it in words
+   * and `placeholder` carries it as the `accept` list, which is what that field
+   * is for on a control with nothing to place a hint inside. A shell that
+   * hard-coded the extensions would be the first branch in this file that knew
+   * which action it was drawing.
+   */
+  if (field.kind === 'file') {
+    return (
+      <div className="action__field">
+        <label className="action__field-label" htmlFor={id}>
+          {field.label}
+        </label>
+        <input
+          className="action__file"
+          id={id}
+          type="file"
+          accept={field.placeholder}
+          onChange={(event) => {
+            const file = event.target.files?.[0]
+            /*
+              A cleared control is left as it was rather than emptied. Some
+              browsers fire this with no file when a person opens the picker and
+              cancels, and throwing away a list they had already handed over
+              because they changed their mind about replacing it is the form
+              arguing with the person filling it in.
+            */
+            if (file === undefined) return
+            void file.text().then((text) => onSet([file.name, text]))
+          }}
+        />
+      </div>
+    )
+  }
 
   /**
    * A multi-choice is chips rather than a list box, and the reason is the

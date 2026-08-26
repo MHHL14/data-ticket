@@ -130,6 +130,28 @@ export type FieldKind =
    * At most one per declaration. Two months in one question are two questions.
    */
   | 'period'
+  /**
+   * A FILE THE PERSON HANDS OVER, AND THE ONE KIND THIS ENVIRONMENT READS.
+   *
+   * §4's mode B — *I have a list* — and it is the only field in this vocabulary
+   * that takes something off the visitor's own machine. What it holds is the
+   * file's **name and its contents**, in that order, because both are needed
+   * and for different things: the contents are what gets matched line by line,
+   * and the name is what the citation on every row derived from it says. A
+   * field holding only the text would leave every such row citing *your list*
+   * with no way of saying which one.
+   *
+   * The shell reads the file and stores the two; it does not parse either.
+   * What a line of the file *means* is the declaration's business — a csv of
+   * requirement names and a csv of anything else are the same string here —
+   * which is what keeps this a kind rather than a hook for one action.
+   *
+   * **The accepted types belong on the field**, in `placeholder`, and they are
+   * a promise: a control that accepted a workbook this environment cannot open
+   * would report a residue that was an artefact of its own reader rather than a
+   * fact about the estate, which is worse than saying which files it takes.
+   */
+  | 'file'
 
 export interface FieldOption {
   value: string
@@ -188,6 +210,27 @@ export interface SubQuestion {
   id: string
   asks: string
   why: string
+  /**
+   * WHAT ANSWERING THE QUESTION THIS WAY CAN AND CANNOT PRODUCE — ONE LINE,
+   * DRAWN.
+   *
+   * `why` is not drawn and does not need to be: a reader who skips *what this
+   * question is for* still fills the form in correctly, which is the test every
+   * sentence on these screens has to pass. This one fails it in the other
+   * direction. §4 gives three ways to state a demand and its opening claim is
+   * that **they are not equal** — a regulation gives every requirement a
+   * citation, a description cannot give one to any — and a visitor who skips
+   * that line fills the form in *wrongly*: they type a paragraph, take twenty
+   * proposals, and find out in a review that not one of them can be cited.
+   *
+   * So it is not the explanation `why` is. It is the thing the block is
+   * offering, stated at the moment somebody chooses whether to fill it in, and
+   * it belongs to the small number of blocks that are genuinely a choice
+   * between unequal grounds. See `model/inputModes.ts`, which holds the three
+   * sentences so that the form, the row and the exported file cannot come to
+   * say three different things about the same mode.
+   */
+  costs?: string
   fields: readonly ActionField[]
 }
 

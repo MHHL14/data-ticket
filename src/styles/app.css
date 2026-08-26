@@ -4136,6 +4136,42 @@
   padding: 0;
 }
 
+/* WHAT THIS WAY OF ANSWERING CAN AND CANNOT PRODUCE, ON THREE BLOCKS AND NO
+   OTHERS.
+
+   Quiet, because it is not an instruction and not a warning: it is the price
+   list for the three ways §4 gives of stating a demand, and a visitor reads it
+   once per block while deciding whether that block is the one they have
+   something to put in. Full width and above the fields, so it is read before
+   the first box rather than found afterwards. */
+.action__ask-costs {
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+  margin-top: var(--space-2xs);
+}
+
+/* A file is handed over rather than typed, so the control is the one native
+   thing on these forms. It keeps the border every other field has, because a
+   bare file input beside four bordered boxes reads as something that has not
+   finished loading. */
+.action__file {
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  background: var(--white);
+  border: var(--border-default) solid var(--surface-border);
+  padding: var(--space-2xs) var(--space-xs);
+  /* As wide as the control the browser draws, rather than as wide as the row it
+     is the only field in — the boxes beside it are sized to what they hold and
+     a stretched file picker reads as an empty text box with a button in it. */
+  align-self: start;
+}
+
+.action__file:focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: 1px;
+}
+
 /* WHAT ONLY YOU KNOW, MARKED YELLOW BECAUSE THE DESIGN MARKS IT.
 
    The block is the forty per cent no supervisory package contains, and the one

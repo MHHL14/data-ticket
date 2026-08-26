@@ -57,10 +57,24 @@ export interface DemandScope {
   fromPeriod: Period
 }
 
+/**
+ * THE LIST SOMEBODY ALREADY HAD, AND WHY IT CARRIES ITS LINES.
+ *
+ * This used to be a file name and a count of rows, and the derivation behind it
+ * resolved three quarters of whatever number was typed. That was a plausible
+ * figure standing in for work nobody had done: the rows it credited were the
+ * estate's most-asked-for attributes rather than anything on the person's
+ * spreadsheet, and the residue it reported was arithmetic rather than a finding.
+ *
+ * §4's mode B is the opposite claim — matched line by line against the lexicon
+ * and the model, **inventing nothing**, reporting what it does not recognise —
+ * and none of that can be said about a number. So the list arrives as its
+ * lines, and how many there are is counted off them wherever it is asked.
+ */
 export interface ImportedList {
   fileName: string
-  /** How many rows the person's own spreadsheet held. */
-  rows: number
+  /** The lines as they were written, in the order they arrived. */
+  lines: readonly string[]
 }
 
 export interface RaisedDemand {
@@ -178,8 +192,16 @@ function readScope(value: unknown): DemandScope | null {
 function readImported(value: unknown): ImportedList | null {
   if (!isRecord(value)) return null
   if (typeof value.fileName !== 'string' || value.fileName === '') return null
-  if (typeof value.rows !== 'number' || !Number.isFinite(value.rows) || value.rows < 0) return null
-  return { fileName: value.fileName, rows: Math.floor(value.rows) }
+  /*
+    A stored list of no lines is no list. It reaches here from a session written
+    before the lines were kept, where all there was to store was a count — and
+    restoring that as an empty list would put a file name on the screen with
+    nothing behind it and a residue of nought, which reads as *every line of
+    your list was recognised*.
+  */
+  const lines = stringsIn(value.lines).filter((line) => line.trim() !== '')
+  if (lines.length === 0) return null
+  return { fileName: value.fileName, lines }
 }
 
 /**

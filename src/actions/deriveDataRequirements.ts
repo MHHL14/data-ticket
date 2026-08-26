@@ -9,6 +9,8 @@ import type { BasisSelection } from '../model/policyLibrary'
 import type { UseCaseKind } from '../model/types'
 import { USE_CASE_KINDS, demandId } from '../model/demand'
 import { articleById } from '../model/policyLibrary'
+import { inputMode, linesOfACsv, tallyOfModes, unrecognisedLineId } from '../model/inputModes'
+import { unrecognisedImportLines } from '../derive/intake'
 import { PILE_LABELS } from '../model/demand'
 import { attributeById } from '../model/attributes'
 import { periodLabel } from '../model/periods'
@@ -146,9 +148,31 @@ export const deriveDataRequirements: ActionRun = {
         },
       ],
     },
+    /*
+      THE THREE WAYS TO STATE A DEMAND, AS THE THREE BLOCKS THAT ARE THEM.
+
+      §4's opening claim is that the three are **not equal**, and this is where a
+      visitor either learns that or does not. There is no fourth control asking
+      which mode they are in: which modes are in play is readable off what they
+      supplied — a selection makes it A, a file makes it B, the box they have to
+      fill in makes it C — and a stored answer saying so would be a second
+      source of truth that could disagree with the first. Counted, never stored,
+      like everything else here.
+
+      What each block carries instead is the one line saying what answering this
+      way can and cannot produce, drawn under its legend at the moment somebody
+      decides whether to fill it in. The three sentences live in
+      `model/inputModes.ts` so that the form, the row and the exported file
+      cannot come to say three different things about the same mode.
+
+      They are asked in the order a person works rather than in §4's order,
+      which is strongest first. What you need is the thing you arrive with; the
+      grounds and the list you already had are what you go and fetch.
+    */
     {
       id: 'in-your-words',
-      asks: 'What you must be able to report, in your own words',
+      asks: inputMode('description').name,
+      costs: inputMode('description').costs,
       why: 'Not a formality — it is what the intake agent reads, alongside the articles you select below. There is no language model behind it: what happens is a match against the names the estate already holds, and every row it puts on the list says so.',
       fields: [
         {
@@ -163,7 +187,8 @@ export const deriveDataRequirements: ActionRun = {
     },
     {
       id: 'the-basis',
-      asks: 'What it rests on',
+      asks: inputMode('regulation').name,
+      costs: inputMode('regulation').costs,
       why: 'Selected out of a library rather than typed, down to the article. Every requirement derived under a selection shows where it came from, which is the whole difference between a proposal you can check and one you have to take on trust.',
       fields: [
         {
@@ -201,11 +226,24 @@ export const deriveDataRequirements: ActionRun = {
     },
     {
       id: 'the-list',
-      asks: 'The list you already have',
-      why: 'Optional, and common: these requirements usually exist in a spreadsheet long before anybody asks for them formally. No file is read and none is uploaded — a screen that appeared to parse a spreadsheet would be claiming a language model this environment does not have.',
+      asks: inputMode('list').name,
+      costs: inputMode('list').costs,
+      why: 'Optional, and common: these requirements usually exist in a spreadsheet long before anybody asks for them formally. Each line is matched against the lexicon and the model, and the lines that name nothing here are the interesting half of the answer rather than an error.',
       fields: [
-        { id: 'listName', label: 'What is the list called', kind: 'text', placeholder: 'cre-mi-requirements.xlsx' },
-        { id: 'listRows', label: 'How many rows', kind: 'number', placeholder: '24' },
+        {
+          id: 'list',
+          /*
+            The label says which files it takes and `placeholder` carries the
+            same promise as the control's `accept` list. §4 says a list arrives
+            as a csv or an xlsx; this reads a csv, and a control that took a
+            workbook it could not open would report a residue that was an
+            artefact of its own reader rather than a fact about the estate.
+          */
+          label: 'Your list, as a csv — one name to a line',
+          kind: 'file',
+          placeholder: '.csv,text/csv',
+          help: 'The first column of each line, matched whole. A line is recognised when it names a term in the lexicon or an attribute in the model; nothing is resolved to the nearest thing it resembles.',
+        },
       ],
     },
   ],
@@ -247,8 +285,13 @@ export const deriveDataRequirements: ActionRun = {
   ],
 
   commit: (answers, { estate, raiseDemand, period }) => {
-    const rows = Number.parseInt(one(answers, 'listRows'), 10)
-    const fileName = one(answers, 'listName')
+    /*
+      The file as the shell handed it over: its name, then its contents. Both
+      are needed and for different things — the lines are what gets matched, and
+      the name is what every row derived from them cites.
+    */
+    const [fileName = '', contents = ''] = many(answers, 'list')
+    const lines = linesOfACsv(contents)
 
     const raised: RaisedDemand = {
       id: demandId(estate.demands),
@@ -265,7 +308,7 @@ export const deriveDataRequirements: ActionRun = {
         portfolioIds: many(answers, 'portfolios'),
         fromPeriod: (one(answers, 'from') || LAST_PERIOD) as RaisedDemand['scope']['fromPeriod'],
       },
-      imported: fileName === '' || !Number.isFinite(rows) || rows <= 0 ? null : { fileName, rows },
+      imported: fileName === '' || lines.length === 0 ? null : { fileName, lines },
       added: [],
       raisedAt: period,
     }
@@ -279,7 +322,20 @@ export const deriveDataRequirements: ActionRun = {
 
     const demand = estate.demandById(subject)
     const derived = estate.derivedRequirements(subject, period)
-    if (demand === null || derived.length === 0) return {}
+    if (demand === null) return {}
+
+    /*
+      NOTHING DERIVED IS NOT ALWAYS NOTHING TO SAY.
+
+      This returned no blocks at all the moment the derivation came back empty,
+      and every panel fell to its own *why there is nothing here*. That is right
+      when a person's words and articles reached nothing — and wrong the moment
+      they brought a list, because the lines it could not place are the whole of
+      what mode B produces, and returning nothing would drop exactly what §4
+      says this mode reports.
+    */
+    const unplaced = unrecognisedImportLines(demand)
+    if (derived.length === 0 && unplaced.length === 0) return {}
 
     const over = derived.map((row) => row.attributeId)
     const conflicts = estate.demandConflicts(subject, period, over)
@@ -291,9 +347,24 @@ export const deriveDataRequirements: ActionRun = {
     const citable = derived.filter((row) => row.citations.some((citation) => citation.citable)).length
     /* A clause about the rows resting on your own words is not printed where there are none of them. */
     const uncited = derived.length - citable
+    /* How this demand actually split across §4's three, counted off the rows rather than asserted. */
+    const modes = tallyOfModes(derived)
 
     const requirements: ResultRow[] = derived.map((row) => ({
       id: row.id,
+      /*
+        A ROW WITH NO CLAUSE BEHIND IT STANDS AT *NO CITATION*, WHATEVER ELSE IS
+        TRUE OF IT.
+
+        §4 says a description produces candidates **without** citation and says
+        so, and this is where it says so: the tab is already in the table and
+        every row derived out of somebody's own words belongs under it. It
+        outranks *needs a decision* on purpose — the row is decidable today and
+        indefensible in a review, which is precisely what somebody wants to know
+        before they have taken forty decisions under it — and it gives way the
+        moment the row is decided, like every other standing.
+      */
+      standing: row.citations.some((citation) => citation.citable) ? undefined : ('uncited' as RowStanding),
       says: `${row.attributeName} — ${row.because}`,
       /*
         THE SAME THREE COLUMNS THE CHAIN DRAWS, BECAUSE IT IS THE SAME ANSWER.
@@ -308,10 +379,46 @@ export const deriveDataRequirements: ActionRun = {
       */
       cells: [
         row.attributeName,
-        row.citations.map((citation) => citation.label).join(' · ') || 'your own words',
+        /*
+          And the cell says it too, in the words of the grounds rather than of
+          the model. *No citation* on the standing is what sorts the row and
+          counts the tab; **no clause** beside what it does rest on is what a
+          reader takes in without having learnt this table's vocabulary first.
+        */
+        row.citations.some((citation) => citation.citable)
+          ? row.citations.map((citation) => citation.label).join(' · ')
+          : `No clause · ${row.citations.map((citation) => citation.label).join(' · ') || 'your own words'}`,
         PILE_LABELS[row.pile],
       ],
       proposal: estate.requirementProposalById(row.id, period),
+      notes: [],
+    }))
+
+    /**
+     * WHAT THE LIST BROUGHT THAT NOTHING HERE NAMES — MODE B'S OTHER HALF.
+     *
+     * §4 is explicit that this mode **reports what it does not recognise rather
+     * than dropping it**, and a count in a sentence is not a report: the lines
+     * themselves are the finding. Each one is the second and more expensive kind
+     * of not having something — not that the datum is missing, but that nobody
+     * can tell whether it is, because the row is a phrase in a column with no
+     * definition behind it.
+     *
+     * They stand at *no citation* with everything else that rests on somebody's
+     * own words, and they carry no proposal: there is nothing to accept, because
+     * the environment has not proposed anything. Somebody has to go and find out
+     * what the line meant, and that is the whole of the answer.
+     */
+    const unrecognised: ResultRow[] = unplaced.map((line, at) => ({
+      id: unrecognisedLineId(at, line),
+      standing: 'uncited' as RowStanding,
+      says: `“${line}” is on the list you brought and names nothing this estate holds — no term in the lexicon and no attribute in the model. It is not that the datum is missing; it is that nobody can tell whether it is.`,
+      cells: [
+        line,
+        `No clause · A row in ${demand.imported?.fileName ?? 'the list you brought'}`,
+        'Nothing here names it',
+      ],
+      proposal: null,
       notes: [],
     }))
 
@@ -494,18 +601,60 @@ export const deriveDataRequirements: ActionRun = {
 
     return {
       'intake-agent': {
-        found: `${derived.length} data ${derived.length === 1 ? 'requirement' : 'requirements'}, ${
-          uncited === 0 ? 'every one of them citable' : `${citable} of them citable`
-        } down to an article`,
-        headline: `${derived.length} ${derived.length === 1 ? 'row' : 'rows'} out of what you supplied. ${
-          uncited === 0
-            ? 'Every one of them can be cited to a clause.'
-            : citable === 0
-              ? `Not one of them can be cited to a clause: ${uncited === 1 ? 'it rests' : 'they rest'} on your own words and ${uncited === 1 ? 'says' : 'say'} so.`
-              : `${citable} can be cited to a clause; the other ${uncited} ${uncited === 1 ? 'rests' : 'rest'} on your own words and ${uncited === 1 ? 'says' : 'say'} so.`
-        }`,
+        found:
+          derived.length === 0
+            ? 'nothing this estate holds answers to what you supplied'
+            : `${derived.length} data ${derived.length === 1 ? 'requirement' : 'requirements'}, ${
+                uncited === 0 ? 'every one of them citable' : `${citable} of them citable`
+              } down to an article`,
+        /*
+          THE SPLIT ACROSS THE THREE, COUNTED — WHICH IS THE DESIGN'S OWN
+          ARGUMENT MADE ARITHMETICALLY RATHER THAN ASSERTED.
+
+          §4 says a technical package fills about sixty per cent of a
+          requirements dossier and the rest is §5. Printing *60%* here would be
+          this environment quoting a study at a visitor; printing how this
+          demand actually split — so many under the articles they selected, so
+          many out of their own words with no clause behind them — is the same
+          argument, about the thing in front of them, and it moves when they
+          change what they supply.
+        */
+        headline:
+          derived.length === 0
+            ? `Nothing this estate holds answers to what you supplied, and ${unrecognised.length} ${
+                unrecognised.length === 1 ? 'line' : 'lines'
+              } of the list you brought ${unrecognised.length === 1 ? 'names' : 'name'} nothing here either — below, rather than dropped.`
+            : `${derived.length} ${derived.length === 1 ? 'requirement' : 'requirements'} out of what you supplied: ${listOf(
+                [
+                  modes.regulation === 0
+                    ? null
+                    : `${modes.regulation} under the articles you selected, carrying the clause ${
+                        modes.regulation === 1 ? 'it came' : 'they came'
+                      } from`,
+                  modes.description === 0
+                    ? null
+                    : `${modes.description} out of your own words, with no clause behind ${
+                        modes.description === 1 ? 'it' : 'them'
+                      }`,
+                  modes.list === 0 ? null : `${modes.list} off the list you brought`,
+                  modes.neither === 0 ? null : `${modes.neither} you added or inherited`,
+                ],
+              )}.${
+                unrecognised.length === 0
+                  ? ''
+                  : ` And ${unrecognised.length} ${unrecognised.length === 1 ? 'line' : 'lines'} of that list ${
+                      unrecognised.length === 1 ? 'names' : 'name'
+                    } nothing here — below, rather than dropped.`
+              }`,
+        /*
+          *No citation* is drawn whether or not a row reached it. The question
+          "can any of this be cited?" is a real one about a derived requirement
+          and a tab reading nought is the answer none, which is worth saying out
+          loud on the one block where the answer is usually not none.
+        */
+        tabs: ['uncited'],
         columns: ['Datum', 'What it rests on', 'Where the meaning stands'],
-        rows: requirements,
+        rows: [...requirements, ...unrecognised],
       },
       'frim-bldm-proposal': {
         found:

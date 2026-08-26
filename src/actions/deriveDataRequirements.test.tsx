@@ -4,6 +4,10 @@ import { App } from '../App'
 import { clearUnlock } from '../gate/PasswordGate'
 import { requirementTotal } from '../derive/counts'
 import { CURRENT_PERIOD } from '../model/periods'
+import { estateWith } from '../derive/withSession'
+import { EMPTY_SESSION, withDemand } from '../model/session'
+import { deriveDataRequirements } from './deriveDataRequirements'
+import { library } from '../model/policyLibrary'
 
 /**
  * THE WALK THE OWNER ASKED FOR, END TO END.
@@ -267,6 +271,254 @@ describe('a person states a demand and four agents answer it', () => {
 
     const exported = await screen.findByTestId('export-csv', undefined, SETTLED)
     expect(exported).toHaveAttribute('download', expect.stringContaining('derived-data-requirements'))
+  })
+})
+
+/**
+ * THE THREE WAYS TO STATE A DEMAND, AND WHAT EACH ONE ACTUALLY BUYS.
+ *
+ * §4's opening claim is that they are **not equal, and the environment says
+ * so**, and every test here is a way of that claim failing. A visitor who types
+ * a paragraph and receives twenty proposals has to be able to see, without
+ * being told, that not one of them can be cited; a visitor who selects an
+ * article has to see the clause on the row it produced; and somebody who brings
+ * a list has to get back the lines it could not place rather than a quietly
+ * shorter list.
+ *
+ * Walked through the real application rather than against the declaration,
+ * because *the screen says so* is the whole of what is being claimed.
+ */
+describe('the three ways to state a demand', () => {
+  /** A description, an entity, and deliberately no basis at all: mode C on its own. */
+  async function inYourWordsOnly(user: Awaited<ReturnType<typeof open>>) {
+    await user.type(screen.getByLabelText('What is it called'), 'Internal credit risk MI')
+    await user.type(
+      screen.getByLabelText('Describe your data need'),
+      'A monthly view of default status and collateral value across the book, with days past due behind it.',
+    )
+    const scope = screen.getByRole('group', { name: 'Entities' })
+    await user.click(within(scope).getAllByRole('button')[0]!)
+  }
+
+  /**
+   * *No citation* is offered whether or not a row reached it. A tab reading
+   * nought says the question was asked and the answer was none, which on the
+   * one block where the answer is usually not none is worth drawing.
+   */
+  test('the intake block always offers the no-citation question, however the demand lands', () => {
+    let session = EMPTY_SESSION
+    const subject = deriveDataRequirements.commit!(
+      {
+        name: 'A report',
+        /* Nothing this estate holds is named in it, so every row below comes off the library. */
+        wording: 'Nothing in particular.',
+        basis: library.flatMap((document) => document.articles.map((article) => article.id)),
+        entities: ['mainbank'],
+      },
+      {
+        estate: estateWith(session),
+        raiseDemand: (demand) => {
+          session = withDemand(session, demand)
+        },
+        period: CURRENT_PERIOD,
+      },
+    )
+
+    const outcome = deriveDataRequirements.run({
+      answers: {},
+      estate: estateWith(session),
+      period: CURRENT_PERIOD,
+      subject,
+    })
+
+    /* Not one row rests on somebody's own words here, and the question is still asked. */
+    expect(outcome['intake-agent']?.rows.every((row) => row.standing !== 'uncited')).toBe(true)
+    expect(outcome['intake-agent']?.tabs).toContain('uncited')
+  })
+
+  /**
+   * NOTHING DERIVED IS NOT ALWAYS NOTHING TO SAY.
+   *
+   * The blocks used to come back empty the moment the derivation did, and every
+   * panel fell to its own *why there is nothing here*. That is right when
+   * somebody's words and articles reached nothing — and wrong the moment they
+   * brought a list, because the lines it could not place are the whole of what
+   * this mode produces.
+   */
+  test('a list nothing here recognises still comes back, rather than the screen going quiet', () => {
+    let session = EMPTY_SESSION
+    const subject = deriveDataRequirements.commit!(
+      {
+        name: 'A report',
+        wording: 'Nothing in particular.',
+        entities: ['mainbank'],
+        list: ['cre-mi-requirements.csv', 'Counterparty vibe score\nRWA sanity buffer\n'],
+      },
+      {
+        estate: estateWith(session),
+        raiseDemand: (demand) => {
+          session = withDemand(session, demand)
+        },
+        period: CURRENT_PERIOD,
+      },
+    )
+
+    const outcome = deriveDataRequirements.run({
+      answers: {},
+      estate: estateWith(session),
+      period: CURRENT_PERIOD,
+      subject,
+    })
+
+    const rows = outcome['intake-agent']?.rows ?? []
+    expect(rows.map((row) => row.cells?.[0])).toEqual(['Counterparty vibe score', 'RWA sanity buffer'])
+    expect(outcome['intake-agent']?.headline).toContain(
+      'Nothing this estate holds answers to what you supplied, and 2 lines of the list you brought name nothing here either',
+    )
+    /* And the line the agent reports as it finishes does not claim nought requirements, all citable. */
+    expect(outcome['intake-agent']?.found).toBe('nothing this estate holds answers to what you supplied')
+  })
+
+  test('each of the three says what it can and cannot produce, before anything is filled in', async () => {
+    await open('#/requirements?do=change')
+    const supply = screen.getByTestId('action-stage-supply')
+
+    expect(supply).toHaveTextContent('What you must be able to report, in your own words')
+    expect(supply).toHaveTextContent('The regulation and policy it rests on')
+    expect(supply).toHaveTextContent('A list you already have')
+
+    /* And the line under each, which is the part that makes them unequal. */
+    expect(supply).toHaveTextContent('Every requirement derived under a selection carries the clause it came from.')
+    expect(supply).toHaveTextContent('Candidates with no clause behind them, and every row says so.')
+    expect(supply).toHaveTextContent('a line that names nothing here comes back as unrecognised rather than being dropped')
+  })
+
+  /**
+   * And what mode A still cannot give here is named on the same line, under the
+   * name of the register that would give it. The pattern this environment has
+   * used four times: say what is missing and what its absence costs, rather
+   * than quietly offering less than the design describes.
+   */
+  test('the regulation names the register it would need to give the rest', async () => {
+    await open('#/requirements?do=change')
+    expect(screen.getByTestId('action-stage-supply')).toHaveTextContent(
+      'Cell coordinates, dimensions and published validation rules need a Structured policy & regulation index, which nobody has built.',
+    )
+  })
+
+  test('a requirement derived from your own words alone carries no clause, and the row says so', async () => {
+    const user = await open('#/requirements?do=change')
+    await inYourWordsOnly(user)
+    await user.click(screen.getByRole('button', { name: 'Derive data requirements' }))
+
+    const intake = await screen.findByTestId('result-block-intake-agent', undefined, SETTLED)
+    const rows = within(intake).getAllByRole('row').filter((row) => row.hasAttribute('data-row-standing'))
+    expect(rows.length).toBeGreaterThan(0)
+
+    for (const row of rows) {
+      expect(row).toHaveTextContent('No clause')
+      expect(row).toHaveAttribute('data-row-standing', 'uncited')
+    }
+
+    /*
+      Said in words on the row rather than in a colour, and said again in the
+      sentence over the table. There is no tab strip here because every row
+      stands the same way — a filter with one thing to filter to is not a
+      filter — which is the table's own rule and not something this mode changes.
+    */
+    expect(intake).toHaveTextContent(/out of your own words, with no clause behind (it|them)/)
+  })
+
+  test('a requirement derived under an article you selected carries the clause it came from', async () => {
+    const user = await open('#/requirements?do=change')
+    await state(user)
+    await user.click(screen.getByRole('button', { name: 'Derive data requirements' }))
+
+    const intake = await screen.findByTestId('result-block-intake-agent', undefined, SETTLED)
+    const cited = within(intake)
+      .getAllByRole('row')
+      .filter((row) => (row.textContent ?? '').includes('Clause 5.1'))
+
+    expect(cited.length).toBeGreaterThan(0)
+    for (const row of cited) {
+      expect(row).not.toHaveTextContent('No clause')
+      expect(row).not.toHaveAttribute('data-row-standing', 'uncited')
+    }
+  })
+
+  /**
+   * §4 calls this the normal path: the regulation supplies the structure and
+   * your own text says what *your* report wants from it. What matters is that
+   * the two do not become one claim — the rows that carry a clause and the rows
+   * that do not are counted apart, in one sentence, over one list.
+   */
+  test('an article and a description combine, and the split between them is counted', async () => {
+    const user = await open('#/requirements?do=change')
+    await state(user)
+    await user.click(screen.getByRole('button', { name: 'Derive data requirements' }))
+
+    const intake = await screen.findByTestId('result-block-intake-agent', undefined, SETTLED)
+    expect(intake).toHaveTextContent(/\d+ under the articles you selected, carrying the clause (it|they) came from/)
+    expect(intake).toHaveTextContent(/\d+ out of your own words, with no clause behind (it|them)/)
+
+    const rows = within(intake).getAllByRole('row').filter((row) => row.hasAttribute('data-row-standing'))
+    const uncited = rows.filter((row) => (row.textContent ?? '').includes('No clause'))
+    expect(uncited.length).toBeGreaterThan(0)
+    expect(uncited.length).toBeLessThan(rows.length)
+
+    /* And with two standings in one table there is a tab counting them apart. */
+    expect(within(intake).getByRole('tab', { name: /^No citation/ })).toHaveTextContent(
+      `No citation ${uncited.length}`,
+    )
+  })
+
+  /**
+   * MODE B, AND THE HALF OF IT THAT IS THE POINT. A line naming something the
+   * estate holds becomes a row like any other; a line naming nothing comes back
+   * as itself. The second is the finding: not that the datum is missing, but
+   * that nobody can tell whether it is.
+   */
+  test('a list is matched line by line, and what it did not recognise comes back rather than disappearing', async () => {
+    const user = await open('#/requirements?do=change')
+    await inYourWordsOnly(user)
+
+    /* And it says which files it takes rather than accepting one it cannot open. */
+    expect(screen.getByLabelText('Your list, as a csv — one name to a line')).toHaveAttribute(
+      'accept',
+      '.csv,text/csv',
+    )
+
+    await user.upload(
+      screen.getByLabelText('Your list, as a csv — one name to a line'),
+      new File(['Forbearance status,owner\nCounterparty vibe score,owner\n'], 'cre-mi-requirements.csv', {
+        type: 'text/csv',
+      }),
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Derive data requirements' }))
+    const intake = await screen.findByTestId('result-block-intake-agent', undefined, SETTLED)
+
+    const unrecognised = within(intake)
+      .getAllByRole('row')
+      .filter((row) => (row.textContent ?? '').includes('Counterparty vibe score'))
+
+    expect(unrecognised).toHaveLength(1)
+    expect(unrecognised[0]!).toHaveTextContent('Nothing here names it')
+    expect(unrecognised[0]!).toHaveTextContent('cre-mi-requirements.csv')
+    expect(unrecognised[0]!).toHaveAttribute('data-row-standing', 'uncited')
+    expect(intake).toHaveTextContent('1 line of that list names nothing here — below, rather than dropped.')
+
+    /*
+      And the line it did place is on the list as a requirement, cited to the
+      file rather than to a clause — counted apart from the rows the description
+      reached, because they are not the same claim.
+    */
+    expect(intake).toHaveTextContent('1 off the list you brought')
+    expect(
+      within(intake)
+        .getAllByRole('row')
+        .filter((row) => (row.textContent ?? '').includes('Forbearance status')),
+    ).toHaveLength(1)
   })
 })
 

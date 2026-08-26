@@ -104,6 +104,29 @@ describe('reading a demand back', () => {
     expect(read?.basis).toEqual([{ kind: 'inheritance', id: 'corep-credit' }])
   })
 
+  /**
+   * THE LIST SOMEBODY BROUGHT IS ITS LINES, AND A STORED ONE WITH NONE IS NO
+   * LIST.
+   *
+   * It was a file name and a count of rows until §4's mode B was built, and a
+   * session written then holds exactly that. Restored as a list of no lines it
+   * would put a file name on the screen with nothing behind it and a residue of
+   * nought — which reads as *every line of your list was recognised*, the one
+   * thing this mode may never say without having read them.
+   */
+  test('reads the list somebody brought as its lines, and refuses one with none', () => {
+    const brought = { fileName: 'cre-mi-requirements.csv', lines: ['Days past due', 'Counterparty vibe score'] }
+
+    expect(readDemand({ ...DEMAND, imported: brought })?.imported).toEqual(brought)
+    expect(readDemand({ ...DEMAND, imported: { fileName: 'old.xlsx', rows: 24 } })?.imported).toBeNull()
+    expect(readDemand({ ...DEMAND, imported: { fileName: '', lines: ['Days past due'] } })?.imported).toBeNull()
+    expect(readDemand({ ...DEMAND, imported: { fileName: 'blank.csv', lines: ['  ', ''] } })?.imported).toBeNull()
+    /* And a line that is not a line at all goes, without taking the file with it. */
+    expect(readDemand({ ...DEMAND, imported: { fileName: 'part.csv', lines: ['Days past due', 7] } })?.imported).toEqual(
+      { fileName: 'part.csv', lines: ['Days past due'] },
+    )
+  })
+
   test('drops a scope entity or portfolio the environment does not hold', () => {
     const read = readDemand({
       ...DEMAND,

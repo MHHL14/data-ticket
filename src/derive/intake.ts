@@ -6,6 +6,7 @@ import type { RaisedDemand, RequirementOrigin, RequirementPile } from '../model/
 import { ORIGIN_LABELS, PILE_LABELS, PILE_ORDER, ordinalWord } from '../model/demand'
 import type { Citation } from '../model/policyLibrary'
 import { articleById, citationFor, termsUnder } from '../model/policyLibrary'
+import { matchAList } from '../model/inputModes'
 import { attributeById, attributes, findAttribute } from '../model/attributes'
 import { approvedAsAt, definitionAt, existsAsAt, termById, type TermOverlay } from '../model/terms'
 import type { AssumedCoverage } from '../model/session'
@@ -395,37 +396,35 @@ function candidatesFor(demand: RaisedDemand, period: Period): Candidate[] {
   }
 
   /**
-   * THE LIST SOMEBODY ALREADY HAD.
+   * THE LIST SOMEBODY ALREADY HAD — §4'S MODE B.
    *
    * These people keep their requirements in a spreadsheet, and the honest thing
-   * to do with one is resolve what can be resolved and say plainly how much
-   * could not. The rows that resolve are the estate's most-asked-for data,
-   * which is what a real list of credit risk requirements is mostly made of;
-   * the residue is counted and named as a residue rather than quietly dropped.
+   * to do with one is resolve what can be resolved and say plainly what could
+   * not. **Line by line against the lexicon and the model, inventing nothing.**
+   *
+   * It used to resolve three quarters of however many rows somebody said their
+   * file had, and credit them to the estate's most-asked-for attributes. Every
+   * part of that was made up: the person's own lines were never read, the rows
+   * it produced were not theirs, and the residue it reported was a fraction
+   * rather than a finding. What is here now reads their lines and comes back
+   * with the ones nothing here names — see `matchAList`.
    */
   if (demand.imported !== null) {
-    const resolvable = resolvedImportRows(demand)
-    const pool = [...attributes]
-      .filter((attribute) => !attribute.orphan && !found.has(attribute.id))
-      .sort(
-        (left, right) =>
-          useCasesForAttribute(right.id, period).length - useCasesForAttribute(left.id, period).length ||
-          left.id.localeCompare(right.id),
-      )
-
-    for (const attribute of pool.slice(0, resolvable)) {
-      offer({
-        attributeId: attribute.id,
-        from: 'import',
-        citations: [
-          {
-            label: `A row in ${demand.imported.fileName}`,
-            where: 'Your own list. The environment matched the row to something it holds; it cannot cite an article for it.',
-            citable: false,
-          },
-        ],
-        because: `A row in the list you brought resolves to ${attribute.name}.`,
-      })
+    for (const row of matchAList(demand.imported.lines).recognised) {
+      for (const attributeId of row.attributeIds) {
+        offer({
+          attributeId,
+          from: 'import',
+          citations: [
+            {
+              label: `A row in ${demand.imported.fileName}`,
+              where: `“${row.line}” names something this estate holds. The environment matched your line to it; it cannot cite an article for it.`,
+              citable: false,
+            },
+          ],
+          because: `“${row.line}”, in the list you brought, names ${findAttribute(attributeId)?.name ?? attributeId}.`,
+        })
+      }
     }
   }
 
@@ -433,22 +432,19 @@ function candidatesFor(demand: RaisedDemand, period: Period): Candidate[] {
 }
 
 /**
- * How many rows of an imported list resolve to something the estate holds.
+ * THE LINES OF SOMEBODY'S LIST THAT NAME NOTHING HERE.
  *
- * Three quarters, and stated rather than hidden: the remainder is the part of
- * somebody's spreadsheet that names nothing here, and that residue is one of
- * the two kinds of "we do not have it" this environment exists to keep apart.
- * It is not that the datum is missing — it is that nobody can tell whether it
- * is missing, because the row is a phrase in a column with no definition behind
- * it.
+ * The output of mode B rather than its error state, which is why this is a list
+ * of lines and not a count of them. It is one of the two kinds of *we do not
+ * have it* this environment exists to keep apart: not that the datum is
+ * missing, but that nobody can tell whether it is, because the row is a phrase
+ * in a column with no definition behind it. A count says how big the problem
+ * is; the lines say which problem it is.
  */
-export function resolvedImportRows(demand: RaisedDemand): number {
-  return demand.imported === null ? 0 : Math.ceil(demand.imported.rows * 0.75)
+export function unrecognisedImportLines(demand: RaisedDemand): readonly string[] {
+  return demand.imported === null ? [] : matchAList(demand.imported.lines).unrecognised
 }
 
-export function unresolvedImportRows(demand: RaisedDemand): number {
-  return demand.imported === null ? 0 : demand.imported.rows - resolvedImportRows(demand)
-}
 
 export function deriveRequirements(demand: RaisedDemand, period: Period, overlay?: TermOverlay): DerivedRequirement[] {
   return candidatesFor(demand, period)

@@ -13,6 +13,7 @@ import {
   type RequirementPile,
 } from '../../model/demand'
 import { citationFor, library, type BasisSelection } from '../../model/policyLibrary'
+import { linesPastedIn, matchAList } from '../../model/inputModes'
 import { entities, deliversIn, stillOnboarding } from '../../model/entities'
 import { attributes } from '../../model/attributes'
 import { CURRENT_PERIOD, periodLabel, periodIndex, periods, type Period } from '../../model/periods'
@@ -97,7 +98,7 @@ interface Draft {
   portfolioIds: string[]
   fromPeriod: Period
   importFileName: string
-  importRows: string
+  importLines: string
 }
 
 const EMPTY_DRAFT: Draft = {
@@ -113,7 +114,7 @@ const EMPTY_DRAFT: Draft = {
   portfolioIds: [],
   fromPeriod: periods[periods.length - 1]!,
   importFileName: '',
-  importRows: '',
+  importLines: '',
 }
 
 export function NewUseCaseFlow({ view, onChange }: { view: ViewState; onChange: (next: ViewState) => void }) {
@@ -153,7 +154,7 @@ export function NewUseCaseFlow({ view, onChange }: { view: ViewState; onChange: 
 
   /* What the person has supplied, ready to be raised. */
   function raise() {
-    const rows = Number.parseInt(draft.importRows, 10)
+    const lines = linesPastedIn(draft.importLines)
     const raised: RaisedDemand = {
       id: demandId(estate.demands),
       name: draft.name.trim(),
@@ -166,9 +167,9 @@ export function NewUseCaseFlow({ view, onChange }: { view: ViewState; onChange: 
       inheritsFrom: draft.inheritsFrom,
       scope: { entityIds: draft.entityIds, portfolioIds: draft.portfolioIds, fromPeriod: draft.fromPeriod },
       imported:
-        draft.importFileName.trim() === '' || !Number.isFinite(rows) || rows <= 0
+        draft.importFileName.trim() === '' || lines.length === 0
           ? null
-          : { fileName: draft.importFileName.trim(), rows },
+          : { fileName: draft.importFileName.trim(), lines },
       added: [],
       raisedAt: CURRENT_PERIOD,
     }
@@ -505,7 +506,7 @@ function RequestStep({
 
       <Panel
         title="The list you already have"
-        lead="Optional, and common: these requirements usually exist in a spreadsheet long before anybody asks for them formally. What resolves to something the estate holds is proposed as a row; what does not is counted and named as a residue rather than quietly dropped."
+        lead="Optional, and common: these requirements usually exist in a spreadsheet long before anybody asks for them formally. Every line is matched against the lexicon and the model; what names nothing here comes back as itself rather than being dropped."
       >
         <div className="change__fields">
           <Field label="What is the list called">
@@ -513,22 +514,22 @@ function RequestStep({
               className="change__input"
               value={draft.importFileName}
               onChange={(event) => set({ importFileName: event.target.value })}
-              placeholder="cre-mi-requirements.xlsx"
+              placeholder="cre-mi-requirements.csv"
             />
           </Field>
-          <Field label="How many rows">
-            <input
+          <Field label="The names on it, one to a line">
+            <textarea
               className="change__input"
-              inputMode="numeric"
-              value={draft.importRows}
-              onChange={(event) => set({ importRows: event.target.value })}
-              placeholder="24"
+              rows={4}
+              value={draft.importLines}
+              onChange={(event) => set({ importLines: event.target.value })}
+              placeholder={'Days past due\nIFRS 9 stage\nCounterparty vibe score'}
             />
           </Field>
         </div>
         <p className="change__note">
-          No file is read and none is uploaded. There is no language model anywhere in this environment, and a screen
-          that appeared to parse a spreadsheet would be claiming one.
+          Nothing is read between the lines: a line is recognised when it names a term in the lexicon or an attribute in
+          the model, and no line is resolved to the nearest thing that resembles it.
         </p>
       </Panel>
 
@@ -733,7 +734,8 @@ function Supplied({ demand }: { demand: RaisedDemand }) {
         )}
         {demand.imported !== null && (
           <li>
-            <strong>The list you brought</strong> — {demand.imported.fileName}, {demand.imported.rows} rows
+            <strong>The list you brought</strong> — {demand.imported.fileName}, {demand.imported.lines.length}{' '}
+            {demand.imported.lines.length === 1 ? 'line' : 'lines'}
           </li>
         )}
       </ul>
@@ -817,6 +819,8 @@ function PilesStep({
   onNext: () => void
 }) {
   const piles: RequirementPile[] = ['new-term', 'needs-derivation', 'term-exists']
+  /* Counted once, so the sentence below cannot say one number and list another. */
+  const residue = demand.imported === null ? [] : matchAList(demand.imported.lines).unrecognised
 
   return (
     <>
@@ -858,14 +862,24 @@ function PilesStep({
           </div>
         )}
 
-        {demand.imported !== null && (
+        {/*
+          THE RESIDUE, NAMED RATHER THAN COUNTED.
+
+          It used to be a fraction of however many rows somebody said their file
+          had. Now every line is matched and the ones that name nothing here are
+          printed as they were written — which is the whole of what mode B
+          produces that nothing else does. That is the second kind of not having
+          something and the more expensive one: not that the datum is missing,
+          but that nobody can tell whether it is, because the row is a phrase in
+          a column with no definition behind it.
+        */}
+        {residue.length > 0 && (
           <p className="change__warning" data-testid="import-residue">
             <strong>Your list · </strong>
-            {demand.imported.rows} rows, of which the environment could match{' '}
-            {Math.ceil(demand.imported.rows * 0.75)} to something it holds. The remaining{' '}
-            {demand.imported.rows - Math.ceil(demand.imported.rows * 0.75)} name nothing here. That is the second kind
-            of not having something and it is the more expensive one: not that the datum is missing, but that nobody can
-            tell whether it is, because the row is a phrase in a column with no definition behind it.
+            {residue.length} of {demand.imported!.lines.length}{' '}
+            {demand.imported!.lines.length === 1 ? 'line' : 'lines'} {residue.length === 1 ? 'names' : 'name'} nothing
+            here — {residue.map((line) => `“${line}”`).join(' · ')}. Each is a phrase in a column with no definition
+            behind it, so nobody can tell whether the datum is missing or merely unnamed.
           </p>
         )}
       </Panel>

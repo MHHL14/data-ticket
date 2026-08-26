@@ -126,8 +126,7 @@ describe('a demand that reads an existing term another way', () => {
     entities: ['mainbank', 'ics'],
     portfolios: [],
     from: AT,
-    listName: '',
-    listRows: '',
+    list: [],
   }
 
   /** The mapping agent's rows that came back carrying a conflict. */
@@ -588,8 +587,7 @@ describe('how far the agents may look, and how long a series they need', () => {
     entities: ['mainbank', 'ics'],
     portfolios: [],
     from: AT,
-    listName: '',
-    listRows: '',
+    list: [],
   }
 
   test('a domain left out is a domain the mapping agent says it did not search', () => {
@@ -737,8 +735,7 @@ describe('what only this bank knows moves a figure', () => {
     entities: ['mainbank', 'ics'],
     portfolios: [],
     from: AT,
-    listName: '',
-    listRows: '',
+    list: [],
   }
 
   /**
@@ -2071,5 +2068,139 @@ describe('establishing lineage', () => {
     expect(rating('critical').length).toBeGreaterThan(0)
     expect(rating('critical')).not.toEqual(rating('unimportant'))
     for (const cell of rating('critical')) expect(cell).toMatch(/as this bank rated|nobody has rated/i)
+  })
+})
+
+/* ========================================================================= */
+/*  AND THE THREE WAYS THE DEMAND ITSELF CAN BE STATED                       */
+/* ========================================================================= */
+
+/**
+ * §4's three modes are not equal, and the first situation is where a visitor
+ * either learns that or does not. Two of its claims are properties of the
+ * outcome rather than of a sentence in it: a row with no clause behind it has
+ * to be findable *as such* among a thousand, and a line of somebody's list that
+ * names nothing here has to come back rather than quietly not being there.
+ */
+describe('the three ways to state a demand', () => {
+  const BASE = {
+    name: 'Internal credit risk MI',
+    kind: 'internal',
+    cadence: 'Monthly',
+    granularity: 'Portfolio',
+    purpose: 'Steering the book against the concentration limits, monthly.',
+    wording: 'A monthly view of default status and collateral value across the book, with days past due behind it.',
+    inherits: '',
+    outside: '',
+    entities: ['mainbank', 'ics'],
+    portfolios: [],
+    from: AT,
+    basis: [] as string[],
+    list: [] as string[],
+  }
+
+  /** The list, as the shell hands one over: what it was called, then what it held. */
+  const A_LIST = ['cre-mi-requirements.csv', 'Forbearance status\nCounterparty vibe score\n']
+
+  test('stated in your own words alone, every row it derives stands at no citation', () => {
+    const { outcome } = work('set-up-a-use-case', BASE)
+    const rows = rowsOf(outcome, 'intake-agent')
+
+    expect(rows.length).toBeGreaterThan(0)
+    for (const row of rows) {
+      expect(row.standing).toBe('uncited')
+      expect(row.cells?.[0]).toContain('No clause')
+    }
+  })
+
+  test('and stated under the library as well, the rows that carry a clause do not', () => {
+    const { outcome } = work('set-up-a-use-case', {
+      ...BASE,
+      basis: library.flatMap((document) => document.articles.map((article) => article.id)),
+    })
+    const rows = rowsOf(outcome, 'intake-agent')
+
+    const cited = rows.filter((row) => row.standing !== 'uncited')
+    expect(cited.length).toBeGreaterThan(0)
+    for (const row of cited) expect(row.cells?.[0]).not.toContain('No clause')
+  })
+
+  /**
+   * THE HALF OF MODE B THAT IS THE POINT. A line naming nothing here is a row
+   * about itself — there is no attribute for it to be about, which is the
+   * finding — and it says what it was, in the words the person wrote.
+   */
+  test('a line of your list that names nothing here comes back rather than being dropped', () => {
+    const { run, outcome } = work('set-up-a-use-case', { ...BASE, list: A_LIST })
+    const rows = rowsOf(outcome, 'intake-agent')
+
+    const unrecognised = rows.filter((row) => row.says.includes('Counterparty vibe score'))
+    expect(unrecognised).toHaveLength(1)
+    expect(unrecognised[0]!.standing).toBe('uncited')
+    /*
+      And nothing is offered to accept. The environment has proposed nothing
+      about this line — somebody has to go and find out what it meant — and
+      three buttons under it would be asking for a decision it cannot record.
+    */
+    expect(unrecognised[0]!.proposal).toBeNull()
+    /* The table names it as what it is rather than as an attribute id. */
+    expect(run.runs.about!.name(unrecognised[0]!.about!)).toBe('Counterparty vibe score')
+  })
+
+  /**
+   * *No citation* is offered whether or not a row reached it. The question "can
+   * any of this be cited?" is a real one about a derived requirement, and a tab
+   * reading nought is the answer *none* — which on this block is worth saying
+   * out loud, because it is usually not none.
+   */
+  test('the block always offers the no-citation question, however this demand happened to land', () => {
+    const { outcome } = work('set-up-a-use-case', {
+      ...BASE,
+      /* Nothing this estate holds is named in it, so every row below comes off the library. */
+      wording: 'Nothing in particular.',
+      basis: library.flatMap((document) => document.articles.map((article) => article.id)),
+    })
+
+    expect(rowsOf(outcome, 'intake-agent').every((row) => row.standing !== 'uncited')).toBe(true)
+    expect(outcome['intake-agent']?.tabs).toContain('uncited')
+  })
+
+  test('and the line that does name something here is a requirement like any other', () => {
+    const { outcome } = work('set-up-a-use-case', { ...BASE, list: A_LIST })
+    const rows = rowsOf(outcome, 'intake-agent')
+
+    const matched = rows.filter((row) => row.says.startsWith('Forbearance status'))
+    expect(matched).toHaveLength(1)
+    expect(matched[0]!.cells?.[0]).toContain('cre-mi-requirements.csv')
+    /* It is not also reported as unrecognised: a line lands in one place or the other. */
+    expect(outcome['intake-agent']?.headline).not.toContain('2 lines')
+  })
+
+  test('the count of what it could not place is said, and matches the rows under it', () => {
+    const { outcome } = work('set-up-a-use-case', { ...BASE, list: A_LIST })
+    expect(outcome['intake-agent']?.headline).toContain('1 line of the list you brought names nothing here.')
+  })
+
+  /**
+   * The sentence counts requirements; the table counts rows, and the rows are
+   * the requirements **plus** the lines nothing here named. Calling the first
+   * figure *rows* would put a four over a tab reading five, which is the kind
+   * of disagreement this environment is least able to afford.
+   */
+  test('what the sentence counts and what the table counts are not called the same thing', () => {
+    const { outcome } = work('set-up-a-use-case', { ...BASE, list: A_LIST })
+    const rows = rowsOf(outcome, 'intake-agent')
+    const derived = rows.filter((row) => row.proposal !== null || !row.says.includes('names nothing this estate holds'))
+
+    expect(outcome['intake-agent']?.headline).toContain(`${derived.length} requirements out of what you supplied.`)
+    expect(rows.length).toBeGreaterThan(derived.length)
+  })
+
+  test('a list it recognises entirely says nothing about lines it could not place', () => {
+    const { outcome } = work('set-up-a-use-case', {
+      ...BASE,
+      list: ['clean.csv', 'Forbearance status\n'],
+    })
+    expect(outcome['intake-agent']?.headline).not.toContain('names nothing here')
   })
 })
