@@ -132,6 +132,29 @@ describe('raising a demand', () => {
     expect(within(screen.getByTestId('flow-steps')).getByRole('button', { name: /Requirements/ })).toBeDisabled()
   })
 
+  /**
+   * A STEP ASKED FOR DIRECTLY, WITH NOTHING BEHIND IT.
+   *
+   * Nine of the eleven steps stand on a raised demand, and a link to any of
+   * them — which is the only way to reach one cold, and exactly what a shared
+   * link is — drew the title, the rail, the step's question and then nothing.
+   * Nine addresses this environment accepts and no screen fills. It is the
+   * contradiction `model/destinations.ts` says this environment cannot survive,
+   * arrived at from the other end: not a destination with no screen but a
+   * screen with no body.
+   *
+   * Swept over every step rather than over the two somebody thought of, so a
+   * twelfth step is checked the day it is declared.
+   */
+  test.each(STEPS.filter((step) => step.n >= 3).map((step) => [step.n, step.label] as const))(
+    'step %i asked for cold says why it is empty rather than drawing nothing',
+    (n) => {
+      renderChange({ ...AT, flow: 'new', step: n })
+
+      expect(screen.getByTestId('flow-nothing-raised')).toBeInTheDocument()
+    },
+  )
+
   test('names all eleven steps', async () => {
     const user = userEvent.setup()
     renderChange()

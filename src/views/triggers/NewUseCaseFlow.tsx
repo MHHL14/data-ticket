@@ -237,6 +237,27 @@ export function NewUseCaseFlow({ view, onChange }: { view: ViewState; onChange: 
           />
         )}
 
+        {/*
+          A STEP THAT WAS ASKED FOR DIRECTLY, WITH NOTHING TO WORK ON.
+
+          Nine of the eleven steps stand on a raised demand, and a link to any
+          of them drew the title, the rail, the step's own question and then
+          nothing at all — nine addresses this environment accepts and no
+          screen fills. That is precisely what `model/destinations.ts` calls
+          the one contradiction this environment cannot survive, arrived at
+          from the other end: not a destination with no screen, but a screen
+          with no body.
+
+          A line, not a panel, and no second way back: the rail two inches
+          above already has step one live on it, and a button repeating it
+          would be the screen apologising twice.
+        */}
+        {demand === null && step >= 3 && (
+          <p className="change__lead" data-testid="flow-nothing-raised">
+            Nothing has been raised yet, so this step has nothing to work on. It begins at step 1, above.
+          </p>
+        )}
+
         {demand !== null && step >= 3 && (
           <Derived
             demand={demand}
