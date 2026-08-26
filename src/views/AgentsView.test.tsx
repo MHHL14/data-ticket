@@ -335,7 +335,29 @@ describe('AgentsView', () => {
     expect(Number.isInteger(width)).toBe(true)
 
     const longest = agents().reduce((worst, agent) => Math.max(worst, agent.name.length), 0)
-    expect(longest).toBeLessThanOrEqual(width)
+
+    /*
+      PLUS FOUR, BECAUSE COUNTING CHARACTERS AGAINST `ch` IS NOT THE SAME
+      MEASUREMENT AND THIS SCREEN HAS NOW PROVED IT.
+
+      The paragraph above argued that a name shorter than the column in
+      characters is comfortably shorter than it in any face, on the grounds
+      that `ch` is the width of a zero and a digit is wider than the lower-case
+      letters these names are mostly made of. Rendered in Chrome at both
+      1280×800 and 1440×900, the longest of the twelve — thirty-three
+      characters against a column of thirty-four — came out at 265px in a
+      258px cell and hung seven pixels into the gap beside it. The face is
+      metric-compatible with the one this is designed in, so that is not a
+      fallback artefact: it is what the shipped screen does.
+
+      What the argument missed is that this particular name is not mostly
+      lower-case. Four capitals, an ampersand and a robot are each wider than a
+      zero, and enough of them in one name outruns the slack. So the headroom
+      is stated in the same units as the column and set from what the overrun
+      actually cost, rounded up — a thirteenth agent, or a rename, now has to
+      clear the column by four characters rather than merely reach it.
+    */
+    expect(longest + 4).toBeLessThanOrEqual(width)
   })
 
   /**

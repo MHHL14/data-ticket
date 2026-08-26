@@ -5035,12 +5035,20 @@
    checked against the real stylesheet rather than guessed: a name that no
    longer fits wraps, and a wrapped name costs the row a second line.
 
+   It was 34ch, against a longest name of thirty-three characters, and that was
+   arithmetic rather than measurement: rendered at 1280×800 and again at
+   1440×900, that name came out 265px wide in a 258px cell and hung seven
+   pixels into the gap. `ch` is the width of a zero and this one name carries
+   four capitals, an ampersand and a robot, every one of them wider than a
+   zero. So the column is set with slack stated in characters and the test
+   beside it now asks for the slack rather than for a bare fit.
+
    Baseline alignment rather than centre, because the three cells are set at
    two different sizes and a centred row makes the italic sit visibly above the
    name it belongs to. */
 .agents__row {
   display: grid;
-  grid-template-columns: 34ch minmax(0, 1fr) max-content;
+  grid-template-columns: 38ch minmax(0, 1fr) max-content;
   align-items: baseline;
   column-gap: var(--space-md);
 }
@@ -5048,13 +5056,15 @@
 /* AND THE ROW IS ONE LINE BECAUSE THE NAME CANNOT WRAP, NOT BECAUSE THE COLUMN
    IS WIDE ENOUGH.
 
-   The column above is set at 34ch and the longest of the twelve is 33
-   characters, which was the whole of the argument — and it is an argument
-   about a font. Calibri is the face this is measured in and it is not
-   installed on every machine that renders this, so the 5% of headroom is
-   itself a fallback measurement. A face 6% wider anywhere in the stack and the
-   name wraps, the row becomes two lines, and the twelve stop fitting in one
-   screen with nothing having changed in this file.
+   The column above is set at 38ch and the longest of the twelve is 33
+   characters, and the gap between those two figures is the whole of the
+   argument — an argument about a font. Calibri is the face this is measured
+   in and it is not installed on every machine that renders this, so any
+   headroom is itself a fallback measurement. Set flush, as it was, the longest
+   name overran its cell in the face Chrome actually reached for; a face wider
+   again anywhere in the stack and the name wraps, the row becomes two lines,
+   and the twelve stop fitting in one screen with nothing having changed in
+   this file.
 
    So the property the design actually wants is stated rather than arranged
    for. `agents__name` is the whole name — the mark, the space and the words —
