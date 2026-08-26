@@ -11,6 +11,7 @@ import { useCaseById, useCases } from '../model/useCases'
 import { deliversIn, entityById } from '../model/entities'
 import { dqRules, ruleById, rulesAsAt } from '../model/dqRules'
 import { costOfLeavingOpen } from '../model/conservatism'
+import { ISSUE_REGISTER_FIELDS, remediationAndEscalation } from '../model/issueRegister'
 import { chosen, chosenMany } from './shared'
 import { ENDING_SAYS, toleranceFrom } from '../model/bridge'
 import { bridgeFor, closeOf } from '../derive/reconciliationBridge'
@@ -1485,5 +1486,273 @@ describe('a reconciliation comes back as a bridge with a residual', () => {
         .length
 
     expect(breaks('units')).toBeGreaterThan(breaks('millions'))
+  })
+})
+
+/* ========================================================================= */
+/*  NINE · WHO IS ASKING DECIDES WHAT IS IN THE PACK                         */
+/* ========================================================================= */
+
+/**
+ * §6.7's first claim, and the one an evidence screen fakes most easily. *For
+ * whom* is not a heading over an unchanging table: it decides how far into the
+ * estate the pack reaches, and the supervisor's reaches the elements nothing
+ * stands over — because an inspection team reads the systems rather than the
+ * framework, and that is exactly what it finds there.
+ */
+describe('the pack a report gets differs by who is asking', () => {
+  const PACK: Record<string, string | string[]> = {
+    report: 'anacredit',
+    period: AT,
+    closes: '3',
+    audience: 'supervisor',
+    testing: 'operating',
+  }
+
+  const packFor = (answers: Record<string, string | string[]>) => work('validate-controls', { ...PACK, ...answers })
+
+  test('each audience is handed strictly more of the estate than the one below it', () => {
+    const rows = (audience: string) => rowsOf(packFor({ audience }).outcome, 'smart-control-framework')
+
+    expect(rows('model-validation').length).toBeGreaterThan(0)
+    expect(rows('internal-audit').length).toBeGreaterThan(rows('model-validation').length)
+    expect(rows('supervisor').length).toBeGreaterThan(rows('internal-audit').length)
+  })
+
+  /**
+   * AND THE ROWS IT ADDS ARE THE ONES NOBODY INSIDE THE BANK WAS GOING TO BE
+   * SHOWN. A supervisor's extra rows are elements no framework stands over —
+   * so they are the pack's finding rather than its padding.
+   */
+  test('what a supervisor’s pack adds is the elements nothing stands over', () => {
+    const only = (audience: string) =>
+      new Set(rowsOf(packFor({ audience }).outcome, 'smart-control-framework').map((row) => row.about))
+
+    const audit = only('internal-audit')
+    const added = [...only('supervisor')].filter((element) => !audit.has(element))
+
+    expect(added.length).toBeGreaterThan(0)
+
+    const supervisor = rowsOf(packFor({}).outcome, 'smart-control-framework')
+    for (const element of added) {
+      expect(supervisor.find((row) => row.about === element)!.cells![0]).toBe('nothing stands over it')
+    }
+  })
+
+  /**
+   * AN ITEM YOU CANNOT TEST COUNTS AS A DEVIATION AND NOT AS A GAP.
+   *
+   * The distinction is a hair apart on screen and a mile apart in meaning:
+   * *needs sourcing* says the datum is not there, and the datum is there. What
+   * is not there is anybody watching it — which is somebody's decision rather
+   * than somebody's delivery agreement.
+   */
+  test('an element nobody can test needs a decision rather than needing sourcing', () => {
+    const untestable = rowsOf(packFor({}).outcome, 'smart-control-framework').filter(
+      (row) => row.cells![0] === 'nothing stands over it',
+    )
+
+    expect(untestable.length).toBeGreaterThan(0)
+    for (const row of untestable) {
+      expect(row.standing, row.id).toBe('decide')
+      expect(row.standing, row.id).not.toBe('sourcing')
+    }
+  })
+
+  test('the supervisor is told plainly that an assembled pack is the wrong model', () => {
+    const said = (audience: string) => packFor({ audience }).outcome['smart-control-framework']!.headline ?? ''
+
+    expect(said('supervisor')).toMatch(/read-only access/i)
+    expect(said('supervisor')).toMatch(/derives the figure again/i)
+    expect(said('internal-audit')).not.toMatch(/read-only access/i)
+  })
+
+  test('and that its pack holds layers this environment cannot produce at all', () => {
+    expect(packFor({}).outcome['smart-control-framework']!.headline).toMatch(/cannot be produced here/i)
+    expect(packFor({ audience: 'internal-audit' }).outcome['smart-control-framework']!.headline).not.toMatch(
+      /cannot be produced here/i,
+    )
+  })
+})
+
+/* ========================================================================= */
+/*  TEN · DESIGN AND OPERATION ARE TWO QUESTIONS, AND NEITHER ANSWERS THE     */
+/*        OTHER                                                              */
+/* ========================================================================= */
+
+/**
+ * The core of control testing, as behaviour on this estate rather than as a
+ * sentence. A design may be settled by one walk-through and an operation never
+ * may; and on real rows the two columns disagree, which is the only proof that
+ * neither was read off the other.
+ */
+describe('design against operating effectiveness', () => {
+  const PACK: Record<string, string | string[]> = {
+    report: 'anacredit',
+    period: AT,
+    closes: '3',
+    audience: 'internal-audit',
+    testing: 'operating',
+  }
+
+  const packFor = (answers: Record<string, string | string[]> = {}) =>
+    work('validate-controls', { ...PACK, ...answers })
+
+  test('the two columns disagree on real rows, so neither can have been read off the other', () => {
+    const { outcome } = packFor()
+    const design = new Map(rowsOf(outcome, 'smart-control-framework').map((row) => [row.about, row.cells![1]!]))
+    const operation = new Map(rowsOf(outcome, 'dq-monitoring').map((row) => [row.about, row.cells![1]!]))
+
+    const disagreeing = [...design.entries()].filter(
+      ([element, verdict]) =>
+        verdict.startsWith('not effective') && (operation.get(element) ?? '').startsWith('effective'),
+    )
+
+    expect(disagreeing.length).toBeGreaterThan(0)
+  })
+
+  /**
+   * AND THE RANGE IS THE THING THAT DECIDES WHETHER AN OPERATION CONCLUDES AT
+   * ALL. One close is a walk-through wearing a date: enough for a design,
+   * never enough for an operation.
+   */
+  test('a sample of one close concludes nothing about operation, and three does', () => {
+    const verdicts = (closes: string) =>
+      rowsOf(packFor({ closes }).outcome, 'dq-monitoring').map((row) => row.cells![1]!)
+
+    expect(verdicts('1').every((verdict) => verdict === 'not from one close')).toBe(true)
+    expect(verdicts('3').some((verdict) => verdict !== 'not from one close')).toBe(true)
+  })
+
+  test('a design verdict does not move when the range under it does', () => {
+    const design = (closes: string) =>
+      rowsOf(packFor({ closes }).outcome, 'smart-control-framework').map((row) => `${row.about}:${row.cells![1]}`)
+
+    expect(design('1')).toEqual(design('6'))
+  })
+
+  /**
+   * AND WHICH QUESTION WAS ASKED IS THE ONE THE PACK CONCLUDES ON, COUNTED.
+   * Both columns are drawn either way so that neither can be mistaken for the
+   * other; only one of them is the answer.
+   */
+  test('the pack concludes on the question that was asked', () => {
+    const said = (testing: string) => packFor({ testing }).outcome['dq-monitoring']!.headline ?? ''
+
+    expect(said('design')).toMatch(/on design/i)
+    expect(said('design')).toMatch(/settles nothing about that question/i)
+    expect(said('operating')).toMatch(/on operation/i)
+  })
+
+  /**
+   * AND WHOSE FRAMEWORK IS BEING CONCLUDED ON IS THE AUDIENCE'S. A validator
+   * handed the supervisory return's deficiency has been given a finding on a
+   * framework they are not reviewing.
+   */
+  test('a validator’s design verdict is the model framework’s, not everybody’s', () => {
+    const design = (audience: string) =>
+      new Map(
+        rowsOf(packFor({ audience }).outcome, 'smart-control-framework').map((row) => [row.about, row.cells![1]!]),
+      )
+
+    const validator = design('model-validation')
+    const audit = design('internal-audit')
+    const differing = [...validator.entries()].filter(([element, verdict]) => audit.get(element) !== verdict)
+
+    expect(differing.length).toBeGreaterThan(0)
+  })
+})
+
+/* ========================================================================= */
+/*  ELEVEN · THE REGISTER HAS SIX FIELDS, AND ONE OF THEM CANNOT BE ROUTED   */
+/* ========================================================================= */
+
+/**
+ * The sixth field — the date it was effectively remediated, with the evidence —
+ * is the difference between a promise and a fact, and it is the one no register
+ * in this trade keeps. And the fourth is where §6.7 keys the escalation to
+ * materiality and this estate cannot: the impact it can count is records, the
+ * line the bank registered is euro, and nothing converts one to the other. It
+ * says so rather than inventing a rate.
+ */
+describe('the issue register', () => {
+  const PACK: Record<string, string | string[]> = {
+    report: 'anacredit',
+    period: AT,
+    closes: '3',
+    audience: 'supervisor',
+    testing: 'operating',
+  }
+
+  const registers = () =>
+    rowsOf(work('validate-controls', PACK).outcome, 'dq-monitoring').flatMap((row) =>
+      row.notes.filter((note) => note.table !== undefined && note.table.head.length > 0).map((note) => note.table!),
+    )
+
+  test('every register drawn carries all six fields, in §6.7’s order', () => {
+    const drawn = registers()
+    expect(drawn.length).toBeGreaterThan(0)
+
+    for (const table of drawn) {
+      expect(table.head).toEqual([...ISSUE_REGISTER_FIELDS])
+      expect(table.head).toHaveLength(6)
+      for (const row of table.rows) expect(row).toHaveLength(6)
+    }
+  })
+
+  test('the sixth field is only ever filled from the record, never from a promise', () => {
+    const sixth = registers().flatMap((table) => table.rows.map((row) => row[5]!))
+
+    expect(sixth.some((cell) => /not evidenced/i.test(cell))).toBe(true)
+    expect(sixth.some((cell) => /the same check passed/i.test(cell))).toBe(true)
+  })
+
+  /**
+   * IT COVERS ISSUES *AND* LIMITATIONS, AND A LIMITATION IS PERMANENT. An item
+   * nobody could test at a close that has already passed cannot be tested now,
+   * so it carries no deadline and is never resolved — and a register that gave
+   * it one would show it in red for ever.
+   */
+  test('a limitation carries no deadline and is never closed', () => {
+    const permanent = registers()
+      .flatMap((table) => table.rows)
+      .filter((row) => /never/i.test(row[5]!))
+
+    expect(permanent.length).toBeGreaterThan(0)
+    for (const row of permanent) expect(row[4]).toMatch(/not remediated/i)
+  })
+
+  /**
+   * AND THE LINE THIS BANK REGISTERED IS NAMED AND REFUSED RATHER THAN
+   * APPLIED. That is the whole of what materiality does here: §5's figure is
+   * read, printed, and declined — because a rate invented to make records
+   * comparable with euro would put a figure on screen that had counted
+   * nothing.
+   */
+  test('the escalation names the materiality line and says it cannot be keyed to it', () => {
+    const routed = remediationAndEscalation({
+      signatory: 'the head of regulatory reporting',
+      rating: 'important',
+      materiality: estateWith(EMPTY_SESSION).bankProfile().materiality.kind === 'amount' ? 1_000_000 : null,
+      unit: 'EUR',
+      attestation: 'quarterly',
+    })
+
+    expect(routed.detail).toMatch(/cannot be keyed to it here/i)
+    expect(routed.detail).toMatch(/records/i)
+    expect(routed.detail).toMatch(/convert/i)
+  })
+
+  test('what it routes on instead is the criticality this bank registered, and that moves it', () => {
+    const escalated = (rating: 'critical' | 'unimportant') =>
+      rowsOf(
+        work('validate-controls', PACK, withBankProfileValue(EMPTY_SESSION, 'criticality', { kind: 'choice', option: rating })).outcome,
+        'dq-monitoring',
+      )
+        .flatMap((row) => row.notes.flatMap((note) => note.table?.rows ?? []))
+        .filter((row) => /above them/i.test(row[3]!)).length
+
+    expect(escalated('critical')).toBeGreaterThan(0)
+    expect(escalated('unimportant')).toBe(0)
   })
 })

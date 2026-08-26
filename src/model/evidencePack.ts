@@ -137,11 +137,28 @@ export function layersFor(audience: Audience): readonly PackLayer[] {
   return PACK_LAYERS.slice(0, LAYERS_FOR[audience])
 }
 
-/** The frameworks each audience is reading. Empty for the supervisor: it is reading the systems. */
+/**
+ * WHICH FRAMEWORKS EACH AUDIENCE IS ACTUALLY READING.
+ *
+ * It decides two things and both matter. Which elements are in the pack at all
+ * — and, on the rows that are, **whose design is being concluded on**. A
+ * validator reading a supervisory return's completeness control is reading
+ * somebody else's framework, and a design verdict that quietly folded all three
+ * frameworks together would hand them a finding they cannot act on and cannot
+ * check.
+ *
+ * The supervisor reads all three, which is not the same as reading none: what
+ * makes its pack different is that it also reaches the elements no framework
+ * stands over at all, and that is `scopeFor`'s business rather than this one's.
+ */
 const READS: Record<Audience, readonly ControlRegime[]> = {
   'model-validation': ['model-risk'],
   'internal-audit': ['model-risk', 'financial-reporting', 'regulatory-reporting'],
   supervisor: ['model-risk', 'financial-reporting', 'regulatory-reporting'],
+}
+
+export function readsFrameworks(audience: Audience): readonly ControlRegime[] {
+  return READS[audience]
 }
 
 /**
@@ -186,9 +203,9 @@ export function saysTo(audience: Audience): string {
  * Awareness of the issues displayed, in those words. Nothing here certifies,
  * attests or declares anything — see the head of this file.
  */
-export function signOffSays(role: string): { says: string; detail: string } {
+export function signOffSays(): { says: string; detail: string } {
   return {
-    says: `Signed by ${role} for awareness of the issues displayed.`,
+    says: 'signed for awareness of the issues displayed',
     detail:
       'That is what the signature is and it is weaker than it sounds. The framework this rests on contains no such thing as a sign-off, an attestation or a declaration that the figures are right; what it contains is a management report showing the issues, signed to record that the person named has seen them. A screen calling it anything stronger would be inventing an assurance nobody gave.',
   }

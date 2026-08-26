@@ -118,7 +118,7 @@ describe('what the screen has to say out loud', () => {
   })
 
   test('sign-off is worded as awareness, and nothing is certified', () => {
-    const signed = signOffSays('the head of regulatory reporting')
+    const signed = signOffSays()
     expect(signed.says).toMatch(/awareness of the issues/i)
     expect(`${signed.says} ${signed.detail}`).not.toMatch(/certif/i)
   })

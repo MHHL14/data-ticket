@@ -5,7 +5,6 @@ import { CURRENT_PERIOD } from '../model/periods'
 import { situationById, situations } from '../model/situations'
 import { attributes } from '../model/attributes'
 import { entities } from '../model/entities'
-import { controls } from '../model/controls'
 import { lineageNodeId } from '../model/nodeIds'
 import { sources } from '../model/sources'
 import { agents } from '../model/agents'
@@ -397,7 +396,6 @@ describe('deciding between two agents', () => {
 const A_REPORT = 'anacredit'
 const ANOTHER_REPORT = 'corep-credit'
 const A_SOURCE = sources[0]!.id
-const A_CONTROL = controls[0]!.id
 const CRITICAL = attributes.filter((attribute) => attribute.cde && !attribute.orphan).slice(0, 3).map((attribute) => attribute.id)
 
 const DEMAND: Record<string, string | string[]> = {
@@ -451,7 +449,7 @@ const supplied: Record<string, Record<string, string | string[]>> = {
   'define-source-impact': { origin: lineageNodeId('source', A_SOURCE), class: 'another-source', from: AT },
   'perform-a-quality-check': { period: AT, floor: 'errors' },
   'reconcile-two-reports': { left: A_REPORT, right: ANOTHER_REPORT, period: AT },
-  'validate-controls': { control: A_CONTROL, period: AT, audience: 'supervisor' },
+  'validate-controls': { report: A_REPORT, period: AT, closes: '3', audience: 'supervisor', testing: 'operating' },
   'establish-lineage': { cdes: CRITICAL, period: AT },
 }
 

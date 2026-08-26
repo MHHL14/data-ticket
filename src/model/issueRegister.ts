@@ -143,8 +143,12 @@ export interface Shortcoming {
 }
 
 export interface RegisterContext {
-  /** The role that signs for this control. A role and never a person. */
-  signatory: string
+  /**
+   * The role that signs for this control. A role and never a person — and null
+   * where no framework stands over the element at all, because naming a
+   * plausible one would put a job title against work nobody has been given.
+   */
+  signatory: string | null
   rating: CriticalityRating
   /** What this bank registered as its materiality, or null where it registered none. */
   materiality: number | null
@@ -214,6 +218,8 @@ export interface Routing {
 export function remediationAndEscalation(context: RegisterContext): Routing {
   const escalates = ESCALATES.includes(context.rating)
 
+  const owner = context.signatory ?? 'nobody'
+
   const line =
     context.materiality === null
       ? 'This bank has registered no materiality line at all, so there is not even a figure to fail to apply — and a default one supplied here would be a boundary nobody drew.'
@@ -221,9 +227,12 @@ export function remediationAndEscalation(context: RegisterContext): Routing {
 
   return {
     escalates,
-    says: escalates
-      ? `${context.signatory}, and above them`
-      : `${context.signatory}, and no further`,
-    detail: `Remediation sits with ${context.signatory}. §6.7 keys the escalation to materiality, and it cannot be keyed to it here. ${line} What this estate can count of an impact is records — a check read so many rows and so many failed — and nothing in it converts records into euro: no amount is held against a row anywhere. A rate invented to make the two comparable would put a euro figure on a screen that had counted none, so the escalation is routed on the criticality this bank registered instead, which is ${context.rating === 'not rated' ? 'nothing at all for this element' : `“${context.rating}”`} — a judgement it has already made and can defend.`,
+    says:
+      context.signatory === null
+        ? 'Nobody. No framework stands over it, so nobody owns putting it right.'
+        : escalates
+          ? `${context.signatory}, and above them`
+          : `${context.signatory}, and no further`,
+    detail: `Remediation sits with ${owner}. §6.7 keys the escalation to materiality, and it cannot be keyed to it here. ${line} What this estate can count of an impact is records — a check read so many rows and so many failed — and nothing in it converts records into euro: no amount is held against a row anywhere. A rate invented to make the two comparable would put a euro figure on a screen that had counted none, so the escalation is routed on the criticality this bank registered instead, which is ${context.rating === 'not rated' ? 'nothing at all for this element' : `“${context.rating}”`} — a judgement it has already made and can defend.`,
   }
 }

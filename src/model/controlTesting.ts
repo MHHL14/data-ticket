@@ -133,7 +133,7 @@ export function concludesDesign(seen: DesignSeen): Conclusion {
   if (seen.frameworks === 0) {
     return {
       reached: false,
-      verdict: 'nothing stands over it',
+      verdict: 'cannot be tested',
       detail: `There is no framework here to read, so there is no design to conclude on. That is not a gap in the population: an item you cannot test counts as a deviation, and it is counted as one. ${WALKTHROUGH}`,
     }
   }
