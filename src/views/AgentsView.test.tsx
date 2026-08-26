@@ -159,6 +159,14 @@ describe('AgentsView', () => {
       const row = screen.getByText(agent.name).closest('li') as HTMLElement
       const offered = within(row)
         .queryAllByRole('button')
+        /*
+          The ⓘ beside the name is not one of this row's offers. Every agent
+          carries one wherever its name stands on a screen and it opens the
+          panel that says what the agent needs and what it cannot do; this
+          claim is about which of the declared actions a row can start, so it
+          counts the controls in the column that starts them.
+        */
+        .filter((button) => button.closest('.agents__opens') !== null)
         .map((button) => button.textContent)
 
       expect(offered).toEqual(soloActionsFor(agent.id).map((action) => action.button))

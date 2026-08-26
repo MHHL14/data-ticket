@@ -200,6 +200,36 @@ export interface UnbuiltDependency {
   costs: string
 }
 
+/**
+ * A REGISTER A CAPABILITY READS THAT DOES NOT EXIST, AND WHAT READING IT
+ * ANYWAY ACTUALLY COSTS.
+ *
+ * `registers.ts` already says which registers are still to be built, and the
+ * info panel already marks them. Marking is not the design's requirement: §3
+ * asks that what is missing be stated underneath **with the consequence
+ * attached**, and a consequence is not a property of the register. The
+ * structured lexicon index is missing in the same way for four agents and
+ * costs each of them something different — the mapping agent loses the
+ * comparison that finds a near-duplicate, the reconciliation agent loses half
+ * of the fourteen causes it works down, the lineage agent loses the tie from
+ * an attribute back to the definition it realises. One sentence on the
+ * register would have to be vague enough to be true of all four, and a vague
+ * sentence in the one place this environment is admitting something is the
+ * worst place to be vague.
+ *
+ * So it is stated per capability, in the same shape `UnbuiltDependency` uses
+ * for the same reason, and `capabilities.test.ts` counts it both ways round: a
+ * missing register with nothing said about it is a defect, and something said
+ * about a register that exists or that this capability never reads is a line
+ * nobody will ever be shown.
+ */
+export interface MissingRegister {
+  /** The register, by id. It must be one this capability reads, and one that is still to be built. */
+  registerId: string
+  /** What its absence costs *this* capability. Never "risk" — what the work becomes instead. */
+  costs: string
+}
+
 export interface Capability {
   id: string
   name: string
@@ -305,6 +335,51 @@ export interface Capability {
   submittedBy: string
   /** Capability ids this one orchestrates. A composition's touchpoints count against its parts. */
   composedOf: string[]
+  /**
+   * WHAT IT WORKS FROM BESIDES THE QUESTIONS A FORM PUTS TO YOU.
+   *
+   * The info panel's third heading is *what it needs from you, and why*, and
+   * most of that heading is answered by the field model: a field names the
+   * capabilities that read it and carries one sentence saying why the agent
+   * cannot work without it. What the field model cannot answer is everything
+   * an agent works from that is not one of the eight facts only this bank
+   * knows — the text you wrote in your own words, the framework version you
+   * selected, the parcel the agent before it handed over. §6 answers that per
+   * situation, in prose, and the prose is not reachable from code.
+   *
+   * So it is one sentence per agent, written for this heading, and it is what
+   * keeps the heading from reading as though an agent needed three dropdowns
+   * and nothing else. Absent on the seven that are not agents: nobody opens a
+   * panel on a register.
+   */
+  worksFrom?: string
+  /** For each register it reads that does not exist, what the absence costs it. See `MissingRegister`. */
+  withoutRegister?: readonly MissingRegister[]
+  /**
+   * THE BOUNDARY OF WHAT THIS AGENT MAY CLAIM — THE MOST IMPORTANT FIELD ON
+   * THE ROW, AND THE ONE NOTHING ELSE IN THE MODEL COULD HAVE PRODUCED.
+   *
+   * §3 makes it the last of the six headings and says it may never be
+   * omitted; §9 supplies most of its content, as rules that bind the build.
+   * No agent appeals to a requirement that does not exist — not *the
+   * supervisor requires a golden source*, which is written nowhere, and not
+   * *BCBS 239 requires lineage*, a word that does not occur in it. Criticality
+   * is never computed. Passing validation is not proof of correctness. And
+   * where the rules are silent the environment says so: no threshold for a
+   * source change, no notice period for warning consumers, no validation rule
+   * between the two reports everybody wants to tie together.
+   *
+   * Several sentences rather than one, because the design's own worked example
+   * is two paragraphs and each carries its own reason. A limit with no reason
+   * under it reads as a shortcoming of the demo rather than as a property of
+   * the work.
+   *
+   * The one limit that is *not* here is the one that can be counted: nothing
+   * in this catalogue reaches rung six, so nothing writes back to a register
+   * on its own authority. The panel closes with that, derived off the ladder,
+   * so it cannot go on being said after it has stopped being true.
+   */
+  cannotDo?: readonly string[]
 }
 
 /**

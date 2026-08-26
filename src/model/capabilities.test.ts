@@ -6,11 +6,15 @@ import {
   capabilityById,
   capabilitiesOnUnbuiltGround,
   capabilitiesToBuild,
+  missingRegistersFor,
   ownedCapabilities,
   submissionByInitiative,
   unownedCapabilities,
   unsubmittedCapabilities,
+  whatItCannotDo,
+  whatItWorksFrom,
 } from './capabilities'
+import { WRITE_BACK } from './agentLadder'
 import type { Capability } from './types'
 import { registerById } from './registers'
 import { initiativeById, initiatives } from './initiatives'
@@ -842,5 +846,114 @@ describe('DQ Monitoring & Anomaly Detection runs the rules and watches for what 
     for (const registerId of ['dq-rule-catalogue', 'store', 'snapshot-store']) {
       expect(agent().reads).toContain(registerId)
     }
+  })
+})
+
+/**
+ * WHAT AN AGENT SAYS ABOUT ITSELF WHEN SOMEBODY OPENS ITS PANEL, AND THE ONE
+ * HEADING THAT MAY NEVER BE EMPTY.
+ *
+ * The info panel has six fixed headings and five of them were already
+ * answerable out of this catalogue, out of the register list, out of the field
+ * model or out of the chain a situation declares. Three answers were nowhere:
+ * what an agent **cannot** do, what it works from besides the questions a form
+ * asks, and what the absence of a register it reads actually costs *it*.
+ *
+ * The last heading is the one that matters. §9 of the design binds the build to
+ * a set of statements — no agent appeals to a requirement that does not exist,
+ * criticality is never computed, passing validation is not proof, and where the
+ * rules are silent the environment says so — and those statements are only
+ * worth anything if they are attached to the agent they belong to and are
+ * impossible to leave off. So they are a field, they are required of all twelve,
+ * and this is where that is enforced.
+ */
+describe('what an agent may not claim', () => {
+  const twelve = capabilities.filter((capability) => capability.kind === 'agent')
+
+  test('all twelve of them are here, so nothing below is asked of a shorter list', () => {
+    expect(twelve.length).toBe(12)
+  })
+
+  test('every one of the twelve says what it cannot do', () => {
+    for (const agent of twelve) {
+      expect(whatItCannotDo(agent.id).length).toBeGreaterThan(0)
+    }
+  })
+
+  /**
+   * A SENTENCE RATHER THAN A PHRASE, BECAUSE THE PHRASE IS THE FAILURE MODE.
+   *
+   * *Cannot decide* is a caption. The design's own example runs to two
+   * paragraphs and both of them carry the reason: no language model is
+   * involved, and the supervisor expects your interpretation recorded, dated
+   * and signed rather than derived. A limit with no reason under it is one a
+   * reader assumes is a temporary shortcoming of the demo.
+   */
+  test('and says it in sentences that carry their own reason', () => {
+    for (const agent of twelve) {
+      for (const limit of whatItCannotDo(agent.id)) {
+        expect(limit.trim().length).toBeGreaterThan(80)
+      }
+    }
+  })
+
+  test('none of the seven that are not agents pretends to have a boundary of its own', () => {
+    for (const capability of capabilities.filter((candidate) => candidate.kind !== 'agent')) {
+      expect(capability.cannotDo).toBeUndefined()
+      expect(capability.worksFrom).toBeUndefined()
+      expect(capability.withoutRegister).toBeUndefined()
+    }
+  })
+
+  test('every one of the twelve says what it works from', () => {
+    for (const agent of twelve) {
+      expect(whatItWorksFrom(agent.id).trim().length).toBeGreaterThan(40)
+    }
+  })
+
+  /**
+   * THE ITALIC LINE UNDER A REGISTER THAT IS NOT THERE, AND WHY IT IS COUNTED
+   * BOTH WAYS ROUND.
+   *
+   * §3 says a register is listed with whether it exists, and that what is
+   * missing carries the consequence with it. A consequence written for a
+   * register the agent does not read is a line nobody will ever see; a missing
+   * register with no consequence is the panel marking something and shrugging.
+   * Both are the same defect from opposite ends, so both are asked.
+   */
+  test('every register an agent reads that does not exist says what its absence costs that agent', () => {
+    for (const agent of twelve) {
+      const missing = agent.reads.filter((registerId) => registerById(registerId).status === 'to-build')
+      const stated = missingRegistersFor(agent.id).map((entry) => entry.registerId)
+
+      expect([...stated].sort()).toEqual([...missing].sort())
+      for (const entry of missingRegistersFor(agent.id)) expect(entry.costs.trim().length).toBeGreaterThan(80)
+    }
+  })
+
+  test('and nothing states a consequence for a register that exists, or for one it never reads', () => {
+    for (const agent of twelve) {
+      for (const entry of missingRegistersFor(agent.id)) {
+        expect(agent.reads).toContain(entry.registerId)
+        expect(registerById(entry.registerId).status).toBe('to-build')
+      }
+    }
+  })
+
+  /**
+   * THE ONE LIMIT NOBODY HAS TO WRITE DOWN, BECAUSE IT IS COUNTED.
+   *
+   * Rung six is *writing back to a register on its own authority*, and it is
+   * empty by design — §11 says so in as many words. The panel closes every
+   * agent's boundary with that sentence, and it is derived rather than typed so
+   * that it cannot go on being said after it has stopped being true.
+   */
+  test('nothing in the catalogue reaches the rung that changes a register by itself', () => {
+    for (const capability of capabilities) expect(capability.rung).toBeLessThan(WRITE_BACK)
+  })
+
+  test('an agent that has not been given a boundary is refused rather than drawn empty', () => {
+    expect(() => whatItCannotDo('provenance-log')).toThrow()
+    expect(() => whatItWorksFrom('provenance-log')).toThrow()
   })
 })

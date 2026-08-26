@@ -5078,3 +5078,170 @@
   color: var(--text-muted);
   margin-top: 2px;
 }
+
+/* ============================================== WHAT AN AGENT SAYS ABOUT ITSELF
+   The ⓘ beside every agent's name, and the panel behind it. Six headings that
+   never change, and one of them — the boundary of what the agent may claim —
+   marked in the same yellow every warning in this environment is marked in, so
+   that a reader who has met one caveat here recognises this one without being
+   told it is the important part. See `ui/AgentInfo.tsx`. */
+
+/* Quiet beside the name it belongs to: a name that grew a loud button next to
+   it would read as two things rather than as one thing with a way in. It comes
+   up to the weight of a link on hover and on focus, which is where it is being
+   used. */
+.named__info {
+  font: inherit;
+  color: var(--text-muted);
+  background: none;
+  border: 0;
+  padding: 0;
+  margin-left: var(--space-2xs);
+  cursor: pointer;
+  vertical-align: baseline;
+}
+
+.named__info:hover {
+  color: var(--green-mid);
+}
+
+.named__info:focus-visible {
+  outline: var(--border-strong) solid var(--green);
+  outline-offset: 2px;
+}
+
+/* The panel is over the page rather than beside it, so what is behind it is
+   dimmed — a reader who cannot see which of two things is taking their keys is
+   a reader who has lost the page. It scrolls as a whole on a short window
+   rather than trapping a long boundary section inside an inner scroller. */
+.agentinfo__over {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  overflow-y: auto;
+  padding: var(--space-lg) var(--space-md);
+  background: rgba(0, 30, 30, 0.4);
+}
+
+.agentinfo {
+  width: 100%;
+  max-width: 72ch;
+  background: var(--surface-white);
+  border: var(--border-strong) solid var(--green-dark);
+}
+
+.agentinfo:focus-visible {
+  outline: var(--border-strong) solid var(--green);
+  outline-offset: 2px;
+}
+
+.agentinfo__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  border-bottom: var(--border-strong) solid var(--green-dark);
+  padding: var(--space-md);
+}
+
+.agentinfo__title {
+  font-size: var(--fs-heading);
+}
+
+.agentinfo__section {
+  border-bottom: var(--border-default) solid var(--surface-border);
+  padding: var(--space-md);
+}
+
+/* The heading is a kicker rather than a title: six of them run down one panel,
+   and six titles would compete with the name at the top for what the panel is
+   about. */
+.agentinfo__heading {
+  font-size: var(--fs-label-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: var(--space-xs);
+}
+
+.agentinfo__section p {
+  font-size: var(--fs-body);
+  color: var(--text-body);
+}
+
+.agentinfo__section p + p {
+  margin-top: var(--space-xs);
+}
+
+.agentinfo__registers,
+.agentinfo__fields,
+.agentinfo__takers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: var(--fs-body);
+  color: var(--text-body);
+}
+
+.agentinfo__registers li + li,
+.agentinfo__fields li + li,
+.agentinfo__takers li + li {
+  margin-top: var(--space-xs);
+}
+
+.agentinfo__register,
+.agentinfo__field {
+  display: block;
+  font-weight: var(--fw-bold);
+  color: var(--text-heading);
+}
+
+.agentinfo__why {
+  display: block;
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+}
+
+/* What the absence of a register costs *this* agent, and what answering a
+   question the wrong way costs. Both are set in the same italic against the
+   same yellow rule the forms mark a caveat with. */
+.agentinfo__costs,
+.agentinfo__warning {
+  display: block;
+  font-size: var(--fs-body-sm);
+  color: var(--text-body);
+  margin-top: var(--space-2xs);
+  padding-left: var(--space-xs);
+  border-left: var(--border-strong) solid var(--yellow);
+}
+
+.agentinfo__works-from,
+.agentinfo__rung {
+  margin-top: var(--space-xs);
+}
+
+.agentinfo__in {
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
+}
+
+.agentinfo__handover + .agentinfo__handover {
+  margin-top: var(--space-sm);
+}
+
+/* The boundary of what the agent may claim, marked. Yellow rather than red:
+   nothing here has gone wrong, and a red block would read as a failure of the
+   agent rather than as the edge of what it is for. */
+.agentinfo__section--boundary {
+  background: var(--yellow-vlight);
+  border-top: var(--border-strong) solid var(--yellow);
+  border-bottom: 0;
+}
+
+.agentinfo__section--boundary .agentinfo__heading {
+  color: var(--text-body);
+}

@@ -19,6 +19,7 @@ import {
 } from '../model/fields'
 import { capabilityById } from '../model/capabilities'
 import { AgentName, SituationName } from './icons'
+import { WithinASituation } from './AgentInfo'
 import { isPeriod, periodLabel, periods, type Period } from '../model/periods'
 import { asksAPeriod, periodAsked, type ViewState } from '../routes'
 import { useSession } from './SessionContext'
@@ -477,549 +478,570 @@ export function Action({
     action.situationId === undefined ? action.button : <SituationName situationId={action.situationId} />
 
   return (
-    <section className="action" data-testid={`action-${action.id}`}>
-      {/* ------------------------------------------- 1 · the question and who answers it */}
-      <header className="action__head" data-testid="action-stage-question">
-        {/*
-          THE NAME OF THE WORK, AND WHERE THE WORK IS A SITUATION, ITS STAR.
+    /*
+      THE SITUATION THIS IS, PUBLISHED ONCE — AND STILL NOT WHICH SITUATION.
 
-          A situation's title is a situation standing on a screen wherever it
-          occurs, and the heading of its own screen is the most conspicuous
-          place it occurs — so it carries the mark, on the rule that holds
-          everywhere else without exception. `SituationName` is the only way a
-          title reaches a screen as a thing, which is what stops this from
-          being a rule somebody has to remember.
-        */}
-        <h1 className="list__title">{nameOfTheWork}</h1>
-        <hr className="list__rule" />
-        <p className="action__question">“{action.question}”</p>
-        <p className="list__caption">
-          {declaration.agents.length} {declaration.agents.length === 1 ? 'agent' : 'agents'} will work on this —{' '}
+      Every agent named on this screen carries an ⓘ, and one of the six headings
+      behind it differs by chain: what an agent hands on, which is whichever
+      agents in *this* chain declare that they take from it. The panel therefore
+      has to know which situation it was opened inside, and the alternative to
+      publishing it here is threading it from this component through the lead
+      list, the progress rows and every result block into `AgentName` — putting
+      a situation into the signature of the one component every catalogue name
+      in this environment comes through.
+
+      `action.situationId` is what this shell has always been told: it exists so
+      that a situation's title carries its star, and it says *which kind of thing
+      is being drawn*, never which one. Handing it on adds no branch. There is
+      still nothing in here that knows a set-up from a reconciliation, and on the
+      fifteen actions that are not situations it publishes nothing, which is the
+      honest answer for them.
+    */
+    <WithinASituation situationId={action.situationId}>
+      <section className="action" data-testid={`action-${action.id}`}>
+        {/* ------------------------------------------- 1 · the question and who answers it */}
+        <header className="action__head" data-testid="action-stage-question">
           {/*
-            THE NAMES ONE BY ONE RATHER THAN JOINED INTO A STRING.
+            THE NAME OF THE WORK, AND WHERE THE WORK IS A SITUATION, ITS STAR.
 
-            This was a `.join(' · ')`, and on the two actions that run a single
-            agent the joined string was that agent's name — marked or unmarked
-            depending on how many agents the action happened to have, which is
-            the one thing a mark may never depend on. Each name is its own now,
-            and each carries the robot, so this line and the run below it name
-            the same things the same way.
+            A situation's title is a situation standing on a screen wherever it
+            occurs, and the heading of its own screen is the most conspicuous
+            place it occurs — so it carries the mark, on the rule that holds
+            everywhere else without exception. `SituationName` is the only way a
+            title reaches a screen as a thing, which is what stops this from
+            being a rule somebody has to remember.
           */}
-          {declaration.agents.map((agent, index) => (
-            <span key={agent.capabilityId}>
-              {index > 0 && <span aria-hidden="true"> · </span>}
-              <AgentName capabilityId={agent.capabilityId} />
-            </span>
-          ))}
-          . What comes back is {action.returns}
-          {/*
-            AND WHERE THE QUESTION HAS NO MONTH IN IT, THE ANSWER SAYS WHICH
-            CLOSE IT WAS COUNTED AT.
+          <h1 className="list__title">{nameOfTheWork}</h1>
+          <hr className="list__rule" />
+          <p className="action__question">“{action.question}”</p>
+          <p className="list__caption">
+            {declaration.agents.length} {declaration.agents.length === 1 ? 'agent' : 'agents'} will work on this —{' '}
+            {/*
+              THE NAMES ONE BY ONE RATHER THAN JOINED INTO A STRING.
 
-            Run and Prove ask a month and draw the control that asks it, so the
-            month is on the screen and in the sentence a reader hears when they
-            read the control aloud. Explore and Change ask none — what *is* is
-            not a question about a month — and every figure they come back with
-            is still counted at the latest close. Until now those screens named
-            it nowhere: the only month on them came from the first-visit note
-            above, which is to say a reader who had dismissed it once, or who
-            came back tomorrow, was left to work out which close a figure
-            belonged to from a control that is not there. The rule in
-            `routes.ts` has always said such a screen names the close in its own
-            sentence; this is that sentence.
-          */}
-          {asksAPeriod(view) ? '.' : `, as at ${periodLabel(periodAsked(view))}.`}
-          {/*
-            AND WHERE PART OF IT HAS NOBODY BEHIND IT, THAT IS SAID HERE RATHER
-            THAN DISCOVERED HALFWAY DOWN.
-
-            This line names the agents and then says what comes back, and on an
-            action with an unattributed half those two sentences quietly
-            disagree: one agent is named and both halves of the answer arrive.
-            A reader who takes the first sentence as the provenance of the
-            second has been misled by the layout rather than by any claim, which
-            is the harder kind to correct further down the page.
-          */}
-          {counted.length > 0 &&
-            ` ${counted.length === 1 ? 'Part of that is' : `${counted.length} parts of that are`} counted here and answered by ${NOBODY}.`}
-        </p>
-      </header>
-
-      {/* -------------------------------------------------------- 2 · what you supply */}
-      <section className="action__supply" data-testid="action-stage-supply">
-        <h2 className="action__section-title">What you supply</h2>
-        {/*
-          AND NOTHING UNDER THAT HEADING SAYING WHAT SUPPLYING IS.
-
-          A lead stood here explaining that only what the agents need is asked
-          for and that everything below the button was derived from exactly
-          this. Both halves are true and neither is legible from a paragraph a
-          reader meets before they have seen a single field — the first is shown
-          by the form being short, the second by every derived row naming what
-          put it there. See `Action.test.tsx` on cutting elements rather than
-          words: this screen carried eleven hundred of them before its own
-          button, and the six hundred that were the screen describing itself are
-          the six hundred that went.
-        */}
-
-        {/*
-          THE FORTY PER CENT NO SUPERVISORY PACKAGE CONTAINS, ASKED FIRST.
-
-          It used to be asked last, which put the strongest argument in the
-          whole demonstration two and a half screens below the question it
-          belongs to — under five sub-questions and twenty-two policy chips, in
-          a place no single frame could hold together with the chain. Asking it
-          first is also the truer order: this is the block that arrives
-          answered, so a reader meets what the bank has already registered about
-          itself and only then says what they want. Nothing else about the two
-          halves changes; what a person supplies still comes before any agent
-          runs, which is the rule that actually matters.
-        */}
-        {declaration.knows !== undefined && (
-          <Known
-            knows={declaration.knows}
-            answers={known}
-            settled={run !== null}
-            onSet={(fieldId, value) => setKnown((current) => ({ ...current, [fieldId]: value }))}
-          />
-        )}
-
-        {declaration.asks.map((ask) => (
-          <Ask
-            ask={ask}
-            answers={answers}
-            key={ask.id}
-            onSet={(fieldId, value) => setAnswers((current) => ({ ...current, [fieldId]: value }))}
-            /*
-              EVERY TOGGLE IS A FUNCTION OF WHAT IS THERE, NOT OF WHAT WAS RENDERED.
-
-              A chip cannot compute its own next list from the render it was
-              drawn in: two chips pressed inside one tick both start from the
-              same list, so the second silently discards the first. Not a
-              theoretical race — the basis offers twenty articles side by side
-              and picking two quickly is the ordinary way to use it, and a
-              selection that vanished would be the environment losing what
-              somebody supplied on the one screen whose whole claim is that the
-              answer was derived from exactly what they supplied. The session
-              layer already learned this once; see `SessionContext`.
-            */
-            onToggle={(fieldId, option) =>
-              setAnswers((current) => {
-                const chosen = Array.isArray(current[fieldId]) ? (current[fieldId] as string[]) : []
-                return {
-                  ...current,
-                  [fieldId]: chosen.includes(option) ? chosen.filter((entry) => entry !== option) : [...chosen, option],
-                }
-              })
-            }
-            /* Once the agents have run, what was supplied is shown back rather than edited under the answer. */
-            settled={run !== null}
-          />
-        ))}
-      </section>
-
-      {/* ------------------------------------------------ 3 · the name of the work */}
-      <div className="action__go" data-testid="action-stage-button">
-        {run === null ? (
-          <>
-            <button className="button" type="button" disabled={missing.length > 0} onClick={start}>
-              {nameOfTheWork}
-            </button>
-            {missing.length > 0 && (
-              <p className="action__gate" data-testid="action-gate">
-                Nothing runs until the agents have what they need: {missing.map((field) => field.label).join(' · ')}.
-              </p>
-            )}
-          </>
-        ) : (
-          <button className="button button--quiet" type="button" onClick={again}>
-            Start again
-          </button>
-        )}
-      </div>
-
-      {/* ----------------------------------------------- 4 · the agents, running */}
-      {run !== null && <AgentRun agents={declaration.agents} outcome={outcome} done={run.done} />}
-
-      {/* ------------------------------- 5 and 6 · the answer as a table, decided per row */}
-      {(reported.length > 0 || (finished && counted.length > 0)) && (
-        <section className="action__results" data-testid="action-stage-results">
-          {/*
-            ONE TABLE FOR THE CHAIN, NOT ONE PER AGENT.
-
-            §7 asks for the whole judgement per row — term · basis · critical ·
-            quality · availability · decision, at a glance and without clicking
-            — and those are the findings of four different agents about one
-            requirement. Four tables answer a different question: each shows one
-            agent's reading of everything, and a person judging a single row has
-            to hold all four in their head.
-
-            The branch is on what the declaration *says*, never on which action
-            this is. A run that names what its rows are about is a chain and
-            draws one table; one that does not is a set of blocks and draws one
-            each. Nothing here knows which of the two it is looking at beyond
-            that, which is the rule this whole component is built on.
-
-            Drawn when the chain has finished rather than as each agent reports.
-            A table whose columns arrived one group at a time would be a layout
-            moving under a reader's hands, and what a person watches while the
-            agents work is the run above — which is where the sequence, the
-            handovers and the conditions already are.
-          */}
-          {declaration.about !== undefined && finished && (
-            <section
-              className="action__block"
-              data-testid={`result-chain-${action.id}`}
-              aria-labelledby={`result-chain-title-${action.id}`}
-            >
-              <h2 className="action__block-title" id={`result-chain-title-${action.id}`}>
-                What came back
-              </h2>
-
-              {rowCount === 0 ? (
-                <>
-                  <p className="action__empty" data-testid={`result-empty-${action.id}`}>
-                    <strong>Nothing came back. </strong>
-                    {declaration.agents[0]?.emptyBecause}
-                  </p>
-                  {/*
-                    AND WHAT THE FIRST AGENT COUNTED, WHERE COMING BACK WITH
-                    NOTHING IS ITSELF THE FINDING.
-
-                    *Both sides name the same report, so every term ties by
-                    construction.* That is the one comparison the reconciliation
-                    chain cannot make, and it is the answer rather than a
-                    failure to produce one — counted, and about this run rather
-                    than about the chain in general, which is what the line
-                    above it is. It used to be drawn over the empty block; with
-                    the blocks joined into one table it would have gone with
-                    them, which would be the environment losing its own refusal.
-                  */}
-                  {outcome[declaration.agents[0]?.capabilityId ?? '']?.headline !== undefined && (
-                    <p className="action__headline">
-                      {outcome[declaration.agents[0]!.capabilityId]!.headline}
-                    </p>
-                  )}
-                </>
-              ) : (
-                <OutcomeTable
-                  id={action.id}
-                  /*
-                    The same list the file and the workbook walk, with the name
-                    over each group of columns marked — because a column nobody
-                    can attribute is a finding nobody can check, and the group
-                    heading is the one place in a joined table where the
-                    attribution can be said. A second list assembled here would
-                    be the first place the screen and the file quietly came to
-                    hold a different number of blocks.
-                  */
-                  blocks={declaration.agents.map((agent) => ({
-                    ...blockOf(agent.capabilityId),
-                    by: <AgentName capabilityId={agent.capabilityId} />,
-                  }))}
-                  outcome={outcome}
-                  about={declaration.about}
-                  bulk={declaration.bulk}
-                  label={action.button}
-                  period={period}
-                />
-              )}
-            </section>
-          )}
-
-          {declaration.about === undefined &&
-            reported.map((agent) => {
-              const capability = capabilityById(agent.capabilityId)
-              const answer = outcome[agent.capabilityId]
-              const rows = answer?.rows ?? []
-
-              return (
-                <section
-                  className="action__block"
-                  key={agent.capabilityId}
-                  data-testid={`result-block-${agent.capabilityId}`}
-                  aria-labelledby={`result-${agent.capabilityId}`}
-                >
-                  <h2 className="action__block-title" id={`result-${agent.capabilityId}`}>
-                    {agent.title}
-                  </h2>
-                  {/*
-                    ATTRIBUTION ON THE BLOCK RATHER THAN UNDER THE WHOLE ANSWER.
-
-                    Four agents produced four different kinds of suggestion about
-                    one requirement, and a page that credited "the agents" for all
-                    of it would have thrown away the one property that makes any
-                    of it checkable.
-
-                    THE NAME AND THE MARK, AND NOT THE REGISTERS AGAIN.
-
-                    This line used to name every register the capability reads and
-                    then count how many of them are still to be built — three
-                    dense lines, once per block, four times down one page, over
-                    lists that mostly repeat because agents in one chain read
-                    overlapping records. A reader learns to skip a paragraph that
-                    looks the same each time, and that paragraph held the only
-                    admission on the screen. It is said once now, under the agents
-                    doing the reading; see `AgentRun`. What each agent read in its
-                    own words is on its own row of the run, which is where a
-                    reader watching it work is already looking.
-                  */}
-                  <p className="action__block-by">
-                    <AgentName capabilityId={agent.capabilityId} />
-                    {capability.status === 'to-build' && <ToBuild />}
-                  </p>
-                  <p className="action__lead">{agent.lead}</p>
-
-                  {answer?.headline !== undefined && <p className="action__headline">{answer.headline}</p>}
-
-                  {rows.length === 0 || answer === undefined ? (
-                    <p className="action__empty" data-testid={`result-empty-${agent.capabilityId}`}>
-                      <strong>Nothing from this one. </strong>
-                      {agent.emptyBecause}
-                    </p>
-                  ) : (
-                    drawRows(blockOf(agent.capabilityId), answer)
-                  )}
-                </section>
-              )
-            })}
-
-          {/*
-            AND THE HALVES OF THE WORK NO AGENT WAS SELECTED FOR.
-
-            Same shape, same rows, same file — and no name on them. An action
-            can have two halves where only one was bought, and the tempting move
-            is to draw both under the surviving agent's name on an argument that
-            reads well. `ActionCounted` sets out why that argument loses: a
-            question handed to whichever survivor sits nearest makes the count
-            of declared places say that dropping a capability cost nothing,
-            which is the one thing that count exists to show.
-
-            Drawn after every agent has reported rather than beside them,
-            because none of this was produced by anybody. There is no moment at
-            which it arrives, so it arrives when the answer is whole — and it is
-            absent from the run above for the same reason. A block sliding into
-            a sequence about who read what would be attribution by layout.
-          */}
-          {finished &&
-            counted.map((block) => {
-              const answer = outcome[block.id]
-              const rows = answer?.rows ?? []
-
-              return (
-                <section
-                  className="action__block"
-                  key={block.id}
-                  data-testid={`result-counted-${block.id}`}
-                  aria-labelledby={`result-${block.id}`}
-                >
-                  <h2 className="action__block-title" id={`result-${block.id}`}>
-                    {block.title}
-                  </h2>
-                  <p className="action__block-by action__block-by--nobody">
-                    No agent
-                    <span className="action__block-reads">
-                      Read {block.reads}. No register is listed under that, because no capability in the catalogue is
-                      reading one for it.
-                    </span>
-                  </p>
-                  <p className="action__lead">{block.lead}</p>
-                  <p className="action__lead">{block.unanswered}</p>
-                  {/*
-                    The claim itself, in the words the four screens outside the
-                    actions already use, and drawn by the shell rather than
-                    supplied by the declaration — it is true of every block here
-                    by construction, and a claim true by construction should not
-                    be retyped once per action to be got slightly wrong once.
-                  */}
-                  <p className="callout__requires" data-testid={`result-unanswered-${block.id}`}>
-                    Requires · {NOBODY}
-                  </p>
-
-                  {answer?.headline !== undefined && <p className="action__headline">{answer.headline}</p>}
-
-                  {rows.length === 0 || answer === undefined ? (
-                    <p className="action__empty" data-testid={`result-empty-${block.id}`}>
-                      <strong>Nothing counted here. </strong>
-                      {block.emptyBecause}
-                    </p>
-                  ) : (
-                    drawRows(blockOf(block.id), answer)
-                  )}
-                </section>
-              )
-            })}
-        </section>
-      )}
-
-      {/* --------------------------------------- 7 · what your decisions have moved */}
-      {decided !== null && (
-        <section className="action__changed" data-testid="action-stage-changed">
-          {/*
-            NAMED FOR WHAT IT COUNTS, WHICH IS THE SESSION AND NOT THIS ANSWER.
-
-            It read "What this did to the environment", and `whatYouDecided`
-            counts every decision taken anywhere in the session — so an action
-            that decided nothing still printed a table of movement under a
-            heading claiming it had caused it. Read cold on the build chain,
-            which has no decision on it at all, it says the chain moved a figure
-            it never touched. The panel is worth keeping and its heading was the
-            part that was wrong: the whole argument here is that one quantity is
-            expressed once, and a heading that mis-attributes it is that
-            argument being lost on its own screen.
-          */}
-          <h2 className="action__section-title">What your decisions have moved</h2>
-          {/*
-            AND NOT A PARAGRAPH SAYING HOW THE TABLE UNDER IT IS COUNTED.
-
-            Sixty-eight words stood here explaining that the figures are counted
-            twice over the same period rather than remembered, and that they
-            count every decision taken anywhere in the session. The first half
-            is a property of the code that a reader cannot check from a sentence
-            claiming it; the second is visible the moment somebody decides
-            something on one screen and sees it here on another. Both are still
-            said where they can be checked — the workbook's cover carries the
-            first, because a file leaves the room without the screen beside it,
-            and the empty state below carries the second.
-          */}
-
-          {decided.moved.length === 0 ? (
-            /*
-              AND IT MAY NOT ASK FOR A DECISION THIS ANSWER HAS NOWHERE TO PUT.
-
-              This said "take a row above and this fills in" on every action.
-              Nine of the fifteen return rows that report rather than propose —
-              a seven-degree answer, a step in a chain, a draft amendment the
-              estate holds no proposal for — and on those there is no row above
-              to take. An environment that tells somebody to do a thing it has
-              not given them any way to do reads as broken the first time and as
-              careless the second, and it is the one instruction on the screen
-              that a reader will actually try to follow.
-            */
-            <p className="action__empty" data-testid="nothing-moved">
-              {decidable ? (
-                <>
-                  <strong>Nothing has moved yet. </strong>
-                  The agents have answered and you have settled none of it, so every figure in the estate is where it
-                  was. Take a row above and this fills in.
-                </>
-              ) : (
-                <>
-                  <strong>There is nothing here to settle. </strong>
-                  Every row this answer came back with is a reading of the record rather than a proposal, so none of
-                  them carries a decision and this answer moves no figure. It fills in from decisions taken anywhere
-                  else in this session.
-                </>
-              )}
-            </p>
-          ) : (
-            <table className="minitable" aria-label="The figures your decisions moved">
-              <thead>
-                <tr>
-                  <th scope="col">Figure</th>
-                  <th scope="col" className="table__num">
-                    Was
-                  </th>
-                  <th scope="col" className="table__num">
-                    Now
-                  </th>
-                  <th scope="col">Why</th>
-                </tr>
-              </thead>
-              <tbody>
-                {decided.moved.map((row) => (
-                  <tr key={row.what}>
-                    <td>{row.what}</td>
-                    <td className="table__num">{row.from}</td>
-                    <td className="table__num">{row.to}</td>
-                    <td className="table__prose">{row.because}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </section>
-      )}
-
-      {/* ------------------------------------- where this answer goes on to */}
-      {finished && declaration.seeAlso !== undefined && (
-        <section className="action__onward" data-testid="action-stage-onward">
-          <h2 className="action__section-title">Where this goes on to</h2>
-          {/* Every door under this heading already says where it goes. */}
-          <div className="action__onward-list">
-            {declaration.seeAlso.map((onward) => (
-              <section className="action__onward-door" key={onward.label}>
-                <h3 className="action__onward-title">{onward.label}</h3>
-                <p className="action__lead">{onward.detail}</p>
-                <button
-                  className="button button--quiet"
-                  type="button"
-                  onClick={() =>
-                    onChange({
-                      ...view,
-                      ...(typeof onward.go === 'function' ? onward.go(run?.subject ?? null) : onward.go),
-                    })
-                  }
-                >
-                  {onward.label}
-                </button>
-              </section>
+              This was a `.join(' · ')`, and on the two actions that run a single
+              agent the joined string was that agent's name — marked or unmarked
+              depending on how many agents the action happened to have, which is
+              the one thing a mark may never depend on. Each name is its own now,
+              and each carries the robot, so this line and the run below it name
+              the same things the same way.
+            */}
+            {declaration.agents.map((agent, index) => (
+              <span key={agent.capabilityId}>
+                {index > 0 && <span aria-hidden="true"> · </span>}
+                <AgentName capabilityId={agent.capabilityId} />
+              </span>
             ))}
-          </div>
-        </section>
-      )}
+            . What comes back is {action.returns}
+            {/*
+              AND WHERE THE QUESTION HAS NO MONTH IN IT, THE ANSWER SAYS WHICH
+              CLOSE IT WAS COUNTED AT.
 
-      {/* ------------------------------------------------------------- 8 · export */}
-      {finished && (
-        <section className="action__export" data-testid="action-stage-export">
-          <h2 className="action__section-title">Take it away</h2>
-          {/*
-            AND NOT AN INVENTORY OF THE COLUMNS BEFORE THE TWO BUTTONS.
+              Run and Prove ask a month and draw the control that asks it, so the
+              month is on the screen and in the sentence a reader hears when they
+              read the control aloud. Explore and Change ask none — what *is* is
+              not a question about a month — and every figure they come back with
+              is still counted at the latest close. Until now those screens named
+              it nowhere: the only month on them came from the first-visit note
+              above, which is to say a reader who had dismissed it once, or who
+              came back tomorrow, was left to work out which close a figure
+              belonged to from a control that is not there. The rule in
+              `routes.ts` has always said such a screen names the close in its own
+              sentence; this is that sentence.
+            */}
+            {asksAPeriod(view) ? '.' : `, as at ${periodLabel(periodAsked(view))}.`}
+            {/*
+              AND WHERE PART OF IT HAS NOBODY BEHIND IT, THAT IS SAID HERE RATHER
+              THAN DISCOVERED HALFWAY DOWN.
 
-            Seventy words described what is in the file — every row, every
-            agent, what it read, where it was unsure, what would have changed
-            its mind — to a reader standing in front of the two controls that
-            produce it, one of which counts the rows in its own label. The file
-            is the description of the file.
-
-            What survives is the two things a reader cannot see from the
-            buttons. The file is not what the open tab is showing — it is every
-            row, and a reader who filtered to three and exported twenty-four
-            would find that out from the file rather than from the screen. And a
-            block nobody is behind is in there too, under a name that is not an
-            agent's: the same gap the screen admits, in the artefact that leaves
-            the room without the screen beside it.
-          */}
-          <p className="action__lead">
-            Every row every agent returned, whichever tab you are looking at.
+              This line names the agents and then says what comes back, and on an
+              action with an unattributed half those two sentences quietly
+              disagree: one agent is named and both halves of the answer arrive.
+              A reader who takes the first sentence as the provenance of the
+              second has been misled by the layout rather than by any claim, which
+              is the harder kind to correct further down the page.
+            */}
             {counted.length > 0 &&
-              ` The rows nobody is behind are in both files as well, attributed to ${NOBODY} rather than to an agent.`}
+              ` ${counted.length === 1 ? 'Part of that is' : `${counted.length} parts of that are`} counted here and answered by ${NOBODY}.`}
           </p>
-          <Export
-            build={file}
-            sheets={sheets}
-            what={declaration.exportAs}
-            question={action.question}
-            /*
-              Exactly what the person supplied, read back off the answers rather
-              than described — which is what makes the cover checkable against
-              the form somebody filled in rather than a summary of it.
-            */
-            supplied={() =>
-              declaration.asks.flatMap((ask) =>
-                ask.fields.map((field) => ({
-                  what: `${ask.asks} · ${field.label}`,
-                  detail: said(answers[field.id], field),
-                })),
-              )
-            }
-            period={period}
-            rows={rowCount}
-            label={`Export ${rowCount} ${rowCount === 1 ? 'row' : 'rows'} as CSV`}
-          />
+        </header>
+
+        {/* -------------------------------------------------------- 2 · what you supply */}
+        <section className="action__supply" data-testid="action-stage-supply">
+          <h2 className="action__section-title">What you supply</h2>
+          {/*
+            AND NOTHING UNDER THAT HEADING SAYING WHAT SUPPLYING IS.
+
+            A lead stood here explaining that only what the agents need is asked
+            for and that everything below the button was derived from exactly
+            this. Both halves are true and neither is legible from a paragraph a
+            reader meets before they have seen a single field — the first is shown
+            by the form being short, the second by every derived row naming what
+            put it there. See `Action.test.tsx` on cutting elements rather than
+            words: this screen carried eleven hundred of them before its own
+            button, and the six hundred that were the screen describing itself are
+            the six hundred that went.
+          */}
+
+          {/*
+            THE FORTY PER CENT NO SUPERVISORY PACKAGE CONTAINS, ASKED FIRST.
+
+            It used to be asked last, which put the strongest argument in the
+            whole demonstration two and a half screens below the question it
+            belongs to — under five sub-questions and twenty-two policy chips, in
+            a place no single frame could hold together with the chain. Asking it
+            first is also the truer order: this is the block that arrives
+            answered, so a reader meets what the bank has already registered about
+            itself and only then says what they want. Nothing else about the two
+            halves changes; what a person supplies still comes before any agent
+            runs, which is the rule that actually matters.
+          */}
+          {declaration.knows !== undefined && (
+            <Known
+              knows={declaration.knows}
+              answers={known}
+              settled={run !== null}
+              onSet={(fieldId, value) => setKnown((current) => ({ ...current, [fieldId]: value }))}
+            />
+          )}
+
+          {declaration.asks.map((ask) => (
+            <Ask
+              ask={ask}
+              answers={answers}
+              key={ask.id}
+              onSet={(fieldId, value) => setAnswers((current) => ({ ...current, [fieldId]: value }))}
+              /*
+                EVERY TOGGLE IS A FUNCTION OF WHAT IS THERE, NOT OF WHAT WAS RENDERED.
+
+                A chip cannot compute its own next list from the render it was
+                drawn in: two chips pressed inside one tick both start from the
+                same list, so the second silently discards the first. Not a
+                theoretical race — the basis offers twenty articles side by side
+                and picking two quickly is the ordinary way to use it, and a
+                selection that vanished would be the environment losing what
+                somebody supplied on the one screen whose whole claim is that the
+                answer was derived from exactly what they supplied. The session
+                layer already learned this once; see `SessionContext`.
+              */
+              onToggle={(fieldId, option) =>
+                setAnswers((current) => {
+                  const chosen = Array.isArray(current[fieldId]) ? (current[fieldId] as string[]) : []
+                  return {
+                    ...current,
+                    [fieldId]: chosen.includes(option) ? chosen.filter((entry) => entry !== option) : [...chosen, option],
+                  }
+                })
+              }
+              /* Once the agents have run, what was supplied is shown back rather than edited under the answer. */
+              settled={run !== null}
+            />
+          ))}
         </section>
-      )}
-    </section>
+
+        {/* ------------------------------------------------ 3 · the name of the work */}
+        <div className="action__go" data-testid="action-stage-button">
+          {run === null ? (
+            <>
+              <button className="button" type="button" disabled={missing.length > 0} onClick={start}>
+                {nameOfTheWork}
+              </button>
+              {missing.length > 0 && (
+                <p className="action__gate" data-testid="action-gate">
+                  Nothing runs until the agents have what they need: {missing.map((field) => field.label).join(' · ')}.
+                </p>
+              )}
+            </>
+          ) : (
+            <button className="button button--quiet" type="button" onClick={again}>
+              Start again
+            </button>
+          )}
+        </div>
+
+        {/* ----------------------------------------------- 4 · the agents, running */}
+        {run !== null && <AgentRun agents={declaration.agents} outcome={outcome} done={run.done} />}
+
+        {/* ------------------------------- 5 and 6 · the answer as a table, decided per row */}
+        {(reported.length > 0 || (finished && counted.length > 0)) && (
+          <section className="action__results" data-testid="action-stage-results">
+            {/*
+              ONE TABLE FOR THE CHAIN, NOT ONE PER AGENT.
+
+              §7 asks for the whole judgement per row — term · basis · critical ·
+              quality · availability · decision, at a glance and without clicking
+              — and those are the findings of four different agents about one
+              requirement. Four tables answer a different question: each shows one
+              agent's reading of everything, and a person judging a single row has
+              to hold all four in their head.
+
+              The branch is on what the declaration *says*, never on which action
+              this is. A run that names what its rows are about is a chain and
+              draws one table; one that does not is a set of blocks and draws one
+              each. Nothing here knows which of the two it is looking at beyond
+              that, which is the rule this whole component is built on.
+
+              Drawn when the chain has finished rather than as each agent reports.
+              A table whose columns arrived one group at a time would be a layout
+              moving under a reader's hands, and what a person watches while the
+              agents work is the run above — which is where the sequence, the
+              handovers and the conditions already are.
+            */}
+            {declaration.about !== undefined && finished && (
+              <section
+                className="action__block"
+                data-testid={`result-chain-${action.id}`}
+                aria-labelledby={`result-chain-title-${action.id}`}
+              >
+                <h2 className="action__block-title" id={`result-chain-title-${action.id}`}>
+                  What came back
+                </h2>
+
+                {rowCount === 0 ? (
+                  <>
+                    <p className="action__empty" data-testid={`result-empty-${action.id}`}>
+                      <strong>Nothing came back. </strong>
+                      {declaration.agents[0]?.emptyBecause}
+                    </p>
+                    {/*
+                      AND WHAT THE FIRST AGENT COUNTED, WHERE COMING BACK WITH
+                      NOTHING IS ITSELF THE FINDING.
+
+                      *Both sides name the same report, so every term ties by
+                      construction.* That is the one comparison the reconciliation
+                      chain cannot make, and it is the answer rather than a
+                      failure to produce one — counted, and about this run rather
+                      than about the chain in general, which is what the line
+                      above it is. It used to be drawn over the empty block; with
+                      the blocks joined into one table it would have gone with
+                      them, which would be the environment losing its own refusal.
+                    */}
+                    {outcome[declaration.agents[0]?.capabilityId ?? '']?.headline !== undefined && (
+                      <p className="action__headline">
+                        {outcome[declaration.agents[0]!.capabilityId]!.headline}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <OutcomeTable
+                    id={action.id}
+                    /*
+                      The same list the file and the workbook walk, with the name
+                      over each group of columns marked — because a column nobody
+                      can attribute is a finding nobody can check, and the group
+                      heading is the one place in a joined table where the
+                      attribution can be said. A second list assembled here would
+                      be the first place the screen and the file quietly came to
+                      hold a different number of blocks.
+                    */
+                    blocks={declaration.agents.map((agent) => ({
+                      ...blockOf(agent.capabilityId),
+                      by: <AgentName capabilityId={agent.capabilityId} />,
+                    }))}
+                    outcome={outcome}
+                    about={declaration.about}
+                    bulk={declaration.bulk}
+                    label={action.button}
+                    period={period}
+                  />
+                )}
+              </section>
+            )}
+
+            {declaration.about === undefined &&
+              reported.map((agent) => {
+                const capability = capabilityById(agent.capabilityId)
+                const answer = outcome[agent.capabilityId]
+                const rows = answer?.rows ?? []
+
+                return (
+                  <section
+                    className="action__block"
+                    key={agent.capabilityId}
+                    data-testid={`result-block-${agent.capabilityId}`}
+                    aria-labelledby={`result-${agent.capabilityId}`}
+                  >
+                    <h2 className="action__block-title" id={`result-${agent.capabilityId}`}>
+                      {agent.title}
+                    </h2>
+                    {/*
+                      ATTRIBUTION ON THE BLOCK RATHER THAN UNDER THE WHOLE ANSWER.
+
+                      Four agents produced four different kinds of suggestion about
+                      one requirement, and a page that credited "the agents" for all
+                      of it would have thrown away the one property that makes any
+                      of it checkable.
+
+                      THE NAME AND THE MARK, AND NOT THE REGISTERS AGAIN.
+
+                      This line used to name every register the capability reads and
+                      then count how many of them are still to be built — three
+                      dense lines, once per block, four times down one page, over
+                      lists that mostly repeat because agents in one chain read
+                      overlapping records. A reader learns to skip a paragraph that
+                      looks the same each time, and that paragraph held the only
+                      admission on the screen. It is said once now, under the agents
+                      doing the reading; see `AgentRun`. What each agent read in its
+                      own words is on its own row of the run, which is where a
+                      reader watching it work is already looking.
+                    */}
+                    <p className="action__block-by">
+                      <AgentName capabilityId={agent.capabilityId} />
+                      {capability.status === 'to-build' && <ToBuild />}
+                    </p>
+                    <p className="action__lead">{agent.lead}</p>
+
+                    {answer?.headline !== undefined && <p className="action__headline">{answer.headline}</p>}
+
+                    {rows.length === 0 || answer === undefined ? (
+                      <p className="action__empty" data-testid={`result-empty-${agent.capabilityId}`}>
+                        <strong>Nothing from this one. </strong>
+                        {agent.emptyBecause}
+                      </p>
+                    ) : (
+                      drawRows(blockOf(agent.capabilityId), answer)
+                    )}
+                  </section>
+                )
+              })}
+
+            {/*
+              AND THE HALVES OF THE WORK NO AGENT WAS SELECTED FOR.
+
+              Same shape, same rows, same file — and no name on them. An action
+              can have two halves where only one was bought, and the tempting move
+              is to draw both under the surviving agent's name on an argument that
+              reads well. `ActionCounted` sets out why that argument loses: a
+              question handed to whichever survivor sits nearest makes the count
+              of declared places say that dropping a capability cost nothing,
+              which is the one thing that count exists to show.
+
+              Drawn after every agent has reported rather than beside them,
+              because none of this was produced by anybody. There is no moment at
+              which it arrives, so it arrives when the answer is whole — and it is
+              absent from the run above for the same reason. A block sliding into
+              a sequence about who read what would be attribution by layout.
+            */}
+            {finished &&
+              counted.map((block) => {
+                const answer = outcome[block.id]
+                const rows = answer?.rows ?? []
+
+                return (
+                  <section
+                    className="action__block"
+                    key={block.id}
+                    data-testid={`result-counted-${block.id}`}
+                    aria-labelledby={`result-${block.id}`}
+                  >
+                    <h2 className="action__block-title" id={`result-${block.id}`}>
+                      {block.title}
+                    </h2>
+                    <p className="action__block-by action__block-by--nobody">
+                      No agent
+                      <span className="action__block-reads">
+                        Read {block.reads}. No register is listed under that, because no capability in the catalogue is
+                        reading one for it.
+                      </span>
+                    </p>
+                    <p className="action__lead">{block.lead}</p>
+                    <p className="action__lead">{block.unanswered}</p>
+                    {/*
+                      The claim itself, in the words the four screens outside the
+                      actions already use, and drawn by the shell rather than
+                      supplied by the declaration — it is true of every block here
+                      by construction, and a claim true by construction should not
+                      be retyped once per action to be got slightly wrong once.
+                    */}
+                    <p className="callout__requires" data-testid={`result-unanswered-${block.id}`}>
+                      Requires · {NOBODY}
+                    </p>
+
+                    {answer?.headline !== undefined && <p className="action__headline">{answer.headline}</p>}
+
+                    {rows.length === 0 || answer === undefined ? (
+                      <p className="action__empty" data-testid={`result-empty-${block.id}`}>
+                        <strong>Nothing counted here. </strong>
+                        {block.emptyBecause}
+                      </p>
+                    ) : (
+                      drawRows(blockOf(block.id), answer)
+                    )}
+                  </section>
+                )
+              })}
+          </section>
+        )}
+
+        {/* --------------------------------------- 7 · what your decisions have moved */}
+        {decided !== null && (
+          <section className="action__changed" data-testid="action-stage-changed">
+            {/*
+              NAMED FOR WHAT IT COUNTS, WHICH IS THE SESSION AND NOT THIS ANSWER.
+
+              It read "What this did to the environment", and `whatYouDecided`
+              counts every decision taken anywhere in the session — so an action
+              that decided nothing still printed a table of movement under a
+              heading claiming it had caused it. Read cold on the build chain,
+              which has no decision on it at all, it says the chain moved a figure
+              it never touched. The panel is worth keeping and its heading was the
+              part that was wrong: the whole argument here is that one quantity is
+              expressed once, and a heading that mis-attributes it is that
+              argument being lost on its own screen.
+            */}
+            <h2 className="action__section-title">What your decisions have moved</h2>
+            {/*
+              AND NOT A PARAGRAPH SAYING HOW THE TABLE UNDER IT IS COUNTED.
+
+              Sixty-eight words stood here explaining that the figures are counted
+              twice over the same period rather than remembered, and that they
+              count every decision taken anywhere in the session. The first half
+              is a property of the code that a reader cannot check from a sentence
+              claiming it; the second is visible the moment somebody decides
+              something on one screen and sees it here on another. Both are still
+              said where they can be checked — the workbook's cover carries the
+              first, because a file leaves the room without the screen beside it,
+              and the empty state below carries the second.
+            */}
+
+            {decided.moved.length === 0 ? (
+              /*
+                AND IT MAY NOT ASK FOR A DECISION THIS ANSWER HAS NOWHERE TO PUT.
+
+                This said "take a row above and this fills in" on every action.
+                Nine of the fifteen return rows that report rather than propose —
+                a seven-degree answer, a step in a chain, a draft amendment the
+                estate holds no proposal for — and on those there is no row above
+                to take. An environment that tells somebody to do a thing it has
+                not given them any way to do reads as broken the first time and as
+                careless the second, and it is the one instruction on the screen
+                that a reader will actually try to follow.
+              */
+              <p className="action__empty" data-testid="nothing-moved">
+                {decidable ? (
+                  <>
+                    <strong>Nothing has moved yet. </strong>
+                    The agents have answered and you have settled none of it, so every figure in the estate is where it
+                    was. Take a row above and this fills in.
+                  </>
+                ) : (
+                  <>
+                    <strong>There is nothing here to settle. </strong>
+                    Every row this answer came back with is a reading of the record rather than a proposal, so none of
+                    them carries a decision and this answer moves no figure. It fills in from decisions taken anywhere
+                    else in this session.
+                  </>
+                )}
+              </p>
+            ) : (
+              <table className="minitable" aria-label="The figures your decisions moved">
+                <thead>
+                  <tr>
+                    <th scope="col">Figure</th>
+                    <th scope="col" className="table__num">
+                      Was
+                    </th>
+                    <th scope="col" className="table__num">
+                      Now
+                    </th>
+                    <th scope="col">Why</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {decided.moved.map((row) => (
+                    <tr key={row.what}>
+                      <td>{row.what}</td>
+                      <td className="table__num">{row.from}</td>
+                      <td className="table__num">{row.to}</td>
+                      <td className="table__prose">{row.because}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </section>
+        )}
+
+        {/* ------------------------------------- where this answer goes on to */}
+        {finished && declaration.seeAlso !== undefined && (
+          <section className="action__onward" data-testid="action-stage-onward">
+            <h2 className="action__section-title">Where this goes on to</h2>
+            {/* Every door under this heading already says where it goes. */}
+            <div className="action__onward-list">
+              {declaration.seeAlso.map((onward) => (
+                <section className="action__onward-door" key={onward.label}>
+                  <h3 className="action__onward-title">{onward.label}</h3>
+                  <p className="action__lead">{onward.detail}</p>
+                  <button
+                    className="button button--quiet"
+                    type="button"
+                    onClick={() =>
+                      onChange({
+                        ...view,
+                        ...(typeof onward.go === 'function' ? onward.go(run?.subject ?? null) : onward.go),
+                      })
+                    }
+                  >
+                    {onward.label}
+                  </button>
+                </section>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* ------------------------------------------------------------- 8 · export */}
+        {finished && (
+          <section className="action__export" data-testid="action-stage-export">
+            <h2 className="action__section-title">Take it away</h2>
+            {/*
+              AND NOT AN INVENTORY OF THE COLUMNS BEFORE THE TWO BUTTONS.
+
+              Seventy words described what is in the file — every row, every
+              agent, what it read, where it was unsure, what would have changed
+              its mind — to a reader standing in front of the two controls that
+              produce it, one of which counts the rows in its own label. The file
+              is the description of the file.
+
+              What survives is the two things a reader cannot see from the
+              buttons. The file is not what the open tab is showing — it is every
+              row, and a reader who filtered to three and exported twenty-four
+              would find that out from the file rather than from the screen. And a
+              block nobody is behind is in there too, under a name that is not an
+              agent's: the same gap the screen admits, in the artefact that leaves
+              the room without the screen beside it.
+            */}
+            <p className="action__lead">
+              Every row every agent returned, whichever tab you are looking at.
+              {counted.length > 0 &&
+                ` The rows nobody is behind are in both files as well, attributed to ${NOBODY} rather than to an agent.`}
+            </p>
+            <Export
+              build={file}
+              sheets={sheets}
+              what={declaration.exportAs}
+              question={action.question}
+              /*
+                Exactly what the person supplied, read back off the answers rather
+                than described — which is what makes the cover checkable against
+                the form somebody filled in rather than a summary of it.
+              */
+              supplied={() =>
+                declaration.asks.flatMap((ask) =>
+                  ask.fields.map((field) => ({
+                    what: `${ask.asks} · ${field.label}`,
+                    detail: said(answers[field.id], field),
+                  })),
+                )
+              }
+              period={period}
+              rows={rowCount}
+              label={`Export ${rowCount} ${rowCount === 1 ? 'row' : 'rows'} as CSV`}
+            />
+          </section>
+        )}
+      </section>
+    </WithinASituation>
   )
 }
 

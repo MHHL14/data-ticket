@@ -210,7 +210,8 @@ export function DecidedView({ view, onChange }: { view: ViewState; onChange: (ne
                   type="button"
                   onClick={() => onChange({ ...view, destination: 'to-be-built', selected: row.capability.id })}
                 >
-                  <AgentName capabilityId={row.capability.id} />
+                  {/* The whole row is this screen's own control, so the ⓘ has nowhere to go inside it — see `bare`. */}
+                  <AgentName capabilityId={row.capability.id} bare />
                 </button>
                 <ToBuild />
                 {!row.owned && <span className="tag tag--bad">nobody owns it</span>}

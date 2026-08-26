@@ -1,6 +1,7 @@
 import { entranceById } from '../model/destinations'
 import type { ViewState } from '../routes'
 import { AgentName, SituationName } from '../ui/icons'
+import { WithinASituation } from '../ui/AgentInfo'
 import { situationGroups, situations, situationsIn } from '../model/situations'
 
 /**
@@ -122,14 +123,23 @@ export function SituationsView({ view, onChange }: { view: ViewState; onChange: 
                   a visitor has to take in and an arrow says "then" without
                   needing a legend.
                 */}
-                <p className="situations__chain" data-testid={`chain-${situation.id}`}>
-                  {situation.chain.map((capabilityId, index) => (
-                    <span key={capabilityId}>
-                      {index > 0 && <span aria-hidden="true"> → </span>}
-                      <AgentName capabilityId={capabilityId} />
-                    </span>
-                  ))}
-                </p>
+                {/*
+                  Each chain is inside its own situation, so an ⓘ opened from a
+                  row here answers for the chain the reader is looking at rather
+                  than for all eight — what this agent is asked for *here*, and
+                  who takes its work on *here*. The panel reads it off the
+                  context; nothing about this list is passed down.
+                */}
+                <WithinASituation situationId={situation.id}>
+                  <p className="situations__chain" data-testid={`chain-${situation.id}`}>
+                    {situation.chain.map((capabilityId, index) => (
+                      <span key={capabilityId}>
+                        {index > 0 && <span aria-hidden="true"> → </span>}
+                        <AgentName capabilityId={capabilityId} />
+                      </span>
+                    ))}
+                  </p>
+                </WithinASituation>
               </li>
             ))}
           </ul>

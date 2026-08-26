@@ -1,3 +1,4 @@
+import { AgentInfo } from './AgentInfo'
 import { capabilityById } from '../model/capabilities'
 import { agents } from '../model/agents'
 import { situationById } from '../model/situations'
@@ -75,6 +76,28 @@ import { situationById } from '../model/situations'
  * drawn beside the name, and *whether the name is drawn through this at all*
  * stops being a judgement anybody has to make at the call site. A register
  * still gets no robot; it simply gets it from the one place that knows.
+ *
+ * ─────────────────────────────────────────────────────────────────────────
+ * AND THE ⓘ COMES THROUGH HERE FOR THE SAME REASON THE ROBOT DOES
+ * ─────────────────────────────────────────────────────────────────────────
+ *
+ * Every agent carries a panel saying what it does, what it reads, what it needs
+ * from you and — the part that matters — what it cannot do. §3 puts the ⓘ
+ * beside the name *everywhere the name stands*: in a chain, in the agent list,
+ * in the progress rows, under every result. That is the same claim the robot
+ * makes, and it fails in the same way if each screen has to remember it: four
+ * screens carry it, the fifth is written next year, and the one panel that says
+ * what an agent may not claim is missing exactly where somebody is reading the
+ * agent's answer.
+ *
+ * So it is drawn here, by default, for every agent — not offered as a prop a
+ * caller opts into. A caller can only take it *away*, and the two callers that
+ * do are stating a fact about where the name is standing rather than a
+ * preference: `bare` for a name already inside somebody else's control, where a
+ * nested button is invalid markup; and nothing at all for a name given
+ * `onOpenCapability`, which is already a doorway and does not grow a second one
+ * beside it. `AgentInfo.test.tsx` asks for the mark on all twelve and for its
+ * absence on the seven that are not agents.
  *
  * ─────────────────────────────────────────────────────────────────────────
  * THE MARK KEEPS ITS LABEL EVEN THOUGH IT STANDS BESIDE ITS OWN NAME
@@ -247,11 +270,35 @@ export function AgentName({
   capabilityId,
   onOpenCapability,
   className,
+  bare,
 }: {
   capabilityId: string
   onOpenCapability?: (capabilityId: string) => void
   /** The caller's own styling for the line this name sits on. */
   className?: string
+  /**
+   * NO ⓘ BESIDE THIS ONE, AND THE TWO REASONS THAT EARN IT.
+   *
+   * The mark is drawn by default precisely so that reaching an agent's panel
+   * is not something a screen has to remember — see above. Two callers cannot
+   * have it, and both are facts about where the name is standing rather than
+   * preferences:
+   *
+   * **The name is already inside somebody else's control.** Four screens put
+   * a whole row inside a button of their own — the investment list twice, the
+   * decisions table, the architecture drawing — and a button inside a button
+   * is invalid markup that no browser resolves the way either party intended.
+   *
+   * **The name is inside the panel itself.** The panel names the agents that
+   * take the work on next, and a mark there opens a second panel over the
+   * first about an agent the reader has not asked about yet.
+   *
+   * Where the name is a way through to the capability already — `onOpenCapability`
+   * — the mark is dropped without being asked for. A name that is a doorway
+   * does not grow a second one beside it, and what is behind that door is the
+   * capability's own panel, with what it would cost and who owns it.
+   */
+  bare?: true
 }) {
   const capability = capabilityById(capabilityId)
   const classes = ['named', className].filter((name) => name !== undefined).join(' ')
@@ -266,6 +313,18 @@ export function AgentName({
           </>
         )}
         {capability.name}
+        {/*
+          THE ⓘ SITS INSIDE THE SAME ELEMENT AS THE NAME, WHICH IS NOT AN
+          ACCIDENT OF LAYOUT.
+
+          `icons.test.tsx` asks that the robot be a *sibling* of the text node
+          holding the name, because a mark somewhere above it would let a
+          register two rows down count as marked. Wrapping the name and the ⓘ
+          in an element of their own would put the name one level deeper than
+          the robot and quietly break that sweep — and would move the caller's
+          own class off the element the name is actually on.
+        */}
+        {isAgent(capabilityId) && bare !== true && <AgentInfo capabilityId={capabilityId} />}
       </span>
     )
   }

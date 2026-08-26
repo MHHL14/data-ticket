@@ -136,7 +136,8 @@ function CapabilityNode({
         onClick={() => onSelect(capability.id)}
       >
         <span className="arch__cap-mark" aria-hidden="true" />
-        <AgentName capabilityId={capability.id} />
+        {/* The whole row is this screen's own control, so the ⓘ has nowhere to go inside it — see `bare`. */}
+        <AgentName capabilityId={capability.id} bare />
       </button>
     </li>
   )

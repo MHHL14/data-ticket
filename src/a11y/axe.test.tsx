@@ -133,4 +133,24 @@ describe('the automated accessibility pass', () => {
 
     expect(readable(found)).toEqual([])
   }, 30_000)
+
+  /**
+   * AND THE ONE SHAPE NO ADDRESS REACHES: THE PANEL EVERY AGENT CARRIES.
+   *
+   * It is a modal dialog drawn through a portal, so it is neither at an address
+   * nor inside the container every sweep above measures — it would go unchecked
+   * for as long as this list is a list of addresses. A dialog is also the shape
+   * an accessibility pass is most often lost on: the role, the modal flag, the
+   * name it takes from the agent it is about, and a close control are four
+   * things it is possible to have four fifths of.
+   */
+  test('the panel an agent carries has nothing axe can find', async () => {
+    await open('#/agents')
+    const user = userEvent.setup()
+    await user.click(screen.getByTestId('agent-info-intake-agent'))
+
+    const found = await violations(screen.getByTestId('agent-info-panel'))
+
+    expect(readable(found)).toEqual([])
+  }, 30_000)
 })

@@ -159,7 +159,7 @@
  * an unbuilt dependency now rather than a crossing, and it is recorded as one.
  */
 
-import type { Capability } from './types'
+import type { Capability, MissingRegister } from './types'
 
 export const capabilities: readonly Capability[] = [
   // ── Agents ───────────────────────────────────────────────────────────────
@@ -213,6 +213,24 @@ export const capabilities: readonly Capability[] = [
     unbuiltDependencies: [],
     submittedBy: 'Willem Klomp',
     composedOf: [],
+    worksFrom:
+      'It works from what you write in your own words — that text is what it takes apart, and every requirement it proposes points back at a phrase in it — together with the framework, module, templates and version you select, and the internal policies you select down to the clause, because the clause is what gives each requirement its citation.',
+    withoutRegister: [
+      {
+        registerId: 'structured-policy-index',
+        costs:
+          'The policy library is a shelf of documents. Without an index cut on its clauses a requirement can be pointed at a document and no further, and a citation that names a document rather than a passage is one nobody can check — which is the whole of what a citation was for.',
+      },
+      {
+        registerId: 'structured-lexicon-index',
+        costs:
+          'The lexicon is prose today. Without a searchable form of it, “has this already been defined” is somebody opening documents and remembering, which is most of the fortnight this agent was put on the list to remove.',
+      },
+    ],
+    cannotDo: [
+      'It cannot read regulation you hand it as a document. No language model is involved anywhere in this environment: you select from a structured library, and whatever falls outside it is marked as such and carries no citation at all.',
+      'It cannot decide your interpretation. Two banks reading one instruction arrive at different answers, and what the supervisor expects of yours is that it is recorded, dated and signed — not that it was derived. Where the text leaves room the agent puts the question and the options it weighed in front of you, and stops there.',
+    ],
   },
   {
     id: 'frim-bldm-proposal',
@@ -284,6 +302,25 @@ export const capabilities: readonly Capability[] = [
     unbuiltDependencies: [],
     submittedBy: 'Willem Klomp',
     composedOf: [],
+    worksFrom:
+      'It works from what the intake handed over — each requirement’s verbal description, its chain of legal references, and where the text left room, the question itself with the options that were weighed — read against the granularity you set, because one concept at instrument level and the same concept at counterparty level are two attributes and not one.',
+    withoutRegister: [
+      {
+        registerId: 'structured-lexicon-index',
+        costs:
+          'Finding a near-duplicate is a comparison against every definition already agreed, and out of documents there is nothing to compare against. A term that already exists comes back as a new one, and a new term nobody needed is the most expensive thing this agent can produce.',
+      },
+      {
+        registerId: 'structured-policy-index',
+        costs:
+          'The discretion marking — whether a reading rests on the rule itself, on a national option, or on this bank’s own policy — is read off the clause. Without clause-level retrieval those three cannot be told apart from the wording around them, and the marking is done by hand or not at all.',
+      },
+    ],
+    cannotDo: [
+      'It cannot agree a definition. The term, the attribute and, where a figure is derived, the expression that calculates it are proposals; each stays one until the data modeller accepts it and the owner of the definition accepts the basis quoted for it.',
+      'It cannot rule between two readings of one term. Where it finds a term that two reports have been reading differently it names both readings and the month they parted company; which one holds — or that both are legitimate and must therefore be named apart — is the two consumers’ decision and the definition owner’s.',
+      'And it cannot make a failing expression pass. Where the expression it wrote does not reproduce the figure against real data it hands it back to the owner of the calculation. Adjusting figures so that they visibly add up is forbidden outright, and quietly adjusting the calculation until they do is the same act one step earlier.',
+    ],
   },
   {
     id: 'availability-readiness',
@@ -349,6 +386,20 @@ export const capabilities: readonly Capability[] = [
     unbuiltDependencies: [],
     submittedBy: 'Willem Klomp',
     composedOf: [],
+    worksFrom:
+      'It works from the attribute and the element expression the FRIM & BLDM agent handed over, over the entities this bank consolidates, and from the history you require — set that to sixty months and two entities drop out of the answer, which is the setting doing the work rather than the estate changing.',
+    withoutRegister: [
+      {
+        registerId: 'structured-lexicon-index',
+        costs:
+          'The scan of another domain’s models is a comparison of their names against definitions this bank has agreed. Without a structured lexicon it can only match on wording, so “the customer domain already holds this” goes back to being a question somebody walks over and asks.',
+      },
+    ],
+    cannotDo: [
+      'It cannot make data exist. It answers whether the attribute is modelled, whether rows are actually present, for which entities and over how much history — and where they are not, what stands between you and the answer is months of sourcing work rather than a setting on this screen.',
+      'It cannot tell you that a column being present makes it fit to report on. It reads the catalogue and the profile — rows per entity per period, how much is empty, the earliest and latest date it holds — which is the difference between “we have it” and “we have it for four of the six, with nine months behind it”. Whether nine months answers your question is yours to say.',
+      'And where the answer came from another domain, it cannot confirm that the other domain means the same thing by it. It reports what they have modelled; their owner confirms that it is the same concept and that they can deliver it onward.',
+    ],
   },
   {
     id: 'pdm-functional-mapping',
@@ -377,6 +428,13 @@ export const capabilities: readonly Capability[] = [
     unbuiltDependencies: [],
     submittedBy: 'Willem Klomp, with Frits',
     composedOf: [],
+    worksFrom:
+      'It works from the requirement, the term and the attribute the FRIM & BLDM agent settled, read against the physical model and what the store actually holds. No chain in this environment runs it, so what reaches it is what you carry to it.',
+    cannotDo: [
+      'It cannot change the physical model. It drafts the mapping and the SQL that would realise it, and the modeller accepts or redraws it before a single table moves.',
+      'It cannot decide that a physical column means the business attribute it resembles. A name that matches is a candidate and nothing more, and the modeller who knows what that table was built for is the one who settles it.',
+      'And it cannot read a specification you hand it as a document, for the reason that holds for every agent here: no language model is involved. It reads the models and the store, and where neither of them names something it says so rather than inferring it.',
+    ],
   },
   {
     id: 'golden-source',
@@ -400,6 +458,13 @@ export const capabilities: readonly Capability[] = [
     unbuiltDependencies: [],
     submittedBy: '',
     composedOf: [],
+    worksFrom:
+      'It works from the attributes you name and from the two registers kept apart — where a datum originates, and where consumers happen to collect it — together with your answer on whether a proxy would be acceptable, which is a judgement about your own report rather than a fact anybody can look up.',
+    cannotDo: [
+      'It cannot tell you that the supervisor requires a golden source, because no supervisor says so. “Authoritative” occurs once in BCBS 239, as something to strive towards, per risk type, and not in its glossary — and not at all in the ECB’s guide. What is genuinely required is named owners, one definition used consistently, and lineage at attribute level, and that is what the screen argues from.',
+      'It cannot score two candidates against each other. There is no published model for choosing between them: the frameworks prescribe what must be recorded and who decides, never an algorithm that ranks. It puts both candidates on the table with what each one is, and the sourcing owner chooses.',
+      'And it cannot promote a source. Anything it has not been told about arrives as not authoritative and stays there until somebody assesses it, and a registered source that contradicts the observed one is escalated rather than quietly overwritten.',
+    ],
   },
   {
     id: 'sourcing-agreement-consistency',
@@ -479,6 +544,13 @@ export const capabilities: readonly Capability[] = [
     ],
     submittedBy: '',
     composedOf: [],
+    worksFrom:
+      'It works from the attributes and the delivering entities handed to it, and from the change you are asking for — an arrangement is per supplier rather than per attribute, so the entities in scope decide how many drafts there are.',
+    cannotDo: [
+      'It cannot write one change through consistently while the three artefacts are documents. The delivery arrangement, the register of authorised sources and the feed definition are prose today, and the register that would have made them machine readable was not selected — so the half of this agent that carries a change through is a draft somebody retypes into three places.',
+      'It cannot bring the three owners into line. A delivery arrangement is domain to domain and about meaning and quality; a service level agreement is application to application and about availability and timing; the feed definition is neither. Different signatories, different approval paths — which is exactly why the three drift apart.',
+      'And it cannot tell you how long to give a consumer before a change takes effect, because no notice period is written down anywhere. There is one precedent — ten working days — and one functional test that is better than any number: long enough for the consumer to object before it takes effect.',
+    ],
   },
   {
     id: 'impact-of-sourcing-change',
@@ -517,6 +589,13 @@ export const capabilities: readonly Capability[] = [
     ],
     submittedBy: '',
     composedOf: [],
+    worksFrom:
+      'It works from the source or data product you name, the class of change and the date it starts — the walk runs backwards from there — and from the threshold this bank has written down, which it applies rather than sets.',
+    cannotDo: [
+      'It cannot compute the blast radius. That is a forward walk over a lineage graph, and the only lineage capability selected answers questions rather than computing one — so it names the products that read a register and stops. The consumers on the far end, the reports that would have to move and the date they would have to move by stay a fortnight of asking around.',
+      'It cannot tell you where your threshold is. Nothing in data regulation puts a number on a material change: a risk assessment is required for every “major” change and “major” is never defined. What is required is that the threshold exists, is written down, is applied consistently, and that the classification is signed by two pairs of eyes — including when the conclusion is that a criterion does not apply.',
+      'And it cannot treat every class of change as one severity. Where data comes from is material; more of it, or fresher, out of the same source is a notification. Retiring a source is an exit, lifecycle and retention problem rather than a heavier schema change, and a change in timing needs no impact assessment at all and appears as a property of the service level agreement.',
+    ],
   },
   {
     id: 'control-quality-requirements',
@@ -553,6 +632,20 @@ export const capabilities: readonly Capability[] = [
     unbuiltDependencies: [],
     submittedBy: 'Frits',
     composedOf: [],
+    worksFrom:
+      'It works from the term definition, the attribute with its datatype and value list, and the element expression the FRIM & BLDM agent handed over — read downwards from the definition in three layers, and upwards from the requirements and the checks the catalogue already holds.',
+    withoutRegister: [
+      {
+        registerId: 'structured-policy-index',
+        costs:
+          'A quality requirement that follows from a policy has to say which passage it follows from. Without clause-level retrieval it can cite the document and no further, and a draft rule with a whole document behind it is one the control owner has to research before promoting.',
+      },
+    ],
+    cannotDo: [
+      'It cannot compute criticality. There is no score and no formula: every organisation that tried to derive one gave it up. It works from the rating this bank recorded, and where nothing has been recorded it says so rather than settling on a middle value.',
+      'It cannot set a threshold or promote a rule. Everything it writes is a draft until the control owner promotes it and sets the number, and until they do the rule is running over nothing.',
+      'And it cannot claim a new check where one already runs. It reads what is in the catalogue first, and “already covered by a check that runs today” is a better answer than a proposal — a new rule beside an existing one is two controls over one thing and somebody’s month spent maintaining both.',
+    ],
   },
   {
     id: 'dq-monitoring',
@@ -591,6 +684,20 @@ export const capabilities: readonly Capability[] = [
     unbuiltDependencies: [],
     submittedBy: '',
     composedOf: [],
+    worksFrom:
+      'It works from the period you are closing, the scope and entities you set, and the severity floor you choose — and from the set of rules that was in force in that period, which is not the set in force today.',
+    withoutRegister: [
+      {
+        registerId: 'snapshot-store',
+        costs:
+          'Running the rules that were in force in an old period means having that period as it stood. Without a snapshot store the month can only be re-read as it is now, so a check over a month that has since been corrected reports on the correction rather than on what was submitted.',
+      },
+    ],
+    cannotDo: [
+      'It cannot tell you that passing means correct. Some published validation rules have been deactivated as wrong, some are not machine enforceable at all, and in a handful of open defects the instruction is to submit a figure known to be wrong with an explanation beside it. “All checks passed” is not reassurance and is not shown as one.',
+      'It cannot apply today’s rules to an old month and call the answer true. Rules were written over time, and a set written since is a set that period was never held to.',
+      'And it cannot report an entity that never delivered as a failure. That entity did not run, which is a different fact with a different owner and a different remedy, and the two are never added together.',
+    ],
   },
   {
     id: 'smart-control-framework',
@@ -650,6 +757,21 @@ export const capabilities: readonly Capability[] = [
     unbuiltDependencies: [],
     submittedBy: 'Cynthia Moussa',
     composedOf: [],
+    worksFrom:
+      'It works from the control or report you name, the period or range, who is asking — supervisor, internal audit or model validation, which decides what goes in — and whether you are testing design or operation, read against the criticality this bank recorded.',
+    withoutRegister: [
+      {
+        registerId: 'control-evidence-store',
+        costs:
+          'A pack assembled by hand each time is assembled differently each time. Without a store, what was produced for last quarter’s inspection cannot be produced again, and “show us that again” is a week of work rather than a retrieval.',
+      },
+    ],
+    cannotDo: [
+      'It cannot sign the pack. It assembles what ran, on what data, with what result, over what chain, and why that suffices; the control owner signs. That distinction is the whole reason a pack is worth anything.',
+      'It cannot make an assembled pack enough for a supervisor. An inspection team has read-only access to the relevant systems, databases and files and re-derives the figure itself, so for that audience the model is being demonstrable in place — the pack is what you have ready, not what you send instead.',
+      'It cannot rate a deficiency by whether anything went wrong. Severity does not depend on an incident having happened, an item you cannot test counts as a deviation rather than as a gap, and design may be concluded from a single walkthrough while operating effectiveness never may.',
+      'And it cannot call a signature an attestation. BCBS 239 contains no sign-off, no attestation and no certification; what exists is a management report signed for awareness of the issues shown, and that is what this environment calls it.',
+    ],
   },
   {
     id: 'reconciliation-explanation',
@@ -678,6 +800,25 @@ export const capabilities: readonly Capability[] = [
     unbuiltDependencies: [],
     submittedBy: '',
     composedOf: [],
+    worksFrom:
+      'It works from the two reports and the reference period you name, the terms they share, and this bank’s declared precision, which sets the band a difference has to fall inside to count as immaterial. The fourteen causes it works down are a backbone rather than a closed list — the supervisor’s own template calls its row headings illustrative and expects a bank to adapt them, so naming a cause it does not hold is expected behaviour.',
+    withoutRegister: [
+      {
+        registerId: 'snapshot-store',
+        costs:
+          'A bridge between two reports at a past reference date needs both of them as they stood at that date. Without a snapshot store one side is today’s figure, and a difference that is really a later correction is presented as a cause.',
+      },
+      {
+        registerId: 'structured-lexicon-index',
+        costs:
+          'Half of the fourteen causes are definitional — one term, two readings. Out of documents the two readings cannot be set against each other, so “they define it differently” stays a suspicion instead of becoming a quantified line in the bridge.',
+      },
+    ],
+    cannotDo: [
+      'It cannot make two figures equal. Reconciling is comparing items and explaining the differences: what comes out is a named, quantified bridge with a residual, and “the difference is methodologically explained” is a valid ending beside “A is wrong” and “B is wrong”.',
+      'It cannot lean on a validation rule between the two reports everybody wants to tie together, because there is none. The checks that once linked them were withdrawn deliberately — one carries audited figures and the other the most recent ones — so this comparison has no external specification at all and is entirely the bank’s own control. That is precisely why there is no tooling for it.',
+      'And it cannot adjust a figure so that the two sides add up; that is forbidden in as many words. Declaring more precision than you hold does the same damage from the other end — it narrows your own tolerance and manufactures differences that were never there.',
+    ],
   },
   {
     id: 'lineage-qa',
@@ -727,6 +868,20 @@ export const capabilities: readonly Capability[] = [
     unbuiltDependencies: [],
     submittedBy: '',
     composedOf: [],
+    worksFrom:
+      'It works from the report and the reference period you name — the definitions as they stood then rather than as they stand now — the depth and the level you ask for, and the critical elements you select together with your reason for selecting them, which is the part a supervisor attacks first.',
+    withoutRegister: [
+      {
+        registerId: 'structured-lexicon-index',
+        costs:
+          'Tying an attribute back to the definition it realises is a lookup against the lexicon. Out of documents that tie is made by hand, one attribute at a time, which is exactly why the business half of the graph is the thin half.',
+      },
+    ],
+    cannotDo: [
+      'It cannot tell you that BCBS 239 requires lineage; the word does not occur in it once. The attribute-level requirement is the ECB’s, from May 2024 — and the ECB defines an attribute as metadata about a field rather than as a column of values, so “attribute level” is not simply “column level”. That ambiguity is in the source and is not smoothed over here.',
+      'It cannot tell you a chain is complete. No supervisor publishes a coverage ratio: completeness is a scope the institution sets for itself, and the selection of critical elements is the button that decides cost, coverage and how defensible the result is.',
+      'And it cannot produce the manual-step dossier out of any tool. Fitness, criticality, a remediation plan, the step traced in the flow and ranked by complexity and relevance, four eyes, an audit trail, overrides, sign-off, and an exit condition because handwork is treated as temporary — the schema is fully specified and nothing on the market fills it, so what is missing is marked as missing.',
+    ],
   },
 
   // ── Registers to build ───────────────────────────────────────────────────
@@ -1031,4 +1186,48 @@ export function capabilitiesOfKind(kind: Capability['kind']): Capability[] {
 
 export function capabilitiesForInitiative(initiativeId: string): Capability[] {
   return capabilities.filter((capability) => capability.initiativeIds.includes(initiativeId))
+}
+
+/**
+ * WHAT AN AGENT CANNOT DO, AND WHY THIS THROWS RATHER THAN RETURNING NOTHING.
+ *
+ * The panel's last heading may never be empty — that is the whole of what §3
+ * says about it, and it is what stops an agent's boundary from being the one
+ * thing a screen quietly leaves off when somebody is in a hurry. A default of
+ * `[]` would let exactly that happen, and would draw a highlighted, coloured,
+ * entirely blank block while it did. So an agent that has not been given one
+ * cannot be drawn at all, in the same way `whatYouDoWith` refuses an agent with
+ * no line saying what a person does with it.
+ */
+export function whatItCannotDo(capabilityId: string): readonly string[] {
+  const limits = capabilityById(capabilityId).cannotDo
+  if (limits === undefined || limits.length === 0) {
+    throw new Error(`Nothing says what this cannot do: ${capabilityId}`)
+  }
+  return limits
+}
+
+/** What it works from besides the questions a form puts to a person. Throws for the same reason. */
+export function whatItWorksFrom(capabilityId: string): string {
+  const from = capabilityById(capabilityId).worksFrom
+  if (from === undefined || from.trim() === '') throw new Error(`Nothing says what this works from: ${capabilityId}`)
+  return from
+}
+
+/**
+ * The registers it reads that do not exist, each with what their absence costs
+ * it — in the order the capability reads them, so that the italic lines arrive
+ * under the registers they belong to rather than in a second order of their
+ * own.
+ *
+ * Empty is an ordinary answer here rather than a refusal: four of the twelve
+ * read nothing that is still to be built, and their panels say so in the
+ * positive.
+ */
+export function missingRegistersFor(capabilityId: string): readonly MissingRegister[] {
+  const capability = capabilityById(capabilityId)
+  const stated = capability.withoutRegister ?? []
+  return capability.reads
+    .map((registerId) => stated.find((entry) => entry.registerId === registerId))
+    .filter((entry): entry is MissingRegister => entry !== undefined)
 }

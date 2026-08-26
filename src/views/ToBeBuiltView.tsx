@@ -175,7 +175,8 @@ function Ladder({
                           }`}
                           onClick={() => onSelect(summary.capabilityId)}
                         >
-                          <AgentName capabilityId={summary.capabilityId} />
+                          {/* The whole row is this screen's own control, so the ⓘ has nowhere to go inside it — see `bare`. */}
+                          <AgentName capabilityId={summary.capabilityId} bare />
                         </button>
                         <span className="table__sub">{summary.places}</span>
                       </li>
@@ -392,7 +393,8 @@ export function ToBeBuiltView({ view, onChange }: { view: ViewState; onChange: (
                 }
                 onClick={() => onChange({ ...view, selected: summary.capabilityId })}
               >
-                <AgentName capabilityId={summary.capabilityId} />
+                {/* The whole row is this screen's own control, so the ⓘ has nowhere to go inside it — see `bare`. */}
+                <AgentName capabilityId={summary.capabilityId} bare />
               </button>
             </td>
             <td>
