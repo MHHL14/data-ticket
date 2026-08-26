@@ -285,9 +285,25 @@ function Pack({ view, onChange }: { view: ViewState; onChange: (next: ViewState)
               {assembly.runs.length} runs under it in {periodLabel(assembly.period)} — {assembly.passed} passed,{' '}
               {assembly.deviated} deviated, {assembly.notRun} could not run.
             </p>
+            {/*
+              THE BOUNDARY, WITHOUT ASSERTING A FACT THE PANEL ABOVE CONTRADICTS.
+
+              This opened *The pack is assembled and it is not signed*, three
+              lines under a sentence reading *A pack was assembled for Jun 2026
+              … It was complete on day 18 and signed on day 23* — and beside a
+              queue row headed *Signed on working day 23*. Two packs are in
+              play, the one the record holds and the one this screen assembles,
+              and nothing said which was which; what a reader met was the same
+              screen saying signed and not signed within one panel.
+
+              The point of the line was never the signature state. It is where
+              this environment stops, which is true of every pack it will ever
+              draw, so it says that and nothing about whether anybody has
+              signed anything.
+            */}
             <p className="change__lead" data-testid="prove-signoff">
-              The pack is assembled and it is not signed: it is {assembly.signedOffBy} who signs it, and nothing here
-              can do that on their behalf — which is the whole reason a pack is worth anything.
+              Signing it is {assembly.signedOffBy}'s, and nothing here can do that on their behalf — which is the whole
+              reason a pack is worth anything.
             </p>
             <p className="callout__requires">
               Requires · <AgentName capabilityId={capabilityAt(touchpoints, 'prove-view:pack').id} />
@@ -481,9 +497,20 @@ function Reproduce({ view, onChange }: { view: ViewState; onChange: (next: ViewS
     <div className="change__body" data-testid="prove-reproduce">
       <section className="change__panel">
         <h2 className="change__panel-title">Recompute a close, and explain what moved</h2>
+        {/*
+          WHAT IT DOES, IN A VERB THE PANEL BELOW DOES NOT TAKE BACK.
+
+          This said *the environment recomputes it with the definitions that
+          held then*, and the panel immediately under it — *What this can and
+          cannot reproduce* — says the figure itself is exactly what is not
+          reproduced, because no snapshot of a close is held anywhere. The
+          limit was already in the right place; the promise above it was one
+          verb too strong, and a reader who takes the first sentence at its
+          word arrives at the second one feeling sold something.
+        */}
         <p className="change__lead">
           Pick a report and a period — the period switch at the top of the screen walks {periods.length} of them — and
-          the environment recomputes it with the definitions that held then, then names every reason the answer would
+          the environment reads it back against the definitions that held then, and names every reason the answer would
           differ from what was reported at the time. This is the requirement model validation actually has.
         </p>
         <div className="change__chips">

@@ -82,13 +82,26 @@ describe('assembling an evidence pack', () => {
     expect(within(panel).getByTestId('prove-artefact').textContent).toContain('CONTROL EVIDENCE PACK')
   })
 
-  /** The agent assembles and never signs, which is the whole reason a pack is worth anything. */
-  test('says out loud that it does not sign what it assembles', async () => {
+  /**
+   * The agent assembles and never signs, which is the whole reason a pack is
+   * worth anything — and it says that without asserting whether anybody has
+   * signed. It opened *The pack is assembled and it is not signed*, three
+   * lines under a sentence saying the record's pack was signed on day 23 and
+   * beside a queue row headed *Signed on working day 23*: one panel, saying
+   * signed and not signed. The boundary is what this line is for and the
+   * boundary holds whatever the record says, so the claim is asked as both
+   * halves.
+   */
+  test('says out loud that it does not sign what it assembles, and claims nothing about who has', async () => {
     const user = userEvent.setup()
     renderProve({ ...AT, path: 'pack' })
 
     await user.click(screen.getAllByRole('button', { name: /over / })[0]!)
-    expect(screen.getByTestId('prove-signoff')).toHaveTextContent(/signs it/)
+    const said = screen.getByTestId('prove-signoff')
+
+    expect(said).toHaveTextContent(/signs it|Signing it is/)
+    expect(said).toHaveTextContent(/nothing here can do that on their behalf/)
+    expect(said.textContent ?? '').not.toMatch(/is not signed|unsigned/)
   })
 })
 

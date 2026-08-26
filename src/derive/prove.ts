@@ -222,8 +222,9 @@ export function packArtefact(assembly: PackAssembly): string {
     ),
     ``,
     `SIGN-OFF`,
-    `The pack is assembled; it is not signed. ${assembly.signedOffBy} signs it, and nothing in this`,
-    `environment can do that on their behalf — which is the whole reason a pack is worth anything.`,
+    /* The boundary rather than the signature state; see the panel's own comment in `ProveView`. */
+    `${assembly.signedOffBy} signs it, and nothing in this environment can do that on their`,
+    `behalf — which is the whole reason a pack is worth anything.`,
   ].join('\n')
 }
 
