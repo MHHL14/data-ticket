@@ -450,7 +450,13 @@ const supplied: Record<string, Record<string, string | string[]>> = {
   'perform-a-quality-check': { period: AT, floor: 'errors' },
   'reconcile-two-reports': { left: A_REPORT, right: ANOTHER_REPORT, period: AT },
   'validate-controls': { report: A_REPORT, period: AT, closes: '3', audience: 'supervisor', testing: 'operating' },
-  'establish-lineage': { cdes: CRITICAL, period: AT },
+  'establish-lineage': {
+    cdes: CRITICAL,
+    rationale: 'These three carry the loan-by-loan submission and every capital figure that rests on it.',
+    report: A_REPORT,
+    period: AT,
+    gaps: 'include',
+  },
 }
 
 /** One run's outcome, computed once per situation for the sweeps that only read it. */

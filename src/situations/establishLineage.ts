@@ -1,11 +1,24 @@
-import type { AgentAnswer, FieldOption, ResultRow, Runnable } from '../model/actions'
+import type { AgentAnswer, FieldOption, ResultNote, ResultRow, Runnable } from '../model/actions'
 import { chainRun, handedOn, type ChainInput } from '../model/chain'
 import { attributeById, attributes } from '../model/attributes'
 import { controlsForAttribute, regimeLabel, whyNoControlAsAt } from '../model/controls'
+import { dataProductById } from '../model/dataProducts'
 import { lineageNodeId } from '../model/nodeIds'
-import { periodLabel } from '../model/periods'
-import { LAST_PERIOD, many } from '../actions/shared'
-import { carrying, knownBy } from './shared'
+import { periodLabel, type Period } from '../model/periods'
+import { requirementsForUseCase } from '../model/requirements'
+import { sourceById } from '../model/sources'
+import { findTerm } from '../model/terms'
+import { transformationById, type StepEndpoint } from '../model/transformations'
+import { useCases } from '../model/useCases'
+import {
+  MANUAL_STEP_DOSSIER_FIELDS,
+  dossierFor,
+  type ManualStep,
+} from '../model/manualStepDossier'
+import type { CriticalityRating } from '../model/issueRegister'
+import type { Estate } from '../derive/withSession'
+import { LAST_PERIOD, many, one } from '../actions/shared'
+import { carrying, chosen, knownBy } from './shared'
 
 /**
  * ESTABLISH LINEAGE FOR A REPORT — AND THE COST BUTTON IS THE FIRST QUESTION.
@@ -20,19 +33,64 @@ import { carrying, knownBy } from './shared'
  * publishes a coverage ratio. The institution sets the scope itself, and the
  * selection of critical data elements is the button that decides cost, coverage
  * and defensibility all three — which is why it is the first step, is required,
- * and carries its rationale. It is also the thing a supervisor attacks.
+ * and **carries its rationale in the same breath**. The rationale is not
+ * paperwork: it is the thing a supervisor attacks first, and a selection
+ * standing on its own is a selection with nothing behind it.
  *
  * **What the environment may not claim here.** BCBS 239 uses the word *lineage*
  * exactly zero times; the attribute-level requirement is the ECB's, from 2024.
  * And the ECB defines an *attribute* as metadata about a field rather than as a
  * column of values, so *attribute level* is not straightforwardly *column
- * level*. That ambiguity is in the source and is not smoothed over here.
+ * level*. That ambiguity is in the source, it is not smoothed over here, and it
+ * is why this dossier draws no distinction between a technical reading and an
+ * attribute reading — inventing one would be settling a question the source
+ * leaves open.
  *
- * §6.8's own field list — the depth, the level, whether the gaps are included,
- * and the fully specified manual-step dossier no tool produces — is Task 12's.
+ * **The period governs which definitions applied then.** A path shown under a
+ * later wording is a path nobody walked, so each element carries the definition
+ * that was in force at the close being asked about rather than the one in force
+ * now.
+ *
+ * **And the manual-step dossier is the part no tool produces.** §6.8 specifies
+ * it fully — appropriateness, criticality, a remediation plan, four eyes, audit
+ * trail, overrides, sign-off, and an exit condition, because manual work is
+ * treated as temporary. It is built per manual touchpoint on the path, ranked,
+ * in `model/manualStepDossier.ts`.
  */
 
 const PATHS = ['the attribute', 'how far the path reads', 'where it breaks'] as const
+
+/**
+ * WHAT *ATTRIBUTE LEVEL* MEANS, WHICH THE SOURCE DOES NOT SETTLE.
+ *
+ * Said above the table rather than offered as a dropdown, and that is a
+ * deliberate narrowing of §6.8's field list. Its *Niveau* field offers business
+ * · technical · attribute, and this graph holds one chain: the named data
+ * element through the products and steps that build it. A term has no upstream
+ * of its own here — walking one back reaches a single edge — so a *business*
+ * option would draw a one-step chain and call it a business reading, and a
+ * *technical* option would draw the same chain the attribute one draws.
+ *
+ * Three options doing one thing is a control that makes a screen look
+ * thorough. What the field was there to surface is the ambiguity itself, and
+ * that is a statement rather than a choice: the attribute-level requirement is
+ * the ECB's, the ECB defines an attribute as metadata about a field rather than
+ * as a column of values, and nothing in the source says whether the path of a
+ * named element satisfies a column-level reading. It is not smoothed over and
+ * it is not decided here either.
+ *
+ * §6.8's *Depth* field went the same way and for the same reason. *To the
+ * register* is a walk this graph can do. *To the regulation* is not: the
+ * lexicon holds a sentence naming a standard rather than a clause anybody can
+ * follow, and the register of demand records who asked for an element rather
+ * than under which article. Reaching a clause needs the structured policy and
+ * regulation index, which is the sixth precondition and is not built — so the
+ * option is not offered rather than offered and quietly equivalent to the
+ * other.
+ */
+const ATTRIBUTE_LEVEL_IS_NOT_SETTLED =
+  'Attribute level is the ECB’s requirement, and the ECB means metadata about a field rather than a column of values — so this is the path of the named data element, and whether that satisfies a column-level reading is not settled by the source.'
+
 
 export const establishLineage: Runnable = {
   id: 'establish-lineage',
@@ -40,17 +98,25 @@ export const establishLineage: Runnable = {
   question: 'Where does every figure in this report come from, and can we show it?',
   button: 'Establish lineage for a report',
   returns:
-    'the path behind every element you declared critical, with its breaks marked, the register at the far end of each, and what is watching each step',
+    'the path behind every element you declared critical, with its breaks marked, the definition each realised at that close, the dossier for every manual touchpoint on it, and what is watching each step',
 
   runs: chainRun({
     exportAs: 'lineage-dossier',
     knows: knownBy('establish-lineage'),
 
     asks: [
+      /*
+        THE COST BUTTON IS THE FIRST QUESTION, AND IT DOES NOT STAND ALONE.
+
+        §6.8 puts the selection first and required, with the motivation beside
+        it, because that is the pair a supervisor attacks: not *is this the
+        right list* but *on what basis is this the list*. A selection without
+        its grounds is a number somebody will have to defend from memory.
+      */
       {
-        id: 'the-scope',
-        asks: 'Which elements, and at which close',
-        why: 'The scope is yours to set and nobody publishes a coverage ratio. What you declare critical here decides what this costs, how much it covers and how well it stands up — which is exactly what somebody outside will push on.',
+        id: 'the-selection',
+        asks: 'What you are declaring critical, and why',
+        why: 'The scope is yours to set and nobody publishes a coverage ratio. What you declare critical here decides what this costs, how much it covers and how well it stands up — and the grounds beside it are what somebody outside will push on first.',
         fields: [
           {
             id: 'cdes',
@@ -61,11 +127,45 @@ export const establishLineage: Runnable = {
             help: 'The cost button of the whole programme. Declaring everything critical is the same as declaring nothing: the dossier stops being producible and the scope stops being defensible.',
           },
           {
+            id: 'rationale',
+            label: 'Why these and not others',
+            kind: 'longtext',
+            required: true,
+            placeholder: 'The grounds for the boundary you have just drawn…',
+            help: 'It is shown back on the dossier. A selection with no stated grounds is the first thing an inspection team pulls at.',
+          },
+        ],
+      },
+      {
+        id: 'the-reading',
+        asks: 'Which report, and how the chain is read',
+        why: 'A dossier is for a report, and the close it is read at decides which definitions were in force.',
+        fields: [
+          {
+            id: 'report',
+            label: 'The report',
+            kind: 'choice',
+            required: true,
+            placeholder: 'Choose the report…',
+            options: reportOptions,
+          },
+          {
             id: 'period',
             label: 'As the definitions stood at',
             kind: 'period',
             initial: LAST_PERIOD,
             help: 'The chain is read with the definitions in force at that close rather than today’s, because a path shown under a later wording is a path nobody walked.',
+          },
+          {
+            id: 'gaps',
+            label: 'Include the gaps',
+            kind: 'choice',
+            initial: 'include',
+            options: (): FieldOption[] => [
+              { value: 'include', label: 'Yes — mark every step nobody wrote down' },
+              { value: 'leave-out', label: 'No — list only the steps that read' },
+            ],
+            help: 'On by default. A dossier that leaves its gaps out still says how many it left out, because a chain that quietly stops is worse than one that says where it stops.',
           },
         ],
       },
@@ -97,43 +197,47 @@ export const establishLineage: Runnable = {
         */
         columns: ['How far back', 'Where it ends', 'Where it breaks'],
         title: 'The path behind each element',
-        lead: 'Every step, with the ones nobody wrote down marked as such. The gaps are in the dossier by default: a chain that quietly stops is worse than one that says where it stops.',
+        lead: `Every step, with the ones nobody wrote down marked as such, the definition each element realised at that close, and the dossier for every manual touchpoint on the way. ${ATTRIBUTE_LEVEL_IS_NOT_SETTLED}`,
         emptyBecause: 'No element was declared critical, so there is no path to walk. That is the scope decision rather than a failure of the walk.',
 
-        answers: ({ answers, estate, period }): AgentAnswer => {
+        answers: ({ answers, estate, known, period }): AgentAnswer => {
+          const showGaps = one(answers, 'gaps') !== 'leave-out'
+          const rating = ratingOf(known)
+
           const walked = many(answers, 'cdes').map((attributeId) => ({
             attributeId,
             walk: estate.walk(lineageNodeId('attribute', attributeId), 'upstream', period),
           }))
 
-          const rows: ResultRow[] = walked.map((entry) => ({
-            id: `path:${entry.attributeId}`,
-            about: entry.attributeId,
-            says: `${attributeById(entry.attributeId).name} — ${entry.walk.steps.length} ${entry.walk.steps.length === 1 ? 'step' : 'steps'} back as the definitions stood at ${periodLabel(period)}${
-              entry.walk.breaks.length === 0
-                ? ', read all the way to the register it comes from.'
-                : `, and ${entry.walk.breaks.length} of them cannot be read through.`
-            }`,
-            cells: [
-              `${entry.walk.steps.length} ${entry.walk.steps.length === 1 ? 'step' : 'steps'} back`,
-              entry.walk.complete ? 'to the register it comes from' : 'as far as it could be walked',
-              entry.walk.breaks.length === 0
-                ? 'reads all the way'
-                : `${entry.walk.breaks.length} cannot be read through`,
-            ],
-            standing: entry.walk.breaks.length === 0 ? undefined : 'uncited',
-            proposal: null,
-            notes: entry.walk.breaks.map((broken) => ({
-              tone: 'warn' as const,
-              says: `Cannot be read through ${broken.label}.`,
-              detail: broken.says,
-            })),
-          }))
+          const rows: ResultRow[] = walked.map((entry) => {
+            const definition = definitionInForce(estate, entry.attributeId, period)
+
+            return {
+              id: `path:${entry.attributeId}`,
+              about: entry.attributeId,
+              says: `${attributeById(entry.attributeId).name} — ${entry.walk.steps.length} ${entry.walk.steps.length === 1 ? 'step' : 'steps'} back as things stood at ${periodLabel(period)}${
+                entry.walk.breaks.length === 0
+                  ? ', read all the way to the register it comes from.'
+                  : `, and ${entry.walk.breaks.length} of them cannot be read through.`
+              } ${definition}`,
+              cells: [
+                `${entry.walk.steps.length} ${entry.walk.steps.length === 1 ? 'step' : 'steps'} back`,
+                entry.walk.complete ? 'to the register it comes from' : 'as far as it could be walked',
+                entry.walk.breaks.length === 0
+                  ? 'reads all the way'
+                  : `${entry.walk.breaks.length} cannot be read through`,
+              ],
+              standing: entry.walk.breaks.length === 0 ? undefined : 'uncited',
+              proposal: null,
+              notes: [
+                ...gapNotes(entry.walk.breaks, showGaps),
+                ...dossierNote(entry.attributeId, entry.walk, rating),
+              ],
+            }
+          })
 
           const broken = walked.filter((entry) => entry.walk.breaks.length > 0).length
-
-          /* A path that reads all the way is the finding, and *0 of them with a break in them* buries it in a nought. */
-          const scopeIsTheAnswer = 'Completeness here is the scope you set, not a percentage anybody publishes.'
+          const outside = leftOutside(one(answers, 'report'), many(answers, 'cdes'), period)
 
           return {
             found:
@@ -142,12 +246,25 @@ export const establishLineage: Runnable = {
                 : `${walked.length} ${walked.length === 1 ? 'path' : 'paths'} walked, ${
                     broken === 0 ? 'and not one of them breaks' : `${broken} of them with a break in them`
                   }`,
+            /*
+              THE SCOPE BOUNDARY, WHICH IS THE ANSWER TO *IS IT COMPLETE* AND IS
+              NOT A PERCENTAGE.
+
+              What is counted is what the selection leaves outside, because that
+              is the decision — and it is a count rather than a ratio on
+              purpose: no supervisor publishes a coverage figure, and printing
+              one here would invent the very metric §6.8 says does not exist.
+              The grounds are shown back beside it, since the two are read
+              together or neither is worth reading.
+            */
             headline:
               walked.length === 0
                 ? undefined
-                : broken === 0
-                  ? `${walked.length} elements declared critical, and every one of their paths reads end to end. ${scopeIsTheAnswer}`
-                  : `${walked.length} elements declared critical, ${broken} of whose paths cannot be read end to end. ${scopeIsTheAnswer}`,
+                : `${walked.length} elements declared critical${
+                    outside === 0
+                      ? ', which is every element this report rests on'
+                      : `, leaving ${outside} that this report rests on outside the selection`
+                  }. Completeness here is the scope you set, not a percentage anybody publishes.${grounds(answers)}`,
             rows,
             hands: handedOn(
               'elements walked back',
@@ -313,19 +430,132 @@ export const establishLineage: Runnable = {
   }),
 }
 
+/* ================================================ the definition then, not now */
+
 /**
- * The paths whose far end is not a settled register.
+ * WHICH DEFINITION THIS ELEMENT REALISED AT THAT CLOSE.
  *
- * Read off the parcel and the registrations together, because that is the
- * condition itself: what makes a path need this agent is that the graph could
- * not say where it starts.
+ * §6.8 asks for it by name — *which definition each attribute realises* — and
+ * the period is what makes it a real question rather than a lookup: a term
+ * reworded in 2024 counted a different population before it was reworded, and a
+ * dossier printing today's wording over a 2023 close is a dossier describing a
+ * path nobody walked.
  */
-function unanchored(given: ChainInput): string[] {
-  return given
-    .handed('lineage-qa')
-    .items.map((item) => item.id)
-    .filter((attributeId) => given.estate.goldenSourceAsAt(attributeId, given.period).status !== 'registered')
+function definitionInForce(estate: Estate, attributeId: string, period: Period): string {
+  const term = findTerm(attributeById(attributeId).termId)
+  if (term === null) return 'It realises no term in the lexicon at all, so there is no definition for the dossier to name.'
+
+  /*
+    Through the session layer rather than off the term, because a visitor who
+    has just approved a rewording has changed what this close realises — and a
+    dossier reading the register behind their back would print the wording they
+    replaced.
+  */
+  const wording = estate.definitionAt(term, period)
+  return wording === null
+    ? `It realises ${term.name}, which had no wording in force at that close.`
+    : `It realises ${term.name}, as worded then: “${wording}”`
 }
+
+/* ============================================================== the gaps */
+
+/**
+ * THE GAPS, MARKED — AND COUNTED EVEN WHERE SOMEBODY ASKED FOR THEM NOT TO BE
+ * LISTED.
+ *
+ * §6.8 has the gaps in by default and this keeps them in. Turning them off is a
+ * real choice with a real consequence and it is allowed to have one, but it may
+ * not make the dossier quieter about how much it is not showing: a chain that
+ * stops without saying where it stopped is worse than one that says. So the
+ * listing goes and the count stays, on the row, where a reader cannot get past
+ * it.
+ */
+function gapNotes(breaks: readonly { label: string; says: string }[], showGaps: boolean): ResultNote[] {
+  if (breaks.length === 0) return []
+
+  if (!showGaps) {
+    return [
+      {
+        tone: 'warn',
+        says: `${breaks.length} ${breaks.length === 1 ? 'step' : 'steps'} on this path cannot be read through, and this dossier was asked not to list them.`,
+        detail:
+          'The count stays whatever the setting says. A dossier that left its gaps out silently would be the one thing this environment cannot do, and a supervisor reading it would find them anyway.',
+      },
+    ]
+  }
+
+  return breaks.map((broken) => ({
+    tone: 'warn' as const,
+    says: `Cannot be read through ${broken.label}.`,
+    detail: broken.says,
+  }))
+}
+
+/* =================================================== the manual touchpoints */
+
+/**
+ * THE DOSSIER FOR EVERY MANUAL TOUCHPOINT ON THIS PATH.
+ *
+ * Read off the walk rather than off a list of manual steps in the estate,
+ * because *which manual steps sit under this element* is exactly the question
+ * the graph answers and a second list would answer it differently. Steps a
+ * person does off the platform, in the order the ranking puts them.
+ */
+function dossierNote(attributeId: string, walk: { steps: readonly { node: { kind: string; modelId: string }; depth: number }[] }, rating: CriticalityRating): ResultNote[] {
+  const manual: ManualStep[] = walk.steps
+    .filter((step) => step.node.kind === 'transformation')
+    .map((step) => ({ step, transformation: transformationById(step.node.modelId) }))
+    .filter((found) => found.transformation.where === 'outside-platform')
+    .map(({ step, transformation }) => ({
+      id: transformation.id,
+      name: transformation.name,
+      documented: transformation.documented,
+      inputs: transformation.inputs.map(endpointName),
+      output: endpointName(transformation.output),
+      depth: step.depth,
+      rating: attributeById(attributeId).cde ? rating : 'not rated',
+      critical: attributeById(attributeId).cde,
+    }))
+
+  if (manual.length === 0) return []
+
+  const ranked = dossierFor(manual)
+
+  return [
+    {
+      tone: 'warn',
+      says: `${ranked.length} manual ${ranked.length === 1 ? 'touchpoint' : 'touchpoints'} on this path, ${saidOf(
+        ranked.filter((entry) => !entry.step.documented).length,
+        ranked.length,
+      )}.`,
+      detail:
+        'Manual work is treated as temporary, which is why every row below carries an exit condition rather than a monitoring frequency. Nothing produces this dossier today, in any bank: it is assembled by asking the people who do the work.',
+      table: {
+        caption: `The manual steps under ${attributeById(attributeId).name}, ranked by relevance and then by how tangled they are`,
+        head: [...MANUAL_STEP_DOSSIER_FIELDS],
+        rows: ranked.map((entry) => [...entry.cells]),
+      },
+    },
+  ]
+}
+
+/**
+ * How many of them nobody wrote down, in a clause that reads at one as well as
+ * at four. *1 of them written down nowhere* against one touchpoint is the shape
+ * this environment has already been caught by twice.
+ */
+function saidOf(undocumented: number, all: number): string {
+  if (undocumented === 0) return all === 1 ? 'and it is written up' : 'and every one of them is written up'
+  if (all === 1) return 'and nobody wrote it down'
+  if (undocumented === all) return 'and not one of them is written down'
+  return `${undocumented} of them written down nowhere`
+}
+
+function endpointName(endpoint: StepEndpoint): string {
+  return endpoint.kind === 'source' ? sourceById(endpoint.id).name : dataProductById(endpoint.id).name
+}
+
+/* ============================================================ the options */
 
 /**
  * The elements the record already treats as critical, offered first.
@@ -344,4 +574,50 @@ function criticalOptions(): FieldOption[] {
       label: attribute.name,
       group: attribute.cde ? 'Already registered as critical' : 'Not registered as critical today',
     }))
+}
+
+function reportOptions(): FieldOption[] {
+  return useCases.map((useCase) => ({
+    value: useCase.id,
+    label: useCase.name,
+    detail: `${useCase.cadence} · ${useCase.granularity}`,
+  }))
+}
+
+/* =========================================================== the boundary */
+
+/** How many of the elements this report rests on the selection leaves outside it. */
+function leftOutside(useCaseId: string, declared: readonly string[], period: Period): number {
+  if (!useCases.some((useCase) => useCase.id === useCaseId)) return 0
+  const chosenSet = new Set(declared)
+  const rests = new Set(requirementsForUseCase(useCaseId, period).map((requirement) => requirement.attributeId))
+  return [...rests].filter((attributeId) => !chosenSet.has(attributeId)).length
+}
+
+/** The grounds, shown back — or nothing at all where somebody supplied none. */
+function grounds(answers: Readonly<Record<string, string | string[]>>): string {
+  const said = one(answers, 'rationale').trim()
+  return said === '' ? '' : ` Your grounds: “${said}”`
+}
+
+/** What this bank rated its critical data elements. Never derived — see §9. */
+function ratingOf(known: Parameters<typeof chosen>[0]): CriticalityRating {
+  const registered = chosen(known, 'criticality')
+  return (['critical', 'important', 'significant', 'unimportant'] as const).some((rating) => rating === registered)
+    ? (registered as CriticalityRating)
+    : 'not rated'
+}
+
+/**
+ * The paths whose far end is not a settled register.
+ *
+ * Read off the parcel and the registrations together, because that is the
+ * condition itself: what makes a path need this agent is that the graph could
+ * not say where it starts.
+ */
+function unanchored(given: ChainInput): string[] {
+  return given
+    .handed('lineage-qa')
+    .items.map((item) => item.id)
+    .filter((attributeId) => given.estate.goldenSourceAsAt(attributeId, given.period).status !== 'registered')
 }

@@ -12,6 +12,7 @@ import { deliversIn, entityById } from '../model/entities'
 import { dqRules, ruleById, rulesAsAt } from '../model/dqRules'
 import { costOfLeavingOpen } from '../model/conservatism'
 import { ISSUE_REGISTER_FIELDS, remediationAndEscalation } from '../model/issueRegister'
+import { MANUAL_STEP_DOSSIER_FIELDS } from '../model/manualStepDossier'
 import { chosen, chosenMany } from './shared'
 import { ENDING_SAYS, toleranceFrom } from '../model/bridge'
 import { bridgeFor, closeOf } from '../derive/reconciliationBridge'
@@ -1754,5 +1755,167 @@ describe('the issue register', () => {
 
     expect(escalated('critical')).toBeGreaterThan(0)
     expect(escalated('unimportant')).toBe(0)
+  })
+})
+
+/* ========================================================================= */
+/*  TWELVE · A LINEAGE DOSSIER MARKS ITS OWN GAPS AND CARRIES ITS MANUAL     */
+/*           STEPS                                                          */
+/* ========================================================================= */
+
+/**
+ * §6.8's two claims that cost something to keep. A chain that quietly stops is
+ * worse than one that says where it stops, so the gaps are in by default and
+ * counted even where somebody asked for them not to be listed. And the
+ * manual-step dossier is the part no tool anywhere produces: appropriateness,
+ * criticality, a remediation plan and an **exit condition**, because manual
+ * work is treated as temporary rather than monitored for ever.
+ */
+describe('establishing lineage', () => {
+  /* Chosen because one of them carries a manual step nobody wrote down, and one reads end to end. */
+  const DECLARED = ['collateral-value', 'days-past-due', 'lgd-downturn']
+
+  const DOSSIER: Record<string, string | string[]> = {
+    cdes: DECLARED,
+    rationale: 'These three carry the loan-by-loan submission and the capital figures resting on it.',
+    report: 'anacredit',
+    period: AT,
+    gaps: 'include',
+  }
+
+  const dossier = (answers: Record<string, string | string[]> = {}) =>
+    work('establish-lineage', { ...DOSSIER, ...answers })
+
+  const lineage = (answers: Record<string, string | string[]> = {}) =>
+    rowsOf(dossier(answers).outcome, 'lineage-qa')
+
+  test('every step nobody wrote down is marked on the row it is on', () => {
+    const broken = lineage().filter((row) => row.standing === 'uncited')
+
+    expect(broken.length).toBeGreaterThan(0)
+    for (const row of broken) {
+      expect(row.notes.some((note) => /cannot be read through/i.test(note.says)), row.id).toBe(true)
+    }
+  })
+
+  /**
+   * AND A DOSSIER ASKED TO LEAVE THEM OUT STILL SAYS HOW MANY IT LEFT OUT.
+   * The listing is a choice; the count is not, because a dossier that went
+   * quiet about its own gaps is the one thing this environment cannot ship.
+   */
+  test('turning the gaps off drops the listing and keeps the count', () => {
+    const shown = lineage().filter((row) => row.standing === 'uncited')
+    const hidden = lineage({ gaps: 'leave-out' }).filter((row) => row.standing === 'uncited')
+
+    expect(hidden.map((row) => row.about)).toEqual(shown.map((row) => row.about))
+
+    for (const row of hidden) {
+      expect(row.notes.some((note) => /cannot be read through/i.test(note.says)), row.id).toBe(true)
+      expect(row.notes.some((note) => /asked not to list them/i.test(note.says)), row.id).toBe(true)
+    }
+  })
+
+  test('the cell still counts the breaks whether or not they are listed', () => {
+    const cells = (gaps: string) => lineage({ gaps }).map((row) => row.cells![2])
+    expect(cells('leave-out')).toEqual(cells('include'))
+  })
+
+  /**
+   * THE SELECTION IS THE COST BUTTON, AND WHAT IT LEAVES OUTSIDE IS THE SCOPE
+   * DECISION RATHER THAN A SHORTFALL — counted, never expressed as a ratio,
+   * because no supervisor publishes a coverage figure.
+   */
+  test('the dossier says what the selection leaves outside, and shows the grounds back', () => {
+    const headline = dossier().outcome['lineage-qa']!.headline!
+
+    expect(headline).toMatch(/outside the selection/i)
+    expect(headline).toContain('the capital figures resting on it')
+    expect(headline).toMatch(/not a percentage/i)
+    expect(headline).not.toMatch(/\d+ ?%/)
+  })
+
+  test('declaring more moves what is left outside', () => {
+    const outside = (cdes: string[]) => dossier({ cdes }).outcome['lineage-qa']!.headline!
+
+    expect(outside(DECLARED)).not.toEqual(outside([...DECLARED, 'exposure-at-default']))
+  })
+
+  /**
+   * THE PERIOD GOVERNS WHICH DEFINITIONS APPLIED THEN. A path shown under a
+   * later wording is a path nobody walked, so the dossier names the wording
+   * that was in force at the close being asked about.
+   */
+  test('an element realises the definition in force then, not the one in force now', () => {
+    /*
+      Read off the definition clause alone. The whole line also carries the step
+      count, and the step count moves with the period too — so a test comparing
+      whole lines passes against a dossier printing today's wording over a 2022
+      close, which is the exact defect it is supposed to catch.
+    */
+    const worded = (period: Period) =>
+      rowsOf(workAt('establish-lineage', { ...DOSSIER, cdes: ['default-status'] }, period).outcome, 'lineage-qa')
+        .map((row) => row.says.slice(row.says.indexOf('It realises')))
+
+    expect(worded(AT)[0]).toMatch(/^It realises/)
+    expect(worded(periods[0]!)).not.toEqual(worded(AT))
+  })
+
+  /**
+   * AND THE MANUAL-STEP DOSSIER, WHICH FALLS OUT OF NOTHING. Its exit
+   * condition is the field that changes the conversation: manual work with a
+   * stated end is a piece of work, and manual work with a monitoring frequency
+   * is a permanent arrangement wearing a control's clothes.
+   */
+  test('every manual touchpoint on a path gets the full dossier', () => {
+    const dossiers = lineage().flatMap((row) =>
+      row.notes.filter((note) => /manual touchpoint/i.test(note.says)).map((note) => note.table!),
+    )
+
+    expect(dossiers.length).toBeGreaterThan(0)
+
+    for (const table of dossiers) {
+      expect(table.head).toEqual([...MANUAL_STEP_DOSSIER_FIELDS])
+      expect(table.rows.length).toBeGreaterThan(0)
+
+      for (const row of table.rows) {
+        expect(row).toHaveLength(MANUAL_STEP_DOSSIER_FIELDS.length)
+        /* Appropriateness · criticality · remediation · exit condition, each answered rather than left blank. */
+        expect(row[1]!.trim()).not.toBe('')
+        expect(row[2]!.trim()).not.toBe('')
+        expect(row[3]!.trim()).not.toBe('')
+        expect(row[5]).toMatch(/it stops when/i)
+      }
+    }
+  })
+
+  test('a step nobody wrote down has to be written down before it can be replaced', () => {
+    const rows = lineage().flatMap((row) =>
+      row.notes.filter((note) => /written down nowhere|nobody wrote it down/i.test(note.says)).flatMap((note) => note.table!.rows),
+    )
+
+    expect(rows.length).toBeGreaterThan(0)
+    for (const row of rows) {
+      expect(row[1]).toMatch(/^No\b/)
+      expect(row[3]).toMatch(/write down what it does first/i)
+    }
+  })
+
+  /** §9: criticality is never computed. What is printed is what this bank rated. */
+  test('the criticality in the dossier is the bank’s rating and moves with it', () => {
+    const rating = (registered: string) =>
+      rowsOf(
+        work(
+          'establish-lineage',
+          DOSSIER,
+          withBankProfileValue(EMPTY_SESSION, 'criticality', { kind: 'choice', option: registered }),
+        ).outcome,
+        'lineage-qa',
+      )
+        .flatMap((row) => row.notes.flatMap((note) => note.table?.rows ?? []))
+        .map((row) => row[2]!)
+
+    expect(rating('critical').length).toBeGreaterThan(0)
+    expect(rating('critical')).not.toEqual(rating('unimportant'))
+    for (const cell of rating('critical')) expect(cell).toMatch(/as this bank rated|nobody has rated/i)
   })
 })

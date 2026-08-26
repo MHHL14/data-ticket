@@ -383,9 +383,20 @@ export function measuredOnAnAccountingFramework(term: Term): boolean {
 }
 
 export function termById(id: string): Term {
-  const term = terms.find((candidate) => candidate.id === id)
+  const term = findTerm(id)
   if (!term) throw new Error(`Unknown term: ${id}`)
   return term
+}
+
+/**
+ * The same lookup for a caller holding an id that may name nothing — an
+ * attribute carrying no term, above all, which is the orphan case the estate
+ * models on purpose. The null-returning variant every other register here
+ * already has, so that *this element realises no term* can be answered rather
+ * than thrown.
+ */
+export function findTerm(id: string): Term | null {
+  return terms.find((candidate) => candidate.id === id) ?? null
 }
 
 /**
