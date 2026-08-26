@@ -11,7 +11,7 @@ is what should make the parts not listed here credible.
 
 ---
 
-## Two walks, and why this page has two halves
+## Three walks, and why this page has three parts
 
 The first walk was of an environment with four blocks and four ways in, and its
 list is at the bottom of this page under **Still true after the rebuild** — the
@@ -27,11 +27,346 @@ repository* (Explore), *Propose the golden source* (Change), *Run the checks*
 (Run) and *Show the build chain* (Prove), with *Check the approval queue* and
 the search screen's handover read on the way past.
 
-Everything between here and that heading came out of the second walk.
+The third walk, on 26 August 2026, was of the same environment after the eight
+processes landed: two entrances instead of one, eight situations and twelve
+agents, every chain running with three agent states and named handovers, one
+joined table per chain, info panels on all twelve, three input modes, eleven
+solo runs and an export at every outcome. It is written up in **The third walk**
+directly below. Everything between *Fixed* and *Still true after the rebuild*
+came out of the second walk and is left where it was.
 
 ---
 
-## Fixed
+## The third walk — after the eight processes landed
+
+**89 addresses, counted out of the model rather than listed.** The enumeration
+is the one `src/ui/icons.test.tsx` already builds for the two marks — home, the
+two entrances, the three places underneath, the closing screen, the four blocks
+and every tab each declares, a chain anchored on the lineage tab, all fifteen
+declared actions, all eight situations opened, all eleven solo runs opened,
+every path through Run and Prove, every way into Explore and Change, the eleven
+steps of the intake, and ten drawers. A hand-written list of routes cannot fail
+for a screen nobody remembered, and the walk inherits that property: a ninth
+situation would be walked the day it is declared.
+
+Every one was opened in the state a shared link produces — nothing stored,
+nothing dismissed, nothing decided — and the visible text of each written out
+and read. The first three screens a stranger meets were then measured in a real
+browser at **1280×800** and **1440×900**, in that same arriving state.
+
+### Fixed
+
+#### A summary line that read as the tab counting the same rows
+
+On *Set up a new use case* — the first situation, on the path a demonstration
+walks — the availability agent's line said **7 are usable tomorrow and 10 need a
+decision**, and the tab strip directly beneath it counted **All 17 · Conflicts 3
+· Needs a decision 14**, with no *Ready* tab drawn at all.
+
+Both figures were counted and both were right. The block answers *what it would
+take* over its own rows; the strip counts the worst standing any of the four
+agents gave a row, and every row here also carries a proposal from the intake
+agent, so four more of them stand at *needs a decision* for a reason that has
+nothing to do with whether the data arrives. Two tallies of one word, one above
+the other, and nothing on the screen saying they answered different questions.
+
+Neither tally can move, so the words did: the block keeps its own vocabulary —
+*would take a decision* — and the strip keeps the table's. A sweep over all
+eight chains now fails any summary line that reaches for a tab's words with a
+figure that is not that tab's. It reproduced the defect exactly before the fix.
+
+**This is the seventh defect of this kind on this branch, and the first one the
+existing property test could not have caught** — it asserts a block's sentence
+against that block's own rows, which is the tally the sentence was already
+using. The new sweep asks the other question.
+
+#### A deviation counted as though it were a check
+
+*96 checks stand over the data behind it as at Jun 2026, and 141 of them
+deviated.* A subset larger than the set it was drawn from, on the screen a
+reader opens to find out whether last month holds. The register and product
+drawers said it the same way — *25 checks between them, of which 37 deviated* —
+while the singular branch three lines above them had it right all along: *6 of
+the runs behind them deviated*.
+
+Nothing was miscounted. A check is written once and runs once per delivering
+entity per month, so the runs outnumber the checks by however many books there
+are. It was *of them* that was false.
+
+#### A pass rate standing against the deviation count
+
+*1,068 checks ran, 812 passed and 256 deviated — 76.0% of what ran.* The
+percentage is the pass rate; 256 of 1,068 is 24%. A risk reader scanning that
+line saw three quarters of the book failing. The same sentence, the same way
+round, on the entity panel. The share now stands beside the figure it is a share
+of, and a test asserts that relationship rather than the wording.
+
+#### A close that took eleven days and published on day sixteen
+
+*The close took 11 working days* stood two lines above *it published on day 16*,
+on a panel whose day numbers are working days after the close and whose own
+table says the books shut on day 15. The eleven runs from the first delivery
+landing, which the sentence never said. It says it now, and the test reconciles
+the two scales through the day the first book arrived.
+
+#### A count that disagreed with the column beneath it
+
+The investment table said **17 of the 19 have nothing in their way** over a
+column in which fifteen rows read *Nothing ahead of it*. Two predicates over one
+set: `unblocked()` asked only whether anything was scheduled ahead of a
+capability, and the column also asks whether anything it rests on is being built
+at all. It was the harder clause that was missing — a prerequisite the owners
+did not select never arrives, so a capability resting on one cannot be started
+in any wave — so it belongs in `unblocked` on the meaning of the word as well as
+on the arithmetic.
+
+#### A pointer at another screen's figure that was not that figure
+
+Integration & Products ended a finding with *the other 6 are the attributes the
+sourcing block counts as having no register at all*. Sourcing counts nine, and
+says so on its own screen, on requirements and on the front door. The six are
+the nine minus the three that no register feeds and a product publishes anyway.
+A pointer at another screen's count that is not that count is worse than no
+pointer: the reader who follows it finds the environment disagreeing with
+itself. The denominator is now asked of sourcing's own list.
+
+#### Two live sentences about an empty set
+
+*Reads A · B · C — of which 0 do not exist today*, on any panel of the intake
+flow whose agent happens to read only registers that already exist — and four of
+them do. A clause that subtracts nothing, about a set with nothing in it, on the
+screen whose whole subject is what this programme would have to build.
+
+And under it, *4 of these are usable tomorrow, 0 need a decision, and 0 need a
+delivery agreement*. `listOf` was written for exactly that sentence and quotes
+it in its own docstring; the situations layer has used it for some time and the
+derivation feeding the intake never did.
+
+One older test went with the second of these: it asked the portfolio line for
+*usable tomorrow* and was passing only because the line printed *0 of these are
+usable tomorrow* over a single row that needs a decision.
+
+#### A pack that was signed and not signed on one panel
+
+The evidence pack opened *The pack is assembled and it is not signed* three
+lines under *A pack was assembled for Jun 2026 … It was complete on day 18 and
+signed on day 23*, and beside a queue row headed *Signed on working day 23*. Two
+packs were in play — the one the record holds and the one the screen assembles —
+and nothing said which was which. The point of that line was never the signature
+state but where this environment stops, which is true of every pack it will ever
+draw, so it says that and claims nothing about who has signed.
+
+#### A promise the panel underneath took back
+
+*Reproduce and compare* led with *the environment recomputes it with the
+definitions that held then*, and the panel immediately beneath it — *What this
+can and cannot reproduce* — says the figure itself is the one thing that cannot
+be reproduced, because no snapshot of a close is held anywhere. The limit was
+already in the right place; the promise above it was one verb too strong.
+
+#### A month set inside a run and dropped at the door
+
+A run that asks a month and hands on to a question that also asks one is the
+only place in this environment where an answer is forwarded, and both targets
+declared the latest close as a literal, so `initial` never consulted the view. A
+person who had read the availability run at an older close arrived at the
+sourcing question silently reset to June 2026. Both doors now ask the view. What
+still does not survive is a reload or a pasted link; see below.
+
+#### Nine intake steps that a shared link opened onto nothing
+
+Nine of the eleven steps stand on a raised demand, and a link to any of them —
+which is the only way to reach one cold, and exactly what a shared link is —
+drew the title, the rail, the step's own question and then nothing at all. That
+is the contradiction `model/destinations.ts` says this environment cannot
+survive, arrived at from the other end: not a destination with no screen but a
+screen with no body. One line now says why, and the rail two inches above
+already carries the way back.
+
+#### An agent's name overrunning its column at both sizes
+
+The agents entrance sets its first column at a width rather than measuring it,
+so that every one of the twelve italic lines starts at the same x. It was 34ch
+against a longest name of thirty-three characters, and that gap was arithmetic
+rather than measurement: rendered in Chrome at 1280×800 and again at 1440×900,
+*DQ Monitoring & Anomaly Detection* came out 265px wide in a 258px cell and hung
+seven pixels into the gap beside it. The face is metric-compatible with the one
+this is designed in, so that is what the shipped screen does rather than a
+fallback artefact — `ch` is the width of a zero, and that name carries four
+capitals, an ampersand and a robot, each wider than a zero. The test now asks
+the column to clear the longest name by four characters instead of merely
+reaching it.
+
+#### The front door saying one claim three times
+
+*Counted at the moment it is shown* and *nothing here is stored* are the side
+nav's own sentence, carried on every screen there is, and the first-visit note
+repeats both in its lead. The caption over the four blocks said them a third
+time, so a reader arriving cold met one claim three times before reaching a
+figure — on the screen this project has been given the too-much-text criticism
+about most often. The element went rather than the words; what is left is the
+one thing a reader cannot get anywhere else once the note is dismissed, which is
+which close the figures are counted at.
+
+#### The three figures the architecture screen states in prose (carried in)
+
+`ArchitectureView.tsx` states three figures in its comments — the chips the
+picture draws, the reads and writes summed off the catalogue, and how many
+capabilities read the store — and all three drifted inside a single earlier task,
+pinned by nothing. The choice put was to strike the numbers or to hold them.
+
+**They are held.** The gap between the chips drawn and the attachments summed is
+the argument for building the provenance log first, and a gap with no size is
+not an argument. Comments are documentation in this codebase; a figure written
+into one is a claim about the product.
+
+The assertions are literals on purpose, which is the opposite of what this file
+does everywhere else. A test that recomputes the comment's own arithmetic agrees
+with the comment long after the comment has gone stale; transcribing the
+sentence means the catalogue moving breaks the test and sends somebody back to
+the prose. Dropping one read from the catalogue fails three of the five.
+
+### Left standing, and why
+
+#### `blockCount` and `underneathCount` are dead at runtime
+
+Nothing on a screen calls either — the docstring says so itself — and
+`derive/home.ts` recomputes the four populations `blockCount` defines, two of
+them in character-for-character the same expression. Two expressions of one
+quantity is what this environment argues against, and this is one.
+
+It is left because of what deleting it would cost in the one place that is not
+mechanical: `counts.test.ts` uses the pair as the **oracle** for a different
+claim — that every counted nav entry carries a noun and every uncounted one
+carries none — and the honest replacement oracle is `homeTiles`, which is a
+design decision rather than a substitution. Inventing an oracle at the end of a
+long night is how a checklist test gets written. The rest is mechanical: delete
+both from `derive/counts.ts`, drop the import and the three sites in
+`withSession.ts`, and move `describe('blockCount')` to `home.test.ts` as
+assertions on `homeTiles`, where the figures are actually printed.
+
+The risk this leaves is latent rather than live: dead code cannot put a wrong
+figure on a screen, but a future reader who calls it may get one that disagrees
+with the front door.
+
+#### The appendix's flag line on a clean row
+
+Every row of *the chain beneath what could not be shown* now carries a line
+beside its name, where a clean row previously had none: *The path runs back to
+…* where nothing breaks, *Cannot be read through …* where something does.
+
+Considered and left, because the code carries an explicit argument for it and
+the argument is not obviously wrong: where nothing breaks, where the path ends
+is the one thing about a whole path that is neither in the table nor in the
+row's own cells. Reversing it would delete information rather than remove noise.
+It is recorded because it is a genuine element added to every row of a block and
+the owner's rule is about elements, so it is a judgement somebody else may want
+to make differently.
+
+#### An unrecognised line of your list explains itself only when opened
+
+A line you brought that names nothing this estate holds comes back as a row
+rather than being dropped, which is what the input mode promises. While the row
+is shut it says the line itself and *No clause · A row in <your file>*, and the
+three agents downstream say *Not handed to it*. The sentence explaining that
+nobody can tell whether the datum is missing costs a click.
+
+Left, because that is where this environment's own rule puts reasoning: the row
+opens. Adding a flag line would also be the item directly above, done twice.
+
+#### A month does not survive a reload or a pasted link
+
+`routes.ts` decides what is serialised, and `asksAPeriod` answers false for a
+situation and for a solo run — so `period=` is never written for either, and a
+month set inside one lives only in React state. It survives a click through a
+door (fixed above); it does not survive a refresh or a shared link.
+
+Left because making it survive means teaching `routes.ts` which declarations ask
+a month, which it cannot see today without importing them, and the existing
+tests for the gate — *a screen that does not ask one drops it rather than
+honouring it* — are an argument that would have to be answered rather than
+edited. The comment that promised the address carried it has been corrected.
+
+#### Ten other period fields still declare the latest close as a literal
+
+The same shape as the fix above, on questions nothing forwards into today. Left
+as the smaller thing built and the larger one named: changing all ten touches
+ten files for a case no route reaches.
+
+#### The eight situations need about seventy pixels of scroll at 1280×800
+
+At 1440×900 all eight fit the port with nothing to scroll. At 1280×800 the
+workspace column is 668px of content in a 599px port, so the last situation —
+*Establish lineage for a report* — sits at the fold. Nothing is clipped and
+nothing is cut off; a reader scrolls a little. Left, because the alternative is
+either taking a situation off the screen or tightening rows that are already at
+the density the rest of the environment uses.
+
+#### Findings raised by the walk that were not chased to the end
+
+The walk read the text of all 89 addresses. These were raised, are plausible,
+and were not verified against the model in the time available. They are written
+down rather than half-fixed, because a figure changed without understanding what
+it counts is how the six defects on this branch got there in the first place.
+
+- **Coverage** heads a row *Elements two frameworks both stand over* while
+  eleven of the twenty rows under it name three frameworks. The screen's own
+  lead says *more than one*, which is right.
+- **Coverage** names 18 elements nothing stands over, and the priority table
+  under it lists 12 of them with no *and six more*.
+- **Coverage** prints *nothing stands over it* and *A framework does claim it*
+  in adjacent cells of one row. The arithmetic behind it is sound; the row as
+  printed reads as a contradiction.
+- The **deviation screen** counts an unbroken run exclusively — *Jan 2022, 53
+  unbroken months as at Jun 2026* — where every other screen counts inclusively
+  and the record is 54 months deep.
+- A **register drawer** says *Read by 4 transformation steps, which build 3 data
+  products* and, four lines down, *2 of the 5 products publishing them cannot be
+  read end to end*. Two populations, plausibly both correct, and nothing saying
+  they are different ones.
+- An **attribute drawer** heads a panel *6 checks have deviated on it in Jun
+  2026* over four rows, two lines under *4 checks guard it … and 6 of the runs
+  behind them deviated* — the same runs-versus-checks confusion fixed elsewhere,
+  in a heading this walk did not reach.
+- The **to-be-built table** says *Nothing ahead of it* on rows whose own drawer
+  lists *What has to come first*. The column means *blocked by something later
+  in the schedule*; the drawer means *depends on*. Both are defensible and they
+  read as a contradiction.
+- **`#/quality?tab=period`** says ten consumers *have no data set built for
+  them* while Integration says three of ten do.
+- The **to-be-built** note says *each row says what its absence costs* of the
+  two rows standing on unselected work; those rows say only *not selected —
+  nobody is building it*.
+- The banner claims each consumer's tier is *printed wherever that consumer is
+  named*, and several lists name consumers without one.
+
+### Checked, and found sound
+
+Three things this walk suspected and then disproved, recorded because the point
+of this page is that the unlisted parts can be trusted.
+
+- **The registered facts really are pre-filled.** *Registered once, pre-filled
+  here, and changeable* stands over eight fields that a text-only capture shows
+  as em dashes. Rendered, five of them arrive answered — prudential,
+  IFRS as endorsed, per debtor, important, to the thousand — and no asterisk
+  appears because no required field is unanswered. Clear one and the asterisk
+  comes back with the gate, which is what its own comment says it does.
+- **`Search the repository — 14 waiting`** is not a transposed badge. The screen
+  that action opens lists the approval queue with three buttons per row, which
+  is the population the figure counts, under the rule the counts file states:
+  a number only where the screen it opens lists what it counts.
+- **The arithmetic is right far more often than it is wrong.** Row counts were
+  taken against the headline on more than thirty tables across the walk — 19
+  capabilities, 15 actions, 8 situations, 12 agents, 14 registers, 6 entities,
+  11 products and 3 data sets, 23 transformation steps, 179 rules split
+  45+39+50+27+18, coverage split 18+23+20 of 61, the 54-month delivery strip,
+  the 20-node origin walk, 57 declared places summing across both the initiative
+  table and the five ladder rungs — and they agreed. That is what makes the
+  handful above read as defects rather than as style.
+
+---
+
+## The second walk — Fixed
 
 ### An instruction the screen gave no way to follow
 
