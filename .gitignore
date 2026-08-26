@@ -3,3 +3,10 @@ dist
 out/
 .vercel
 *.local
+
+# Agent worktrees and session state. `launch.json` is a real project file and
+# stays tracked; nothing else under here is this application, and a worktree is
+# a second checkout of the whole repository — which once tripled the test suite
+# by being scanned from the root. See the exclude list in vite.config.ts.
+.claude/*
+!.claude/launch.json
