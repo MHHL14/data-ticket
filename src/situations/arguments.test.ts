@@ -1312,6 +1312,35 @@ describe('a reconciliation comes back as a bridge with a residual', () => {
   })
 
   /**
+   * AND A TERM NEITHER OF THEM FILES AT ITS OWN CLOSE IS NOT A TERM THEY AGREE
+   * ON.
+   *
+   * Two reports share a term when both ask for it at the reference date; each
+   * is then struck on its own close, which for a quarterly return is an earlier
+   * month. A requirement raised in between is shared and, at the months the two
+   * are actually compared at, asked for by neither — so both figures come back
+   * nought and the row reads as two reports in perfect agreement. There is
+   * nothing to compare, which is the same distinction the quality situation
+   * draws between a check that passed and a check that did not run.
+   */
+  test('a term neither report files at its own close says so, rather than tying', () => {
+    const WHEN = '2022-08' as Period
+    const pair = workAt(
+      'reconcile-two-reports',
+      { left: 'corep-credit', right: 'finrep-f18', period: WHEN, causes: COUNTED },
+      WHEN,
+    ).outcome['reconciliation-explanation']!
+
+    const orphaned = pair.rows.find((row) => row.about === 'days-past-due')!
+
+    expect(orphaned.cells![0]).toBe('neither asked for it')
+    expect(orphaned.cells![2]).toBe('nothing to compare')
+    expect(orphaned.says).toContain('nothing to compare')
+    expect(orphaned.says).not.toContain('already agree')
+    expect(orphaned.standing).toBe('decide')
+  })
+
+  /**
    * AND THE THING THE USER MOST NEEDS TO KNOW, SAID ONCE.
    *
    * Between the two returns everybody wants to tie there is not one validation

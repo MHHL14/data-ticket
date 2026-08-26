@@ -100,6 +100,21 @@ export interface TermBridge {
   bridge: Bridge
   /** True where the two are struck on the same month, which is the ordinary case. */
   sameClose: boolean
+  /**
+   * WHETHER EITHER OF THEM ASKED FOR THIS TERM AT ITS OWN CLOSE.
+   *
+   * The two share a term when both ask for it **at the reference date** — and
+   * each is then struck on its own close, which for a quarterly or an annual
+   * return is an earlier month. A requirement raised between that close and the
+   * reference date is therefore shared and, at the months the two are actually
+   * compared at, asked for by neither.
+   *
+   * Both figures come back nought, which reads as two reports that agree.
+   * They do not agree; there is nothing to compare, and the two are not the
+   * same finding at all — it is the same distinction the quality situation
+   * draws between a check that passed and a check that did not run.
+   */
+  asked: boolean
 }
 
 /* ======================================================================== */
@@ -328,6 +343,7 @@ export function bridgeFor(estate: Estate, asked: BridgeAsked): TermBridge {
     right,
     bridge: bridgeOf(left.counted, right.counted, drivers, asked.tolerance),
     sameClose: left.close === right.close,
+    asked: left.attributeIds.length > 0 || right.attributeIds.length > 0,
   }
 }
 

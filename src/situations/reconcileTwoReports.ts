@@ -237,13 +237,19 @@ export const reconcileTwoReports: Runnable = {
             return {
               id: `term:${entry.termId}`,
               about: entry.termId,
-              says: `${termById(entry.termId).name} — ${counts(entry.built.left)} and ${counts(entry.built.right)}. ${ENDING_SAYS[bridge.ending]}${
+              says: `${termById(entry.termId).name} — ${counts(entry.built.left)} and ${counts(entry.built.right)}. ${
+                entry.built.asked
+                  ? ENDING_SAYS[bridge.ending]
+                  : `Both ask for it at ${periodLabel(period)}, and neither of them files a return that reaches it — so at the two months these figures are actually struck on there is nothing to compare.`
+              }${
                 entry.parted === null
                   ? ''
                   : ` And they do not mean the same thing by it: they part company in ${entry.parted.divergences[0]!.where}.`
               }`,
               cells: [
-                bridge.difference === 0 ? 'they tie' : records(bridge.difference),
+                !entry.built.asked ? 'neither asked for it'
+                : bridge.difference === 0 ? 'they tie'
+                : records(bridge.difference),
                 /*
                   Nothing to name is not the same as *three causes worth
                   nothing*. Where the two already agree there was never anything
@@ -256,7 +262,7 @@ export const reconcileTwoReports: Runnable = {
                 : `${bridge.drivers.length} ${bridge.drivers.length === 1 ? 'cause' : 'causes'}, ${records(
                     bridge.difference - bridge.residual,
                   )}`,
-                residualCell(entry.built),
+                entry.built.asked ? residualCell(entry.built) : 'nothing to compare',
               ],
               /*
                 A DIFFERENCE NOBODY CAN NAME RESTS ON NOBODY'S WORDS, WHICH IS
@@ -272,6 +278,15 @@ export const reconcileTwoReports: Runnable = {
               standing:
                 bridge.ending === 'unexplained' ? 'uncited'
                 : entry.parted !== null ? 'decide'
+                /*
+                  A term both reports ask for that neither of them files at the
+                  months they are compared at is not a clean row. Somebody asked
+                  to reconcile it and got no comparison, and what to do about
+                  that — compare at another date, or accept that these two are
+                  never comparable on it — is a person's call rather than an
+                  answer this environment has.
+                */
+                : !entry.built.asked ? 'decide'
                 : 'ready',
               proposal: null,
               notes: [bridgeNote(entry.built), ...divergenceNotes(entry.parted)],
