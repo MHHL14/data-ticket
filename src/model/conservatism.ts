@@ -24,10 +24,16 @@ import { useCases } from './useCases'
  * A margin of conservatism is added to a *risk quantification*, so a deviation
  * on a datum that reaches one is a different finding from a deviation on a
  * datum that reaches none. This file draws that line where the record already
- * draws it: the capital returns and the models are the two kinds of consumer
- * that quantify risk, and everything else — statistical returns, accounting,
- * investor reporting, internal steering — consumes a figure without turning it
- * into a capital number.
+ * draws it: the own-funds returns, the models the bank builds, and the capital
+ * adequacy assessment it runs its own scenarios through. Everything else —
+ * statistical returns, accounting, investor reporting, internal steering —
+ * consumes a figure without turning it into a capital number.
+ *
+ * **Model validation is deliberately not one of them**, which is the only line
+ * here somebody could reasonably draw differently. Validation is where a margin
+ * gets challenged rather than where it is held: a backtest that reads poor data
+ * produces a finding about the model, and the conservatism that answers it is
+ * added in the model, which is already on this list.
  *
  * So the sentence moves. It names the quantifications the datum actually
  * reaches, it says plainly when it reaches none, and it says something else
@@ -56,9 +62,11 @@ import { useCases } from './useCases'
  * models the bank builds and validates. A margin of conservatism is added to a
  * quantification of risk, and those are the two places one exists.
  */
+const QUANTIFIES: readonly string[] = ['capital', 'model', 'scenario']
+
 export function bearsARiskQuantification(useCaseId: string): boolean {
   const useCase = useCases.find((candidate) => candidate.id === useCaseId)
-  return useCase !== undefined && (useCase.kind === 'capital' || useCase.kind === 'model')
+  return useCase !== undefined && QUANTIFIES.includes(useCase.kind)
 }
 
 export interface OpenItemCost {
@@ -66,10 +74,17 @@ export interface OpenItemCost {
   quantifications: readonly string[]
   /** Every consumer downstream of the datum, however it receives it. */
   downstream: readonly string[]
-  /** What leaving it open costs, in the terms the source puts it in. */
+  /**
+   * WHAT LEAVING IT OPEN COSTS, IN ONE LINE.
+   *
+   * One line and not three, because this is the finding rather than the
+   * argument: it is drawn in the row itself, beside the name, on a table that
+   * reaches a thousand rows. A paragraph there is a paragraph nobody reads and
+   * a column nobody can scan.
+   */
   says: string
-  /** What nothing here can tell anybody about it. Never empty. */
-  cannotSay: string
+  /** The argument under it — where it lands, and what nothing here can tell anybody. */
+  detail: string
 }
 
 const NAMES = new Map(useCases.map((useCase) => [useCase.id, useCase.name]))
@@ -102,19 +117,23 @@ export function costOfLeavingOpen(
   const quantifications = downstream.filter(bearsARiskQuantification)
 
   const says =
+    quantifications.length === 0
+      ? 'Left open, this costs an additional margin of conservatism — with nothing downstream yet to hold it.'
+      : `Left open, this costs an additional margin of conservatism in ${quantifications.length} risk ${
+          quantifications.length === 1 ? 'quantification' : 'quantifications'
+        }.`
+
+  const where =
     downstream.length === 0
-      ? 'Nothing carries this datum to a consumer at all, so no risk quantification is standing on it today. Left open it still costs a margin of conservatism the moment anything is built on it — which is the cheapest moment to settle it and the one nobody uses.'
+      ? 'Nothing carries this datum to a consumer at all, so there is no quantification standing on it today — and settling it now is the cheapest it will ever be.'
       : quantifications.length === 0
-        ? `Left open, this is to be addressed in the risk quantification by an additional margin of conservatism. Nothing downstream of it quantifies risk today — it reaches ${listed(downstream)} — so the margin has nowhere to land yet, and the day one of them does it lands retrospectively.`
-        : `Left open, this is to be addressed in the risk quantification by an additional margin of conservatism. It reaches ${quantifications.length} ${
-            quantifications.length === 1 ? 'quantification' : 'quantifications'
-          } that would carry one: ${listed(quantifications)}.`
+        ? `It reaches ${listed(downstream)}, none of which turns a figure into a capital number. The day one of them does, the margin lands retrospectively.`
+        : `It reaches ${listed(downstream)}, of which ${listed(quantifications)} would carry one.`
 
   return {
     quantifications,
     downstream,
     says,
-    cannotSay:
-      'How large that margin should be is a judgement made against a capital model, and there is no capital model here. Nothing in this environment sizes it, and a figure invented for it would be the one thing this environment may never do.',
+    detail: `An unresolved data quality issue is to be addressed in the risk quantification by an additional margin of conservatism, which is capital rather than an afternoon of somebody's time. ${where} How large that margin should be is a judgement made against a capital model, and there is no capital model here — nothing in this environment sizes it, and a figure invented for one would be the single thing it may never do.`,
   }
 }

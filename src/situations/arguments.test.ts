@@ -1026,9 +1026,11 @@ describe('what a deviation asks of somebody, and what leaving it costs', () => {
 
       const note = row.notes.find((one) => one.says.includes('margin of conservatism'))
       expect(note, row.id).toBeDefined()
+      /* One line in the row; the argument behind the click. */
+      expect(note!.says.length, row.id).toBeLessThan(120)
 
       for (const useCaseId of cost.quantifications) {
-        expect(note!.says, row.id).toContain(useCaseById(useCaseId).name)
+        expect(note!.detail ?? '', row.id).toContain(useCaseById(useCaseId).name)
       }
       if (cost.quantifications.length > 0) named += 1
     }
@@ -1137,9 +1139,10 @@ describe('a reconciliation comes back as a bridge with a residual', () => {
       const table = row.notes.find((note) => note.table !== undefined)?.table
       expect(table, row.id).toBeDefined()
 
+      /* The bridge's last column is what each line is worth; an em dash is a cause nothing sizes. */
       const named = table!.rows
-        .filter((line) => /[\d]/.test(line[1] ?? ''))
-        .reduce((total, line) => total + figure(line[1] ?? ''), 0)
+        .filter((line) => /[\d]/.test(line[2] ?? ''))
+        .reduce((total, line) => total + figure(line[2] ?? ''), 0)
 
       expect(named, row.id).toBe(figure(row.cells![0]!))
     }

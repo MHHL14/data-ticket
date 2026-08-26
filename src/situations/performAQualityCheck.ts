@@ -290,8 +290,9 @@ export const performAQualityCheck: Runnable = {
             notes: [
               {
                 tone: 'warn' as const,
-                says: costOfLeavingOpen(deviation.consumers, deviation.takingAnExtract).says,
-                detail: costOfLeavingOpen(deviation.consumers, deviation.takingAnExtract).cannotSay,
+                ...(({ says, detail }) => ({ says, detail }))(
+                  costOfLeavingOpen(deviation.consumers, deviation.takingAnExtract),
+                ),
               },
             ],
           }))

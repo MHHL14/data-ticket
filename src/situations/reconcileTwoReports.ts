@@ -7,7 +7,7 @@ import { periodLabel, type Period } from '../model/periods'
 import { termById } from '../model/terms'
 import { useCases } from '../model/useCases'
 import { LAST_PERIOD, many, one } from '../actions/shared'
-import { AXES, AXIS_GROUPS, ENDING_SAYS, toleranceFrom, type Tolerance } from '../model/bridge'
+import { AXES, AXIS_GROUPS, ENDING_SAYS, toleranceFrom, type Bridge, type Tolerance } from '../model/bridge'
 import { bridgeFor, closeOf, knownAxes, type TermBridge } from '../derive/reconciliationBridge'
 import type { Reconciliation } from '../derive/reconciliation'
 import { carrying, chosen, knownBy, population } from './shared'
@@ -108,7 +108,7 @@ export const reconcileTwoReports: Runnable = {
             label: 'Causes you expect',
             kind: 'multi',
             options: causeOptions,
-            help: 'A spine, not a closed list. The supervisor’s own template calls its headings illustrative and says the bank should adapt them, so naming one of your own below is the ordinary path rather than the exception.',
+            help: 'Three of them carry a figure here and say underneath what it would be; the rest are named against the difference and leave the residual where it is. And this is a spine rather than a closed list — the supervisor’s own template calls its headings illustrative and says the bank should adapt them, so naming one of your own below is the ordinary path.',
           },
           {
             id: 'otherCause',
@@ -174,7 +174,7 @@ export const reconcileTwoReports: Runnable = {
           is an argument about one term, dated, and it goes where arguments go —
           on the row that opens, beside the bridge itself.
         */
-        columns: ['Difference', 'What names it', 'Residual'],
+        columns: ['Differs by', 'What names it', 'Residual'],
         title: 'The bridge, term by term',
         lead: 'Two populations, each at its own close, and every cause you expected priced against the gap between them. A difference explained by a method is a valid ending; what is never valid is a difference nobody can name.',
         emptyBecause:
@@ -237,7 +237,7 @@ export const reconcileTwoReports: Runnable = {
             return {
               id: `term:${entry.termId}`,
               about: entry.termId,
-              says: `${termById(entry.termId).name} — ${entry.built.left.useCaseName} counts ${records(entry.built.left.counted)} at ${periodLabel(entry.built.left.close)} and ${entry.built.right.useCaseName} ${records(entry.built.right.counted)} at ${periodLabel(entry.built.right.close)}. ${ENDING_SAYS[bridge.ending]}${
+              says: `${termById(entry.termId).name} — ${counts(entry.built.left)} and ${counts(entry.built.right)}. ${ENDING_SAYS[bridge.ending]}${
                 entry.parted === null
                   ? ''
                   : ` And they do not mean the same thing by it: they part company in ${entry.parted.divergences[0]!.where}.`
@@ -532,23 +532,52 @@ function reportOptions(): FieldOption[] {
  * the line that says what it means, because a person is being asked to commit
  * to a cause and *netting* on its own is a word rather than a question.
  *
- * The ones the registers cannot size say so on the option itself, before
- * anybody ticks them. A person who picks four causes and finds that three of
- * them came back with no figure has been made to work for an answer the screen
- * could have given them while they were choosing.
+ * **Only three of them carry a line, and the line is the point.** Every one of
+ * the twenty had its sentence under it, and seventeen of those ended *nothing
+ * here can size it* — seventeen repetitions of one fact, which is what makes
+ * repetition look like content and what turned a question into six hundred
+ * pixels of chips. What is left underneath is the three the registers actually
+ * reach, saying so; the other seventeen are this trade's own vocabulary and
+ * read correctly with nothing under them. A reader sees three marked chips and
+ * knows before choosing which of their expectations will come back with a
+ * figure, which is the thing they would otherwise have found out by running it.
+ *
+ * The sentence under the field would have been the tidier place for it, and it
+ * is written there too — but a field's help does not reach a visitor, by this
+ * shell's own decision, so it would have been said where nobody reads.
  */
 function causeOptions(): FieldOption[] {
   return AXES.map((axis) => ({
     value: axis.id,
     label: axis.label,
     group: AXIS_GROUPS.find((group) => group.id === axis.group)?.label ?? '',
-    detail: axis.uncounted === null ? axis.detail : `${axis.detail} Nothing here can size it.`,
+    ...(axis.uncounted === null ? { detail: `${axis.detail} This one the registers can size.` } : {}),
   }))
 }
 
 /** A count of records as this environment prints one, grouped and named. */
 function records(count: number): string {
   return `${count.toLocaleString('en-GB')} ${Math.abs(count) === 1 ? 'record' : 'records'}`
+}
+
+/**
+ * WHAT ONE REPORT COUNTS, AND THE TWO WAYS OF COUNTING NOTHING.
+ *
+ * The same distinction the quality situation makes between a check that failed
+ * and a check that did not run, in the place it costs the most. A report that
+ * asked for this term at its own close and found no records is reporting
+ * nought; a report that did not ask for it at that close is not reporting
+ * anything, and printing *counts 0 records* over the second would put a figure
+ * in front of a reader that nobody ever filed.
+ */
+function counts(at: TermBridge['left']): string {
+  if (at.attributeIds.length === 0) {
+    return `${at.useCaseName} did not ask for it at ${periodLabel(at.close)}`
+  }
+  if (at.entityIds.length === 0) {
+    return `${at.useCaseName} had no book inside your perimeter at ${periodLabel(at.close)}`
+  }
+  return `${at.useCaseName} counts ${records(at.counted)} at ${periodLabel(at.close)}`
 }
 
 /**
@@ -588,21 +617,61 @@ function bridgeNote({ left, right, bridge }: TermBridge): ResultNote {
 
   return {
     tone: 'plain',
-    says: `${left.useCaseName} at ${periodLabel(left.close)} against ${right.useCaseName} at ${periodLabel(right.close)}.`,
+    says: heaviest(bridge),
     table: {
       caption: `The bridge, ${records(left.counted)} to ${records(right.counted)}`,
-      head: ['Cause', 'What it is worth', 'Why'],
+      /*
+        The amount last, where an amount goes in a bridge — and where the
+        reasoning beside it has the room a sentence needs. Read the other way
+        round the figures sat in the middle of the row with the argument
+        squeezed into whatever was left, which on a table this table is the
+        artefact of is the wrong thing to give away.
+      */
+      head: ['Cause', 'Why', 'What it is worth'],
       rows: [
         ...bridge.drivers.map((driver) => [
           driver.label,
-          driver.amount === null ? '—' : records(driver.amount),
           driver.says,
+          driver.amount === null ? '—' : records(driver.amount),
         ]),
-        ['Residual', records(bridge.residual), `${bridge.tolerance.says} ${ENDING_SAYS[bridge.ending]}`],
+        /*
+          The band, and not the ending. What this bridge ended as is already the
+          row's own line two inches above; saying it again here does not read as
+          a layout repeating itself, it reads as two findings. What is only
+          sayable here is what the residual was judged against.
+        */
+        ['Residual', bridge.tolerance.says, records(bridge.residual)],
       ],
       ...(named === -1 ? {} : { mine: named }),
     },
   }
+}
+
+/**
+ * THE ONE LINE THIS BRIDGE IS WORTH IN THE ROW ITSELF.
+ *
+ * A note's own line is drawn beside the row's name while the row is shut, so it
+ * has to be about *this* term. It said which two reports were being compared
+ * and on which closes — true, and identical on all forty-five rows, which is a
+ * column repeating its neighbour and makes the repetition look like
+ * information. What is worth a line here is which cause is carrying the weight,
+ * because that is the thing a reader would otherwise have to open every row to
+ * find out.
+ */
+function heaviest(bridge: Bridge): string {
+  if (bridge.ending === 'nothing-to-explain') return 'The two already agree, so there is nothing to name.'
+
+  const carrying = bridge.drivers
+    .filter((driver) => driver.amount !== null && driver.amount !== 0)
+    .sort((one, other) => Math.abs(other.amount!) - Math.abs(one.amount!))[0]
+
+  if (carrying === undefined) {
+    return bridge.drivers.length === 0
+      ? 'You named no cause, so nothing here accounts for any of it.'
+      : 'Not one of the causes you named accounts for any of it.'
+  }
+
+  return `${carrying.label} carries ${records(carrying.amount!)} of it.`
 }
 
 /**
