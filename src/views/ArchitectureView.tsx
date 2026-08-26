@@ -154,6 +154,16 @@ function CapabilityNode({
  * quantity this screen never draws: fifteen capabilities write to the
  * provenance log and one touches agent orchestration, and that difference is
  * the argument for building the first one first.
+ *
+ * **Every figure written into a comment on this screen is transcribed into a
+ * test**, in `ArchitectureView.test.tsx` under *the figures its comments
+ * state* — the chips drawn, the reads and writes summed, the fifteen and the
+ * one named just above, the nineteen across nineteen at the top of this file,
+ * and the ten in `capabilitiesInPicture`. Three of them drifted
+ * inside one task apiece and were pinned by nothing, which is how a paragraph
+ * that reads as reasoning turns into a paragraph that is quietly false. Change
+ * the catalogue and that test fails; the failure is the reminder to come back
+ * here and edit the prose.
  */
 function RegisterBox({
   register,
