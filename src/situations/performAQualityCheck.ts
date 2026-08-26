@@ -263,14 +263,14 @@ export const performAQualityCheck: Runnable = {
           const rows: ResultRow[] = deviations.map((deviation) => ({
             id: breakId('fell', deviation.ruleId, deviation.entityId),
             about: breakId('fell', deviation.ruleId, deviation.entityId),
-            says: `${attributeById(deviation.attributeId).name} at ${entityById(deviation.entityId).name} — ${deviation.recordsDeviating} of ${deviation.recordsChecked} records, ${
+            says: `${attributeById(deviation.attributeId).name} at ${entityById(deviation.entityId).name} — ${deviation.recordsDeviating.toLocaleString('en-GB')} of ${deviation.recordsChecked.toLocaleString('en-GB')} records, ${
               deviation.deviatingSince === period
                 ? 'and this is the first month it has done so'
                 : `and it has been doing so since ${periodLabel(deviation.deviatingSince)}`
             }.`,
             cells: [
               'it deviated',
-              `${deviation.recordsDeviating} of ${deviation.recordsChecked}`,
+              `${deviation.recordsDeviating.toLocaleString('en-GB')} of ${deviation.recordsChecked.toLocaleString('en-GB')}`,
               deviation.deviatingSince === period ? 'this month, for the first time' : periodLabel(deviation.deviatingSince),
             ],
             /*
@@ -380,14 +380,15 @@ export const performAQualityCheck: Runnable = {
           const absent = notLive.length * inForce.length
           const unfed = summary.notRun - absent
 
-          const couldNot = listOf([
-            absent === 0
-              ? null
-              : `${absent} could not run because a book was not there — an entity that was not delivering did not fail, it did not run`,
-            unfed === 0
-              ? null
-              : `${unfed} could not run because no register delivers what ${unfed === 1 ? 'it reads' : 'they read'}`,
+          const counts = listOf([
+            absent === 0 ? null : `${absent} because a book was not there`,
+            unfed === 0 ? null : `${unfed} because no register delivers what ${unfed === 1 ? 'it reads' : 'they read'}`,
           ])
+
+          const couldNot =
+            summary.notRun === 0
+              ? ''
+              : `${summary.notRun} could not run at all — ${counts}. An entity that was not delivering did not fail, it did not run.`
 
           /*
             WHICH RULE SET THE CLOSE WAS JUDGED AGAINST, SAID ONCE AND COUNTED.
@@ -420,7 +421,7 @@ export const performAQualityCheck: Runnable = {
                     summary.deviated === 0
                       ? `Every one of the ${summary.checked} checks that ran at ${periodLabel(period)} passed.`
                       : `${summary.deviated} of ${summary.checked} checks that ran at ${periodLabel(period)} deviated.`
-                  }${couldNot === '' ? '' : ` ${capitalised(couldNot)}.`} ${readOn}`,
+                  }${couldNot === '' ? '' : ` ${couldNot}`} ${readOn}`,
             rows: [...rows, ...couldNotRun, ...notThere],
             hands: handedOn(
               'attributes a check fell on',
@@ -597,11 +598,6 @@ export const performAQualityCheck: Runnable = {
       },
     ],
   }),
-}
-
-/** A clause promoted to a sentence, because the shell writes no capital for a declaration. */
-function capitalised(clause: string): string {
-  return clause.charAt(0).toUpperCase() + clause.slice(1)
 }
 
 /**

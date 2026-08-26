@@ -963,10 +963,7 @@ describe('an entity that was not delivering reports not run, never failed', () =
       counts and this reads them both rather than a total neither of them is.
     */
     const notRun = (outcome: ActionOutcome) =>
-      [...(outcome['dq-monitoring']?.headline ?? '').matchAll(/(\d+) could not run/g)].reduce(
-        (total, found) => total + Number(found[1]),
-        0,
-      )
+      Number(/(\d+) could not run at all/.exec(outcome['dq-monitoring']?.headline ?? '')?.[1] ?? '-1')
 
     /*
       The whole rule set of that close, per book that was not there, on top of
@@ -987,10 +984,16 @@ describe('an entity that was not delivering reports not run, never failed', () =
     const absent = absentAt(OLD).length * rulesAsAt(OLD).length
 
     expect(notRun(shown.outcome)).toBe(fromTheRuns + absent)
-    /* And each clause says which of the two kinds it is the count of. */
-    expect(shown.outcome['dq-monitoring']?.headline).toContain(`${absent} could not run because a book was not there`)
+    /*
+      And the total is split by the two things it is a total of. A check at a
+      book that was not there and a check at a book that was, on a datum no
+      register delivers, are two findings with two different fixes — and the
+      second is the whole of the figure at the latest close, under a sentence
+      that used to name only the first.
+    */
+    expect(shown.outcome['dq-monitoring']?.headline).toContain(`${absent} because a book was not there`)
     expect(shown.outcome['dq-monitoring']?.headline).toContain(
-      `${fromTheRuns} could not run because no register delivers`,
+      `${fromTheRuns} because no register delivers`,
     )
     expect(notRun(hidden.outcome)).toBe(notRun(shown.outcome))
     expect(rowsOf(hidden.outcome, 'dq-monitoring').length).toBeLessThan(
