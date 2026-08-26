@@ -6,6 +6,7 @@ import { homeTiles } from '../derive/home'
 import { estateWith } from '../derive/withSession'
 import { EMPTY_SESSION } from '../model/session'
 import { SessionProvider } from '../ui/SessionContext'
+import { SideNav } from '../ui/SideNav'
 import { DEFAULT_VIEW, type ViewState } from '../routes'
 import { blocks } from '../model/blocks'
 import { ACTIONS, actionsForBlock } from '../model/actions'
@@ -48,6 +49,35 @@ function tile(blockId: string): HTMLElement {
 }
 
 describe('the four tiles', () => {
+  /**
+   * THE FRONT DOOR SAYS EACH THING ONCE.
+   *
+   * *Counted at the moment it is shown* and *nothing here is stored* are the
+   * side nav's own sentence, carried on every screen in the environment, and
+   * the first-visit note repeats both in its lead. The caption over the four
+   * blocks said them a third time, so a reader arriving cold met one claim
+   * three times before reaching a figure. Cutting the element rather than
+   * rewriting it shorter is this project's own standing rule, and this is the
+   * screen it has been given about most often.
+   *
+   * Asked of the whole screen rather than of the caption, so that moving the
+   * sentence somewhere else on this page does not pass.
+   */
+  test('says nothing twice about how its figures are counted', () => {
+    render(
+      <SessionProvider storage={null}>
+        {/* The nav as well, because it carries the sentence on every screen there is. */}
+        <SideNav view={AT} onChange={() => {}} />
+        <HomeView view={AT} onChange={() => {}} />
+      </SessionProvider>,
+    )
+    const said = document.body.textContent ?? ''
+
+    for (const claim of ['counted at the moment it is shown', 'Nothing here is stored']) {
+      expect(said.split(claim).length - 1, claim).toBeLessThanOrEqual(1)
+    }
+  })
+
   test('there are four, one per block, each named', () => {
     renderHome()
     expect(screen.getAllByTestId(/^tile-/)).toHaveLength(4)

@@ -155,10 +155,24 @@ export function HomeView({ view, onChange }: { view: ViewState; onChange: (next:
       <div className="list__head">
         <h1 className="list__title">Four blocks, {ACTIONS.length} things you can do</h1>
         <hr className="list__rule" />
+        {/*
+          THE MONTH, AND NOT THE THREE CLAIMS AROUND IT.
+
+          This ran to three sentences, and two of them were already on the
+          screen: *counted at the moment it is shown* and *nothing here is
+          stored* are the sentence the side nav carries on every screen there
+          is, and the first-visit note says both again in its own lead. Three
+          statements of one claim, above the four blocks, before a reader
+          reaches a single figure — which is the criticism this project has
+          had more often than any other, and the answer to it is to take the
+          element out rather than to write it shorter.
+
+          What is left is the one thing on this line a reader cannot get from
+          anywhere else once the note has been dismissed: which close these
+          figures are counted at.
+        */}
         <p className="list__caption">
-          Every figure below is counted at the moment it is shown, from the estate as at{' '}
-          <strong>{periodLabel(period)}</strong> — the latest close this record holds. Nothing here is stored, and
-          nothing is period-bound except where it says so.
+          Counted from the estate as at <strong>{periodLabel(period)}</strong>, the latest close this record holds.
         </p>
       </div>
 
