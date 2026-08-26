@@ -1,4 +1,5 @@
-import type { ActionKnows, HandoverItem } from '../model/actions'
+import type { ActionKnows, HandoverItem, ResultNote } from '../model/actions'
+import type { LineageWalk } from '../derive/lineage'
 import type { Answers } from '../model/fields'
 import { prefill, whatOnlyYouKnow } from '../model/bankProfile'
 import { entityById } from '../model/entities'
@@ -147,3 +148,85 @@ export function population(known: Answers | undefined, scope: readonly string[] 
 export function carrying(id: string, says: Record<string, string>): HandoverItem {
   return { id, says }
 }
+
+/* ============================================== the chain, as an ordered list */
+
+/**
+ * THE PATH ITSELF, IN THE ORDER IT WAS WALKED.
+ *
+ * §8 says the export of *establish lineage* is **the chain — plus an
+ * ordered-list form beside the drawing**, and §6.8 puts the same thing in the
+ * list of what lineage must contain to be demonstrable at all: *the attribute
+ * path from capture to reporting cell*. What these two situations produced
+ * before was a **count** of steps — *nine steps back, two of them cannot be
+ * read through* — and a count of steps is not a path. Nobody can read it,
+ * follow it, or find the place it stops.
+ *
+ * So the walk goes into the row as a table, which puts it into the file as a
+ * sheet: one line per step, numbered from the element and running back towards
+ * the register it came from, with what each step is, how it was reached, and
+ * whether it can be read through.
+ *
+ * **The breaks are marked in place rather than listed underneath.** They were a
+ * warning line each, sitting under a row whose own sentence had already counted
+ * them — the same finding twice, and neither copy said *where* on the path it
+ * was. In the column they are at the step they belong to, which is the one
+ * place the information is worth anything.
+ *
+ * **And where somebody asked for the gaps not to be listed, the column says the
+ * same thing on every step.** §6.8 allows that choice, and this environment
+ * refuses to let it make the dossier quieter about how much it is not showing —
+ * the count stays on the row. What the choice takes away is the *listing*, so a
+ * column that marked the broken steps would hand it straight back to anybody who
+ * can count.
+ */
+export function chainNote(given: {
+  walk: LineageWalk
+  /** The population this belongs to, which is what carries it into the file. See `ResultNote`. */
+  of: string
+  /** What the path is beneath, in the estate's own words. */
+  beneath: string
+  /** Whether the gaps are listed. False is a choice somebody made, never a default. */
+  listGaps: boolean
+}): ResultNote[] {
+  const { walk } = given
+  if (walk.steps.length === 0) return []
+
+  const broken = new Map(walk.breaks.map((entry) => [entry.nodeId, entry]))
+  const last = walk.steps[walk.steps.length - 1]!
+  /* Counted once, because the tone and the line are two readings of one fact. */
+  const listing = given.listGaps && walk.breaks.length > 0
+
+  return [
+    {
+      tone: listing ? 'warn' : 'plain',
+      /*
+        THE FINDING, WHICH IS DRAWN BESIDE THE ROW'S NAME WHILE THE ROW IS SHUT.
+
+        A break is what somebody scanning a thousand rows is looking for, so it
+        is the line — all of them at once, where before there was one line per
+        break saying the same thing about a different node. Where nothing breaks
+        the line is where the path ends, which is the one thing about a whole
+        path that is neither in the table nor in the row's own cells.
+      */
+      says: listing
+          ? `Cannot be read through ${walk.breaks.map((entry) => entry.label).join(' · ')}.`
+          : `The path runs back to ${last.node.label.toLowerCase()}.`,
+      table: {
+        caption: `The chain beneath ${given.beneath}, in the order it was walked`,
+        of: given.of,
+        head: ['Step', 'What it is', 'What kind of thing', 'How it was reached', 'Whether it reads through'],
+        rows: walk.steps.map((step, at) => [
+          `${at + 1}`,
+          step.node.label,
+          step.node.sub,
+          step.via === null ? 'The element itself' : step.via.says,
+          !given.listGaps
+            ? 'This dossier was asked not to list the gaps'
+            : (broken.get(step.node.id)?.says ?? 'It reads through'),
+        ]),
+      },
+    },
+  ]
+}
+

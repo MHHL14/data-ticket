@@ -473,6 +473,8 @@ export const reconcileTwoReports: Runnable = {
                 says: `${entry.chains.length} ${entry.chains.length === 1 ? 'chain' : 'chains'} behind ${termById(entry.termId).name}.`,
                 table: {
                   caption: `The chains behind ${termById(entry.termId).name}`,
+                  /* The bridge's supporting material, and it leaves with the bridge. */
+                  of: 'Chains behind the loose ends',
                   head: ['Attribute', 'How far back', 'Where it breaks'],
                   rows: entry.chains.map((chain) => [
                     attributeById(chain.attributeId).name,
@@ -711,18 +713,36 @@ function bridgeNote({ left, right, bridge }: TermBridge): ResultNote {
     table: {
       caption: `The bridge, ${records(left.counted)} to ${records(right.counted)}`,
       /*
+        Named, so that the file holds one bridge rather than forty-five tables
+        nobody can reach without opening forty-five rows. §8 calls this one of
+        the three places where the export *is* the thing the process exists for,
+        and a bridge that only exists inside a row is a bridge nobody can send.
+      */
+      of: 'The bridge, cause by cause',
+      /*
         The amount last, where an amount goes in a bridge — and where the
         reasoning beside it has the room a sentence needs. Read the other way
         round the figures sat in the middle of the row with the argument
         squeezed into whatever was left, which on a table this table is the
         artefact of is the wrong thing to give away.
       */
-      head: ['Cause', 'Why', 'What it is worth'],
+      /*
+        THE UNIT IN THE HEADING AND THE FIGURE IN THE CELL, WHICH IS THE WHOLE
+        OF WHY THIS LEAVES AS A WORKBOOK.
+
+        The amount column read *0 records* down its length. On screen that is a
+        cell a person can read; in the file it is a column of text, and a bridge
+        whose amounts cannot be summed, sorted or subtracted is a picture of a
+        bridge. A unit belongs in a heading — it is the same on every row — and
+        the cell belongs to the quantity. §8 puts it plainly: typed numbers and
+        real dates are the point.
+      */
+      head: ['Cause', 'Why', 'What it is worth, in records'],
       rows: [
         ...bridge.drivers.map((driver) => [
           driver.label,
           driver.says,
-          driver.amount === null ? '—' : records(driver.amount),
+          driver.amount === null ? '—' : driver.amount.toLocaleString('en-GB'),
         ]),
         /*
           The band, and not the ending. What this bridge ended as is already the
@@ -730,7 +750,7 @@ function bridgeNote({ left, right, bridge }: TermBridge): ResultNote {
           a layout repeating itself, it reads as two findings. What is only
           sayable here is what the residual was judged against.
         */
-        ['Residual', bridge.tolerance.says, records(bridge.residual)],
+        ['Residual', bridge.tolerance.says, bridge.residual.toLocaleString('en-GB')],
       ],
       ...(named === -1 ? {} : { mine: named }),
     },

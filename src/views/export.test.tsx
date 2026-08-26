@@ -4,6 +4,7 @@ import type { UserEvent } from '@testing-library/user-event'
 import { strFromU8, unzipSync } from 'fflate'
 import { App } from '../App'
 import { clearUnlock } from '../gate/PasswordGate'
+import { VERSION_CONTEXT_LINES } from '../model/versionContext'
 
 /**
  * EVERY TABLE LEAVES, AND SO DOES EVERY ARTEFACT SOMEBODY WOULD SEND ON.
@@ -160,6 +161,44 @@ describe('taking it away', () => {
     /* And the figures in the rows are figures rather than strings of digits. */
     const rows = strFromU8(parts['xl/worksheets/sheet2.xml']!)
     expect(rows).toMatch(/<c r="[A-Z]+\d+"><v>\d+<\/v><\/c>/)
+  })
+
+  /**
+   * AND THE COVER CARRIES THE VERSION CONTEXT, WHICH IS THE HALF NOBODY WOULD
+   * MISS UNTIL THEY NEEDED IT.
+   *
+   * §8's six lines — module, module version, reference date, filing date,
+   * taxonomy version, rule state — and then the sentence they exist to make
+   * sayable: an export of an earlier month is old figures under today's rules,
+   * and that is written down nowhere else. Read off a real screen at a real
+   * earlier close, because the failure this prevents is a cover that carries
+   * the lines and never notices the period switch above it.
+   */
+  test('the cover carries the version context, and says an earlier month is a hybrid', async () => {
+    const user = await open('#/quality?tab=period&period=2023-06')
+
+    const link = screen.getByTestId('export-xlsx')
+    await user.hover(link)
+
+    const encoded = (link.getAttribute('href') ?? '').split(',')[1] ?? ''
+    const parts = unzipSync(Uint8Array.from(atob(encoded), (character) => character.charCodeAt(0)))
+    const cover = strFromU8(parts['xl/worksheets/sheet1.xml']!)
+
+    for (const line of VERSION_CONTEXT_LINES) expect(cover).toContain(line)
+    expect(cover).toContain('hybrid')
+
+    /*
+      And the reference date is a date on its own row. A cover whose one sortable
+      line arrived as six characters of text is the whole argument for a workbook
+      over a comma file, lost on the row that carries the meaning of every other
+      row — so the assertion is on that row rather than on the file holding a
+      date somewhere.
+    */
+    const referenceRow = [...cover.matchAll(/<row[^>]*>(.*?)<\/row>/g)]
+      .map((match) => match[1]!)
+      .find((row) => row.includes('Reference date'))!
+
+    expect(referenceRow).toMatch(/<c r="B\d+" s="\d+"><v>\d+<\/v><\/c>/)
   })
 
   /**

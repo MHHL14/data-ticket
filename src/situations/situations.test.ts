@@ -9,6 +9,7 @@ import { lineageNodeId } from '../model/nodeIds'
 import { sources } from '../model/sources'
 import { agents } from '../model/agents'
 import {
+  ACTIONS,
   bulkFaults,
   needsNobodyOn,
   standingOf,
@@ -19,8 +20,11 @@ import {
   type Runnable,
 } from '../model/actions'
 import { library } from '../model/policyLibrary'
+import { ISSUE_REGISTER_FIELDS } from '../model/issueRegister'
+import { tabNames } from '../ui/xlsx'
 import { isAnswered, problemsWith } from '../model/fields'
 import { SITUATION_RUNS, situationRunFor } from './index'
+import { SOLO_RUNS } from '../solo'
 
 /**
  * THE EIGHT CHAINS, RUN.
@@ -1071,5 +1075,368 @@ describe('what a block says when there is nothing to say', () => {
         }
       }
     }
+  })
+})
+
+/**
+ * THE THREE WHERE THE FILE IS THE THING THE WORK EXISTS FOR.
+ *
+ * §8 divides the eight. At five of them the export is a copy of the screen; at
+ * *reconcile*, *validate* and *establish* it **is** the artefact, and a row dump
+ * of the screen is not one:
+ *
+ * > 6 · Reconcile — **the bridge** — named, quantified, with the residual
+ * > 7 · Validate — **the evidence pack** — including the issue register and the
+ * >   chain as an appendix
+ * > 8 · Establish — **the chain** — plus an ordered-list form beside the drawing
+ *
+ * The shell carries a named table out whole, into a sheet of its own — that is
+ * pinned in `ui/Action.test.tsx`, on a made-up declaration, because it is a
+ * general rule and not three special cases. What is pinned here is the other
+ * half: that these three actually declare the thing the file is supposed to be,
+ * with the content §8 names in it.
+ */
+describe('the three whose export is the artefact', () => {
+  /**
+   * One run's answer, over what it asks for, for the two sweeps that walk every
+   * declaration rather than one.
+   *
+   * The eight are answered out of `supplied`; a run of a single agent's own is
+   * answered out of nothing, which for most of them means an outcome with no
+   * rows in it. That is enough for what these two sweeps ask — a name and a set
+   * of columns are properties of the declaration and not of the answer — and it
+   * is not enough for anything about content, which is why everything below
+   * names its own run.
+   */
+  function ran(run: Runnable): ActionOutcome {
+    return run.runs.run({
+      answers: supplied[run.id] ?? {},
+      known: run.runs.knows?.prefill(estateWith(EMPTY_SESSION).bankProfile()) ?? {},
+      estate: estateWith(EMPTY_SESSION),
+      period: AT,
+      subject: null,
+    })
+  }
+
+  /** Every table a run names, with the population and the columns it declared. */
+  function tables(outcome: ActionOutcome): { of: string; head: readonly string[] }[] {
+    return Object.values(outcome).flatMap((answer) =>
+      (answer?.rows ?? []).flatMap((row) =>
+        row.notes.flatMap((note) => (note.table?.of === undefined ? [] : [{ of: note.table.of, head: note.table.head }])),
+      ),
+    )
+  }
+
+  /** The tables one chain names, by the population each belongs to. */
+  function named(outcome: ActionOutcome): Map<string, readonly (readonly string[])[]> {
+    const found = new Map<string, (readonly string[])[]>()
+
+    for (const answer of Object.values(outcome)) {
+      for (const row of answer?.rows ?? []) {
+        for (const note of row.notes) {
+          if (note.table?.of === undefined) continue
+          found.set(note.table.of, [...(found.get(note.table.of) ?? []), ...note.table.rows])
+        }
+      }
+    }
+
+    return found
+  }
+
+  /**
+   * AND A NAME A SPREADSHEET WILL ACTUALLY CARRY.
+   *
+   * The name of a population becomes the name of a tab, and a spreadsheet cuts a
+   * tab name at thirty-one characters without saying so. *The chain beneath what
+   * could not be shown* arrived in the file as *The chain beneath what could no*
+   * — the name of the artefact, chopped mid-word, on the sheet somebody opens
+   * first.
+   */
+  test('every population a table names fits on a tab, unchopped', () => {
+    for (const run of [...SITUATION_RUNS, ...SOLO_RUNS]) {
+      for (const { of } of tables(ran(run))) {
+        /*
+          Asked of the writer rather than restated here. What a spreadsheet
+          accepts in a tab name is one rule and it lives in `xlsx.ts`; a copy of
+          it in a test is a second rule that will one day disagree.
+        */
+        expect(tabNames([{ name: of, columns: [], rows: [] }]), of).toEqual([of])
+      }
+    }
+  })
+
+  /**
+   * AND TWO TABLES THAT NAME ONE POPULATION AGREE ON WHAT ITS COLUMNS ARE.
+   *
+   * A population is one sheet, and a sheet has one header row: the first table's
+   * columns are the sheet's, and a second table with a different head would put
+   * its cells under the wrong headings for the rest of the file. Nothing about
+   * the file would look wrong — which is exactly why it is caught here rather
+   * than by somebody reading a column of values that mean something else.
+   */
+  test('two tables that name one population agree on its columns', () => {
+    for (const run of [...SITUATION_RUNS, ...SOLO_RUNS]) {
+      const heads = new Map<string, readonly string[]>()
+
+      for (const { of, head } of tables(ran(run))) {
+        const seen = heads.get(of)
+        if (seen === undefined) heads.set(of, head)
+        else expect(head, `${run.id} · ${of}`).toEqual(seen)
+      }
+    }
+  })
+
+  /**
+   * AND THE ONE COLUMN OF A BRIDGE THAT HAS TO BE A NUMBER IS A NUMBER.
+   *
+   * §8: *typed numbers and real dates are the point*. The amount column read
+   * *0 records* down its length — readable on a screen, and in a file a column
+   * of text that cannot be summed, sorted or subtracted. A bridge whose amounts
+   * cannot be added up is a picture of a bridge.
+   */
+  test('the bridge carries what each cause is worth as a figure, with the unit in the heading', () => {
+    const { outcome } = work('reconcile-two-reports', {
+      left: A_REPORT,
+      right: ANOTHER_REPORT,
+      period: AT,
+      causes: ['reference-date'],
+    })
+
+    const bridges = outcome['reconciliation-explanation']!.rows.flatMap((row) =>
+      row.notes.filter((note) => note.table?.of === 'The bridge, cause by cause').map((note) => note.table!),
+    )
+
+    expect(bridges.length).toBeGreaterThan(0)
+    for (const table of bridges) {
+      expect(table.head[table.head.length - 1]).toContain('in records')
+      for (const line of table.rows) {
+        const worth = line[line.length - 1]!
+        expect(worth, worth).toMatch(/^(—|-?\d{1,3}(,\d{3})*)$/)
+      }
+    }
+  })
+
+  /**
+   * A BRIDGE IS ITS CAUSES AND ITS RESIDUAL, AND THE RESIDUAL IS THE NUMBER THE
+   * WHOLE SITUATION EXISTS TO PRODUCE.
+   *
+   * *They do not tie* has told nobody anything. *They differ by 41,000 records,
+   * of which 37,000 is the close each is struck on and 4,000 is named by
+   * nothing* has told them where to go — and it is the second half that has to
+   * survive being written to a file, on every term rather than on the one
+   * somebody happened to open.
+   */
+  test('the bridge leaves as a bridge, and every term of it ends on its residual', () => {
+    const { outcome } = work('reconcile-two-reports', {
+      left: A_REPORT,
+      right: ANOTHER_REPORT,
+      period: AT,
+      causes: ['reference-date', 'population'],
+    })
+
+    const rows = named(outcome).get('The bridge, cause by cause')
+    expect(rows).toBeDefined()
+
+    const terms = outcome['reconciliation-explanation']!.rows.length
+    expect(terms).toBeGreaterThan(0)
+    /* One residual per term, and never more or fewer: a bridge with two ends is not a bridge. */
+    expect(rows!.filter((line) => line[0] === 'Residual')).toHaveLength(terms)
+  })
+
+  /**
+   * AND THE FOURTH THING §8 CALLS AN ARTEFACT OF ITS OWN.
+   *
+   * *Source a data gap* is a copy of the screen except for one half of it: **a
+   * draft agreement change per supplier**. That is a document somebody sends to
+   * a supplier, and a supplier cannot open a row.
+   */
+  test('the draft agreement changes leave as an artefact of their own', () => {
+    const rows = named(outcomeOf('source-a-data-gap')).get('The draft agreement changes')
+
+    expect(rows).toBeDefined()
+    expect(rows!.length).toBeGreaterThan(0)
+  })
+
+  /**
+   * AND NOTHING ELSE DOES, BECAUSE §8 SAYS THE OTHER FOUR ARE A COPY OF THE
+   * SCREEN.
+   *
+   * The rule is worth being strict about in both directions. A table that names
+   * a population becomes a tab in the file, and a workbook whose first six tabs
+   * are the arguments behind six kinds of row is a workbook nobody reads past
+   * the cover. §8 names four artefacts; these are the four.
+   */
+  test('and the situations §8 calls a copy of the screen name no artefact of their own', () => {
+    for (const situationId of ['set-up-a-use-case', 'change-a-use-case', 'define-source-impact', 'perform-a-quality-check']) {
+      expect([...named(outcomeOf(situationId)).keys()], situationId).toEqual([])
+    }
+  })
+
+  /**
+   * THE PACK'S ISSUE REGISTER, WITH ALL SIX FIELDS.
+   *
+   * §6.7 is explicit that it is six and not five, and that it covers issues
+   * *and limitations*. A pack that carried the elements and left the register in
+   * a panel somebody has to open forty times is a pack without the half an
+   * auditor reads first.
+   */
+  test('the evidence pack leaves with its issue register in it', () => {
+    const outcome = outcomeOf('validate-controls')
+    const rows = named(outcome).get('The issue register')
+
+    expect(rows).toBeDefined()
+    expect(rows!.length).toBeGreaterThan(0)
+    /* Six fields on every entry, whatever the entry is. */
+    for (const line of rows!) expect(line).toHaveLength(ISSUE_REGISTER_FIELDS.length)
+  })
+
+  /**
+   * AND THE CHAIN BENEATH WHAT THE PACK COULD NOT SHOW, WHICH §8 CALLS AN
+   * APPENDIX.
+   *
+   * A pack without the chain under it says what was checked and not what was
+   * checked *about*. It is an appendix rather than the body precisely because it
+   * covers only the elements that could not conclude on their own evidence.
+   */
+  test('and the chain beneath what it could not show, as its own appendix', () => {
+    const outcome = outcomeOf('validate-controls')
+    const rows = named(outcome).get('Appendix — the chain')
+
+    expect(rows).toBeDefined()
+    expect(rows!.length).toBeGreaterThan(0)
+  })
+
+  /**
+   * THE CHAIN AS AN ORDERED LIST, WHICH IS WHAT §8 ASKS FOR BESIDE THE DRAWING
+   * AND WHAT §6.8 ASKS FOR IN THE DOSSIER — *het attribuutpad van vastlegging
+   * tot rapportagecel*.
+   *
+   * What left this situation before was a count of steps. A count of steps is
+   * not a path: nobody can read it, follow it, or find the place it stops.
+   */
+  test('the chain leaves as an ordered list, one line per step in the order it was walked', () => {
+    const outcome = outcomeOf('establish-lineage')
+    const rows = named(outcome).get('The chain, step by step')
+
+    expect(rows).toBeDefined()
+
+    const walked = outcome['lineage-qa']!.rows.length
+    const steps = CRITICAL.reduce(
+      (total, attributeId) =>
+        total + estateWith(EMPTY_SESSION).walk(lineageNodeId('attribute', attributeId), 'upstream', AT).steps.length,
+      0,
+    )
+
+    expect(walked).toBe(CRITICAL.length)
+    expect(rows!).toHaveLength(steps)
+    /* Numbered from one, per element, so the order is in the file rather than in the row order. */
+    expect(rows!.filter((line) => line[0] === '1')).toHaveLength(CRITICAL.length)
+    /*
+      And step one is the element itself, walking back from there. A path
+      numbered from the far end reads as a build and not as a trace, and the
+      question this situation answers is *where did this figure come from*.
+    */
+    for (const line of rows!.filter((entry) => entry[0] === '1')) {
+      expect(line[3]).toBe('The element itself')
+    }
+    for (const line of rows!.filter((entry) => entry[0] !== '1')) {
+      expect(line[3]).not.toBe('The element itself')
+    }
+  })
+
+  /**
+   * AND WHERE SOMEBODY ASKED FOR THE GAPS NOT TO BE LISTED, THE PATH STAYS AND
+   * THE GAPS GO.
+   *
+   * §6.8 allows the choice and this environment refuses to let it make the
+   * dossier quieter about how much it is not showing: the count stays on the
+   * row. What the choice removes is the listing — so the column that would name
+   * each break says the same thing on every step, broken or not, rather than
+   * marking the broken ones for anybody who can count.
+   */
+  test('turning the gap listing off leaves the path and says nothing about which steps break', () => {
+    /* Three elements chosen because the path under one of them genuinely breaks. */
+    const declared = ['collateral-value', 'days-past-due', 'lgd-downturn']
+
+    const path = (gaps: string) =>
+      named(work('establish-lineage', { ...supplied['establish-lineage'], cdes: declared, gaps }).outcome).get(
+        'The chain, step by step',
+      )!
+
+    const said = (gaps: string) => new Set(path(gaps).map((line) => line[line.length - 1]))
+
+    /* Listed, the column tells the steps that break from the steps that do not. */
+    expect(said('include').size).toBeGreaterThan(1)
+    /* Not listed, it says the same thing on every step — or anybody who can count has the listing back. */
+    expect(path('leave-out').length).toBe(path('include').length)
+    expect(said('leave-out').size).toBe(1)
+  })
+
+  /**
+   * AND THE MANUAL-STEP DOSSIER, WHICH IS THE PART §6.8 SAYS NO TOOL ANYWHERE
+   * PRODUCES.
+   *
+   * It leaves with the chain rather than staying inside a row: appropriateness,
+   * criticality, a remediation plan and an exit condition, per manual step, for
+   * every element in the dossier at once.
+   */
+  test('and the manual-step dossier leaves with it', () => {
+    /* The same three, because only one of them carries a step somebody does by hand. */
+    const { outcome } = work('establish-lineage', {
+      ...supplied['establish-lineage'],
+      cdes: ['collateral-value', 'days-past-due', 'lgd-downturn'],
+    })
+    const rows = named(outcome).get('The manual step dossier')
+
+    expect(rows).toBeDefined()
+    expect(rows!.length).toBeGreaterThan(0)
+  })
+})
+
+/**
+ * A CHAIN'S FILE IS THE TABLE IT DRAWS, WHICH IS WHY IT MAY NOT HOLD A BLOCK
+ * THAT TABLE CANNOT DRAW.
+ *
+ * A block with no agent behind it is drawn under the chain rather than inside
+ * it — it declares no columns, so there is nowhere in the joined table to put
+ * its findings — and `ui/Action.tsx` therefore builds the comma file from the
+ * agents alone. That is right for every chain there is, and it would quietly
+ * stop being right the day one of them grew a counted half: its rows would be
+ * on the screen, in the workbook, and missing from the file.
+ *
+ * So the constraint is stated where a declaration would break it rather than
+ * left as a comment in the shell.
+ */
+describe('what a chain may declare', () => {
+  test('no chain declares a block nobody is behind, because its one table has no columns for one', () => {
+    const chains = [...ACTIONS, ...SITUATION_RUNS, ...SOLO_RUNS]
+      .flatMap((run) => (run.runs === undefined ? [] : [run.runs]))
+      .filter((run) => run.about !== undefined)
+
+    expect(chains.length).toBeGreaterThan(0)
+    for (const run of chains) expect(run.counted ?? []).toEqual([])
+  })
+})
+
+/**
+ * WHAT THE FILE IS CALLED, AND WHY TWO OF THEM MAY NEVER BE CALLED THE SAME.
+ *
+ * `exportAs` is not a label. It is the first half of the filename every export
+ * carries — `evidence-pack-as-at-2026-06.xlsx` — and the second half is the
+ * month. So two runnables sharing one are two different pieces of work that
+ * land in a downloads folder under one name at the same close, and nobody
+ * holding the two files can tell which of them answers which question.
+ *
+ * That is not hypothetical: the situation that assembles the pack and the older
+ * action that evidences one control at one close both called themselves
+ * `evidence-pack`, and the two answer different questions over different
+ * populations.
+ */
+describe('the name of the file a run produces', () => {
+  test('no two runnables in the environment export under the same name', () => {
+    const every = [...ACTIONS, ...SITUATION_RUNS, ...SOLO_RUNS]
+    const names = every.flatMap((run) => (run.runs === undefined ? [] : [run.runs.exportAs]))
+
+    expect(names).toHaveLength(new Set(names).size)
   })
 })

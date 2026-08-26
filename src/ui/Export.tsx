@@ -11,6 +11,7 @@ import {
 } from './workbook'
 import { useEstate } from './SessionContext'
 import type { Period } from '../model/periods'
+import { versionContext } from '../model/versionContext'
 
 /**
  * TAKE THIS AWAY — AS COLUMNS, OR AS SOMETHING YOU CAN WALK INTO A MEETING WITH.
@@ -141,12 +142,19 @@ export function Export({
       sheets: [
         coverSheet({
           question: question ?? what,
+          /*
+            The month is not a cover line of its own any more: it is the
+            *reference date* inside the version context, where §8 puts it and
+            where a reader looking for the five lines around it will find it. A
+            second "counted as at" beside it would be the same fact twice, and
+            the one that mattered would be the one nobody read.
+          */
+          version: versionContext(period),
           supplied: [
             ...(supplied?.() ?? []),
             ...(filtered ? [{ what: 'Narrowed to', detail: `Rows matching “${query!.trim()}”` }] : []),
             { what: 'Rows in this file', detail: `${rows}` },
           ],
-          period,
           ranBy: RAN_BY,
           ranAt: new Date(),
         }),

@@ -548,6 +548,16 @@ export const sourceADataGap: Runnable = {
                         says: `${here.length} supplier ${here.length === 1 ? 'arrangement' : 'arrangements'} carry ${attributeById(item.id).name.toLowerCase()}.`,
                         table: {
                           caption: `What each supplier would sign for ${attributeById(item.id).name}`,
+                          /*
+                            §8's own line: at *source a data gap* the gap list and
+                            the candidate sources are a copy of the screen, and
+                            **the draft agreement change per supplier is its own
+                            artefact**. So it is the one table in this chain that
+                            names its population — the thing somebody sends to a
+                            supplier is a list of what that supplier would sign,
+                            not a screenshot of a row they cannot open.
+                          */
+                          of: 'The draft agreement changes',
                           head: ['Supplier', 'What would change', 'Documents touched'],
                           rows: here.map((entry) => [
                             entityById(entry.entityId).name,

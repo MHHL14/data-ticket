@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { UserEvent } from '@testing-library/user-event'
+import { strFromU8, unzipSync } from 'fflate'
 import { Action, said } from './Action'
 import { SessionProvider } from './SessionContext'
 import { DEFAULT_VIEW, type ViewState } from '../routes'
@@ -1911,5 +1913,290 @@ describe('a run with one agent in it', () => {
     expect(screen.queryByTestId('result-says-made-up-whole-row')).toBeNull()
     /* And it is not lost either: it is inside the table, attributed, where a chain of several says it. */
     expect(table).toHaveTextContent('3 of them were asked for by this demand.')
+  })
+})
+
+/* ================================================ what leaves, when it is the point */
+
+/**
+ * A CHAIN THAT PRODUCES AN ARTEFACT: ONE TABLE PER ROW THAT NAMES ITS
+ * POPULATION, AND ONE THAT DOES NOT.
+ *
+ * Two tables on every row, identical in every respect except that one of them
+ * says what population it belongs to. Everything below turns on that one field
+ * and on nothing about which action this is.
+ */
+const AN_ARTEFACT: Declared = {
+  ...A_WHOLE_ROW,
+  id: 'made-up-artefact',
+  runs: {
+    ...A_WHOLE_ROW.runs,
+    exportAs: 'an-artefact-piece-of-work',
+    run: (given): ActionOutcome => {
+      const answered = A_WHOLE_ROW.runs.run(given)
+      const first = answered['intake-agent']!
+
+      return {
+        ...answered,
+        'intake-agent': {
+          ...first,
+          rows: first.rows.map((row) => ({
+            ...row,
+            notes: [
+              {
+                tone: 'plain' as const,
+                says: 'The bridge for this one.',
+                table: {
+                  caption: `The bridge for ${row.about}`,
+                  /* The name of the population, which is what makes this a sheet rather than a note. */
+                  of: 'The bridge, cause by cause',
+                  head: ['Cause', 'What it is worth'],
+                  rows: [
+                    ['A close struck a month apart', '37,000'],
+                    ['Residual', '4,000'],
+                  ],
+                },
+              },
+              {
+                tone: 'plain' as const,
+                says: 'And one nobody named.',
+                table: {
+                  caption: 'Readings in force',
+                  head: ['Whose reading', 'Since'],
+                  rows: [['The lexicon', 'before this record opens']],
+                },
+              },
+            ],
+          })),
+        },
+      }
+    },
+  },
+}
+
+/**
+ * WHEN THE FILE IS THE THING THE WORK EXISTS FOR.
+ *
+ * §8 splits the eight situations in two. At five of them the export is a copy
+ * of what is on the screen; at the other three — the bridge, the evidence pack,
+ * the chain — **the export *is* the thing the process exists for**, and a row
+ * dump of the screen is not any of them. A bridge is a bridge with a residual.
+ * A pack has an issue register in it. A chain has an ordered list of steps.
+ *
+ * What the shell does about that is one general rule and no branch that knows
+ * which action it is drawing: **a table a row names is carried out whole, as a
+ * sheet of its own.** The three artefacts name theirs; everything else does not,
+ * and a table nobody named stays what it has always been — the argument behind
+ * one row, drawn when the row opens.
+ *
+ * Pinned here on made-up declarations rather than on the three, for the reason
+ * every other claim in this file is: a rule that only worked for the three would
+ * be three bespoke exports wearing one component's name. What the three
+ * themselves put in their tables is pinned where they are declared.
+ */
+describe('the file, where the file is the artefact', () => {
+  async function ran(action: Declared) {
+    const user = show(action)
+    await user.type(screen.getByLabelText('How many data'), '3')
+    await user.click(screen.getByRole('button', { name: action.button }))
+    await screen.findByTestId('export-csv')
+    return user
+  }
+
+  /** The tab names and the sheets behind them, in the order the workbook holds them. */
+  async function workbook(user: UserEvent): Promise<{ names: string[]; sheets: string[] }> {
+    const link = screen.getByTestId('export-xlsx')
+    await user.hover(link)
+
+    const encoded = (link.getAttribute('href') ?? '').split(',')[1] ?? ''
+    const parts = unzipSync(Uint8Array.from(atob(encoded), (character) => character.charCodeAt(0)))
+    const names = [...strFromU8(parts['xl/workbook.xml']!).matchAll(/name="([^"]*)"/g)].map(
+      (match) => match[1]!,
+    )
+
+    return {
+      names,
+      sheets: names.map((_name, at) => strFromU8(parts[`xl/worksheets/sheet${at + 1}.xml`]!)),
+    }
+  }
+
+  async function csv(user: UserEvent): Promise<string> {
+    const link = screen.getByTestId('export-csv')
+    await user.hover(link)
+    return decodeURIComponent((link.getAttribute('href') ?? '').replace(/^data:text\/csv;charset=utf-8,/, ''))
+  }
+
+  /**
+   * BOTH FILES, ON EVERY OUTCOME THERE IS.
+   *
+   * §8: *every end product exports, in two forms*. The two are not
+   * interchangeable — a CSV is a paste into a model somebody is already
+   * building, a workbook is the thing they walk into a room with — so an
+   * outcome offering one of them is an outcome that has decided for the reader
+   * which of the two they wanted.
+   *
+   * Over every shape a declaration can have, including the one that came back
+   * with nothing: an empty answer still has a cover, a question, the grounds,
+   * the version context and a sheet per block saying why each was empty, and
+   * that is a file worth having.
+   */
+  test.each([
+    ['one block', ONE_SUB_QUESTION, 'The datum'],
+    ['several blocks', A_WHOLE_ROW, 'How many data'],
+    ['a chain of one', A_CHAIN_OF_ONE, 'How many data'],
+  ])('an outcome of %s offers both files', async (_shape, action, field) => {
+    const user = show(action)
+    await user.type(screen.getByLabelText(field), '2')
+    await user.click(screen.getByRole('button', { name: action.button }))
+
+    expect(await screen.findByTestId('export-csv')).toBeInTheDocument()
+    expect(screen.getByTestId('export-xlsx')).toBeInTheDocument()
+  })
+
+  test('and so does one that came back with nothing at all', async () => {
+    const user = show(A_WHOLE_ROW)
+    await user.type(screen.getByLabelText('How many data'), '0')
+    await user.click(screen.getByRole('button', { name: A_WHOLE_ROW.button }))
+
+    expect(await screen.findByTestId('export-csv')).toBeInTheDocument()
+    expect(screen.getByTestId('export-xlsx')).toBeInTheDocument()
+
+    /* And the workbook is not an empty book: it says why each block had nothing. */
+    const { names } = await workbook(user)
+    expect(names).toContain('Cover')
+    expect(names.some((name) => name.startsWith('Intake'))).toBe(true)
+  })
+
+  /**
+   * THE TABLE AS IT IS DRAWN, WHICH THE FILE HAD NO SHEET FOR AT ALL.
+   *
+   * The outcome became one table per chain — a row spans four agents, and that
+   * joined row is the thing a person argues about — while the export went on
+   * writing one block per agent and nothing else. So the one table on the screen
+   * was the one table the workbook could not reproduce.
+   */
+  test('a chain exports the table as it is drawn, one row per thing, under the name of what a row is about', async () => {
+    const user = await ran(A_WHOLE_ROW)
+    const { names, sheets } = await workbook(user)
+
+    expect(names).toContain('Every row')
+
+    const drawn = sheets[names.indexOf('Every row')]!
+    /* And the column that names them says what they are, which the tab name does not. */
+    expect(drawn).toContain('Datum')
+    expect([...drawn.matchAll(/<row /g)]).toHaveLength(4)
+    /*
+      Every agent's column, attributed. A sheet has no second header row to put
+      the name over a group of columns, so the name goes into the heading — and a
+      column nobody can attribute is a finding nobody can check.
+    */
+    expect(drawn).toContain('Intake agent · What it rests on')
+    expect(drawn).toContain('FRIM &amp; BLDM agent · The term it reads')
+    expect(drawn).toContain('Availability &amp; readiness agent · How far we have it')
+    /* And the column the shell adds to every outcome, which no declaration asks for. */
+    expect(drawn).toContain('Decision')
+  })
+
+  /**
+   * AND WHAT A COLUMN SAYS WHERE THE AGENT NEVER SAW THE ROW.
+   *
+   * *What you turn down does not reach the agents after this one* is the whole
+   * of what deciding between agents means. On screen it is one cell across the
+   * group; a sheet has no such cell, and blanks would read as the environment
+   * having nothing — the opposite of what happened. So the reason is written
+   * into each of that agent's columns, and the decision column says what was
+   * settled rather than what the row is still waiting for.
+   */
+  test('a row somebody turned down carries the reason into every later column, and its decision into the last', async () => {
+    const user = await ran(A_WHOLE_ROW)
+
+    await user.click(screen.getAllByRole('button', { name: 'Turn it down' })[0]!)
+
+    const file = await csv(user)
+    const turned = file.split('\r\n').find((line) => line.startsWith('Datum 0'))!
+
+    /* Two agents after the one that proposed it, and both say why they are silent. */
+    expect(turned.match(/You turned this down/g)).toHaveLength(2)
+    expect(turned).toContain('Already covered by the quarterly return.')
+  })
+
+  /**
+   * AND THE SHEET PER AGENT SURVIVES IT, BECAUSE §8 ASKS FOR BOTH READINGS.
+   *
+   * *One sheet per agent, its suggestions with grounds and uncertainty in their
+   * own columns* is how somebody argues about one agent's work; the joined table
+   * is how they argue about one requirement. Neither contains the other — the
+   * joined row has no room for a counterfactual and the agent's sheet cannot say
+   * what the agent beside it found — so the workbook carries both.
+   */
+  test('and keeps a sheet per agent beside it, with the grounds and the uncertainty a joined row has no room for', async () => {
+    const user = await ran(A_WHOLE_ROW)
+    const { names, sheets } = await workbook(user)
+
+    for (const agent of ['Intake', 'FRIM', 'Availability']) {
+      expect(names.some((name) => name.startsWith(agent))).toBe(true)
+    }
+
+    const intake = sheets[names.findIndex((name) => name.startsWith('Intake'))]!
+    expect(intake).toContain('Where it is unsure')
+    expect(intake).toContain('What would have changed its mind')
+  })
+
+  /**
+   * THE COMMA FILE OF A CHAIN IS THE TABLE, NOT THE ROWS THREE TIMES OVER.
+   *
+   * A CSV is a paste into a model somebody is already building. Pasting one
+   * requirement three times under three agent names is not that; the table on
+   * the screen is.
+   */
+  test('the comma file of a chain is the table as drawn, one line per thing', async () => {
+    const user = await ran(A_WHOLE_ROW)
+    const file = await csv(user)
+
+    /* The separator declaration, the header, and one line per datum. */
+    expect(file.split('\r\n')).toHaveLength(5)
+    expect(file).toContain('Datum')
+  })
+
+  /**
+   * AND THE COUNT ON THE CONTROL IS THE COUNT IN THE FILE.
+   *
+   * Three data through three agents is nine rows in the outcome and three rows
+   * on the screen. The button said nine.
+   */
+  test('the control counts what the file will carry, which on a chain is whole rows', async () => {
+    const user = await ran(A_WHOLE_ROW)
+
+    expect(screen.getByTestId('export-csv')).toHaveTextContent('Export 3 rows as CSV')
+    expect((await csv(user)).split('\r\n')).toHaveLength(5)
+  })
+
+  /**
+   * THE TABLE A ROW NAMED, CARRIED OUT WHOLE.
+   *
+   * One sheet holding every row's copy of it, with the thing the row is about in
+   * front — which is what turns forty-five separate bridges into a bridge.
+   */
+  test('a table a row names leaves as a sheet of its own, gathered over every row', async () => {
+    const user = await ran(AN_ARTEFACT)
+    const { names, sheets } = await workbook(user)
+
+    expect(names).toContain('The bridge, cause by cause')
+
+    const bridge = sheets[names.indexOf('The bridge, cause by cause')]!
+    /* Three data, two lines of bridge each, and a header. */
+    expect([...bridge.matchAll(/<row /g)]).toHaveLength(7)
+    expect(bridge).toContain('Residual')
+    /* The thing each line is about, in front, or the sheet is three bridges run together. */
+    expect(bridge).toContain('Datum 0')
+    /* And what it is worth arrives as a figure, which is the whole of why this is a workbook. */
+    expect(bridge).toContain('<v>37000</v>')
+  })
+
+  test('and a table nobody named stays the argument behind one row', async () => {
+    const user = await ran(AN_ARTEFACT)
+    const { names } = await workbook(user)
+
+    expect(names).not.toContain('Readings in force')
   })
 })

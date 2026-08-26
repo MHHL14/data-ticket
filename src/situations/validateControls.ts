@@ -45,7 +45,7 @@ import {
   type Shortcoming,
 } from '../model/issueRegister'
 import { LAST_PERIOD, listOf, one, reportOptions } from '../actions/shared'
-import { carrying, knownBy, population, registeredAmount, registeredRating } from './shared'
+import { carrying, chainNote, knownBy, population, registeredAmount, registeredRating } from './shared'
 
 /**
  * VALIDATE CONTROLS AND COLLECT EVIDENCE — THE ONE THAT ENDS UP IN FRONT OF
@@ -501,11 +501,18 @@ export const validateControls: Runnable = {
               ],
               standing: walk.breaks.length === 0 ? undefined : 'uncited',
               proposal: null,
-              notes: walk.breaks.map((broken) => ({
-                tone: 'warn' as const,
-                says: `Cannot be read through ${broken.label}.`,
-                detail: broken.says,
-              })),
+              /*
+                §8 asks for the chain as an **appendix** to the pack, and an
+                appendix is the path rather than a count of it. The breaks are
+                marked at the step they happen at instead of listed under a row
+                that has already counted them.
+              */
+              notes: chainNote({
+                walk,
+                of: 'Appendix — the chain',
+                beneath: attributeById(attributeId).name,
+                listGaps: true,
+              }),
             }
           })
 
@@ -916,6 +923,13 @@ function notesFor(input: {
       }${signOffSays().detail}`,
       table: {
         caption: `The register for ${attributeById(input.attributeId).name}, at ${periodLabel(input.period)}`,
+        /*
+          §8 puts the issue register inside the pack rather than beside it, and
+          this is what puts it there: one sheet holding every element's entries
+          instead of a panel an auditor would have to open once per element to
+          find the entries that are the first thing they look for.
+        */
+        of: 'The issue register',
         head: [...ISSUE_REGISTER_FIELDS],
         rows: input.entries.map((entry) => [...registerCells(entry)]),
       },

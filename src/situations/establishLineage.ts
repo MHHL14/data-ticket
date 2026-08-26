@@ -18,7 +18,7 @@ import {
 import type { CriticalityRating } from '../model/issueRegister'
 import type { Estate } from '../derive/withSession'
 import { LAST_PERIOD, many, one, reportOptions } from '../actions/shared'
-import { carrying, knownBy, registeredRating } from './shared'
+import { carrying, chainNote, knownBy, registeredRating } from './shared'
 
 /**
  * ESTABLISH LINEAGE FOR A REPORT — AND THE COST BUTTON IS THE FIRST QUESTION.
@@ -230,7 +230,18 @@ export const establishLineage: Runnable = {
               standing: entry.walk.breaks.length === 0 ? undefined : 'uncited',
               proposal: null,
               notes: [
-                ...gapNotes(entry.walk.breaks, showGaps),
+                ...gapsNotListed(entry.walk.breaks, showGaps),
+                /*
+                  §8 asks for the chain **plus an ordered-list form**, and §6.8
+                  asks for the attribute path from capture to reporting cell. A
+                  count of steps was neither. See `chainNote`.
+                */
+                ...chainNote({
+                  walk: entry.walk,
+                  of: 'The chain, step by step',
+                  beneath: attributeById(entry.attributeId).name,
+                  listGaps: showGaps,
+                }),
                 ...dossierNote(entry.attributeId, entry.walk, rating),
               ],
             }
@@ -469,35 +480,31 @@ function definitionInForce(estate: Estate, attributeId: string, period: Period):
 /* ============================================================== the gaps */
 
 /**
- * THE GAPS, MARKED — AND COUNTED EVEN WHERE SOMEBODY ASKED FOR THEM NOT TO BE
- * LISTED.
+ * THE COUNT THAT STAYS WHEN SOMEBODY ASKS FOR THE GAPS NOT TO BE LISTED.
  *
- * §6.8 has the gaps in by default and this keeps them in. Turning them off is a
- * real choice with a real consequence and it is allowed to have one, but it may
- * not make the dossier quieter about how much it is not showing: a chain that
- * stops without saying where it stopped is worse than one that says. So the
- * listing goes and the count stays, on the row, where a reader cannot get past
- * it.
+ * §6.8 has the gaps in by default. Turning them off is a real choice with a
+ * real consequence and it is allowed to have one, but it may not make the
+ * dossier quieter about how much it is not showing: a chain that stops without
+ * saying where it stopped is worse than one that says. So the listing goes and
+ * the count stays, on the row, where a reader cannot get past it.
+ *
+ * Only that half. Where the gaps *are* listed they are listed inside the path
+ * rather than under it — a warning line per break sat beneath a row whose own
+ * sentence had already counted them, the same finding twice, and neither copy
+ * said *where* on the path it happened. `chainNote` marks each one at the step
+ * it belongs to, which is the one place it is worth anything.
  */
-function gapNotes(breaks: readonly { label: string; says: string }[], showGaps: boolean): ResultNote[] {
-  if (breaks.length === 0) return []
+function gapsNotListed(breaks: readonly { label: string; says: string }[], showGaps: boolean): ResultNote[] {
+  if (showGaps || breaks.length === 0) return []
 
-  if (!showGaps) {
-    return [
-      {
-        tone: 'warn',
-        says: `${breaks.length} ${breaks.length === 1 ? 'step' : 'steps'} on this path cannot be read through, and this dossier was asked not to list them.`,
-        detail:
-          'The count stays whatever the setting says. A dossier that left its gaps out silently would be the one thing this environment cannot do, and a supervisor reading it would find them anyway.',
-      },
-    ]
-  }
-
-  return breaks.map((broken) => ({
-    tone: 'warn' as const,
-    says: `Cannot be read through ${broken.label}.`,
-    detail: broken.says,
-  }))
+  return [
+    {
+      tone: 'warn',
+      says: `${breaks.length} ${breaks.length === 1 ? 'step' : 'steps'} on this path cannot be read through, and this dossier was asked not to list them.`,
+      detail:
+        'The count stays whatever the setting says. A dossier that left its gaps out silently would be the one thing this environment cannot do, and a supervisor reading it would find them anyway.',
+    },
+  ]
 }
 
 /* =================================================== the manual touchpoints */
@@ -541,6 +548,12 @@ function dossierNote(attributeId: string, walk: { steps: readonly { node: { kind
         'Manual work is treated as temporary, which is why every row below carries an exit condition rather than a monitoring frequency. Nothing produces this dossier today, in any bank: it is assembled by asking the people who do the work.',
       table: {
         caption: `The manual steps under ${attributeById(attributeId).name}, ranked by relevance and then by how tangled they are`,
+        /*
+          §6.8 counts the manual-step dossier among the things lineage must hold
+          to be demonstrable, and it is the one of them no tool anywhere
+          produces. It leaves with the chain rather than staying inside a row.
+        */
+        of: 'The manual step dossier',
         head: [...MANUAL_STEP_DOSSIER_FIELDS],
         rows: ranked.map((entry) => [...entry.cells]),
       },

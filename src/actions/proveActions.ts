@@ -836,5 +836,17 @@ export const assembleTheEvidencePack: ActionRun = {
     },
   ],
 
-  exportAs: 'evidence-pack',
+  /*
+    NAMED FOR THE ONE CONTROL IT EVIDENCES, BECAUSE THE SITUATION TOOK THE
+    PLAIN NAME AND HAS THE BETTER CLAIM TO IT.
+
+    `exportAs` is the first half of a filename and the month is the second, so
+    two runs sharing one both come out as `evidence-pack-as-at-2026-06.xlsx` and
+    nobody holding the two files can tell which is which. This one is a pack for
+    one framework standing over one element at one close; §6.7's is every
+    element a report rests on, with its issue register and the chain beneath
+    what could not be shown. Both are honestly called an evidence pack, and only
+    one of them can be called it in a filename.
+  */
+  exportAs: 'evidence-for-one-control',
 }

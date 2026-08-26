@@ -139,8 +139,15 @@ const LONGEST = 31
  * place — and duplicates that fall out of the cut are numbered, because two
  * agents whose titles share their first thirty-one characters would otherwise
  * collapse into one tab and silently lose a whole agent's answer.
+ *
+ * Exported so a declaration can be held to what this does to it. A table that
+ * names the population it belongs to becomes a tab under that name, and a name
+ * this cuts arrives in the file chopped mid-word — which on the three artefacts
+ * is the name of the artefact itself. `situations.test.ts` asks this function
+ * rather than restating the rule, because a second statement of what a
+ * spreadsheet accepts is a second thing to keep right.
  */
-function tabNames(sheets: readonly Sheet[]): string[] {
+export function tabNames(sheets: readonly Sheet[]): string[] {
   const taken = new Set<string>()
 
   return sheets.map((sheet) => {

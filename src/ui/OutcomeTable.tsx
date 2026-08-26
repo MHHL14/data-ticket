@@ -114,8 +114,14 @@ function tabId(table: string, which: RowStanding | 'all'): string {
  * Said in the second person where a person did it and in the third where the
  * chain did, because that distinction is the finding: you turned this down, and
  * the agent never ran.
+ *
+ * Exported so the file can say the same thing the cell says. A workbook has no
+ * cell that spans four columns, so the export writes this into each of the
+ * block's columns instead — but it writes *this*, out of one map, because a
+ * second wording of *you turned this down* is a second claim about what
+ * happened to a row.
  */
-const SILENCE: Record<Silence, string> = {
+export const SILENCE: Record<Silence, string> = {
   'turned-down': 'You turned this down',
   'stood-down': 'It did not run',
   'not-handed-on': 'Not handed to it',

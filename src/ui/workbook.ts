@@ -1,5 +1,11 @@
 import type { Period } from '../model/periods'
 /*
+  Type-only for the same reason the estate is: the version context counts the
+  rules in force at two months, and one expression of what a line of it looks
+  like is better than two that can drift.
+*/
+import type { VersionLine } from '../model/versionContext'
+/*
   Type-only, and it has to stay that way — the same rule `model/actions.ts`
   follows. A value imported from the session layer here would make this module a
   place that counts, and the one thing it must never do is count.
@@ -102,8 +108,9 @@ export interface Workbook {
  *
  * Everything needed to read the rest of the file two years later without this
  * environment open: the question in the words it was asked in, what the person
- * supplied, the grounds down to the clause, who ran it and when — and, last and
- * unconditionally, that all of it is synthetic.
+ * supplied, the grounds down to the clause, which world the figures were
+ * counted in, who ran it and when — and, last and unconditionally, that all of
+ * it is synthetic.
  *
  * The synthetic line is not a disclaimer bolted on. This estate is invented,
  * every figure in it is invented, and a workbook that left the building without
@@ -116,8 +123,21 @@ export interface Cover {
   question: string
   /** What the person supplied, and the grounds under it. Each a line on the cover. */
   supplied: readonly { what: string; detail: string }[]
-  /** The month everything in the file was counted at. */
-  period: Period
+  /**
+   * WHICH WORLD THE FIGURES CAME FROM — §8'S SIX LINES, PLUS THE ONE THEY EXIST
+   * TO MAKE SAYABLE.
+   *
+   * Required rather than optional, and that is the whole of the defence. A
+   * cover is composed at exactly one place in this environment and the reason
+   * the synthetic line is built here rather than passed in is that no caller may
+   * be able to forget it. The version context cannot be built here — it counts
+   * the rules in force at two months, and this module must never count — so the
+   * next best thing is a field the type system will not let a caller leave out.
+   *
+   * See `model/versionContext.ts` for why four of the six say this record holds
+   * nothing and why that is the honest answer rather than a gap.
+   */
+  version: readonly VersionLine[]
   /** Who ran it. A role in this environment, because there is no account behind it. */
   ranBy: string
   /** When it was taken away. The one clock in this environment, and it is about the file. */
@@ -134,7 +154,18 @@ export function coverSheet(cover: Cover): Sheet {
     rows: [
       ['The question asked', cover.question],
       ...cover.supplied.map((line): Cell[] => [line.what, line.detail]),
-      ['Counted as at', month(cover.period)],
+      /*
+        The version context sits between what was supplied and who took the file
+        away, which is where a reader looks for it: the lines above are the
+        question, the lines below are the provenance of the file itself, and this
+        is the provenance of the figures. The reference date is written as a real
+        month rather than as six characters, so that two files in a folder sort
+        by the close they are about and not by the alphabet.
+      */
+      ...cover.version.map((line): Cell[] => [
+        line.what,
+        line.asMonth === undefined ? line.detail : month(line.asMonth),
+      ]),
       ['Run by', cover.ranBy],
       /*
         A real date rather than a formatted string, so that two files in a

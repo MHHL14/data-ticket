@@ -8,6 +8,8 @@ import type {
   Runnable,
   SubQuestion,
 } from '../model/actions'
+import { STANDING_LABELS, wholeRows, type WholeRow } from '../model/actions'
+import { DEFAULT_WORDING } from '../model/proposals'
 import {
   labelOf,
   missingRequired,
@@ -24,9 +26,9 @@ import { isPeriod, periodLabel, periods, type Period } from '../model/periods'
 import { asksAPeriod, periodAsked, type ViewState } from '../routes'
 import { useSession } from './SessionContext'
 import { AgentRun } from './AgentRun'
-import { OutcomeTable } from './OutcomeTable'
+import { OutcomeTable, SILENCE } from './OutcomeTable'
 import { Export } from './Export'
-import type { Cell, Sheet } from './workbook'
+import { typed, type Cell, type Sheet } from './workbook'
 import { toCsv } from './csv'
 import { ToBuild } from './ObjectDrawer'
 
@@ -275,6 +277,30 @@ export function Action({
     return resultBlocks.find((block) => block.key === key)!
   }
 
+  /**
+   * EVERY THING THIS CHAIN IS ABOUT, WITH EVERY AGENT'S FINDING ON IT — OR
+   * NOTHING, WHERE THE ANSWER IS NOT ONE TABLE.
+   *
+   * The same join `OutcomeTable` performs, over the same blocks, and it is here
+   * because two things outside that table need its answer: the count on the
+   * export control, and the file behind it. Those two were counting the outcome
+   * instead — three data through three agents came back as *Export 9 rows*
+   * over a screen showing three — and a control that misstates what it is about
+   * to hand somebody is the same defect as a tile that disagrees with the queue
+   * beneath it.
+   *
+   * Counted at render like everything else here, and empty before the run,
+   * because the outcome is empty before the run.
+   */
+  const joined =
+    declaration.about === undefined
+      ? []
+      : wholeRows(
+          declaration.agents.map((agent) => blockOf(agent.capabilityId)),
+          outcome,
+          (proposalId) => estate.decisionFor(proposalId),
+        )
+
   function start() {
     const subject =
       declaration.commit === undefined ? null : declaration.commit(answers, { estate, raiseDemand, period })
@@ -303,14 +329,182 @@ export function Action({
   }
 
   /**
+   * THE TABLE THE CHAIN DRAWS, AS COLUMNS — AND NULL WHERE THERE IS NO SUCH
+   * TABLE TO DRAW.
+   *
+   * The outcome became one table per chain: a row is a requirement, and four
+   * agents fill four groups of columns across it. The export did not follow. It
+   * went on writing one block per agent, which was right when a block *was* a
+   * table and is now the one shape on the screen the file cannot reproduce —
+   * somebody exports the joined table they have spent twenty minutes reading
+   * and gets the same requirement three times over under three agents' names.
+   *
+   * So this is the table, read the same way `OutcomeTable` reads it: the same
+   * join, off the same `wholeRows`, over the same blocks in the same order,
+   * with the same columns and the same rule about whose columns they are. Not a
+   * second reading of the rows — a second reading is how the file and the
+   * screen come to hold different numbers of rows, which is the failure `csv.ts`
+   * refuses by reading the DOM.
+   *
+   * **The agents, and not the blocks nobody is behind.** A block with no agent
+   * behind it draws its own table under the chain's rather than columns inside
+   * it, because it has no columns in the chain's declaration — so it is not in
+   * this table on the screen and it is not in this table in the file. Its rows
+   * are not lost: they keep a sheet of their own in the workbook, under the
+   * name of the block and attributed to nobody. `situations.test.ts` holds the
+   * other half of that, which is that no chain may declare one until the table
+   * can draw it.
+   */
+  function joinedTable(): { columns: string[]; rows: string[][] } | null {
+    const about = declaration.about
+    if (about === undefined) return null
+
+    const blocks = declaration.agents.map((agent) => blockOf(agent.capabilityId))
+    const groups = blocks.map((block) => ({
+      block,
+      columns: block.columns ?? outcome[block.key]?.columns ?? [block.says],
+    }))
+
+    return {
+      columns: [
+        about.column,
+        ...groups.flatMap((group) =>
+          /*
+            Attributed, and only where there is somebody to distinguish. A sheet
+            has no second header row to put the agent's name over a group of
+            columns, so the name goes into the column heading itself — a column
+            nobody can attribute is a finding nobody can check. At one agent
+            there is nothing to attribute and the prefix would be its name in
+            front of every heading.
+          */
+          group.columns.map((column) => (groups.length > 1 ? `${group.block.by} · ${column}` : column)),
+        ),
+        'Decision',
+      ],
+      rows: joined.map((whole) => [
+        about.name(whole.about),
+        ...whole.said.flatMap((said, at) => {
+          const group = groups[at]!
+
+          /*
+            AND WHERE A BLOCK SAID NOTHING, WHY IT SAID NOTHING — IN EVERY ONE OF
+            ITS COLUMNS.
+
+            On screen this is one cell across the group. A sheet has no such
+            cell, and the alternative is blanks: a reader filtering the design
+            column for what it found would silently lose every row a rejection
+            stood the agent down on, which is the opposite of what happened. The
+            repetition is the honest reading of a colspan in a spreadsheet.
+          */
+          if (said.row === null) return group.columns.map(() => SILENCE[said.silence ?? 'nothing-to-say'])
+
+          return group.columns.map((_column, index) => said.row!.cells?.[index] ?? '')
+        }),
+        decidedOn(whole),
+      ]),
+    }
+  }
+
+  /**
+   * What the last column says: what was settled, or what the row is still
+   * waiting for. The same two readings the screen draws in that cell, off the
+   * same wording the proposal carries, because a file that called an acceptance
+   * something else from what the screen called it would be two vocabularies for
+   * one act.
+   */
+  function decidedOn(whole: WholeRow): string {
+    const decided = whole.said.filter((said) => said.decision !== null)
+    if (decided.length === 0) return STANDING_LABELS[whole.standing]
+
+    return decided
+      .map((said) =>
+        [
+          (said.row?.proposal?.wording ?? DEFAULT_WORDING).decided[said.decision!.action],
+          periodLabel(said.decision!.period),
+          said.decision!.adjustment,
+          said.decision!.reason,
+        ]
+          .filter((part): part is string => part !== undefined && part !== '')
+          .join(' — '),
+      )
+      .join(' · ')
+  }
+
+  /**
+   * THE TABLES THE ROWS NAMED, EACH GATHERED INTO A SHEET OF ITS OWN.
+   *
+   * §8 divides the eight in two: at five the export is a copy of the screen, and
+   * at *reconcile*, *validate* and *establish* **the export is the thing the
+   * process exists for**. What those three produce is a bridge with a residual,
+   * a pack with an issue register in it, and a chain as an ordered list of steps
+   * — and every one of them lives today as a table inside a row, drawn when
+   * somebody opens that row. Forty-five bridges opened one at a time are not a
+   * bridge. The same forty-five under each other, with the term in front of each
+   * line, are.
+   *
+   * One rule and no branch that knows which action it is drawing: a table that
+   * names its population is carried out whole. A table that does not is the
+   * argument behind one row and stays there — which is every other table in the
+   * environment, and is why this does not turn every readings-in-force panel
+   * into a tab nobody asked for. See `ResultNote`.
+   */
+  function namedTables(): Sheet[] {
+    const naming = declaration.about?.column ?? 'Row'
+    const gathered = new Map<string, { columns: string[]; rows: Cell[][] }>()
+
+    for (const block of resultBlocks) {
+      for (const row of outcome[block.key]?.rows ?? []) {
+        for (const note of row.notes) {
+          const table = note.table
+          if (table?.of === undefined) continue
+
+          const sheet = gathered.get(table.of) ?? { columns: [naming, ...table.head], rows: [] }
+          const about = row.about ?? row.id
+          /*
+            The thing each line is about, in front of every line of it. Without
+            it a sheet of forty-five bridges is forty-five bridges run together
+            into one, and nothing in the file says where one ends.
+          */
+          const named = declaration.about === undefined ? about : declaration.about.name(about)
+
+          sheet.rows.push(...table.rows.map((line): Cell[] => [named, ...line.map(typed)]))
+          gathered.set(table.of, sheet)
+        }
+      }
+    }
+
+    return [...gathered].map(([name, sheet]) => ({
+      name,
+      columns: sheet.columns,
+      rows: sheet.rows,
+      /*
+        Unreachable as the declarations stand — a table with no lines in it is
+        not declared at all — and it is here because a tab with a header and
+        nothing under it is the one thing a workbook may never hold, and the
+        next declaration to name a population will not remember that.
+      */
+      emptyBecause: 'Every row that would be here came back with nothing to put in it.',
+    }))
+  }
+
+  /**
    * Everything the run produced, as a file.
    *
    * Built from the outcome rather than read off the table, because a run is not
    * one table — it is one block per agent, and a file that flattened them
    * without saying which agent said what would throw away the only property
    * that makes any of this checkable.
+   *
+   * **Unless it genuinely is one table**, which is what a chain's answer is. Then
+   * the file is that table, because a paste into somebody's own model is a paste
+   * of the thing they were reading. The grounds, the uncertainty and the
+   * counterfactual a joined row has no room for are in the workbook, one sheet
+   * per agent, where §8 puts them.
    */
   function file(): string {
+    const table = joinedTable()
+    if (table !== null) return toCsv([table.columns, ...table.rows])
+
     const rows: string[][] = [
       [
         'Agent',
@@ -355,14 +549,59 @@ export function Action({
   }
 
   /**
+   * THE WORKBOOK, IN THE ORDER SOMEBODY READS IT.
+   *
+   * The table as it is drawn, then the tables the rows named, then each block's
+   * own working — which is the order the argument goes in. On a chain the first
+   * of those is the answer and the rest is how it was reached; on the fifteen
+   * there is no such table and the file opens on the first block, exactly as it
+   * always has. The cover, the decisions and what changed are wrapped round all
+   * of it by `Export`, because they are on every workbook this environment
+   * produces rather than on the ones that came out of an action.
+   */
+  function sheets(): Sheet[] {
+    const table = joinedTable()
+
+    return [
+      /*
+        The table as it is drawn first, because on a chain that is the answer —
+        the sheets after it are how one agent argued and how one row was argued
+        about. On the fifteen there is no such table and the file opens on the
+        first agent, exactly as it always has.
+      */
+      ...(table === null
+        ? []
+        : [
+            {
+              /*
+                Named for what it holds rather than for the column that names its
+                rows. `Every ${'{'}about.column{'}'}` read well at *Every Term* and
+                came out *Every The check* on the chain whose rows are checks — a
+                tab name that depends on the grammar of a column heading is a tab
+                name that will eventually be wrong. What a row is about is the
+                first column's own heading, which is where it belongs.
+              */
+              name: 'Every row',
+              columns: table.columns,
+              rows: table.rows.map((row) => row.map(typed)),
+              emptyBecause: 'Nothing came back, so there is no table to draw.',
+            },
+          ]),
+      ...namedTables(),
+      ...perAgentSheets(),
+    ]
+  }
+
+  /**
    * THE SAME ANSWER, ONE TAB PER AGENT.
    *
-   * The comma file has to flatten four agents into one table with a column
-   * saying which said what, because that is all a comma file can be. The
-   * workbook does not: each block gets its own tab under its own name, with its
-   * reasoning, its uncertainty and its counterfactual in their own columns —
-   * which is the shape the answer actually has, and the shape somebody reads it
-   * back in a fortnight.
+   * The comma file has to flatten four agents into one table, because that is
+   * all a comma file can be. The workbook does not: each block gets its own tab
+   * under its own name, with its reasoning, its uncertainty and its
+   * counterfactual in their own columns — which is the shape the answer
+   * actually has, the shape §8 asks for, and the shape somebody reads it back
+   * in a fortnight. The joined table above cannot carry any of those three; a
+   * row that spans four agents has no room for four counterfactuals.
    *
    * A block that came back with nothing still gets its tab, saying why. That is
    * the same rule the result blocks follow on screen: an agent silently missing
@@ -370,7 +609,7 @@ export function Action({
    * nobody was selected for silently missing from it reads as a half nobody has
    * to account for.
    */
-  function sheets(): Sheet[] {
+  function perAgentSheets(): Sheet[] {
     return resultBlocks.map((block) => {
       const answer = outcome[block.key]
 
@@ -442,7 +681,15 @@ export function Action({
   /* Counted only once there is something to count it against. It is the second heaviest reading here. */
   const finished = run !== null && run.done >= declaration.agents.length
   const decided = finished ? estate.whatYouDecided(period) : null
-  const rowCount = resultBlocks.reduce((total, block) => total + (outcome[block.key]?.rows.length ?? 0), 0)
+  /*
+    What the file will carry, which is what the control says it will carry. On a
+    chain that is whole rows — the things the table is about — and on the fifteen
+    it is every block's rows, because there the file is every block's rows.
+  */
+  const rowCount =
+    declaration.about === undefined
+      ? resultBlocks.reduce((total, block) => total + (outcome[block.key]?.rows.length ?? 0), 0)
+      : joined.length
   /**
    * Whether anything this answer came back with is the visitor's to settle.
    *
@@ -1041,7 +1288,7 @@ export function Action({
               the room without the screen beside it.
             */}
             <p className="action__lead">
-              Every row every agent returned, whichever tab you are looking at.
+              Every row, whichever tab you are looking at.
               {counted.length > 0 &&
                 ` The rows nobody is behind are in both files as well, attributed to ${NOBODY} rather than to an agent.`}
             </p>

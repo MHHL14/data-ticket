@@ -1027,6 +1027,28 @@ export interface ResultNote {
   detail?: string
   table?: {
     caption: string
+    /**
+     * THE POPULATION THIS TABLE IS ONE OF, WHERE THE FILE SHOULD CARRY IT WHOLE.
+     *
+     * A note's table is the argument behind one row, and most of them are only
+     * that: *readings in force*, drawn when somebody opens the row, meaningless
+     * on its own. Three of the eight situations are different. §8 says that at
+     * *reconcile*, *validate* and *establish* the export **is** the thing the
+     * process exists for — a bridge with its residual, a pack with its issue
+     * register, a chain as an ordered list — and every one of those is a
+     * per-row table today. Forty-five bridges drawn one row at a time are not a
+     * bridge; the same forty-five under each other in one sheet are.
+     *
+     * So a table may name the population it belongs to, and naming it is what
+     * makes the export gather every row's copy into a sheet of that name, with
+     * the thing each line is about in front. The caption stays what it is — it
+     * names *this row's* table, on screen, where a caption is read.
+     *
+     * Absent is the ordinary case and means the table is the argument behind
+     * one row and nothing more. Two tables sharing a name are one population
+     * and must share their columns; the first one's are the sheet's.
+     */
+    of?: string
     head: readonly string[]
     rows: readonly (readonly string[])[]
     /** The row of the table that is the visitor's own, where one is. */

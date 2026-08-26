@@ -2062,7 +2062,17 @@ describe('establishing lineage', () => {
         ).outcome,
         'lineage-qa',
       )
-        .flatMap((row) => row.notes.flatMap((note) => note.table?.rows ?? []))
+        /*
+          The dossier's own table, by name, rather than every table on the row.
+          The row carries the path as well now, and a sweep over all of them was
+          reading the *kind of thing a step is* out of the criticality column's
+          position in a different table.
+        */
+        .flatMap((row) =>
+          row.notes.flatMap((note) =>
+            note.table?.of === 'The manual step dossier' ? note.table.rows : [],
+          ),
+        )
         .map((row) => row[2]!)
 
     expect(rating('critical').length).toBeGreaterThan(0)
