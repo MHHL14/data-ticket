@@ -118,4 +118,21 @@ describe('an item nobody could test', () => {
     const empty = concludesOperation({ closes: 3, items: 0, deviated: 0, untestable: 0, evidence: REPERFORMED })
     expect(empty.reached).toBe(false)
   })
+
+  /**
+   * AND NO EVIDENCE AT ALL IS NOT THE SAME NOTHING AS SOMEBODY'S WORD.
+   *
+   * *Enquiry only* is the trap the hierarchy exists to name: there is a person
+   * who will tell you it runs. An empty ladder is an absence rather than a
+   * trap, and calling it enquiry credits the pack with a conversation that
+   * never happened.
+   */
+  test('no evidence at all is reported as that, not as enquiry', () => {
+    expect(concludesOperation({ closes: 3, items: 0, deviated: 0, untestable: 0, evidence: [] }).verdict).toBe(
+      'no evidence at all',
+    )
+    expect(
+      concludesOperation({ closes: 3, items: 1, deviated: 0, untestable: 1, evidence: ['enquiry'] }).verdict,
+    ).toBe('enquiry only')
+  })
 })

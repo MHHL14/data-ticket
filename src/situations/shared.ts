@@ -2,15 +2,23 @@ import type { ActionKnows, HandoverItem } from '../model/actions'
 import type { Answers } from '../model/fields'
 import { prefill, whatOnlyYouKnow } from '../model/bankProfile'
 import { entityById } from '../model/entities'
+import type { CriticalityRating } from '../model/issueRegister'
 
 /**
  * WHAT THE EIGHT CHAINS SHARE, AND NOTHING ELSE.
  *
- * Four things only: how a situation gets its *what only you know* block, how a
- * declaration reads one of those registered answers back, and how an item in a
- * handover is written down. Everything else is each situation's own, because
- * every attempt in this project to share the *substance* between two screens
- * has ended with one of them quietly answering the other's question.
+ * Three kinds of thing only: how a situation gets its *what only you know*
+ * block, how a declaration reads one of those registered answers back, and how
+ * an item in a handover is written down. Everything else is each situation's
+ * own, because every attempt in this project to share the *substance* between
+ * two screens has ended with one of them quietly answering the other's
+ * question.
+ *
+ * The readers grow as the eight are built and that is the point of them: two
+ * situations reading *what did this bank register as critical* in two places
+ * would eventually disagree about what an unanswered field means, and the
+ * disagreement would show up as one screen rating an element and another
+ * saying nobody had.
  */
 
 /**
@@ -60,6 +68,37 @@ export function registeredThreshold(
   if (value.basis.trim() === '') return null
   return { amount: value.amount, unit: value.unit, basis: value.basis }
 }
+
+/**
+ * ONE REGISTERED AMOUNT, OR NOTHING.
+ *
+ * The counterpart of `registeredThreshold` for the fields that carry a figure
+ * without a level — materiality above all. Null rather than nought where
+ * nothing is registered, because *this bank has drawn no line* is a real answer
+ * with a real consequence and a zero standing in for it would put a boundary on
+ * screen that nobody had drawn.
+ */
+export function registeredAmount(known: Answers | undefined, fieldId: string): number | null {
+  const value = known?.[fieldId]
+  return value !== undefined && value.kind === 'amount' ? value.amount : null
+}
+
+/**
+ * WHAT THIS BANK RATED ITS CRITICAL DATA ELEMENTS, READ BACK.
+ *
+ * §9 forbids computing this and §5 says every organisation that tried to build
+ * a formula for it gave up, so what is read is the bank's own answer and the
+ * fifth value is the honest absence of one. Shared because two situations ask
+ * it and two readings of *what did they register* would eventually disagree
+ * about what an unanswered field means — which is exactly the question this is
+ * for.
+ */
+export function registeredRating(known: Answers | undefined): CriticalityRating {
+  const registered = chosen(known, 'criticality')
+  return RATINGS.includes(registered as CriticalityRating) ? (registered as CriticalityRating) : 'not rated'
+}
+
+const RATINGS: readonly CriticalityRating[] = ['critical', 'important', 'significant', 'unimportant', 'not rated']
 
 /** A set of entities, named rather than keyed, for the line that says what was counted. */
 export function named(entityIds: readonly string[]): string {

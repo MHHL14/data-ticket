@@ -1560,6 +1560,41 @@ describe('the pack a report gets differs by who is asking', () => {
     }
   })
 
+  /**
+   * AND IT IS COUNTED AS AN ITEM RATHER THAN AS AN EMPTY SAMPLE. The pack set
+   * out to test the element; *there was nothing to test* is a deviation rather
+   * than a smaller population, and a cell reading *nothing to test* would
+   * describe a sample that was never drawn.
+   */
+  test('an element nobody can test is one item the sample drew and could not test', () => {
+    const rows = rowsOf(packFor({}).outcome, 'dq-monitoring')
+    const noFramework = new Set(
+      rowsOf(packFor({}).outcome, 'smart-control-framework')
+        .filter((row) => row.cells![0] === 'nothing stands over it')
+        .map((row) => row.about),
+    )
+
+    const untestable = rows.filter((row) => noFramework.has(row.about))
+    expect(untestable.length).toBeGreaterThan(0)
+    for (const row of untestable) expect(row.cells![0], row.id).toBe('1 item, none testable')
+  })
+
+  /**
+   * AND A SAMPLE IN WHICH NOTHING WAS TESTABLE HAS NOTHING TO REPERFORM.
+   *
+   * The rung is about the items that were drawn. A row where every item came
+   * back untestable is a row whose strongest evidence is somebody's account —
+   * and enquiry alone is never sufficient, whatever the count beside it says.
+   */
+  test('a row where nothing was testable reaches no rung above enquiry', () => {
+    const rows = rowsOf(packFor({}).outcome, 'dq-monitoring').filter((row) =>
+      /none testable$/.test(row.cells![0]!),
+    )
+
+    expect(rows.length).toBeGreaterThan(0)
+    for (const row of rows) expect(row.cells![1], row.id).toBe('enquiry only')
+  })
+
   test('the supervisor is told plainly that an assembled pack is the wrong model', () => {
     const said = (audience: string) => packFor({ audience }).outcome['smart-control-framework']!.headline ?? ''
 
@@ -1599,6 +1634,21 @@ describe('design against operating effectiveness', () => {
   const packFor = (answers: Record<string, string | string[]> = {}) =>
     work('validate-controls', { ...PACK, ...answers })
 
+  /** A close early enough that not every required check was in force at it yet. */
+  const EARLY = periods[periods.length - 1 - 40]!
+
+  /** The same run, stood at a close and over a perimeter, which is what the three below vary. */
+  function runAt(period: Period, answers: Record<string, string | string[]>, session: Session = EMPTY_SESSION) {
+    const run = situationRunFor('validate-controls')!
+    return run.runs.run({
+      answers: { ...PACK, ...answers, period },
+      known: run.runs.knows!.prefill(estateWith(session).bankProfile()),
+      estate: estateWith(session),
+      period,
+      subject: null,
+    })
+  }
+
   test('the two columns disagree on real rows, so neither can have been read off the other', () => {
     const { outcome } = packFor()
     const design = new Map(rowsOf(outcome, 'smart-control-framework').map((row) => [row.about, row.cells![1]!]))
@@ -1621,8 +1671,18 @@ describe('design against operating effectiveness', () => {
     const verdicts = (closes: string) =>
       rowsOf(packFor({ closes }).outcome, 'dq-monitoring').map((row) => row.cells![1]!)
 
-    expect(verdicts('1').every((verdict) => verdict === 'not from one close')).toBe(true)
-    expect(verdicts('3').some((verdict) => verdict !== 'not from one close')).toBe(true)
+    /*
+      The property rather than the printout. A single close refuses in two
+      different words depending on what evidence was reachable at all — *not
+      from one close* where the runs are there to reperform, *enquiry only*
+      where they are not — and both are refusals. What may never happen is a
+      verdict.
+    */
+    const concludes = (verdict: string) => /^(?:not )?effective/.test(verdict)
+
+    expect(verdicts('1').length).toBeGreaterThan(0)
+    expect(verdicts('1').some(concludes)).toBe(false)
+    expect(verdicts('3').some(concludes)).toBe(true)
   })
 
   test('a design verdict does not move when the range under it does', () => {
@@ -1643,6 +1703,72 @@ describe('design against operating effectiveness', () => {
     expect(said('design')).toMatch(/on design/i)
     expect(said('design')).toMatch(/settles nothing about that question/i)
     expect(said('operating')).toMatch(/on operation/i)
+  })
+
+  /* ----------------------------------------------------------------------- */
+  /*  AND THE POPULATION THE CONCLUSION IS DRAWN OVER                          */
+  /* ----------------------------------------------------------------------- */
+
+  /**
+   * AN ITEM THE SAMPLE REACHED FOR AND FOUND NO RECORD OF IS UNTESTABLE, NOT
+   * ABSENT.
+   *
+   * The rule this whole situation turns on, and the easiest one to break
+   * silently: count the items off the run records that happen to exist and the
+   * sample shrinks to what turned out to be testable, so the conclusion is
+   * drawn over the survivors. Early closes in this record hold exactly that
+   * case — a control standing whose required checks were not all in force yet
+   * — and every one of those items has to come back as a limitation.
+   */
+  test('a check the sample reached for and found no record of is a limitation, not a smaller sample', () => {
+    const limitations = rowsOf(runAt(EARLY, { audience: 'internal-audit' }), 'dq-monitoring')
+      .flatMap((row) => row.notes.flatMap((note) => note.table?.rows ?? []))
+      .filter((entry) => /never/i.test(entry[5]!))
+
+    expect(limitations.length).toBeGreaterThan(0)
+    for (const entry of limitations) expect(entry[2]).toMatch(/could not be tested/i)
+  })
+
+  /**
+   * AND A BOOK THAT HAD NOT ONBOARDED IS NOT AN ITEM SOMEBODY FAILED TO TEST.
+   * There was nothing there to read, and counting it would manufacture
+   * deviations out of an entity's start date.
+   */
+  test('a book that was not delivering at a close contributes no item at that close', () => {
+    const registered = chosenMany(estateWith(EMPTY_SESSION).bankProfile(), 'legal-entities')
+    const absent = registered.filter((entityId) => !deliversIn(entityById(entityId), EARLY))
+    expect(absent.length).toBeGreaterThan(0)
+
+    const items = (perimeter: string[]) =>
+      rowsOf(
+        runAt(
+          EARLY,
+          { audience: 'internal-audit' },
+          withBankProfileValue(EMPTY_SESSION, 'legal-entities', { kind: 'choices', options: perimeter }),
+        ),
+        'dq-monitoring',
+      ).map((row) => `${row.about}:${row.cells![0]}`)
+
+    expect(items(registered)).toEqual(items(registered.filter((entityId) => !absent.includes(entityId))))
+  })
+
+  /**
+   * AND A PERIMETER OF NO BOOKS HAS NOT EVEN SOMEBODY'S ACCOUNT TO GO ON.
+   * *Enquiry only* would credit the pack with a conversation nobody had.
+   */
+  test('a perimeter of nothing concludes on no evidence rather than on enquiry', () => {
+    const verdicts = rowsOf(
+      runAt(
+        AT,
+        /* Internal audit's pack, whose every row has a framework over it — so the only thing missing is the books. */
+        { audience: 'internal-audit' },
+        withBankProfileValue(EMPTY_SESSION, 'legal-entities', { kind: 'choices', options: [] }),
+      ),
+      'dq-monitoring',
+    ).map((row) => row.cells![1])
+
+    expect(verdicts.length).toBeGreaterThan(0)
+    expect(verdicts.every((verdict) => verdict === 'no evidence at all')).toBe(true)
   })
 
   /**

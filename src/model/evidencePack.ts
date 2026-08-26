@@ -187,7 +187,7 @@ export function scopeFor(audience: Audience, inScope: readonly string[], period:
  */
 export function saysTo(audience: Audience): string {
   if (audience === 'supervisor') {
-    return 'An inspection team accepts no assembled pack: it is entitled to read-only access to all relevant systems, databases and files and derives the figure again itself. What this pack is for is knowing what it will find.'
+    return 'An inspection team accepts no assembled pack: it is entitled to read-only access to all relevant systems, databases and files and derives the figure again itself.'
   }
 
   if (audience === 'internal-audit') {

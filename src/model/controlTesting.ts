@@ -181,10 +181,24 @@ export function deviationsCounted(seen: { deviated: number; untestable: number }
 
 export function concludesOperation(seen: OperationSeen): Conclusion {
   if (!sufficient(seen.evidence)) {
+    /*
+      Two different nothings, and telling them apart is the point. *Enquiry
+      only* is the trap: there is a person who will tell you the control runs,
+      and taking their word is the one thing the hierarchy forbids. *No evidence
+      at all* is not a trap, it is an absence — there is not even an account to
+      be tempted by — and reporting it as enquiry would credit the pack with a
+      conversation that never happened.
+    */
+    const said = seen.evidence.length === 0 ? 'no evidence at all' : 'enquiry only'
+
     return {
       reached: false,
-      verdict: 'enquiry only',
-      detail: `The strongest thing reachable here is somebody’s account of what happens, and enquiry alone is never sufficient — for any period, however long. ${NEVER_ONE}`,
+      verdict: said,
+      detail: `${
+        seen.evidence.length === 0
+          ? 'Nothing here is reachable to test against — not a run, not a document, not so much as somebody’s account of what happens.'
+          : 'The strongest thing reachable here is somebody’s account of what happens, and enquiry alone is never sufficient — for any period, however long.'
+      } ${NEVER_ONE}`,
     }
   }
 

@@ -8,6 +8,7 @@ import { terms } from '../model/terms'
 import { transformations } from '../model/transformations'
 import { domains, domainLabel } from '../model/domains'
 import { periods } from '../model/periods'
+import { useCases } from '../model/useCases'
 
 /**
  * WHAT AN ACTION OFFERS A PERSON TO CHOOSE FROM.
@@ -145,6 +146,22 @@ export function transformationOptions(): FieldOption[] {
 }
 
 /** The controls, named the way the environment names them everywhere else. */
+/**
+ * The consumers of this estate, as a list to choose one from.
+ *
+ * Two situations ask *which report* and a list written out in each of them is
+ * two lists that will come to disagree the first time a consumer is added — the
+ * failure this file exists to prevent, and the reason every other register here
+ * is offered from one place.
+ */
+export function reportOptions(): FieldOption[] {
+  return useCases.map((useCase) => ({
+    value: useCase.id,
+    label: useCase.name,
+    detail: `${useCase.cadence} · ${useCase.granularity}`,
+  }))
+}
+
 export function controlOptions(): FieldOption[] {
   return controls.map((control) => ({
     value: control.id,

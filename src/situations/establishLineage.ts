@@ -17,8 +17,8 @@ import {
 } from '../model/manualStepDossier'
 import type { CriticalityRating } from '../model/issueRegister'
 import type { Estate } from '../derive/withSession'
-import { LAST_PERIOD, many, one } from '../actions/shared'
-import { carrying, chosen, knownBy } from './shared'
+import { LAST_PERIOD, many, one, reportOptions } from '../actions/shared'
+import { carrying, knownBy, registeredRating } from './shared'
 
 /**
  * ESTABLISH LINEAGE FOR A REPORT — AND THE COST BUTTON IS THE FIRST QUESTION.
@@ -202,7 +202,7 @@ export const establishLineage: Runnable = {
 
         answers: ({ answers, estate, known, period }): AgentAnswer => {
           const showGaps = one(answers, 'gaps') !== 'leave-out'
-          const rating = ratingOf(known)
+          const rating = registeredRating(known)
 
           const walked = many(answers, 'cdes').map((attributeId) => ({
             attributeId,
@@ -568,20 +568,23 @@ function endpointName(endpoint: StepEndpoint): string {
 function criticalOptions(): FieldOption[] {
   return [...attributes]
     .filter((attribute) => !attribute.orphan)
-    .sort((left, right) => left.name.localeCompare(right.name))
+    /*
+      The ones the record already treats as critical first, then everything
+      else. Sorted on the name alone the two groups interleave by first letter,
+      which puts a hundred and forty chips nobody registered above the twelve
+      that are the obvious starting point — and a selection screen whose default
+      answer is off the bottom of the list is a selection screen arguing for
+      declaring nothing.
+    */
+    .sort(
+      (left, right) =>
+        Number(right.cde) - Number(left.cde) || left.name.localeCompare(right.name),
+    )
     .map((attribute) => ({
       value: attribute.id,
       label: attribute.name,
       group: attribute.cde ? 'Already registered as critical' : 'Not registered as critical today',
     }))
-}
-
-function reportOptions(): FieldOption[] {
-  return useCases.map((useCase) => ({
-    value: useCase.id,
-    label: useCase.name,
-    detail: `${useCase.cadence} · ${useCase.granularity}`,
-  }))
 }
 
 /* =========================================================== the boundary */
@@ -598,14 +601,6 @@ function leftOutside(useCaseId: string, declared: readonly string[], period: Per
 function grounds(answers: Readonly<Record<string, string | string[]>>): string {
   const said = one(answers, 'rationale').trim()
   return said === '' ? '' : ` Your grounds: “${said}”`
-}
-
-/** What this bank rated its critical data elements. Never derived — see §9. */
-function ratingOf(known: Parameters<typeof chosen>[0]): CriticalityRating {
-  const registered = chosen(known, 'criticality')
-  return (['critical', 'important', 'significant', 'unimportant'] as const).some((rating) => rating === registered)
-    ? (registered as CriticalityRating)
-    : 'not rated'
 }
 
 /**

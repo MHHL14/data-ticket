@@ -9,8 +9,8 @@ import {
   rulesRequiredBy,
   type Control,
 } from '../model/controls'
-import { runsForRule, type DQRun } from '../model/dqRuns'
-import { entityById } from '../model/entities'
+import { runsForRule, runsIn, type DQRun } from '../model/dqRuns'
+import { deliversIn, entityById } from '../model/entities'
 import { lineageNodeId } from '../model/nodeIds'
 import { packFor } from '../model/evidence'
 import { periodIndex, periodLabel, periods, type Period } from '../model/periods'
@@ -44,8 +44,8 @@ import {
   type RegisterEntry,
   type Shortcoming,
 } from '../model/issueRegister'
-import { LAST_PERIOD, listOf, one } from '../actions/shared'
-import { carrying, chosen, knownBy } from './shared'
+import { LAST_PERIOD, listOf, one, reportOptions } from '../actions/shared'
+import { carrying, knownBy, population, registeredAmount, registeredRating } from './shared'
 
 /**
  * VALIDATE CONTROLS AND COLLECT EVIDENCE — THE ONE THAT ENDS UP IN FRONT OF
@@ -227,10 +227,19 @@ export const validateControls: Runnable = {
           const inScope = elementsOf(reportId, period)
           const scope = scopeFor(audience, inScope, period)
 
-          const rows: ResultRow[] = scope.map((attributeId): ResultRow => {
+          /*
+            Judged once per element rather than in the rows and again in the
+            parcel. Two calls of one pure function cannot disagree, but a
+            reader has to prove that to themselves before they can trust the
+            handover — and the next thing anybody adds to a parcel will not be
+            a pure function.
+          */
+          const judged = scope.map((attributeId) => {
             const seen = designSeen(attributeId, period, audience)
-            const design = concludesDesign(seen)
+            return { attributeId, seen, design: concludesDesign(seen) }
+          })
 
+          const rows: ResultRow[] = judged.map(({ attributeId, seen, design }): ResultRow => {
             return {
               id: `design:${attributeId}`,
               about: attributeId,
@@ -248,15 +257,19 @@ export const validateControls: Runnable = {
               */
               standing: design.reached && seen.missing.length === 0 ? undefined : 'decide',
               proposal: null,
-              notes: design.reached
-                ? []
-                : [
-                    {
-                      tone: 'warn' as const,
-                      says: 'Nothing stands over this element, and that counts as a deviation.',
-                      detail: design.detail,
-                    },
-                  ],
+              /*
+                AND NO NOTE, EVEN ON THE ROWS WITH THE WORST FINDING ON THEM.
+
+                *Nothing stands over this element, and that counts as a
+                deviation* was drawn here, one flag above the register's own
+                flag saying the same thing in the row below — two findings' worth
+                of ink for one finding. The rule it stated is in the monitoring
+                agent's own line above the table, the register entry carries it
+                as a limitation, and the standing on this row is `decide` rather
+                than `sourcing`, which is the rule expressed as behaviour. Three
+                places is already two more than it needs.
+              */
+              notes: [],
             }
           })
 
@@ -290,11 +303,11 @@ export const validateControls: Runnable = {
             hands: handedOn(
               'elements the pack is about',
               [...CLAIMED],
-              scope.map((attributeId) =>
+              judged.map(({ attributeId, design }) =>
                 carrying(attributeId, {
                   [CLAIMED[0]]: attributeById(attributeId).name,
                   [CLAIMED[1]]: frameworksNamed(attributeId, period, audience),
-                  [CLAIMED[2]]: concludesDesign(designSeen(attributeId, period, audience)).verdict,
+                  [CLAIMED[2]]: design.verdict,
                 }),
               ),
             ),
@@ -327,11 +340,22 @@ export const validateControls: Runnable = {
           const audience = audienceOf(answers)
           const closes = closesSampled(answers, period)
           const testing = testingOf(answers)
-          const rating = ratingOf(known)
-          const materiality = registeredMateriality(known)
+          const rating = registeredRating(known)
+          const materiality = registeredAmount(known, 'materiality')
+          /*
+            THE BOOKS THIS BANK CONSOLIDATES, WHICH IS THE POPULATION THE SAMPLE
+            IS DRAWN OVER.
+
+            §5's own field, asked for by this chain and — until the sample was
+            enumerated rather than counted off the run records — read by nothing
+            in it. A block a visitor can edit whose edits no agent reads is a
+            form.
+          */
+          const perimeter = population(known)
+          const runs = runsOver(closes)
 
           const judged = handedElements(given).map((attributeId) => {
-            const tested = operationSeen(attributeId, closes, audience)
+            const tested = operationSeen({ attributeId, period, closes, audience, perimeter, runs })
             const design = designSeen(attributeId, period, audience)
 
             return {
@@ -353,9 +377,18 @@ export const validateControls: Runnable = {
               about: attributeId,
               says: `${attributeById(attributeId).name} — ${operation.verdict}. ${operation.detail}`,
               cells: [
+                /*
+                  An element the sample reached for and found nothing testable
+                  in read *1 over 3 closes*, which describes a sample that was
+                  drawn rather than one that came back empty-handed. The item
+                  is still counted — it is a deviation — and what changes is
+                  that the cell says so.
+                */
                 tested.items === 0
                   ? 'nothing to test'
-                  : `${tested.items} over ${closes.length} ${closes.length === 1 ? 'close' : 'closes'}`,
+                  : tested.untestable === tested.items
+                    ? `${tested.items} ${tested.items === 1 ? 'item' : 'items'}, none testable`
+                    : `${tested.items} over ${closes.length} ${closes.length === 1 ? 'close' : 'closes'}`,
                 operation.verdict,
               ],
               standing: operation.reached && failed === 0 ? undefined : 'decide',
@@ -506,11 +539,13 @@ function testingOf(answers: Readonly<Record<string, string | string[]>>): Testin
  * THE CLOSES THE SAMPLE IS DRAWN OVER, ENDING AT THE MONTH THE QUESTION WAS
  * ASKED AT.
  *
- * A figure that is not a whole number, is nought or is negative comes back as
- * one close rather than as none — one close is a real answer with a real
- * consequence, which is that nothing concludes on operation. Widening it back
- * to a default would be the form arguing with the person filling it in, and
- * refusing to run would hide the very rule the field exists to show.
+ * A figure that is not a whole number, is nought or is negative falls back to
+ * the figure the box arrived holding rather than to nothing — a sample of no
+ * closes is not a stricter test, it is a run with nothing in it, and a person
+ * who cleared the field would get a screen saying every element was untestable.
+ * One close is a different matter and is taken exactly as typed: it is a real
+ * answer with a real consequence, which is that nothing concludes on operation
+ * at all, and that is the rule this field exists to show.
  */
 function closesSampled(answers: Readonly<Record<string, string | string[]>>, period: Period): Period[] {
   const asked = Number(one(answers, 'closes'))
@@ -526,14 +561,6 @@ function closesSampled(answers: Readonly<Record<string, string | string[]>>, per
 function elementsOf(useCaseId: string, period: Period): string[] {
   if (!useCases.some((useCase) => useCase.id === useCaseId)) return []
   return [...new Set(requirementsForUseCase(useCaseId, period).map((requirement) => requirement.attributeId))]
-}
-
-function reportOptions(): FieldOption[] {
-  return useCases.map((useCase) => ({
-    value: useCase.id,
-    label: useCase.name,
-    detail: `${useCase.cadence} · ${useCase.granularity}`,
-  }))
 }
 
 /* ============================================================== the framework */
@@ -600,18 +627,39 @@ function designSeen(
 /* ================================================================= the runs */
 
 interface Tested {
+  /** Items the sample set out to test: one required check, at one book, at one close. */
   items: number
   deviated: number
+  /** Items that could not be tested. Counted as deviations, never as a smaller population. */
   untestable: number
   evidence: EvidenceKind[]
   /** The runs that deviated, kept so the register can name where and how much. */
   deviations: DQRun[]
-  /** The runs that could not be tested at all. */
-  missed: DQRun[]
 }
 
 /**
- * WHAT ACTUALLY RAN, OVER THE SAMPLE, AND WHAT KIND OF EVIDENCE IT IS.
+ * WHAT THE SAMPLE SET OUT TO TEST, WHAT IT FOUND, AND WHAT KIND OF EVIDENCE IT
+ * IS.
+ *
+ * ─────────────────────────────────────────────────────────────────────────
+ * THE POPULATION IS ENUMERATED RATHER THAN READ OFF WHAT HAPPENED
+ * ─────────────────────────────────────────────────────────────────────────
+ *
+ * This is the whole of §6.7's hard rule and it is the easiest thing in the file
+ * to get wrong. An item is *one required check, at one book, at one close* —
+ * and the items are counted by walking that product, not by counting the run
+ * records that happen to exist. A check that was not yet in force at the first
+ * close of the range leaves no run record, and reading the population off the
+ * records would make that item disappear: the sample would quietly shrink to
+ * what turned out to be testable, and the conclusion would be drawn over the
+ * survivors. That is precisely the move the rule forbids. Enumerated, the same
+ * item comes back as **untestable**, which counts as a deviation.
+ *
+ * The books are this bank's registered perimeter — §5's own field, which no
+ * supervisory package can contain — narrowed to the ones that were actually
+ * delivering at that close. A check against a book that had not onboarded is
+ * not an item somebody failed to test; there was nothing there to read, and
+ * counting it would manufacture deviations out of an entity's start date.
  *
  * An element with no framework over it contributes one untestable item rather
  * than nothing: the pack set out to test it, and *there was nothing to test* is
@@ -619,20 +667,35 @@ interface Tested {
  * difference between a supervisor's pack and an internal one showing the same
  * clean table.
  *
- * The rungs are read off what is actually reachable. Somebody's account of the
- * control is always available and never sufficient. Where the runs are held,
- * the check can be **reperformed** from the record rather than taken on
- * anybody's word — which is the top of the hierarchy, and is better than a real
- * bank usually manages. Where a pack was assembled in the range there are
- * documents to inspect as well. What cannot be reperformed anywhere is the
- * figure itself: no snapshot of a close is held in this bank at all.
+ * ─────────────────────────────────────────────────────────────────────────
+ * AND THE RUNG IS READ OFF WHAT IS ACTUALLY REACHABLE
+ * ─────────────────────────────────────────────────────────────────────────
+ *
+ * Somebody's account of the control is always available and never sufficient.
+ * Where a run record is held, the check can be **reperformed** from the record
+ * rather than taken on anybody's word — the top of the hierarchy, and better
+ * than a real bank usually manages. Where a pack was assembled in the range
+ * there are documents to inspect as well. What cannot be reperformed anywhere
+ * is the figure itself: no snapshot of a close is held in this bank at all.
  */
-function operationSeen(attributeId: string, closes: readonly Period[], audience: Audience): Tested {
-  const last = closes[closes.length - 1] ?? closes[0]!
-  const claims = standingControls(attributeId, last, audience)
+function operationSeen(input: {
+  attributeId: string
+  period: Period
+  closes: readonly Period[]
+  audience: Audience
+  perimeter: readonly string[]
+  runs: ReadonlyMap<string, DQRun>
+}): Tested {
+  /*
+    The controls are read at the close the question was asked about, which is
+    the same close the design conclusion is read at. It used to be read off the
+    last entry of the sample — the same month by construction, and a coupling
+    nobody would have noticed breaking the day a sample stopped ending there.
+  */
+  const claims = standingControls(input.attributeId, input.period, input.audience)
 
   if (claims.length === 0) {
-    return { items: 0, deviated: 0, untestable: 1, evidence: ['enquiry'], deviations: [], missed: [] }
+    return { items: 1, deviated: 0, untestable: 1, evidence: ['enquiry'], deviations: [] }
   }
 
   /*
@@ -641,30 +704,75 @@ function operationSeen(attributeId: string, closes: readonly Period[], audience:
     are this control's* is exactly the kind of quiet second definition this
     project has found five times.
   */
-  const required = new Set(claims.flatMap((control) => rulesRequiredBy(control).map((rule) => rule.id)))
+  const required = [...new Set(claims.flatMap((control) => rulesRequiredBy(control).map((rule) => rule.id)))]
 
-  const sampled = new Set(closes)
-  const runs = [...required].flatMap((ruleId) => runsForRule(ruleId).filter((run) => sampled.has(run.period)))
+  let items = 0
+  let untestable = 0
+  const deviations: DQRun[] = []
 
-  const deviations = runs.filter((run) => run.outcome === 'deviated')
-  const missed = runs.filter((run) => run.outcome === 'not-run')
+  for (const close of input.closes) {
+    const books = input.perimeter.filter((entityId) => deliversIn(entityById(entityId), close))
 
-  const evidence: EvidenceKind[] = ['enquiry']
-  if (runs.length > 0) evidence.push('observation', 'reperformance')
-  if (claims.some((control) => closes.some((close) => packFor(control.id, close) !== null))) {
-    evidence.push('inspection of documents')
+    for (const ruleId of required) {
+      for (const entityId of books) {
+        items += 1
+        const run = input.runs.get(runKey(close, ruleId, entityId))
+
+        if (run === undefined || run.outcome === 'not-run') untestable += 1
+        else if (run.outcome === 'deviated') deviations.push(run)
+      }
+    }
   }
 
-  return {
-    items: runs.length,
-    deviated: deviations.length,
-    untestable: missed.length,
-    evidence,
-    deviations,
-    missed,
+  /*
+    THE LADDER IS ABOUT THE ITEMS THAT WERE DRAWN, AND NOTHING ELSE.
+
+    A sample of no items at all — a perimeter of no books, or none of them
+    delivering at any close in the range — has no evidence of any kind, and
+    every rung has to be gated on that. Enquiry would credit the pack with a
+    conversation nobody had; an assembled pack from some other close would be
+    worse, because it is a real document about a population this sample does
+    not contain, and a reader would have no way to tell the two apart.
+  */
+  const evidence: EvidenceKind[] = []
+
+  if (items > 0) {
+    evidence.push('enquiry')
+    /*
+      And the two rungs that need a record are gated on something having come
+      back. This is not a defensive line: an element whose framework asks for
+      checks that were all written after the close in the sample draws a full
+      population and finds not one of it testable, and without the gate the
+      pack would report that it had reperformed nothing.
+    */
+    if (items - untestable > 0) evidence.push('observation', 'reperformance')
+    if (claims.some((control) => input.closes.some((close) => packFor(control.id, close) !== null))) {
+      evidence.push('inspection of documents')
+    }
   }
+
+  return { items, deviated: deviations.length, untestable, evidence, deviations }
 }
 
+/**
+ * The sample's runs, looked up once instead of scanned per item.
+ *
+ * The population is a product of checks, books and closes, and at eighty-eight
+ * elements over three closes that is tens of thousands of lookups. Built from
+ * the periods the sample covers and thrown away with the answer — counted,
+ * never stored.
+ */
+function runsOver(closes: readonly Period[]): Map<string, DQRun> {
+  const index = new Map<string, DQRun>()
+  for (const close of closes) {
+    for (const run of runsIn(close)) index.set(runKey(close, run.ruleId, run.entityId), run)
+  }
+  return index
+}
+
+function runKey(close: Period, ruleId: string, entityId: string): string {
+  return `${close}|${ruleId}|${entityId}`
+}
 
 /* ============================================================== the register */
 
@@ -795,7 +903,17 @@ function notesFor(input: {
         counted(input.entries, 'issue'),
         counted(input.entries, 'limitation'),
       ])}.`,
-      detail: `A limitation is permanent and is never resolved: an item nobody could test at a close that has already passed cannot be tested now, however the process changes from here. ${signOffSays().detail}`,
+      /*
+        The limitation sentence only where there is one. A register of two
+        issues carrying a paragraph about limitations is a claim about nothing,
+        and on a table this size a reader meets it forty times before they meet
+        a limitation.
+      */
+      detail: `${
+        input.entries.some((entry) => entry.kind === 'limitation')
+          ? 'A limitation is permanent and is never resolved: an item nobody could test at a close that has already passed cannot be tested now, however the process changes from here. '
+          : ''
+      }${signOffSays().detail}`,
       table: {
         caption: `The register for ${attributeById(input.attributeId).name}, at ${periodLabel(input.period)}`,
         head: [...ISSUE_REGISTER_FIELDS],
@@ -811,28 +929,6 @@ function counted(entries: readonly RegisterEntry[], kind: 'issue' | 'limitation'
   const many = entries.filter((entry) => entry.kind === kind).length
   if (many === 0) return null
   return `${many} ${many === 1 ? kind : `${kind}s`}`
-}
-
-/* ============================================ what this bank registered, read */
-
-/**
- * The rating this bank set for its critical data elements, which is what the
- * escalation is routed on because the materiality line cannot be applied to a
- * count of records. An element the bank has not registered as critical is *not
- * rated* rather than quietly inheriting the bank-wide answer.
- */
-function ratingOf(known: Parameters<typeof chosen>[0]): CriticalityRating {
-  const registered = chosen(known, 'criticality')
-  return isRating(registered) ? registered : 'not rated'
-}
-
-function isRating(value: string): value is CriticalityRating {
-  return ['critical', 'important', 'significant', 'unimportant', 'not rated'].includes(value)
-}
-
-function registeredMateriality(known: Parameters<typeof chosen>[0]): number | null {
-  const value = known?.['materiality']
-  return value !== undefined && value.kind === 'amount' ? value.amount : null
 }
 
 /* ================================================================ the parcels */

@@ -149,9 +149,15 @@ function cellsFor(step: ManualStep): string[] {
       ? `Move what it does into the platform, reading ${listed(step.inputs)}.`
       : `Write down what it does first — nothing can replace a step nobody has described — then move it into the platform, reading ${listed(step.inputs)}.`,
     'None of the four is recorded for this step. Nothing in this estate holds a second pair of eyes, a trail of what was changed, a record of an override or a signature.',
+    /*
+      What it reads is named one column to the left, in the remediation plan.
+      Repeating it here made the narrowest column on the widest note four lines
+      taller than every other cell in the row, for a list a reader had already
+      met.
+    */
     step.documented
-      ? `It stops when ${step.output} is produced inside the platform from ${listed(step.inputs)}. Until then it runs at every close, by hand.`
-      : `It stops when ${step.output} is produced inside the platform from ${listed(step.inputs)} — which cannot begin until what it does is written down. Until then it runs at every close, by hand.`,
+      ? `It stops when ${step.output} is produced inside the platform. Until then it runs at every close, by hand.`
+      : `It stops when ${step.output} is produced inside the platform — which cannot begin until what it does is written down.`,
   ]
 }
 
